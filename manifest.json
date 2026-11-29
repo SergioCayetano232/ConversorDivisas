@@ -5,7 +5,7 @@
   "description": "__MSG_descripcion__",
   "default_locale": "en",
   "action": {
-    "default_popup": "popup.html",
+    "default_popup": "popup/popup.html",
     "default_title": "ConversorDivisas (Ctrl+Shift+U)",
     "default_icon": {
       "16": "icons/icon16.png",
@@ -19,7 +19,7 @@
     "128": "icons/icon128.png"
   },
   "side_panel": {
-    "default_path": "popup.html?panel"
+    "default_path": "popup/popup.html?panel"
   },
   "options_ui": {
     "page": "paginas/copia.html",

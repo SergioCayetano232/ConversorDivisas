@@ -40,7 +40,7 @@ test("cada tema tiene su nombre en el menú, en los dos idiomas", () => {
 
 test("el CSS sigue escribiendo el claro como lo busco", () => {
   const fs = require("node:fs");
-  for (const hoja of ["popup.css", "paginas/copia.css"]) {
+  for (const hoja of ["popup/popup.css", "paginas/copia.css"]) {
     assert.ok(fs.readFileSync(`${__dirname}/../${hoja}`, "utf8").includes(`@media ${MEDIA_CLARO}`), hoja);
   }
 });

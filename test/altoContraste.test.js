@@ -5,7 +5,7 @@ const path = require("node:path");
 const { contraste } = require("../logica.js");
 
 // Las dos paletas de alto contraste, sacadas tal cual del CSS.
-const css = fs.readFileSync(path.join(__dirname, "..", "popup.css"), "utf8");
+const css = fs.readFileSync(path.join(__dirname, "..", "popup", "popup.css"), "utf8");
 const bloque = css.slice(css.indexOf("/* Alto contraste."));
 const paletas = [...bloque.matchAll(/:root \{([^}]*)\}/g)].slice(0, 2).map(([, cuerpo]) =>
   Object.fromEntries([...cuerpo.matchAll(/--([a-z-]+): (#[0-9A-F]{6});/g)].map(([, nombre, color]) => [nombre, color])));

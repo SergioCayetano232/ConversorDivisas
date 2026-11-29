@@ -6,7 +6,7 @@ const { TROZOS } = require("../logica.js");
 
 const raiz = path.join(__dirname, "..");
 const cargados = (texto) => [...texto.matchAll(/logica\/(\w+)\.js/g)].map((m) => m[1]);
-const CARPETAS = [".", "paginas"];
+const CARPETAS = ["popup", "paginas"];
 const htmls = () => CARPETAS.flatMap((c) => fs.readdirSync(path.join(raiz, c)).filter((f) => f.endsWith(".html")).map((f) => path.join(c, f)));
 
 test("cada trozo de la lógica existe, y no sobra ninguno en la carpeta", () => {
