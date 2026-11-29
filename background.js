@@ -577,7 +577,7 @@ function caraDeMoneda(bitmap, tam, { ancho, dorso }) {
 async function convertirSeleccion(info, tab) {
   await idiomaListo;
   try {
-    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["tarjeta.js"] });
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["web/tarjeta.js"] });
   } catch (error) {
     // En chrome://, la Web Store o el visor de PDF no se puede inyectar nada.
     // Ahí abro el popup con la cantidad ya puesta.
@@ -617,7 +617,7 @@ async function convertirPagina(tab) {
   try {
     // La lógica lleva const de primer nivel: inyectarla dos veces da error.
     if (!(await enLaPestana(() => Boolean(window.__conversorPrecios)))) {
-      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: [...LOGICA, "precios.js"] });
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: [...LOGICA, "web/precios.js"] });
     }
     hallado = await enLaPestana(() => window.__conversorPrecios.alternar());
   } catch (error) {
@@ -1637,7 +1637,7 @@ async function convertirProducto(tab) {
   const precio = precioDeLaPagina(pagina, divisaDeLaWeb(pagina?.url));
   if (!precio) return false;
   const texto = precioComoTexto(precio);
-  await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["tarjeta.js"] });
+  await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["web/tarjeta.js"] });
   await enPagina(tab.id, paraLaTarjeta({ estado: "cargando", original: precio.nombre || texto }));
   const datos = await conLoVisto(await calcular(texto, pagina.url), pagina.url, precio);
   const nota = precio.nombre ? tr("tarjeta.delProducto", { nombre: precio.nombre }) : tr("tarjeta.delProductoSinNombre");
@@ -1667,7 +1667,7 @@ async function convertirConAtajo(tab) {
     return;
   }
   if (await convertirProducto(tab)) return;
-  await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["tarjeta.js"] });
+  await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["web/tarjeta.js"] });
   await enPagina(tab.id, paraLaTarjeta({ estado: "nada", original: "", mensaje: tr("tarjeta.sinSeleccion") }));
 }
 
@@ -1678,7 +1678,7 @@ chrome.commands.onCommand.addListener((comando, tab) => {
 // Alt + ratón sobre un precio. Necesita leer todas las webs, así que el permiso
 // es opcional: lo pide el botón del pie y, sin él, aquí no se registra nada.
 const TODAS_LAS_WEBS = { origins: ["<all_urls>"] };
-const SCRIPT_ALT = { id: "alt", matches: ["<all_urls>"], js: ["alt.js"], runAt: "document_idle", allFrames: true };
+const SCRIPT_ALT = { id: "alt", matches: ["<all_urls>"], js: ["web/alt.js"], runAt: "document_idle", allFrames: true };
 
 async function ponerAlt({ inyectar = false } = {}) {
   try {
@@ -1690,7 +1690,7 @@ async function ponerAlt({ inyectar = false } = {}) {
     // Lo registrado solo entra en lo que se cargue a partir de ahora; en las
     // pestañas abiertas lo meto a mano para que funcione sin recargar.
     for (const tab of await chrome.tabs.query({})) {
-      chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: ["alt.js"] }).catch(() => {});
+      chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: ["web/alt.js"] }).catch(() => {});
     }
   } catch (error) {
     console.warn("No se pudo poner lo de Alt", error);

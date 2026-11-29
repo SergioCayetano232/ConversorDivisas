@@ -30,7 +30,7 @@ test("el service worker también, que es el que no avisa si falta uno", () => {
   assert.deepEqual([...lista.matchAll(/"(\w+)"/g)].map((m) => m[1]), TROZOS);
   assert.match(fondo, /importScripts\([^)]*\.\.\.LOGICA\)/);
   // Y a las webs, para los precios de la página, van los mismos.
-  assert.match(fondo, /files: \[\.\.\.LOGICA, "precios\.js"\]/);
+  assert.match(fondo, /files: \[\.\.\.LOGICA, "web\/precios\.js"\]/);
 });
 
 test("ninguna página sigue pidiendo el logica.js entero", () => {
