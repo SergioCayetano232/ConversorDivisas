@@ -4,7 +4,7 @@ const { urlImpresion, leerImpresion, chuletaParaImprimir } = require("../logica.
 
 test("lo que va en la URL se lee igual", () => {
   const url = urlImpresion({ from: "JPY", to: "EUR", rate: 0.00564, comision: 2, fecha: "2026-10-09" });
-  assert.ok(url.startsWith("imprimir.html?"));
+  assert.ok(url.startsWith("/paginas/imprimir.html?"));
   assert.deepEqual(leerImpresion(url.split("?")[1]), { from: "JPY", to: "EUR", rate: 0.00564, comision: 2, fecha: "2026-10-09" });
 });
 

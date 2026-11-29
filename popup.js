@@ -3893,7 +3893,7 @@ function onDictar(para = "gasto") {
   });
   r.addEventListener("error", (event) => {
     if (event.error === "not-allowed" || event.error === "service-not-allowed") {
-      chrome.tabs.create({ url: "permiso.html" });
+      chrome.tabs.create({ url: "/paginas/permiso.html" });
     } else if (event.error !== "aborted" && event.error !== "no-speech") {
       mostrarFlash([`🎙 ${tr("voz.fallo")}`], 2600);
     }
@@ -5496,7 +5496,7 @@ function onCsvEmpresa() {
 }
 
 function onImprimirEmpresa() {
-  chrome.tabs.create({ url: `nota.html?viaje=${encodeURIComponent(viajes.activo)}` });
+  chrome.tabs.create({ url: `/paginas/nota.html?viaje=${encodeURIComponent(viajes.activo)}` });
 }
 
 function pintarBotonPendiente() {
@@ -7259,7 +7259,7 @@ function crearFilaArchivado(viaje, i) {
     tarjeta.innerHTML = el.viajesTarjeta.innerHTML;
     tarjeta.setAttribute("aria-label", tr("resumen.abrirDe", { nombre: nombreViaje(viaje) }));
     tarjeta.title = tarjeta.getAttribute("aria-label");
-    tarjeta.addEventListener("click", () => chrome.tabs.create({ url: `resumen.html?viaje=${encodeURIComponent(viaje.id)}` }));
+    tarjeta.addEventListener("click", () => chrome.tabs.create({ url: `/paginas/resumen.html?viaje=${encodeURIComponent(viaje.id)}` }));
     fila.append(tarjeta);
   }
   const borrar = document.createElement("button");
@@ -8048,7 +8048,7 @@ async function onCadaDiaNo() {
 // pierde: ahí va a su pestaña. En el panel no se cierra, así que vale tal cual.
 function elegirTique(gasto) {
   if (!enPanel) {
-    chrome.tabs.create({ url: `tique.html?gasto=${encodeURIComponent(gasto.id)}` });
+    chrome.tabs.create({ url: `/paginas/tique.html?gasto=${encodeURIComponent(gasto.id)}` });
     return;
   }
   tiqueParaElegir = gasto;
@@ -9304,12 +9304,12 @@ function hacerFuncion(accion, funcion = null) {
   else if (accion === "indiceCafe" || accion === "archivados") {
     enGastos(abrirViajes);
     (accion === "indiceCafe" ? el.viajesAbrirIndice : el.viajesAbrirArchivo).click();
-  } else if (accion === "tarjetaViaje") abrirPestana(`resumen.html?viaje=${encodeURIComponent(viajes.activo)}`);
-  else if (accion === "anio") abrirPestana(`resumen.html?anio=${aniosConGastos(todosLosViajes(viajes))[0]}`);
+  } else if (accion === "tarjetaViaje") abrirPestana(`/paginas/resumen.html?viaje=${encodeURIComponent(viajes.activo)}`);
+  else if (accion === "anio") abrirPestana(`/paginas/resumen.html?anio=${aniosConGastos(todosLosViajes(viajes))[0]}`);
   else if (accion === "ensenar") abrirEnsenar();
   else if (accion === "comision") abrirBurbuja();
   else if (accion === "copiaSeguridad") chrome.runtime.openOptionsPage();
-  else if (accion === "bienvenida") abrirPestana("bienvenida.html");
+  else if (accion === "bienvenida") abrirPestana("/paginas/bienvenida.html");
   else if (accion === "panel") abrirPanel();
   else if (accion === "alt") onAlt();
   else if (accion === "calendario") descargarCalendario();
@@ -10696,7 +10696,7 @@ function bindEvents() {
   el.gastosCsv.addEventListener("click", () => descargarCsv(csvGastos(gastos), archivoGastos(viajeActivo(viajes).nombre), el.gastosCsv));
   el.viajesCsv.addEventListener("click", () => descargarCsv(csvViajes(todosLosViajes(viajes)), tr("csv.archivoViajes"), el.viajesCsv));
   el.viajesCalendario.addEventListener("click", descargarCalendario);
-  el.viajesAnio.addEventListener("click", () => chrome.tabs.create({ url: `resumen.html?anio=${el.viajesAnio.dataset.anio}` }));
+  el.viajesAnio.addEventListener("click", () => chrome.tabs.create({ url: `/paginas/resumen.html?anio=${el.viajesAnio.dataset.anio}` }));
   el.viajesAbrirArchivo.addEventListener("click", () => {
     archivoAbierto = !archivoAbierto;
     indiceAbierto = false;
@@ -10844,7 +10844,7 @@ function bindEvents() {
   el.gastosTitulo.addEventListener("animationend", () => el.gastosTitulo.classList.remove("is-cambiado"));
   el.viajesNuevo.addEventListener("submit", onCrearViaje);
   el.viajesDuplicar.addEventListener("click", onDuplicarViaje);
-  el.viajesTarjeta.addEventListener("click", () => chrome.tabs.create({ url: `resumen.html?viaje=${encodeURIComponent(viajes.activo)}` }));
+  el.viajesTarjeta.addEventListener("click", () => chrome.tabs.create({ url: `/paginas/resumen.html?viaje=${encodeURIComponent(viajes.activo)}` }));
   el.viajesNombre.addEventListener("animationend", () => el.viajesNombre.classList.remove("is-mal"));
   el.viajesLista.addEventListener("animationend", (event) => event.target.classList.remove("is-renombrado"));
   el.abrirCuenta.addEventListener("click", () => (el.cuenta.hidden ? abrirCuenta() : cerrarCuenta()));

@@ -6,6 +6,8 @@ const { TROZOS } = require("../logica.js");
 
 const raiz = path.join(__dirname, "..");
 const cargados = (texto) => [...texto.matchAll(/logica\/(\w+)\.js/g)].map((m) => m[1]);
+const CARPETAS = [".", "paginas"];
+const htmls = () => CARPETAS.flatMap((c) => fs.readdirSync(path.join(raiz, c)).filter((f) => f.endsWith(".html")).map((f) => path.join(c, f)));
 
 test("cada trozo de la lógica existe, y no sobra ninguno en la carpeta", () => {
   const enCarpeta = fs.readdirSync(path.join(raiz, "logica")).map((f) => f.replace(/\.js$/, "")).sort();
@@ -13,7 +15,7 @@ test("cada trozo de la lógica existe, y no sobra ninguno en la carpeta", () => 
 });
 
 test("las páginas que usan la lógica cargan todos los trozos, en su orden", () => {
-  const paginas = fs.readdirSync(raiz).filter((f) => f.endsWith(".html"));
+  const paginas = htmls();
   let conLogica = 0;
   for (const pagina of paginas) {
     const lista = cargados(fs.readFileSync(path.join(raiz, pagina), "utf8"));
@@ -34,7 +36,7 @@ test("el service worker también, que es el que no avisa si falta uno", () => {
 });
 
 test("ninguna página sigue pidiendo el logica.js entero", () => {
-  for (const pagina of fs.readdirSync(raiz).filter((f) => f.endsWith(".html"))) {
+  for (const pagina of htmls()) {
     assert.doesNotMatch(fs.readFileSync(path.join(raiz, pagina), "utf8"), /src="logica\.js"/, pagina);
   }
 });

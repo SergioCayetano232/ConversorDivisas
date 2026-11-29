@@ -103,7 +103,7 @@ async function hacerMenus() {
 }
 
 chrome.runtime.onInstalled.addListener(async (detalles) => {
-  if (tocaBienvenida(detalles.reason)) chrome.tabs.create({ url: chrome.runtime.getURL("bienvenida.html") });
+  if (tocaBienvenida(detalles.reason)) chrome.tabs.create({ url: chrome.runtime.getURL("paginas/bienvenida.html") });
   // Me apunto de qué versión vienes, para que el popup sepa qué enseñarte de nuevo.
   const { versionVista } = await chrome.storage.local.get("versionVista");
   const vista = versionVistaAlInstalar(detalles, versionVista, chrome.runtime.getManifest().version);

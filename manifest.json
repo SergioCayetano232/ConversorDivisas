@@ -22,7 +22,7 @@
     "default_path": "popup.html?panel"
   },
   "options_ui": {
-    "page": "copia.html",
+    "page": "paginas/copia.html",
     "open_in_tab": true
   },
   "background": {

@@ -252,7 +252,7 @@ function extrasParaCompartir(cantidad, from, filas, comision = 0) {
 function urlImpresion({ from, to, rate, comision = 0, fecha = null }) {
   const p = new URLSearchParams({ from, to, rate: String(rate), comision: String(comision) });
   if (fecha) p.set("fecha", fecha);
-  return `imprimir.html?${p}`;
+  return `/paginas/imprimir.html?${p}`;
 }
 
 function leerImpresion(busqueda) {
