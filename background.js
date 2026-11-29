@@ -1683,8 +1683,11 @@ const SCRIPT_ALT = { id: "alt", matches: ["<all_urls>"], js: ["web/alt.js"], run
 async function ponerAlt({ inyectar = false } = {}) {
   try {
     const puesto = await chrome.permissions.contains(TODAS_LAS_WEBS);
-    const registrado = (await chrome.scripting.getRegisteredContentScripts({ ids: [SCRIPT_ALT.id] })).length > 0;
+    const [antes] = await chrome.scripting.getRegisteredContentScripts({ ids: [SCRIPT_ALT.id] });
+    const registrado = Boolean(antes);
     if (puesto && !registrado) await chrome.scripting.registerContentScripts([SCRIPT_ALT]);
+    // Quien dio el permiso antes de mover alt.js a web/ lo tiene con la ruta vieja.
+    if (puesto && registrado && antes.js?.[0] !== SCRIPT_ALT.js[0]) await chrome.scripting.updateContentScripts([SCRIPT_ALT]);
     if (!puesto && registrado) await chrome.scripting.unregisterContentScripts({ ids: [SCRIPT_ALT.id] });
     if (!puesto || !inyectar) return;
     // Lo registrado solo entra en lo que se cargue a partir de ahora; en las
