@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { NOVEDADES, compararVersiones, novedadesDesde, versionVistaAlInstalar } = require("../logica.js");
-const { TEXTOS } = require("../textos.js");
+const { TEXTOS } = require("../comun/textos.js");
 const manifest = require("../manifest.json");
 
 test("las versiones se comparan por números, no por letras", () => {

@@ -4,7 +4,7 @@ const {
   VIAJES_MAX, NOMBRE_VIAJE_MAX, leerViajes, viajeActivo, crearViaje, renombrarViaje, elegirViaje, borrarViaje, cambiarViaje,
   resumenViaje, archivoGastos,
 } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 const gasto = (id, valor = 10, to = "EUR") => ({
   id, from: "USD", to, cantidad: 12, valor, concepto: "", cuando: 1, categoria: "otros",

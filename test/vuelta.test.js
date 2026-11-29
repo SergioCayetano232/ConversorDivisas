@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { BILLETES, DIVISAS_BCE, pagosPosibles, vuelta, vueltaEnBilletes, pagoJusto } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 test("hay billetes para todas las divisas, de menor a mayor", () => {
   for (const { code } of DIVISAS_BCE) {

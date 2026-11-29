@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { leerMah, convertirMah, textoMah } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 test("lee los mAh, con el voltaje o sin él", () => {
   assert.deepEqual(leerMah("20000 mah"), { mah: 20000, voltios: 3.7 });

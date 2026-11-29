@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { leerManzana, convertirManzana, textoManzana, leerOmnibox } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 const cerca = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ≠ ${b}`);
 const texto = (t) => textoManzana(leerManzana(t));

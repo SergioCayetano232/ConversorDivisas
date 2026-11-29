@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { CON_TSE, leerSanitaria, textoSanitaria, CURRENCIES } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 test("entiende sanitaria, seguro y médico, con divisa o sin ella", () => {
   assert.deepEqual(leerSanitaria("sanitaria"), { code: null });

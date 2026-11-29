@@ -1,7 +1,7 @@
 const { test, afterEach } = require("node:test");
 const assert = require("node:assert");
 const { hoyParaCopiar } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 afterEach(() => ponerIdioma("es"));
 

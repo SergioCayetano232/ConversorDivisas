@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { VISADOS, leerVisado, textoVisado, CURRENCIES } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 test("entiende visado y visa, con divisa o sin ella", () => {
   assert.deepEqual(leerVisado("visado"), { code: null });

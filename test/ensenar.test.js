@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { paraEnsenar, REGATEO, IDIOMA_DE_DIVISA } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 test("el precio escrito como allí", () => {
   assert.equal(paraEnsenar(84000, "JPY").precio, "￥84,000");

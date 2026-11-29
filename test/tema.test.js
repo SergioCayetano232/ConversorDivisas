@@ -1,8 +1,8 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { TEMAS, leerTema, MEDIA_CLARO, mediaDeTema } = require("../tema.js");
+const { TEMAS, leerTema, MEDIA_CLARO, mediaDeTema } = require("../comun/tema.js");
 const { limpiarCopia, limpiarSync } = require("../logica.js");
-const { TEXTOS } = require("../textos.js");
+const { TEXTOS } = require("../comun/textos.js");
 
 test("lo que no es un tema es el automático", () => {
   assert.equal(leerTema("claro"), "claro");

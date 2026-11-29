@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { leerMbps, convertirMbps, textoMbps, leerOmnibox } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 const texto = (t) => textoMbps(leerMbps(t));
 

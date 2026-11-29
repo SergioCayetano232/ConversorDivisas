@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { HORARIOS, leerHorario, textoHorario, CURRENCIES } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 test("entiende horario, cenar y hours, con divisa o sin ella", () => {
   assert.deepEqual(leerHorario("horario"), { code: null });

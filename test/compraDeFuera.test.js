@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { paisIva, compraDeFuera, textoCompraDeFuera } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 test("el país sale del idioma del navegador", () => {
   assert.equal(paisIva(["es-ES", "en"]), "ES");

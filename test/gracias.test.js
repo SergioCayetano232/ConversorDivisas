@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { FRASES, leerGracias, textoGracias, CURRENCIES } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 test("entiende gracias, hola, frases y thanks, con divisa o sin ella", () => {
   assert.deepEqual(leerGracias("gracias"), { code: null });

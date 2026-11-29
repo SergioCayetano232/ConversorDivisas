@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { gastoParaCopiar } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 const gasto = { id: "a", from: "JPY", to: "EUR", cantidad: 4500, valor: 27.6, concepto: "Cena", categoria: "comida", pago: "tarjeta", cuando: 0 };
 

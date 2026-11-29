@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { exposicionPendientes, textoExposicion, crearPendiente } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 const pendiente = (id, cantidad, valor, from = "JPY", to = "EUR") =>
   crearPendiente({ id, from, to, cantidad, valor, concepto: "Hotel", cuando: Date.UTC(2026, 9, 1) });

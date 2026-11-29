@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { sumarSeleccion, notaDeSuma } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 test("varios precios en la misma divisa se suman", () => {
   assert.deepEqual(sumarSeleccion("Camiseta £12.50\nVaqueros £39.99\nEnvío £3.95"), { cantidades: [12.5, 39.99, 3.95], cantidad: 56.44, divisa: "GBP" });

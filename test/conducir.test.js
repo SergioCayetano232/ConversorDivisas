@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { leerConducir, textoConducir, POR_LA_IZQUIERDA, CARNE_EUROPEO, isValidCode } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 test("entiende conducir, coche y drive, con divisa o sin ella", () => {
   assert.deepEqual(leerConducir("conducir"), { code: null });

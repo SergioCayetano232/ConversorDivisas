@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { esAyerBarra, resumenAyerBarra, esAnteayerBarra, resumenAnteayerBarra } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 const gasto = (valor, dia, concepto = "", mes = 9) => ({
   id: `${dia}-${valor}`, from: "JPY", to: "EUR", cantidad: valor * 170, valor, concepto, categoria: "comida",

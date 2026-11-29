@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { destinoDelViaje, antesDeSalir, leerListo, marcarListo, progresoMaleta, leerViajes, CURRENCIES } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 const claves = (alli, aqui) => antesDeSalir(alli, aqui).map((c) => c.clave);
 

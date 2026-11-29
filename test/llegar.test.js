@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { leerLlegar, textoLlegar } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 test("entiende llegar, llegada, aterrizar y arrival, con divisa o sin ella", () => {
   assert.deepEqual(leerLlegar("llegar"), { code: null });

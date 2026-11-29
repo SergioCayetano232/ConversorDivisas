@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { nombreDeDestino, NOMBRE_VIAJE_MAX, CURRENCIES } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 test("el país de la divisa, con su bandera", () => {
   assert.equal(nombreDeDestino("JPY"), "🇯🇵 Japón");

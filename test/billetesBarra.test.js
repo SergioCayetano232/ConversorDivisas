@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { leerBilletes, textoBilletes } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 test("entiende billetes, banknotes y bills, con divisa o sin ella", () => {
   assert.deepEqual(leerBilletes("billetes"), { code: null });

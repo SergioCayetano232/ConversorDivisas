@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { fraseConSimbolo } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 test("la frase con el símbolo de cada lado", () => {
   assert.equal(fraseConSimbolo({ cantidad: 38.9, from: "EUR", valor: 42.79, to: "USD" }), "38,90 € = 42,79 $");

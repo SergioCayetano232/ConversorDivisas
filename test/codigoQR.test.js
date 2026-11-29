@@ -70,7 +70,7 @@ test("el SVG lleva el margen blanco y las rachas juntas", () => {
 
 test("el resumen del viaje en QR, y sin los días si es muy largo", () => {
   const { resumenParaQR, crearGasto, QR_VERSION_MAX } = require("../logica.js");
-  require("../textos.js").ponerIdioma("es");
+  require("../comun/textos.js").ponerIdioma("es");
   const gastos = (dias) => Array.from({ length: dias * 3 }, (_, i) => crearGasto({
     id: `g${i}`, from: "JPY", to: "EUR", cantidad: 1000 + i, valor: 6 + i / 100, concepto: "Cena", categoria: "comida",
     cuando: new Date(2026, 9, 1 + (i % dias), 13).getTime(),

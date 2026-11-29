@@ -110,7 +110,7 @@ test("no hay dos atajos para lo mismo", () => {
 });
 
 test("cada atajo tiene su texto en la ayuda, en los dos idiomas", () => {
-  const { TEXTOS } = require("../textos.js");
+  const { TEXTOS } = require("../comun/textos.js");
   for (const accion of Object.values(ATAJOS)) {
     assert.ok(TEXTOS.es[`atajo.${accion}`], `es: ${accion}`);
     assert.ok(TEXTOS.en[`atajo.${accion}`], `en: ${accion}`);

@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { previsionViaje, textoPrevision } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 const p = { importe: 1000, to: "EUR", desde: "2026-10-01", hasta: "2026-10-10" };
 const gasto = (valor, dia, categoria = "comida", to = "EUR") => ({

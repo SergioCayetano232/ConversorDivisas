@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { leerHoraZona, convertirHoraZona, textoHoraZona, leerOmnibox } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 // Madrid en noviembre (UTC+1); allí ya no hay horario de verano en EE. UU. y en Sídney sí.
 const invierno = new Date("2026-11-03T12:00:00Z");

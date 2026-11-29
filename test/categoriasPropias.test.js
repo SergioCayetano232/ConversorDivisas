@@ -5,7 +5,7 @@ const {
   emojiCategoria, crearCategoriaPropia, quitarCategoriaPropia, sinCategoria, crearGasto, leerGastos, leerTopes, desglose,
   leerViajes, archivarViaje, resumenParaCompartir, buscarGastos, crearCopia, leerCopia,
 } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 afterEach(() => ponerCategoriasPropias([]));
 

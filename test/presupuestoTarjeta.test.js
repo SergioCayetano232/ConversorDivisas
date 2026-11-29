@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { presupuestoEnTarjeta, textoPresupuestoTarjeta, crearPendiente } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 const presupuesto = { importe: 500, to: "EUR", hasta: "2026-10-10" };
 const viaje = (gastado, extra = {}) => ({ presupuesto, gastos: [{ to: "EUR", valor: gastado }], pendientes: [], ...extra });

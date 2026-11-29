@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { preguntarGastos, textoPregunta, buscarGastos, trozosResaltados } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 const el = (dia, hora = 12) => {
   const [a, m, d] = dia.split("-").map(Number);

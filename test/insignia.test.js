@@ -107,7 +107,7 @@ test("sin dos días buenos no hay cambio", () => {
 });
 
 test("con la fecha, debajo dice de qué día es la tasa", () => {
-  const { ponerIdioma } = require("../textos.js");
+  const { ponerIdioma } = require("../comun/textos.js");
   const ano = new Date().getFullYear();
   const par = { from: "EUR", to: "USD" };
   const duros = (x) => x.replace(/[\u00a0\u202f]/g, " ");

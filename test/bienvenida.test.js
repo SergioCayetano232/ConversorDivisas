@@ -53,7 +53,7 @@ test("tu divisa va en la copia y a tus otros ordenadores", () => {
 
 test("la demo convierte veinte de la otra divisa a la tuya", () => {
   const { demoDeBienvenida, divisaDeEjemplo } = require("../logica.js");
-  const { ponerIdioma } = require("../textos.js");
+  const { ponerIdioma } = require("../comun/textos.js");
   ponerIdioma("es");
   assert.equal(divisaDeEjemplo("EUR"), "USD");
   assert.equal(divisaDeEjemplo("USD"), "EUR");

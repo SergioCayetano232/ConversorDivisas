@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { TRUCO_TOLERANCIA, trucoDeCabeza, textoTruco, tituloTruco } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 const texto = (rate) => textoTruco(trucoDeCabeza(rate));
 

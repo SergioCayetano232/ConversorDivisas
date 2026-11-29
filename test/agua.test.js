@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { AGUA, leerAgua, textoAgua, CURRENCIES } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 test("entiende agua, grifo y water, con divisa o sin ella", () => {
   assert.deepEqual(leerAgua("agua"), { code: null });

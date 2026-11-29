@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { fraseParaCopiar, atajoPara } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 test("la frase lleva las dos cantidades con su divisa", () => {
   ponerIdioma("es");

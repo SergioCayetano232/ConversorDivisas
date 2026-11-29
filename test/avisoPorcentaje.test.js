@@ -3,7 +3,7 @@ const assert = require("node:assert");
 const {
   leerPorcentajeAviso, crearAvisoPorcentaje, leerAvisos, avisoCumplido, repartirAvisos, faltaParaAviso, mensajeAviso,
 } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 test("entiende el porcentaje con y sin signo", () => {
   assert.deepEqual(leerPorcentajeAviso("2 %"), { pct: 2, signo: 0 });

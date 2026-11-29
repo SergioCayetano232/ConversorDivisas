@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { CURRENCIES, PPA, PPA_EURO, nivelDePrecios, paisDePrecios, textoNivel } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 test("hay dato para todas las divisas", () => {
   for (const { code } of CURRENCIES) assert.ok(paisDePrecios(code), code);

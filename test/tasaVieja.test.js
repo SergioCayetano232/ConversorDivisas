@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { domingoDePascua, hayTasaEl, tasaVieja, textoTasaVieja } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 const dia = (iso) => { const [a, m, d] = iso.split("-").map(Number); return new Date(a, m - 1, d); };
 

@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { leerPropina, textoPropina } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 test("entiende propina y tip, con cuenta y divisa o sin ellas", () => {
   assert.deepEqual(leerPropina("propina"), { code: null, cuenta: null });

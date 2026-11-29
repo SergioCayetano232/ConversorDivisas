@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { PAGO_ALLI, CAJERO_NOTA, leerCajero, textoCajero, CURRENCIES } = require("../logica.js");
-const { ponerIdioma, TEXTOS } = require("../textos.js");
+const { ponerIdioma, TEXTOS } = require("../comun/textos.js");
 
 test("entiende cajero, atm y pagar, con divisa o sin ella", () => {
   assert.deepEqual(leerCajero("cajero"), { code: null });

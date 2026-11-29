@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { planJetLag, textoJetLag, antesDeSalir, JETLAG_MINIMO } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 test("a Japón, ocho horas por delante: tres noches antes y ocho días allí", () => {
   assert.deepEqual(planJetLag(480), { diferencia: 480, este: true, noches: 3, dias: 8 });

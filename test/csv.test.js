@@ -1,6 +1,6 @@
 const { test, afterEach } = require("node:test");
 const assert = require("node:assert");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 const { celdaCsv, csvHistorial, csvGastos, csvViajes } = require("../logica.js");
 
 afterEach(() => ponerIdioma("es"));

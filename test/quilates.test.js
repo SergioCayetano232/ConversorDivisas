@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { leerQuilates, convertirQuilates, textoQuilates, leerOmnibox } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 const texto = (t) => textoQuilates(leerQuilates(t));
 

@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { quitarUnidad, porUnidadMetrica, leerImporte } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 const cerca = (a, b, margen = 1e-6) => assert.ok(Math.abs(a - b) < margen, `${a} ≠ ${b}`);
 

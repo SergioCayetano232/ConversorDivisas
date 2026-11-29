@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { FESTIVOS, FESTIVOS_LUNA, pascuaOrtodoxa, fechaFestivo, festivosProximos, leerFestivos, textoFestivos, CURRENCIES, isoLocal } = require("../logica.js");
-const { ponerIdioma, tr } = require("../textos.js");
+const { ponerIdioma, tr } = require("../comun/textos.js");
 
 const iso = (d) => isoLocal(d);
 

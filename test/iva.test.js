@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { IVA, TAX_FREE, leerIva, textoIva, CURRENCIES } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 test("entiende iva, vat y gst, con precio, con divisa o con las dos", () => {
   assert.deepEqual(leerIva("iva"), { code: null, precio: null });

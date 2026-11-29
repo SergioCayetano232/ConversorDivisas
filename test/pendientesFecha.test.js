@@ -4,7 +4,7 @@ const {
   crearGasto, crearPendiente, leerPendientes, leerViajes, pagarPendiente, cambiarVence, pendientesPorFecha, tocaPagar,
   tonoVence, textoVence, tocaPendientes, avisadosPendientes, mensajePendientes, apuntarPendiente,
 } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 const pendiente = (id, vence, extra = {}) => ({
   ...crearGasto({ id, from: "JPY", to: "EUR", cantidad: 48000, valor: 300, concepto: "Hotel Kioto", cuando: 1, categoria: "alojamiento", ...extra }),

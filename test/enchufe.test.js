@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { ENCHUFES, leerEnchufe, enchufeDe, textoEnchufe, CURRENCIES } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 test("entiende enchufe y plug, con divisa o sin ella", () => {
   assert.deepEqual(leerEnchufe("enchufe"), { code: null });

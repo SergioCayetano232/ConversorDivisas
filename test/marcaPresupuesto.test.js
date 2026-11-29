@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { leerPresupuesto, leerMarca, marcarPresupuesto, cambioDesdeMarca, textoCambioMarca } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 const base = { importe: 1600, to: "EUR", desde: "2026-12-10", hasta: "2026-12-16" };
 const marca = { dia: "2026-11-01", divisa: "JPY", tasa: 0.0060 };

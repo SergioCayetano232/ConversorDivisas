@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { descifrado, SIGNOS_DESCIFRAR } = require("../luz.js");
+const { descifrado, SIGNOS_DESCIFRAR } = require("../comun/luz.js");
 
 const siempre = (n) => () => n;
 

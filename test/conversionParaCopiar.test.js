@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { conversionParaCopiar } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 const fila = { cantidad: 38.9, from: "EUR", resultado: 42.79, to: "USD", cuando: 1000 };
 

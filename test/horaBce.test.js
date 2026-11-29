@@ -5,7 +5,7 @@ process.env.TZ = "Europe/Madrid";
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { horaBce, textoActualizado, proximaTasa, textoProximaTasa } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 ponerIdioma("es");
 const a = (texto) => new Date(texto).getTime();

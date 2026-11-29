@@ -11,8 +11,8 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 // En el navegador textos.js y tema.js ya van cargados delante; aquí hay que pedirlos.
-if (typeof tr === "undefined") Object.assign(globalThis, require("./textos.js"));
-if (typeof leerTema === "undefined") Object.assign(globalThis, require("./tema.js"));
+if (typeof tr === "undefined") Object.assign(globalThis, require("./comun/textos.js"));
+if (typeof leerTema === "undefined") Object.assign(globalThis, require("./comun/tema.js"));
 
 // Igual que los <script>: todos en el mismo ámbito, para que se vean entre ellos
 // sin tener que exportarse nada unos a otros.

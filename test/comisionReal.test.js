@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { cargoEnDivisa, comisionReal, textoComisionReal } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 // Lo que vale 1 yen y 1 dólar en euros, del BCE. El sábado no hay: vale el viernes.
 const tasas = {

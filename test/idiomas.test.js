@@ -2,7 +2,7 @@ const { test, afterEach } = require("node:test");
 const assert = require("node:assert");
 const {
   TEXTOS, NOMBRES_IDIOMA, idiomaPara, idiomaElegido, ponerIdioma, idiomaActual, tr, separadorDecimal,
-} = require("../textos.js");
+} = require("../comun/textos.js");
 const {
   CURRENCIES, nombreDe, filtrarDivisas, parseAmount, leerImporte, fechaCorta, fechaLarga, textoMomento,
   notaDiaHabil, haceCuanto, textoParaCopiar, textoInsignia, tituloInsignia, mensajeAviso, errorMessageFor,

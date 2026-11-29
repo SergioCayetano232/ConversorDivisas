@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { tocaTaxFree, mensajeTaxFree, TAX_FREE_HORA, leerViajes } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 const compra = (id, cantidad, valor, categoria = "compras") => ({
   id, from: "JPY", to: "EUR", cantidad, valor, concepto: "", cuando: new Date(2026, 10, 3, 12).getTime(), categoria, pago: "tarjeta", comision: 0,

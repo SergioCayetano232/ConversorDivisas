@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { extrasParaCompartir } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 const filas = [{ code: "USD", valor: 56.04 }, { code: "GBP", valor: 43.15 }, { code: "JPY", valor: 9030.06 }];
 

@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { CURRENCIES, simboloDe, textoConSimbolo } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 // Intl separa con un espacio que no se parte; para comparar, uno normal.
 const ver = (texto) => texto.replace(/ | /g, " ");

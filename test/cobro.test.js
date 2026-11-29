@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { crearGasto, saldarPago, cuentasViaje, mensajeCobro, COBRO_GASTOS_MAX } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 let reloj = 0;
 const gasto = (id, valor, { pagador, entre, concepto = "Cena", to = "EUR" } = {}) => crearGasto({

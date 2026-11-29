@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { sombraDeLuz, SOMBRA_MAX } = require("../luz.js");
+const { sombraDeLuz, SOMBRA_MAX } = require("../comun/luz.js");
 
 test("con el ratón en el centro la sombra cae recta", () => {
   assert.deepEqual(sombraDeLuz(100, 50, 200, 100), { x: 0, y: 0 });

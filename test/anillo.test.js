@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { leerAnillo, convertirAnillo, textoAnillo } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 test("hasta 13,5 es americana; más, española", () => {
   assert.deepEqual(leerAnillo("anillo 7"), { valor: 7, de: "us" });

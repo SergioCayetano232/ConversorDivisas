@@ -110,7 +110,7 @@ test("con el par dado la vuelta también sale, y con otro par no", () => {
 });
 
 test("la pastilla se llena según se acerca, y el texto va con un decimal", () => {
-  const { ponerIdioma } = require("../textos.js");
+  const { ponerIdioma } = require("../comun/textos.js");
   ponerIdioma("es");
   assert.equal(cercaniaAviso(0), 1);
   assert.ok(Math.abs(cercaniaAviso(0.01) - 0.8) < 1e-12);

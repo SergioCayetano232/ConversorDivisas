@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { tonoHolograma, HOLO_VUELTA } = require("../luz.js");
+const { tonoHolograma, HOLO_VUELTA } = require("../comun/luz.js");
 
 test("de un borde al otro recorre los colores", () => {
   assert.equal(tonoHolograma(0, 300), 0);

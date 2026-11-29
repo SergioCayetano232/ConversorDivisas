@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { comparaConCasa, textoCasa, DIAS_POR_MES } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 const media = (n, to = "EUR") => ({ media: n, to, dias: 5 });
 const casa = (precio, divisa = "EUR") => ({ precio, divisa });

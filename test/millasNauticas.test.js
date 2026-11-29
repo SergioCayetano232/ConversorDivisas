@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { leerMillasNauticas, convertirMillasNauticas, textoMillasNauticas, leerDistancia, convertirNudos } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 const cerca = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`);
 const texto = (t) => textoMillasNauticas(leerMillasNauticas(t));

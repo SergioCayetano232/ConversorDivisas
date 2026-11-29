@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { VISTOS_MAX, paginaVista, apuntarVisto, cambioDesdeVisto, textoVisto } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 const DIA = 86400000;
 const AHORA = Date.UTC(2026, 10, 24, 12);

@@ -62,7 +62,7 @@ test("sin cantidad no hay cuenta, y sin tasa solo la de la divisa de origen", ()
 });
 
 test("el reparto para el grupo lleva la cuenta, la propina y lo de cada uno", () => {
-  const { ponerIdioma } = require("../textos.js");
+  const { ponerIdioma } = require("../comun/textos.js");
   ponerIdioma("es");
   const reparto = { propina: 10, personas: 2 };
   const texto = cuentaParaCompartir(repartirCuenta(120, 0.9, reparto), "USD", "EUR", reparto).replace(/\u00a0/g, " ");
@@ -75,7 +75,7 @@ test("el reparto para el grupo lleva la cuenta, la propina y lo de cada uno", ()
 });
 
 test("sin propina, solo o en la misma divisa, sobra lo que no aporta", () => {
-  const { ponerIdioma } = require("../textos.js");
+  const { ponerIdioma } = require("../comun/textos.js");
   ponerIdioma("es");
   const solo = { propina: 0, personas: 1 };
   assert.equal(cuentaParaCompartir(repartirCuenta(50, 0.9, solo), "USD", "EUR", solo), "*🧾 La cuenta: 50,00 USD*\n_≈ 45,00 EUR_");
@@ -85,7 +85,7 @@ test("sin propina, solo o en la misma divisa, sobra lo que no aporta", () => {
 });
 
 test("en inglés el reparto también se entiende", () => {
-  const { ponerIdioma } = require("../textos.js");
+  const { ponerIdioma } = require("../comun/textos.js");
   ponerIdioma("en");
   try {
     const reparto = { propina: 15, personas: 4 };

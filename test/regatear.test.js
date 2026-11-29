@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { REGATEO, leerRegatear, textoRegatear, CURRENCIES } = require("../logica.js");
-const { ponerIdioma } = require("../textos.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 test("entiende regatear, con precio, con divisa o sin nada", () => {
   assert.deepEqual(leerRegatear("regatear"), { code: null, precio: null });
