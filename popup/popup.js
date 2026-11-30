@@ -4546,6 +4546,7 @@ function crearFilaGasto(gasto, i, peso, rey = false) {
   fila.classList.toggle("is-fijo", esFijo(gasto));
   fila.classList.toggle("is-devolucion", esDevolucion(gasto));
   if (gasto.mixto) fila.classList.add(gasto.mixto === gasto.id ? "is-mixto-arriba" : "is-mixto-abajo");
+  if (gasto.vale) fila.dataset.vale = gasto.vale;
   if (cascadaGastos || gasto.id === gastoNuevo) {
     fila.classList.add("is-nueva");
     fila.style.setProperty("--i", cascadaGastos ? Math.min(i, 12) : 0);
@@ -4592,7 +4593,8 @@ function crearFilaGasto(gasto, i, peso, rey = false) {
   cuanto.addEventListener("dblclick", () => onCopiarGasto(gasto, cuanto));
   const texto = document.createElement("span");
   texto.className = "gastos__texto";
-  texto.setAttribute("aria-label", tr("gastos.fila", { concepto, cantidad: nf.format(gasto.cantidad), from: gasto.from, valor }) + (gasto.mixto ? `. ${tr("mixto.fila")}` : ""));
+  texto.setAttribute("aria-label", tr("gastos.fila", { concepto, cantidad: nf.format(gasto.cantidad), from: gasto.from, valor })
+    + (gasto.mixto ? `. ${tr("mixto.fila")}` : "") + (gasto.vale ? `. ${tr(`valio.${gasto.vale}`)}` : ""));
   // El efectivo va como un punto en el icono: en la fila no cabe nada más.
   if (gasto.pago === "efectivo") {
     icono.classList.add("is-efectivo");
@@ -8393,6 +8395,27 @@ function editarConcepto(gasto, que) {
     });
     notaFila.append(vuelta);
   }
+  // ¿Mereció la pena? Un toque y se queda; otra vez el mismo, se quita.
+  if (!esDevolucion(gasto)) {
+    for (const [vale, emoji] of [["si", "👍"], ["no", "👎"]]) {
+      const pulgar = document.createElement("button");
+      pulgar.type = "button";
+      pulgar.className = "gastos__devolver gastos__vale";
+      pulgar.dataset.vale = vale;
+      pulgar.textContent = emoji;
+      pulgar.title = tr(`valio.${vale}`);
+      pulgar.setAttribute("aria-label", pulgar.title);
+      pulgar.setAttribute("aria-pressed", String(gasto.vale === vale));
+      pulgar.addEventListener("click", () => {
+        const desde = pulgar.getBoundingClientRect();
+        gastos = valorarGasto(gastos, gasto.id, vale);
+        guardarViajes();
+        if (gastos.find((g) => g.id === gasto.id)?.vale === vale) pulgarQueSube(emoji, desde);
+        acabar(true);
+      });
+      notaFila.append(pulgar);
+    }
+  }
   // Lo que pagaste con lo que te quedaba en la cartera y el resto con tarjeta.
   if (!esDevolucion(gasto) && !gasto.mixto) {
     const mixto = document.createElement("button");
@@ -8595,6 +8618,19 @@ function editarConcepto(gasto, que) {
   fila.after(tira, notaFila, ...(entreFila ? [entreFila] : []));
   campo.focus();
   campo.select();
+}
+
+// El pulgar sube desde el botón y se desvanece, como un "me gusta".
+function pulgarQueSube(emoji, desde) {
+  if (sinMovimiento.matches || !desde.width) return;
+  const vuela = document.createElement("span");
+  vuela.className = "pulgar-sube";
+  vuela.setAttribute("aria-hidden", "true");
+  vuela.textContent = emoji;
+  vuela.style.left = `${desde.left + desde.width / 2}px`;
+  vuela.style.top = `${desde.top}px`;
+  document.body.append(vuela);
+  vuela.addEventListener("animationend", () => vuela.remove(), { once: true });
 }
 
 // Sale la parte en efectivo de debajo de la de tarjeta, como si se partiera.

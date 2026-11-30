@@ -73,6 +73,10 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   quitas uno o los vacías todos sin querer, tienes cinco segundos para
   deshacerlo. También se quita arrastrándolo a la izquierda: se va tiñendo de
   rojo y, pasado un tercio de la fila (o lanzándolo rápido), sale volando
+- ¿Mereció la pena? Al pulsar el concepto, con 👍 o 👎 lo dices de cada gasto
+  (otra vez el mismo y se quita). Sale pequeño en la esquina de su icono, y en
+  el resumen para WhatsApp va lo que más mereció la pena y lo que te sobró
+  ("👎 Lo que no: 45,00 EUR en 2 cosas")
 - Dictar el gasto, con el micrófono del concepto: dices "cena cuarenta y
   cinco", "doce con cincuenta de taxi" o "500 de metro en efectivo" y se
   apunta, con su concepto, su categoría y cómo pagaste (eso, solo para ese

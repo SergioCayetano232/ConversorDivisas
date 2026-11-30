@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const {
-  GASTOS_MAX, CONCEPTO_MAX, crearGasto, leerGastos, efectivoQueda, apuntarGasto, quitarGasto, cambiarConcepto, cambiarImporte, partirPago, apuntarPartido, repetirGasto, devolverGasto, devolverTodos, sumarPorDivisa, gastosPorDia, mediaPorDia, nombreDia, comisionesPagadas, pagadoEnEfectivo, gastadoHoy,
+  GASTOS_MAX, CONCEPTO_MAX, crearGasto, leerGastos, efectivoQueda, apuntarGasto, quitarGasto, cambiarConcepto, cambiarImporte, partirPago, apuntarPartido, valorarGasto, loQueValio, resumenParaCompartir, repetirGasto, devolverGasto, devolverTodos, sumarPorDivisa, gastosPorDia, mediaPorDia, nombreDia, comisionesPagadas, pagadoEnEfectivo, gastadoHoy,
 } = require("../logica.js");
 
 const hora = (dia, h = 12) => new Date(...dia.split("-").map((n, i) => (i === 1 ? n - 1 : Number(n))), h).getTime();
@@ -365,4 +365,38 @@ test("la marca de mixto se guarda y se lee", () => {
   assert.equal(a.mixto, "a");
   const [b] = leerGastos([{ ...gasto({ id: "b" }), mixto: 3 }]);
   assert.equal(b.mixto, undefined);
+});
+
+test("valorar un gasto: 👍, 👎, y pulsando otra vez el mismo se quita", () => {
+  const lista = [gasto({ id: "r" })];
+  const si = valorarGasto(lista, "r", "si");
+  assert.equal(si[0].vale, "si");
+  assert.equal(valorarGasto(si, "r", "no")[0].vale, "no");
+  assert.equal("vale" in valorarGasto(si, "r", "si")[0], false);
+  assert.equal(valorarGasto(lista, "r", "quizá"), lista);
+  assert.equal(valorarGasto(lista, "otro", "si"), lista);
+});
+
+test("se guarda y se lee; lo raro se tira", () => {
+  const [a, b] = leerGastos([{ ...gasto({ id: "a" }), vale: "si" }, { ...gasto({ id: "b" }), vale: "mucho" }]);
+  assert.equal(a.vale, "si");
+  assert.equal(b.vale, undefined);
+});
+
+test("lo que mereció la pena, de lo más caro a lo menos, y lo que sobró", () => {
+  const lista = [
+    { ...gasto({ id: "1", concepto: "Ryokan", valor: 120 }), vale: "si" },
+    { ...gasto({ id: "2", concepto: "Sushi", valor: 45 }), vale: "si" },
+    { ...gasto({ id: "3", concepto: "Museo", valor: 15 }), vale: "no" },
+    { ...gasto({ id: "4", concepto: "Taxi", valor: 30 }), vale: "no" },
+    gasto({ id: "5", concepto: "Café", valor: 4 }),
+  ];
+  const v = loQueValio(lista);
+  assert.deepEqual(v.buenos.map((g) => g.concepto), ["Ryokan", "Sushi"]);
+  assert.equal(v.malos, 2);
+  assert.equal(v.sobro, 45);
+  assert.equal(loQueValio([gasto({ id: "x" })]), null);
+  const texto = resumenParaCompartir({ nombre: "Japón", gastos: lista, presupuesto: null, personas: 1 }, "2026-10-04");
+  assert.match(texto, /👍 Lo que mereció la pena: Ryokan, Sushi/);
+  assert.match(texto, /👎 Lo que no: 45,00 EUR en 2 cosas/);
 });

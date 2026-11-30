@@ -362,7 +362,7 @@ function leerGastos(guardado) {
   if (!Array.isArray(guardado)) return [];
   // Los de antes de las categorías no traen ninguna: la saco del concepto, como
   // al apuntarlos, y si no dice nada van a "otros".
-  return guardado.filter(esGastoBueno).slice(0, GASTOS_MAX).map(({ pagador, fijo, nota, entre, partes, alBce, mixto, ...g }) => ({
+  return guardado.filter(esGastoBueno).slice(0, GASTOS_MAX).map(({ pagador, fijo, nota, entre, partes, alBce, mixto, vale, ...g }) => ({
     ...g,
     categoria: esCategoria(g.categoria) ? g.categoria : adivinarCategoria(g.concepto) ?? CATEGORIA_POR_DEFECTO,
     pago: leerPago(g.pago),
@@ -375,6 +375,7 @@ function leerGastos(guardado) {
     ...(leerPartes(partes) ? { partes: leerPartes(partes) } : {}),
     ...(Number.isFinite(alBce) && Math.sign(alBce) === Math.sign(g.valor) ? { alBce } : {}),
     ...(typeof mixto === "string" && mixto ? { mixto } : {}),
+    ...(VALES.includes(vale) ? { vale } : {}),
   }));
 }
 
@@ -667,6 +668,40 @@ function cambiarConcepto(lista, id, concepto) {
   if (!gasto || gasto.concepto === limpio) return lista;
   const categoria = gasto.categoria === CATEGORIA_POR_DEFECTO ? adivinarCategoria(limpio) ?? gasto.categoria : gasto.categoria;
   return lista.map((g) => (g.id === id ? { ...g, concepto: limpio, categoria } : g));
+}
+
+// ¿Mereció la pena? Lo dices tú, gasto a gasto. Pulsando otra vez el mismo se
+// quita, que a veces no lo tienes claro.
+const VALES = ["si", "no"];
+
+function valorarGasto(lista, id, vale) {
+  if (!VALES.includes(vale)) return lista;
+  const gasto = lista.find((g) => g.id === id);
+  if (!gasto) return lista;
+  return lista.map((g) => {
+    if (g.id !== id) return g;
+    const { vale: antes, ...resto } = g;
+    return antes === vale ? resto : { ...resto, vale };
+  });
+}
+
+// Para el resumen: lo que más te gustó, de lo más caro a lo menos, y lo que
+// sobró. En la divisa que más suma, como todo lo demás.
+const VALIO_MAX = 3;
+
+function loQueValio(gastos) {
+  const principal = sumarPorDivisa(gastos)[0];
+  if (!principal) return null;
+  const suyos = gastos.filter((g) => g.to === principal.to && g.cantidad > 0);
+  const buenos = suyos.filter((g) => g.vale === "si").sort((a, b) => b.valor - a.valor);
+  const malos = suyos.filter((g) => g.vale === "no");
+  if (!buenos.length && !malos.length) return null;
+  return {
+    buenos: buenos.slice(0, VALIO_MAX),
+    malos: malos.length,
+    sobro: Math.round(malos.reduce((s, g) => s + g.valor, 0) * 100) / 100,
+    to: principal.to,
+  };
 }
 
 // Un cero de más o de menos al teclear. Escalo el valor con la misma tasa y la

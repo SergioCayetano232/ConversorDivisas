@@ -851,6 +851,9 @@ function resumenParaCompartir({ nombre, gastos, presupuesto, personas, gente, sa
       que: estrella.concepto, veces: estrella.veces, valor: dinero(estrella.total, estrella.to),
     }));
   }
+  const valio = loQueValio(gastos);
+  if (valio?.buenos.length) lineas.push(tr("compartir.valio", { que: valio.buenos.map((g) => g.concepto || nombreCategoria(g.categoria)).join(", ") }));
+  if (valio?.malos) lineas.push(tr(valio.malos === 1 ? "compartir.noValioUno" : "compartir.noValio", { n: valio.malos, valor: dinero(valio.sobro, valio.to) }));
   const finde = findeContraSemana(gastos, hoyIso);
   if (finde) {
     lineas.push(finde.veces

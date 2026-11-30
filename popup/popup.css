@@ -7098,9 +7098,18 @@ body::after {
 
 .gastos__nota-fila {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  row-gap: 2px;
   flex-shrink: 0;
   margin: -2px 54px 2px 0;
   animation: dias-baja 260ms var(--ease-out);
+}
+
+/* La nota ocupa su línea entera y los botones cuelgan debajo: en una sola ya
+   no cabían y la nota se quedaba en nada. */
+.gastos__nota-fila > .gastos__nota-campo:not(.gastos__parte) {
+  flex-basis: 100%;
 }
 
 .gastos__nota-campo {
@@ -9260,6 +9269,68 @@ body::after {
   border-radius: 50%;
   background: var(--jade);
   box-shadow: 0 0 0 1.5px var(--graphite), 0 0 6px var(--jade-glow);
+}
+
+/* Lo que mereció la pena (o no), en la esquina de arriba del icono. */
+.gastos__fila[data-vale] .gastos__icono {
+  position: relative;
+}
+
+.gastos__fila[data-vale] .gastos__icono::before {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  font-size: 7px;
+  line-height: 1;
+  filter: drop-shadow(0 0 1px var(--graphite));
+}
+
+.gastos__fila[data-vale="si"] .gastos__icono::before {
+  content: "👍";
+}
+
+.gastos__fila[data-vale="no"] .gastos__icono::before {
+  content: "👎";
+  opacity: 0.75;
+}
+
+.gastos__vale {
+  padding-inline: 4px;
+  border-color: var(--hairline-strong);
+  filter: grayscale(1);
+  opacity: 0.7;
+  transition: filter var(--fast) var(--ease), opacity var(--fast) var(--ease), transform var(--fast) var(--ease-spring);
+}
+
+.gastos__vale:hover,
+.gastos__vale[aria-pressed="true"] {
+  filter: none;
+  opacity: 1;
+}
+
+.gastos__vale:hover {
+  transform: translateY(-1px) rotate(-8deg);
+}
+
+.gastos__vale[aria-pressed="true"] {
+  background: var(--brass-ghost);
+  border-color: var(--brass-dim);
+}
+
+/* El pulgar que sube al marcarlo, va en el body y por encima de todo. */
+.pulgar-sube {
+  position: fixed;
+  z-index: 50;
+  font-size: 16px;
+  pointer-events: none;
+  transform: translate(-50%, 0);
+  animation: pulgar-sube 900ms var(--ease-out) forwards;
+}
+
+@keyframes pulgar-sube {
+  0% { opacity: 0; transform: translate(-50%, 4px) scale(0.6); }
+  25% { opacity: 1; transform: translate(-50%, -10px) scale(1.4) rotate(-12deg); }
+  100% { opacity: 0; transform: translate(-50%, -42px) scale(1) rotate(6deg); }
 }
 
 /* El más caro del día lleva corona delante de la cifra. En la esquina del
