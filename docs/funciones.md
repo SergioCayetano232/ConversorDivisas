@@ -505,7 +505,11 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   solo por el cambio desde que te diste de alta ("▼ 2,2 %"), con el cambio de
   ese día. Tu divisa es la de tus gastos de viaje, o la de tu idioma si aún
   no tienes. Si pones otra vez una con el mismo nombre, le cambias el precio.
-  Hasta doce, y van en la copia de seguridad
+  Hasta doce, y van en la copia de seguridad. Cada una dice cuándo te cobra
+  ("📅 15 dic", o "Mañana" en dorado), que es cada mes o cada año el día que
+  pusiste de alta, con una raya debajo que se llena según se acerca. Y el día
+  antes, a partir de las nueve, te salta una notificación con lo que será en la
+  tuya al cambio de hoy ("Mañana te cobra Netflix: 15,49 USD ≈ 14,14 EUR")
 - Pastillas con tus últimos pares, para cambiar de uno a otro con un clic. Con
   la chincheta que sale al pasar el ratón fijas uno, y ese ya no se va aunque
   cambies mucho de par. Hasta tres. El que tienes puesto, con la `F`

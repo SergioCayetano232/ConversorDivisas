@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const {
-  SUSCRIPCIONES_MAX, crearSuscripcion, leerSuscripciones, ponerSuscripcion, quitarSuscripcion, cuentaSuscripciones,
+  SUSCRIPCIONES_MAX, crearSuscripcion, leerSuscripciones, ponerSuscripcion, quitarSuscripcion, cuentaSuscripciones, proximoCobro, tocaCobrar, avisadosCobros, mensajeCobros,
 } = require("../logica.js");
 
 const netflix = { id: "n", nombre: "Netflix", importe: 15.49, divisa: "USD", to: "EUR", periodo: "mes", alta: "2024-03-01", tasa: 0.92 };
@@ -84,4 +84,61 @@ test("van en la copia de seguridad, limpias", () => {
   assert.ok(CLAVES_COPIA.includes("suscripciones"));
   assert.deepEqual(limpiarCopia({ suscripciones: [netflix, { id: "rota" }] }).suscripciones.map((s) => s.id), ["n"]);
   assert.equal("suscripciones" in limpiarCopia({}), false, "las copias de antes no traen nada");
+});
+
+const sus = (extra) => crearSuscripcion({ id: "n", nombre: "Netflix", importe: 15.49, divisa: "USD", to: "EUR", periodo: "mes", alta: "2026-03-05", tasa: 0.9, ...extra });
+
+test("el próximo cobro es cada mes el día de alta", () => {
+  assert.equal(proximoCobro(sus(), "2026-11-30"), "2026-12-05");
+  assert.equal(proximoCobro(sus(), "2026-12-05"), "2026-12-05", "el mismo día cuenta");
+  assert.equal(proximoCobro(sus(), "2026-12-06"), "2027-01-05");
+});
+
+test("la del 31 cobra el último día en los meses cortos, y vuelve al 31", () => {
+  const s = sus({ alta: "2026-01-31" });
+  assert.equal(proximoCobro(s, "2026-02-01"), "2026-02-28");
+  assert.equal(proximoCobro(s, "2026-03-01"), "2026-03-31");
+  assert.equal(proximoCobro(s, "2026-11-01"), "2026-11-30");
+});
+
+test("la anual, una vez al año", () => {
+  const s = sus({ periodo: "anio", alta: "2025-02-10" });
+  assert.equal(proximoCobro(s, "2026-02-11"), "2027-02-10");
+  assert.equal(proximoCobro(s, "2026-01-01"), "2026-02-10");
+});
+
+test("avisa el día antes desde las nueve, y una sola vez por cobro", () => {
+  const lista = [sus(), sus({ id: "i", nombre: "iCloud", alta: "2026-01-20", divisa: "GBP" })];
+  assert.equal(tocaCobrar(lista, [], new Date(2026, 11, 4, 8)), null, "antes de las nueve no");
+  const cobros = tocaCobrar(lista, [], new Date(2026, 11, 4, 9));
+  assert.deepEqual(cobros.map((s) => [s.nombre, s.cobro]), [["Netflix", "2026-12-05"]]);
+  const avisados = avisadosCobros([], lista, cobros, "2026-12-04");
+  assert.deepEqual(avisados, ["n:2026-12-05"]);
+  assert.equal(tocaCobrar(lista, avisados, new Date(2026, 11, 5, 10)), null, "ese cobro ya lo avisé");
+});
+
+test("si el día antes no abriste Chrome, avisa el mismo día", () => {
+  const cobros = tocaCobrar([sus()], [], new Date(2026, 11, 5, 12));
+  assert.equal(cobros[0].cobro, "2026-12-05");
+});
+
+test("las claves viejas y las de las que ya no están se van", () => {
+  const avisados = avisadosCobros(["n:2026-11-05", "x:2026-12-01", "n:2026-12-05"], [sus()], [], "2026-12-01");
+  assert.deepEqual(avisados, ["n:2026-12-05"]);
+});
+
+test("el mensaje dice cuánto es en tu divisa con lo de hoy", () => {
+  const [s] = tocaCobrar([sus()], [], new Date(2026, 11, 4, 9));
+  const m = mensajeCobros([s], { EUR: { USD: 0.92 } }, "2026-12-04");
+  assert.equal(m.titulo, "Mañana te cobra Netflix");
+  assert.equal(m.cuerpo, "15,49 USD ≈ 14,25 EUR al cambio de hoy");
+  assert.equal(mensajeCobros([s], {}, "2026-12-04").cuerpo, "15,49 USD");
+});
+
+test("varias el mismo día, sumadas si son de la misma divisa tuya", () => {
+  const lista = [sus(), sus({ id: "s", nombre: "Spotify", importe: 10, alta: "2026-06-05" })];
+  const cobros = tocaCobrar(lista, [], new Date(2026, 11, 5, 9));
+  const m = mensajeCobros(cobros, { EUR: { USD: 1 } }, "2026-12-05");
+  assert.equal(m.titulo, "Hoy te cobran 2 suscripciones");
+  assert.equal(m.cuerpo, "Netflix, Spotify · unos 25,49 EUR al cambio de hoy");
 });

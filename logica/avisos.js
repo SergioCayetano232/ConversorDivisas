@@ -382,6 +382,69 @@ function cuentaSuscripciones(lista, tasas = {}) {
   return { filas, totales: [...totales.values()].sort((a, b) => b.n - a.n) };
 }
 
+// El día de alta es el primer cobro: luego cada mes, o cada año, ese mismo día.
+// En los meses cortos, el último: la que empezó un 31 cobra el 30 de noviembre.
+function proximoCobro(s, hoyIso = hoy()) {
+  const [a, m, d] = s.alta.split("-").map(Number);
+  const paso = s.periodo === "anio" ? 12 : 1;
+  for (let n = 0; ; n += paso) {
+    const ultimo = new Date(a, m + n, 0).getDate();
+    const iso = isoLocal(new Date(a, m - 1 + n, Math.min(d, ultimo)));
+    if (iso >= hoyIso) return iso;
+  }
+}
+
+// Como lo pendiente, a las nueve. El día antes, para que no te pille; y si ese
+// día no abriste Chrome, el mismo día del cobro.
+const SUSCRIPCION_HORA = 9;
+const claveCobro = (s, fecha) => `${s.id}:${fecha}`;
+
+function tocaCobrar(lista, avisados, ahora = new Date()) {
+  if (ahora.getHours() < SUSCRIPCION_HORA) return null;
+  const hoyIso = isoLocal(ahora);
+  const manana = isoLocal(new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + 1));
+  const ya = new Set(Array.isArray(avisados) ? avisados : []);
+  const cobros = leerSuscripciones(lista)
+    .map((s) => ({ ...s, cobro: proximoCobro(s, hoyIso) }))
+    .filter((s) => (s.cobro === hoyIso || s.cobro === manana) && !ya.has(claveCobro(s, s.cobro)));
+  return cobros.length ? cobros : null;
+}
+
+// Solo las claves de las que siguen ahí y no han pasado, que la lista no crezca.
+function avisadosCobros(avisados, lista, cobros, hoyIso = hoy()) {
+  const vivas = new Set(leerSuscripciones(lista).map((s) => s.id));
+  const siguen = (Array.isArray(avisados) ? avisados : []).filter((c) => vivas.has(c.split(":")[0]) && c.split(":")[1] >= hoyIso);
+  return [...new Set([...siguen, ...cobros.map((s) => claveCobro(s, s.cobro))])];
+}
+
+// "Mañana te cobra Netflix: 15,49 USD ≈ 14,20 EUR". Con lo de hoy si lo tengo; sin
+// tasa, solo lo de allí, que es lo que te van a cobrar seguro.
+function mensajeCobros(cobros, tasas = {}, hoyIso = hoy()) {
+  const dinero = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const cuando = cobros.every((s) => s.cobro === hoyIso) ? "hoy" : "manana";
+  const enTuya = (s) => {
+    const tasa = tasas[s.to]?.[s.divisa];
+    return tasa > 0 ? s.importe * tasa : null;
+  };
+  if (cobros.length === 1) {
+    const [s] = cobros;
+    const tuyo = enTuya(s);
+    const importe = `${dinero.format(s.importe)} ${s.divisa}`;
+    return {
+      titulo: tr(`suscripciones.cobro.${cuando}`, { nombre: s.nombre }),
+      cuerpo: tuyo === null ? importe : tr("suscripciones.cobro.cuanto", { importe, tuyo: `${dinero.format(tuyo)} ${s.to}` }),
+    };
+  }
+  const nombres = cobros.map((s) => s.nombre).join(", ");
+  const tuyos = cobros.map(enTuya);
+  const divisas = new Set(cobros.map((s) => s.to));
+  const suma = tuyos.every((t) => t !== null) && divisas.size === 1 ? tuyos.reduce((a, b) => a + b, 0) : null;
+  return {
+    titulo: tr(`suscripciones.cobro.${cuando}Varias`, { n: cobros.length }),
+    cuerpo: suma === null ? nombres : `${nombres} · ${tr("suscripciones.cobro.suma", { tuyo: `${dinero.format(suma)} ${[...divisas][0]}` })}`,
+  };
+}
+
 // Cuatro caben en dos filas de la pestaña sin que el popup crezca.
 const AVISOS_MAX = 4;
 

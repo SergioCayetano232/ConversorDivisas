@@ -127,6 +127,7 @@ chrome.runtime.onStartup.addListener(() => {
   resumirSemana();
   avisarTaxFree();
   avisarPendientes();
+  avisarCobros();
   avisarCambioDePais();
 });
 
@@ -140,6 +141,7 @@ chrome.alarms.onAlarm.addListener((alarma) => {
   resumirSemana();
   avisarTaxFree();
   avisarPendientes();
+  avisarCobros();
   avisarCambioDePais();
 });
 
@@ -1963,6 +1965,32 @@ async function avisarPendientes() {
   }
 }
 
+// Netflix en dólares: el día antes, lo que te van a cobrar en la tuya. Las tasas,
+// las que dejó el popup en la caché; si no hay, solo lo de allí.
+async function avisarCobros() {
+  try {
+    await idiomaListo;
+    const { suscripciones, cobrosAvisados, rateCache } = await chrome.storage.local.get(["suscripciones", "cobrosAvisados", "rateCache"]);
+    const cobros = tocaCobrar(suscripciones, cobrosAvisados);
+    if (!cobros) return;
+    await chrome.storage.local.set({ cobrosAvisados: avisadosCobros(cobrosAvisados, suscripciones, cobros) });
+    const tasas = Object.fromEntries([...new Set(cobros.map((s) => s.to))].map((to) => {
+      const rates = rateCache?.[`todas:${to}`]?.rates ?? {};
+      return [to, Object.fromEntries(Object.entries(rates).map(([code, r]) => [code, 1 / r]))];
+    }));
+    const { titulo, cuerpo } = mensajeCobros(cobros, tasas);
+    await chrome.notifications.create(`cobro:${cobros[0].id}`, {
+      type: "basic",
+      iconUrl: "icons/icon128.png",
+      title: titulo,
+      message: cuerpo,
+      priority: 1,
+    });
+  } catch (error) {
+    console.warn("No se pudieron mirar los cobros", error);
+  }
+}
+
 // Te lleva a ese viaje con los gastos ya abiertos, que es a lo que vienes.
 async function irAGastos(viajeId) {
   const { viajes } = await chrome.storage.local.get("viajes");
@@ -1988,6 +2016,7 @@ chrome.notifications.onClicked.addListener(async (id) => {
   if (id.startsWith("pendiente:")) await irAGastos(id.slice(10));
   if (id.startsWith("semana:")) await irAGastos(id.slice(7));
   if (id.startsWith("gasto:")) await irAGastos(id.split(":")[1]);
+  if (id.startsWith("cobro:")) await chrome.storage.local.set({ vistaPanel: "suscripciones" });
   const [, from, to] = id.split(":");
   if (isValidCode(from) && isValidCode(to)) await chrome.storage.local.set({ lastPair: { from, to } });
   try {

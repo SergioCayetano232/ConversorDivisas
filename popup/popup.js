@@ -2064,7 +2064,16 @@ function pintarSuscripciones() {
     precio.textContent = tr("suscripciones.desde", {
       importe: `${nf.format(f.importe)} ${f.divisa}${tr(`suscripciones.${f.periodo}`)}`, fecha: mesYAnio(f.alta),
     });
-    que.append(nombre, precio);
+    // Cuándo te cobran, y una raya abajo que se llena según se acerca.
+    const cobro = proximoCobro(f);
+    const faltan = diasHasta(cobro) - 1;
+    const proxima = document.createElement("span");
+    proxima.className = "suscripcion__cobro";
+    proxima.textContent = `📅 ${faltan === 0 ? tr("suscripciones.proximaHoy") : faltan === 1 ? tr("suscripciones.proximaManana") : fechaSuscripcion(cobro, { day: "numeric", month: "short" })}`;
+    proxima.title = tr("suscripciones.proxima", { fecha: diaDeAlta(cobro) });
+    if (faltan <= 1) proxima.classList.add("is-ya");
+    fila.style.setProperty("--avance", Math.max(0, 1 - faltan / (f.periodo === "anio" ? 365 : 30)).toFixed(3));
+    que.append(nombre, proxima, precio);
     const cifras = document.createElement("span");
     cifras.className = "suscripcion__cifras";
     const tuyo = document.createElement("span");
