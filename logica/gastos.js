@@ -362,7 +362,7 @@ function leerGastos(guardado) {
   if (!Array.isArray(guardado)) return [];
   // Los de antes de las categorías no traen ninguna: la saco del concepto, como
   // al apuntarlos, y si no dice nada van a "otros".
-  return guardado.filter(esGastoBueno).slice(0, GASTOS_MAX).map(({ pagador, fijo, nota, entre, partes, alBce, ...g }) => ({
+  return guardado.filter(esGastoBueno).slice(0, GASTOS_MAX).map(({ pagador, fijo, nota, entre, partes, alBce, mixto, ...g }) => ({
     ...g,
     categoria: esCategoria(g.categoria) ? g.categoria : adivinarCategoria(g.concepto) ?? CATEGORIA_POR_DEFECTO,
     pago: leerPago(g.pago),
@@ -374,6 +374,7 @@ function leerGastos(guardado) {
     ...(leerEntre(entre) ? { entre: leerEntre(entre) } : {}),
     ...(leerPartes(partes) ? { partes: leerPartes(partes) } : {}),
     ...(Number.isFinite(alBce) && Math.sign(alBce) === Math.sign(g.valor) ? { alBce } : {}),
+    ...(typeof mixto === "string" && mixto ? { mixto } : {}),
   }));
 }
 
@@ -684,6 +685,42 @@ function cambiarImporte(lista, id, cantidad) {
     if (Number.isFinite(g.alBce)) cambiado.alBce = alCentimo(g.alBce * factor);
     return cambiado;
   });
+}
+
+// La cena que pagas con lo que te queda en la cartera y el resto con tarjeta.
+// Lo parto en dos gastos de verdad: así la cartera, las comisiones y el CSV
+// los cuentan bien sin saber nada de esto. El de tarjeta se queda con el id,
+// que es el que tiene la foto del tique.
+function partirPago(gasto, efectivo, { id, comision = 0 }) {
+  const cash = Math.round(efectivo * 100) / 100;
+  if (!esGastoBueno(gasto) || esDevolucion(gasto) || gasto.mixto || !(cash > 0) || cash >= gasto.cantidad || !id) return null;
+  const tarjeta = Math.round((gasto.cantidad - cash) * 100) / 100;
+  const alCentimo = (n) => Math.round(n * 100) / 100;
+  // Lo que valía al BCE, sin la comisión ni el cajero: de ahí sale la parte que cambia de pago.
+  const bce = Number.isFinite(gasto.alBce) ? gasto.alBce : gasto.valor / (1 + leerComision(gasto.comision) / 100);
+  const parte = (cantidad, pago) => {
+    const fraccion = cantidad / gasto.cantidad;
+    if (gasto.pago === pago) {
+      const igual = { ...gasto, cantidad, valor: alCentimo(gasto.valor * fraccion) };
+      if (Number.isFinite(gasto.alBce)) igual.alBce = alCentimo(gasto.alBce * fraccion);
+      return igual;
+    }
+    const { alBce: _, nota: __, ...resto } = gasto;
+    const pct = pago === "efectivo" ? 0 : leerComision(comision);
+    return { ...resto, cantidad, pago, comision: pct, valor: alCentimo(conComision(bce * fraccion, pct)) };
+  };
+  const { nota, ...sinNota } = parte(cash, "efectivo");
+  return [
+    { ...parte(tarjeta, "tarjeta"), id: gasto.id, mixto: gasto.id, ...(gasto.nota ? { nota: gasto.nota } : {}) },
+    { ...sinNota, id, mixto: gasto.id },
+  ];
+}
+
+function apuntarPartido(lista, partes) {
+  if (!partes) return lista;
+  const i = lista.findIndex((g) => g.id === partes[0].id);
+  if (i === -1) return lista;
+  return [...lista.slice(0, i), ...partes, ...lista.slice(i + 1)].slice(0, GASTOS_MAX);
 }
 
 // Para el gasto que se te olvidó apuntar. Dejo la hora, así dentro del día

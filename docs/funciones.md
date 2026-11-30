@@ -175,7 +175,11 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   lado de la categoría. En efectivo no se le suma la comisión del banco, y en
   la lista lleva un puntito verde. Se queda como lo dejes. Arriba, con un
   puntito rojo, lo que llevas pagado en comisiones en el viaje, y con uno verde
-  lo que te has ahorrado pagando en efectivo, con la comisión que tengas puesta
+  lo que te has ahorrado pagando en efectivo, con la comisión que tengas puesta.
+  Si pagaste una parte en efectivo y el resto con tarjeta, al pulsar el concepto
+  el 💵💳 lo parte en dos, ya con lo que te queda en la cartera puesto: cada
+  parte con lo suyo (la comisión solo en la de tarjeta), unidas en la lista como
+  un tique roto por el troquel
 - La devolución del IVA (tax free): con compras en Japón, Suiza, Noruega,
   Corea, Singapur, Tailandia, Australia, Turquía, Islandia o los países de la
   UE sin euro, debajo del total sale lo que te pueden devolver ("🧾 9,07 de tax

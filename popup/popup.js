@@ -4492,6 +4492,7 @@ function crearFilaGasto(gasto, i, peso, rey = false) {
   fila.dataset.id = gasto.id;
   fila.classList.toggle("is-fijo", esFijo(gasto));
   fila.classList.toggle("is-devolucion", esDevolucion(gasto));
+  if (gasto.mixto) fila.classList.add(gasto.mixto === gasto.id ? "is-mixto-arriba" : "is-mixto-abajo");
   if (cascadaGastos || gasto.id === gastoNuevo) {
     fila.classList.add("is-nueva");
     fila.style.setProperty("--i", cascadaGastos ? Math.min(i, 12) : 0);
@@ -4538,7 +4539,7 @@ function crearFilaGasto(gasto, i, peso, rey = false) {
   cuanto.addEventListener("dblclick", () => onCopiarGasto(gasto, cuanto));
   const texto = document.createElement("span");
   texto.className = "gastos__texto";
-  texto.setAttribute("aria-label", tr("gastos.fila", { concepto, cantidad: nf.format(gasto.cantidad), from: gasto.from, valor }));
+  texto.setAttribute("aria-label", tr("gastos.fila", { concepto, cantidad: nf.format(gasto.cantidad), from: gasto.from, valor }) + (gasto.mixto ? `. ${tr("mixto.fila")}` : ""));
   // El efectivo va como un punto en el icono: en la fila no cabe nada más.
   if (gasto.pago === "efectivo") {
     icono.classList.add("is-efectivo");
@@ -8231,6 +8232,52 @@ function editarConcepto(gasto, que) {
     });
     notaFila.append(vuelta);
   }
+  // Lo que pagaste con lo que te quedaba en la cartera y el resto con tarjeta.
+  if (!esDevolucion(gasto) && !gasto.mixto) {
+    const mixto = document.createElement("button");
+    mixto.type = "button";
+    mixto.className = "gastos__devolver gastos__mixto";
+    mixto.textContent = "💵💳";
+    mixto.title = tr("mixto.boton");
+    mixto.setAttribute("aria-label", tr("mixto.boton"));
+    mixto.addEventListener("click", () => {
+      const parte = document.createElement("input");
+      parte.type = "text";
+      parte.inputMode = "decimal";
+      parte.className = "gastos__nota-campo gastos__parte";
+      parte.placeholder = tr("mixto.pista", { divisa: gasto.from });
+      parte.setAttribute("aria-label", parte.placeholder);
+      // Lo normal es pagar con lo que te queda y poner el resto con tarjeta.
+      const queda = efectivoQueda(cajero, [...gastos, ...deEmpresa()]).find((c) => c.divisa === gasto.from)?.queda ?? 0;
+      if (queda > 0 && queda < gasto.cantidad) parte.value = nf.format(queda);
+      const resto = document.createElement("span");
+      resto.className = "gastos__con-tarjeta";
+      const pintarResto = () => {
+        const n = evaluar(parte.value);
+        const vale = Number.isFinite(n) && n > 0 && n < gasto.cantidad;
+        resto.textContent = vale ? tr("mixto.resto", { resto: nf.format(gasto.cantidad - n) }) : "";
+        parte.classList.toggle("is-mal", !vale && parte.value.trim() !== "");
+      };
+      parte.addEventListener("input", pintarResto);
+      parte.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        event.stopPropagation();
+        const n = evaluar(parte.value);
+        if (!(n > 0 && n < gasto.cantidad)) return restartAnimation(parte, "is-mal");
+        acabar(true);
+        onPartirPago(gasto.id, n);
+      });
+      notaCampo.replaceWith(parte, resto);
+      pintarResto();
+      // El foco antes de esconder los botones: si se va con ellos, se daría por acabado.
+      // Escondidos, que mientras partes no pintan nada y no dejaban sitio a la cifra.
+      parte.focus();
+      parte.select();
+      for (const otro of notaFila.querySelectorAll("button, select")) otro.hidden = true;
+    });
+    notaFila.append(mixto);
+  }
   if (puedeSerDeEmpresa(gasto)) {
     const trabajo = document.createElement("button");
     trabajo.type = "button";
@@ -8387,6 +8434,22 @@ function editarConcepto(gasto, que) {
   fila.after(tira, notaFila, ...(entreFila ? [entreFila] : []));
   campo.focus();
   campo.select();
+}
+
+// Sale la parte en efectivo de debajo de la de tarjeta, como si se partiera.
+function onPartirPago(id, efectivo) {
+  const gasto = gastos.find((g) => g.id === id);
+  const partes = gasto ? partirPago(gasto, efectivo, { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, comision }) : null;
+  if (!partes) return;
+  // Si venía de tarjeta, los billetes van a lo que te costaron en el cajero.
+  if (gasto.pago !== "efectivo") partes[1] = alCambioDelCajero(partes[1], cajero);
+  gastos = apuntarPartido(gastos, partes);
+  gastoNuevo = partes[1].id;
+  sonar("moneda");
+  guardarViajes();
+  pintarGastos();
+  const arriba = el.gastosLista.querySelector(`[data-id="${id}"]`);
+  if (arriba) restartAnimation(arriba, "is-partido");
 }
 
 // Se va como uno que quitas, y el deshacer de siempre lo trae de vuelta a su sitio.

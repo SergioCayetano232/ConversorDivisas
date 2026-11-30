@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const {
-  GASTOS_MAX, CONCEPTO_MAX, crearGasto, leerGastos, apuntarGasto, quitarGasto, cambiarConcepto, cambiarImporte, repetirGasto, devolverGasto, devolverTodos, sumarPorDivisa, gastosPorDia, mediaPorDia, nombreDia, comisionesPagadas, pagadoEnEfectivo, gastadoHoy,
+  GASTOS_MAX, CONCEPTO_MAX, crearGasto, leerGastos, efectivoQueda, apuntarGasto, quitarGasto, cambiarConcepto, cambiarImporte, partirPago, apuntarPartido, repetirGasto, devolverGasto, devolverTodos, sumarPorDivisa, gastosPorDia, mediaPorDia, nombreDia, comisionesPagadas, pagadoEnEfectivo, gastadoHoy,
 } = require("../logica.js");
 
 const hora = (dia, h = 12) => new Date(...dia.split("-").map((n, i) => (i === 1 ? n - 1 : Number(n))), h).getTime();
@@ -314,4 +314,55 @@ test("sin cambio, a cero o sin número, la lista se queda igual", () => {
   assert.equal(cambiarImporte(lista, "x", 0), lista);
   assert.equal(cambiarImporte(lista, "x", NaN), lista);
   assert.equal(cambiarImporte(lista, "otro", 20), lista);
+});
+
+test("partir una cena de 4.500 yenes: 2.000 en efectivo y el resto con tarjeta", () => {
+  const cena = { ...gasto({ id: "c", from: "JPY", cantidad: 4500, valor: 27.54, comision: 2, nota: "con Ana" }) };
+  const [tarjeta, efectivo] = partirPago(cena, 2000, { id: "c2", comision: 2 });
+  assert.equal(tarjeta.id, "c", "el de tarjeta se queda con el id y la foto");
+  assert.equal(tarjeta.cantidad, 2500);
+  assert.equal(tarjeta.pago, "tarjeta");
+  assert.equal(tarjeta.valor, 15.3);
+  assert.equal(tarjeta.nota, "con Ana");
+  assert.equal(efectivo.id, "c2");
+  assert.equal(efectivo.cantidad, 2000);
+  assert.equal(efectivo.pago, "efectivo");
+  assert.equal(efectivo.comision, 0, "en efectivo no hay comisión del banco");
+  assert.equal(efectivo.valor, 12, "27,54 sin el 2 % son 27, y 2.000 de 4.500 son 12");
+  assert.equal(efectivo.nota, undefined);
+  assert.equal(tarjeta.mixto, "c");
+  assert.equal(efectivo.mixto, "c");
+  assert.equal(efectivo.cuando, cena.cuando);
+});
+
+test("si era en efectivo, la parte de tarjeta lleva la comisión que le digas", () => {
+  const taxi = gasto({ id: "t", from: "JPY", cantidad: 3000, valor: 18, pago: "efectivo", comision: 0 });
+  const [tarjeta, efectivo] = partirPago(taxi, 1000, { id: "t2", comision: 3 });
+  assert.equal(efectivo.valor, 6);
+  assert.equal(tarjeta.valor, 12.36);
+  assert.equal(tarjeta.comision, 3);
+});
+
+test("la cartera solo descuenta la parte en efectivo", () => {
+  const cena = gasto({ id: "c", from: "JPY", cantidad: 4500, valor: 27 });
+  const lista = apuntarPartido([gasto({ id: "x" }), cena], partirPago(cena, 2000, { id: "c2" }));
+  assert.deepEqual(lista.map((g) => g.id), ["x", "c", "c2"]);
+  const [cuenta] = efectivoQueda([{ id: "r", divisa: "JPY", cantidad: 10000, cuando: 1 }], lista);
+  assert.equal(cuenta.queda, 8000);
+});
+
+test("no se parte con todo o nada en efectivo, ni una devolución, ni dos veces", () => {
+  const cena = gasto({ id: "c", cantidad: 100, valor: 90 });
+  assert.equal(partirPago(cena, 0, { id: "n" }), null);
+  assert.equal(partirPago(cena, 100, { id: "n" }), null);
+  assert.equal(partirPago(gasto({ id: "d", cantidad: -10, valor: -9 }), 5, { id: "n" }), null);
+  const [yaPartido] = partirPago(cena, 40, { id: "n" });
+  assert.equal(partirPago(yaPartido, 10, { id: "m" }), null);
+});
+
+test("la marca de mixto se guarda y se lee", () => {
+  const [a] = leerGastos([{ ...gasto({ id: "a" }), mixto: "a" }]);
+  assert.equal(a.mixto, "a");
+  const [b] = leerGastos([{ ...gasto({ id: "b" }), mixto: 3 }]);
+  assert.equal(b.mixto, undefined);
 });

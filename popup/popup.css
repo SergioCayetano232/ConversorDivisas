@@ -6828,6 +6828,76 @@ body::after {
   white-space: nowrap;
 }
 
+/* Pago mixto: las dos partes juntas como un tique roto por el troquel. */
+.gastos__fila.is-mixto-arriba .gastos__texto {
+  border-bottom: 1px dashed var(--brass-dim);
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.gastos__fila.is-mixto-abajo {
+  margin-top: var(--pegar-mixto, -3px);
+}
+
+.gastos__fila.is-mixto-abajo .gastos__texto {
+  border-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+/* Recién partido: la de arriba se encoge un instante, como al rasgar. */
+.gastos__fila.is-partido .gastos__texto {
+  animation: rasgar 420ms var(--ease-spring);
+  transform-origin: top;
+}
+
+.gastos__fila.is-mixto-abajo.is-nueva {
+  animation: despegar 520ms var(--ease-spring) backwards;
+}
+
+@keyframes rasgar {
+  0% { transform: none; }
+  35% { transform: scaleY(0.86) skewX(-2deg); }
+  100% { transform: none; }
+}
+
+@keyframes despegar {
+  0% { opacity: 0; transform: translateY(-14px) rotate(-1.5deg); clip-path: inset(0 0 100% 0); }
+  60% { opacity: 1; transform: translateY(2px) rotate(0.4deg); clip-path: inset(0); }
+  100% { transform: none; }
+}
+
+.gastos__mixto {
+  padding-inline: 5px;
+  border-color: color-mix(in srgb, var(--brass) 35%, transparent);
+  color: var(--brass);
+}
+
+.gastos__parte {
+  flex: 0 1 10ch;
+  font-family: var(--font-mono);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.gastos__parte.is-mal {
+  border-color: var(--cinnabar);
+  animation: shake 320ms var(--ease);
+}
+
+.gastos__con-tarjeta {
+  flex: 1;
+  min-width: 0;
+  margin-left: 6px;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Con nota, la pastilla crece una línea por abajo. */
 .gastos__texto.con-nota {
   flex-wrap: wrap;
