@@ -2,7 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert");
 const {
   VIAJES_MAX, NOMBRE_VIAJE_MAX, leerViajes, viajeActivo, crearViaje, renombrarViaje, elegirViaje, borrarViaje, cambiarViaje,
-  resumenViaje, archivoGastos, calendarioCalor,
+  resumenViaje, archivoGastos, calendarioCalor, leerNotasDia, ponerNotaDia, NOTA_DIA_MAX, resumenParaCompartir, datosTarjeta,
 } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
@@ -171,4 +171,31 @@ test("un viaje muy largo se queda en las últimas ocho semanas", () => {
 
 test("sin gastos no hay calendario", () => {
   assert.equal(calendarioCalor([], {}, "2026-11-30"), null);
+});
+
+test("la nota del día se pone, se cambia y vacía se quita", () => {
+  let notas = ponerNotaDia({}, "2026-11-28", "  Playa en   Kamakura ");
+  assert.deepEqual(notas, { "2026-11-28": "Playa en Kamakura" });
+  notas = ponerNotaDia(notas, "2026-11-29", "Templos");
+  notas = ponerNotaDia(notas, "2026-11-28", "");
+  assert.deepEqual(notas, { "2026-11-29": "Templos" });
+  assert.equal(ponerNotaDia(notas, "ayer", "x")["ayer"], undefined);
+  assert.equal(ponerNotaDia({}, "2026-11-28", "x".repeat(100))["2026-11-28"].length, NOTA_DIA_MAX);
+});
+
+test("al leer, se tira lo que no es una fecha o no es texto", () => {
+  assert.deepEqual(leerNotasDia({ "2026-11-28": "Bien", ayer: "No", "2026-11-29": 3, "2026-11-30": "  " }), { "2026-11-28": "Bien" });
+  assert.deepEqual(leerNotasDia(null), {});
+  assert.deepEqual(leerNotasDia(["a"]), {});
+  const viajes = leerViajes({ activo: "v", lista: [{ id: "v", notasDia: { "2026-11-28": "Bien" } }, { id: "w" }] });
+  assert.deepEqual(viajes.lista[0].notasDia, { "2026-11-28": "Bien" });
+  assert.equal("notasDia" in viajes.lista[1], false, "los de antes siguen igual");
+});
+
+test("va con su día en el resumen y en la tarjeta", () => {
+  const gastos = [gc("2026-11-29", 30), gc("2026-11-28", 80), gc("2026-11-27", 20)];
+  const notasDia = { "2026-11-28": "Ryokan en Hakone" };
+  const texto = resumenParaCompartir({ nombre: "Japón", gastos, presupuesto: null, personas: 1, notasDia }, "2026-11-30");
+  assert.match(texto, /28 nov: 80,00 EUR · _Ryokan en Hakone_/);
+  assert.equal(datosTarjeta({ nombre: "Japón", gastos, presupuesto: null, personas: 1, notasDia }, "2026-11-30").diaMas.nota, "Ryokan en Hakone");
 });

@@ -51,7 +51,7 @@ function montarPiezas(t) {
 
   const destacados = [];
   if (t.caro) destacados.push([`${emojiCategoria(t.caro.categoria)} ${tr("resumen.caro")}`, `${t.caro.concepto} · ${dinero(t.caro.valor, t.caro.to)}`]);
-  if (t.diaMas) destacados.push([`📅 ${tr("resumen.diaMas")}`, `${fechaCorta(t.diaMas.dia)} · ${dinero(t.diaMas.total, t.diaMas.to)}`]);
+  if (t.diaMas) destacados.push([`📅 ${tr("resumen.diaMas")}`, `${fechaCorta(t.diaMas.dia)} · ${dinero(t.diaMas.total, t.diaMas.to)}${t.diaMas.nota ? ` · ${t.diaMas.nota}` : ""}`]);
 
   let presupuesto = null;
   if (t.presupuesto) {

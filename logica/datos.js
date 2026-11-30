@@ -382,7 +382,7 @@ function datosTarjeta(viaje, hoyIso = hoy()) {
     otras: sumarPorDivisa(gastos).slice(1),
     media: media ? { valor: media.media, to: media.to } : null,
     caro: caro ? { concepto: caro.concepto || nombreCategoria(caro.categoria), valor: caro.valor, to: caro.to, categoria: caro.categoria } : null,
-    diaMas: dia ? { dia: dia.dia, total: dia.total, to: dia.to } : null,
+    diaMas: dia ? { dia: dia.dia, total: dia.total, to: dia.to, nota: leerNotasDia(viaje.notasDia)[dia.dia] ?? null } : null,
     categorias: desglose(gastos).slice(0, 3),
     presupuesto: estado ? { importe: presupuesto.importe, to: presupuesto.to, queda: estado.queda } : null,
     comisiones: comisionesPagadas(gastos),

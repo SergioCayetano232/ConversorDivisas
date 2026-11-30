@@ -290,6 +290,29 @@ const hayOtrosPagadores = (gastos, personas) => gastos.some((g) => g.pagador > 0
 // desplegable, pero siguen ahí para mirarlos. Cuarenta son años de viajes.
 const ARCHIVADOS_MAX = 40;
 
+// Una línea por día, para acordarte de qué fue ("Playa en Kamakura"). Por la
+// fecha, que los gastos se mueven de día y la nota es del día, no de ellos.
+const NOTA_DIA_MAX = 60;
+const NOTAS_DIA_MAX = 120;
+
+function leerNotasDia(guardado) {
+  if (!guardado || typeof guardado !== "object" || Array.isArray(guardado)) return {};
+  const buenas = Object.entries(guardado)
+    .filter(([dia, nota]) => esIso(dia) && typeof nota === "string" && limpiarNota(nota))
+    .map(([dia, nota]) => [dia, limpiarNota(nota).slice(0, NOTA_DIA_MAX)])
+    .sort(([a], [b]) => b.localeCompare(a))
+    .slice(0, NOTAS_DIA_MAX);
+  return Object.fromEntries(buenas);
+}
+
+function ponerNotaDia(notas, dia, texto) {
+  const actuales = leerNotasDia(notas);
+  if (!esIso(dia)) return actuales;
+  const { [dia]: _, ...resto } = actuales;
+  const limpia = limpiarNota(texto).slice(0, NOTA_DIA_MAX);
+  return limpia ? leerNotasDia({ ...resto, [dia]: limpia }) : resto;
+}
+
 const leerViaje = (v) => ({
   id: v.id, nombre: limpiarNombreViaje(v.nombre), gastos: leerGastos(v.gastos), presupuesto: leerPresupuesto(v.presupuesto),
   cajero: leerRetiradas(v.cajero), personas: leerPersonas(v.personas), color: leerColorViaje(v.color),
@@ -299,6 +322,7 @@ const leerViaje = (v) => ({
   ...(leerPendientes(v.pendientes).length ? { pendientes: leerPendientes(v.pendientes) } : {}),
   ...(leerGastos(v.empresa).length ? { empresa: leerGastos(v.empresa) } : {}),
   ...(leerListo(v.listo).length ? { listo: leerListo(v.listo) } : {}),
+  ...(Object.keys(leerNotasDia(v.notasDia)).length ? { notasDia: leerNotasDia(v.notasDia) } : {}),
 });
 
 // Sin archivados no lo guardo: así lo de antes sale igual que siempre.
@@ -808,7 +832,7 @@ function indiceCafe(lista) {
 // Para pegarlo en WhatsApp: lo de entre asteriscos sale en negrita, y en
 // cualquier otro sitio se lee igual de bien. Los días van del primero al último,
 // que es como se cuenta un viaje.
-function resumenParaCompartir({ nombre, gastos, presupuesto, personas, gente, saldados }, hoyIso = hoy(), { sinDias = false } = {}) {
+function resumenParaCompartir({ nombre, gastos, presupuesto, personas, gente, saldados, notasDia }, hoyIso = hoy(), { sinDias = false } = {}) {
   if (gastos.length === 0) return "";
   const dinero = (n, to) => `${numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)} ${to}`;
   const sumas = (totales) => totales.map(({ total, to }) => dinero(total, to)).join(" + ");
@@ -885,7 +909,8 @@ function resumenParaCompartir({ nombre, gastos, presupuesto, personas, gente, sa
   const dias = gastosPorDia(delDiaADia(gastos));
   if (dias.length > 1 && !sinDias) {
     lineas.push("", `*${tr("compartir.dias")}*`);
-    for (const { dia, totales } of [...dias].reverse()) lineas.push(`${nombreDia(dia, hoyIso)}: ${sumas(totales)}`);
+    const notas = leerNotasDia(notasDia);
+    for (const { dia, totales } of [...dias].reverse()) lineas.push(`${nombreDia(dia, hoyIso)}: ${sumas(totales)}${notas[dia] ? ` · _${notas[dia]}_` : ""}`);
   }
 
   const estado = estadoPresupuesto(presupuesto, gastos, hoyIso);

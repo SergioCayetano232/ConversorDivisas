@@ -4515,7 +4515,17 @@ function crearDiaGastos({ dia, gastos: suyos, totales }, peso, d) {
     marca.title = tr("tramos.empieza", { nombre: empieza.nombre });
     nombre.append(marca);
   }
-  fila.append(nombre, suma);
+  // La nota del día, debajo de su nombre. Sin ella, la pista solo sale al pasar.
+  const escrita = leerNotasDia(viajeActivo(viajes).notasDia)[dia];
+  const nota = document.createElement("button");
+  nota.type = "button";
+  nota.className = "gastos__dia-nota";
+  nota.classList.toggle("is-vacia", !escrita);
+  nota.textContent = escrita ?? tr("notaDia.poner");
+  nota.title = tr(escrita ? "notaDia.cambiar" : "notaDia.titulo");
+  nota.addEventListener("click", () => editarNotaDia(dia, nota));
+  if (dia === notaDiaNueva) nota.classList.add("is-escrita");
+  fila.append(nombre, suma, nota);
 
   if (peso > 0) {
     const barra = document.createElement("span");
@@ -8631,6 +8641,49 @@ function pulgarQueSube(emoji, desde) {
   vuela.style.top = `${desde.top}px`;
   document.body.append(vuela);
   vuela.addEventListener("animationend", () => vuela.remove(), { once: true });
+}
+
+// La nota recién escrita sale como tinta fresca, igual que un gasto nuevo.
+let notaDiaNueva = null;
+
+function editarNotaDia(dia, nodo) {
+  const campo = document.createElement("input");
+  campo.type = "text";
+  campo.className = "gastos__dia-campo";
+  campo.maxLength = NOTA_DIA_MAX;
+  campo.value = leerNotasDia(viajeActivo(viajes).notasDia)[dia] ?? "";
+  campo.placeholder = tr("notaDia.pista");
+  campo.setAttribute("aria-label", tr("notaDia.titulo"));
+  let hecho = false;
+  const acabar = (guardar) => {
+    if (hecho) return;
+    hecho = true;
+    const antes = viajeActivo(viajes).notasDia;
+    const notas = guardar ? ponerNotaDia(antes, dia, campo.value) : leerNotasDia(antes);
+    if (guardar && notas[dia] !== leerNotasDia(antes)[dia]) {
+      viajes = cambiarViaje(viajes, viajes.activo, { notasDia: notas });
+      guardarViajes();
+      notaDiaNueva = notas[dia] ? dia : null;
+    }
+    pintarGastos();
+    notaDiaNueva = null;
+    el.gastosLista.querySelector(`.gastos__dia[data-dia="${dia}"] .gastos__dia-nota`)?.focus({ preventScroll: true });
+  };
+  campo.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      acabar(true);
+    }
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      acabar(false);
+    }
+  });
+  campo.addEventListener("blur", () => acabar(true));
+  nodo.replaceWith(campo);
+  campo.focus();
+  campo.select();
 }
 
 // Sale la parte en efectivo de debajo de la de tarjeta, como si se partiera.

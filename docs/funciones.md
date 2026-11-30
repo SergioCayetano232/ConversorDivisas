@@ -73,6 +73,10 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   quitas uno o los vacías todos sin querer, tienes cinco segundos para
   deshacerlo. También se quita arrastrándolo a la izquierda: se va tiñendo de
   rojo y, pasado un tercio de la fila (o lanzándolo rápido), sale volando
+- La nota del día: pasando por el nombre de un día sale "✎ ¿Qué tal el día?",
+  y pulsándolo le pones una línea ("Playa en Kamakura") que se queda debajo, en
+  cursiva, como en un diario. Va también en el resumen para WhatsApp, al lado
+  de lo de ese día, y en la tarjeta del viaje junto al día que más gastaste
 - ¿Mereció la pena? Al pulsar el concepto, con 👍 o 👎 lo dices de cada gasto
   (otra vez el mismo y se quita). Sale pequeño en la esquina de su icono, y en
   el resumen para WhatsApp va lo que más mereció la pena y lo que te sobró
