@@ -1268,6 +1268,45 @@ function efectivoQueda(retiradas, gastos) {
     .sort((a, b) => b.sacado - a.sacado);
 }
 
+// A cuánto se te van los billetes, con lo pagado en efectivo de la última
+// semana (o desde que sacaste, si fue después). Con un solo día no me fío: el
+// primero siempre es el del taxi del aeropuerto.
+const EFECTIVO_VENTANA = 7;
+
+function hastaCuandoEfectivo(retiradas, gastos, divisa, hoyIso = hoy(), hasta = null) {
+  const cuenta = efectivoQueda(retiradas, gastos).find((c) => c.divisa === divisa);
+  const propias = retiradas.filter((r) => r.divisa === divisa && !r.a);
+  if (!cuenta || !(cuenta.queda > 0) || !propias.length) return null;
+  const [a, m, d] = hoyIso.split("-").map(Number);
+  const semana = isoLocal(new Date(a, m - 1, d - (EFECTIVO_VENTANA - 1)));
+  const primera = isoLocal(new Date(Math.min(...propias.map((r) => r.cuando))));
+  const desde = primera > semana ? primera : semana;
+  const dias = diasHasta(hoyIso, desde);
+  if (dias < 2) return null;
+  const gastado = gastos
+    .filter((g) => g.pago === "efectivo" && !g.pagador && g.from === divisa && g.cantidad > 0 && !esFijo(g))
+    .filter((g) => { const dia = isoLocal(new Date(g.cuando)); return dia >= desde && dia <= hoyIso; })
+    .reduce((suma, g) => suma + g.cantidad, 0);
+  if (!(gastado > 0)) return null;
+  const alDia = gastado / dias;
+  // Lo que queda dura los días enteros que da, contando hoy.
+  const cuantos = Math.floor(cuenta.queda / alDia);
+  const fecha = isoLocal(new Date(a, m - 1, d + cuantos));
+  return { fecha, dias: cuantos, alDia, divisa, llega: Boolean(hasta && esIso(hasta) && fecha >= hasta) };
+}
+
+// Corto va al lado de "Quedan", donde no cabe más: "jue", "12 dic", "hoy".
+function textoHastaCuando(r, hoyIso = hoy(), corto = false) {
+  if (r.llega) return tr(corto ? "cajero.teLlegaCorto" : "cajero.teLlega");
+  if (r.dias === 0) return tr(corto ? "dia.hoy" : "cajero.hastaHoy").toLocaleLowerCase();
+  if (r.dias === 1) return corto ? tr("cajero.mananaCorto") : tr("cajero.hastaManana");
+  const [a, m, d] = r.fecha.split("-").map(Number);
+  const dia = new Date(a, m - 1, d);
+  // Dentro de la semana basta el día; más allá, la fecha.
+  const cual = r.dias < 7 ? fechas({ weekday: corto ? "short" : "long" }).format(dia).replace(".", "") : fechaCorta(r.fecha, Number(hoyIso.slice(0, 4)));
+  return corto ? cual : tr("cajero.hasta", { dia: cual });
+}
+
 // Por debajo de una quinta parte toca ir pensando en el cajero.
 const EFECTIVO_POCO = 0.2;
 

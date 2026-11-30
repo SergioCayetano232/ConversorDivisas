@@ -4827,6 +4827,7 @@ function pintarEfectivo() {
   const pagado = pagadoEnEfectivo(gastos);
   const habia = el.gastosEfectivo.textContent;
   let texto = "";
+  let dura = null;
   const sobra = cuenta && presupuesto
     ? loQueSobra(presupuesto, gastos, cajero, tasaDeHoy(cuenta.divisa, presupuesto.to), hoy(), deEmpresa())
     : null;
@@ -4845,6 +4846,11 @@ function pintarEfectivo() {
     el.gastosEfectivo.title = tr("cajero.titulo.quedan", {
       sacado: cifraEfectivo(cuenta.sacado, cuenta.divisa), gastado: cifraEfectivo(cuenta.gastado, cuenta.divisa),
     });
+    dura = hastaCuandoEfectivo(cajero, [...gastos, ...deEmpresa()], cuenta.divisa, hoy(), presupuesto?.hasta);
+    if (dura) {
+      const ritmo = tr(dura.llega ? "cajero.ritmoLlega" : "cajero.ritmo", { alDia: cifraEfectivo(dura.alDia, dura.divisa) });
+      el.gastosEfectivo.title = `${ritmo}${dura.llega ? "" : `: ${textoHastaCuando(dura)}`}. ${el.gastosEfectivo.title}`;
+    }
   } else if (!pagado && efectivoParaTraer(viajes, el.from.value, el.to.value)) {
     const traer = efectivoParaTraer(viajes, el.from.value, el.to.value);
     texto = tr("cajero.traes", { importe: cifraEfectivo(traer.queda, traer.divisa), viaje: traer.desde.nombre });
@@ -4860,8 +4866,18 @@ function pintarEfectivo() {
   }
   el.gastosEfectivo.hidden = !texto;
   el.gastosEfectivo.textContent = texto;
+  // Hasta cuándo te dura, con un reloj de arena que se vacía según se acerca.
+  if (dura) {
+    const reloj = document.createElement("span");
+    reloj.className = "gastos__dura";
+    reloj.dataset.prisa = dura.llega ? "no" : dura.dias <= 1 ? "ya" : dura.dias <= 3 ? "pronto" : "no";
+    reloj.style.setProperty("--arena", dura.llega ? 1 : Math.min(dura.dias / 7, 1).toFixed(2));
+    reloj.textContent = textoHastaCuando(dura, hoy(), true);
+    el.gastosEfectivo.append(reloj);
+  }
+  el.gastosEfectivo.classList.toggle("con-dura", Boolean(dura));
   el.gastosEfectivo.classList.toggle("is-vacio", !cuenta && !pagado && el.gastosEfectivo.dataset.tono !== "bien");
-  if (habia && texto && habia !== texto) restartAnimation(el.gastosEfectivo, "is-tic");
+  if (habia && texto && habia !== el.gastosEfectivo.textContent) restartAnimation(el.gastosEfectivo, "is-tic");
   if (!el.cajero.hidden) pintarCajero();
 }
 

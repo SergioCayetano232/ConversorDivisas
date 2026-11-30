@@ -198,7 +198,9 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   cajero ("20k" son veinte mil) y los gastos en efectivo lo van descontando, en
   yenes y no en euros, que es lo que llevas en la cartera. Arriba pone "Quedan
   3.000 JPY", en dorado si te queda menos de una quinta parte y en rojo si has
-  pagado más de lo sacado. Si al sacarlo pones también lo que te ha cobrado el
+  pagado más de lo sacado. Al lado, un relojito de arena con hasta cuándo te
+  dura a lo que pagas en efectivo esta semana ("⌛ jue", en rojo si es hoy o
+  mañana, y "✓" si te llega hasta el final del viaje). Si al sacarlo pones también lo que te ha cobrado el
   banco ("20k" que te costaron 120 EUR), lo que pagues en efectivo va a ese
   cambio y no al del BCE, y al lado te dice cuánto se ha quedado ("+6,1 %").
   Eso cuenta en las comisiones, y si el cajero te sale más caro que la

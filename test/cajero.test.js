@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const {
-  RETIRADAS_MAX, leerRetiradas, crearRetirada, apuntarRetirada, quitarRetirada, efectivoQueda, tonoEfectivo, leerViajes,
+  RETIRADAS_MAX, leerRetiradas, crearRetirada, apuntarRetirada, quitarRetirada, efectivoQueda, tonoEfectivo, leerViajes, hastaCuandoEfectivo, textoHastaCuando,
 } = require("../logica.js");
 
 const retirada = (id, cantidad, divisa = "JPY") => ({ id, cantidad, divisa, cuando: 1 });
@@ -62,4 +62,57 @@ test("el tono: bien, poco por debajo del 20 % y falta si te has pasado", () => {
   assert.equal(tonoEfectivo(poco), "poco");
   assert.equal(tonoEfectivo(falta), "falta");
   assert.equal(falta.fraccion, 0, "la barra no baja de cero");
+});
+
+const el = (dia, h = 12) => new Date(`${dia}T${String(h).padStart(2, "0")}:00`).getTime();
+const saco = (cantidad, dia) => ({ id: `r${dia}`, cantidad, divisa: "JPY", cuando: el(dia, 9) });
+const pago = (cantidad, dia, extra = {}) => ({ id: `${dia}-${cantidad}`, from: "JPY", to: "EUR", cantidad, valor: cantidad / 160, pago: "efectivo", concepto: "", cuando: el(dia), ...extra });
+
+test("a 2.000 yenes al día, con 6.000 te llega hasta el jueves", () => {
+  // Lunes 30 nov: sacaste el sábado y llevas 3 días a 2.000.
+  const gastos = [pago(2000, "2026-11-28"), pago(2000, "2026-11-29"), pago(2000, "2026-11-30")];
+  const r = hastaCuandoEfectivo([saco(12000, "2026-11-28")], gastos, "JPY", "2026-11-30");
+  assert.equal(r.alDia, 2000);
+  assert.equal(r.dias, 3);
+  assert.equal(r.fecha, "2026-12-03");
+  assert.equal(textoHastaCuando(r, "2026-11-30"), "hasta el jueves");
+});
+
+test("solo cuenta la última semana, lo de tarjeta no y lo que pagó otro tampoco", () => {
+  const gastos = [
+    pago(50000, "2026-11-10"),
+    pago(1000, "2026-11-25"), pago(1000, "2026-11-30"),
+    pago(9000, "2026-11-29", { pago: "tarjeta" }),
+    pago(9000, "2026-11-29", { pagador: 1 }),
+  ];
+  const r = hastaCuandoEfectivo([saco(70000, "2026-11-01")], gastos, "JPY", "2026-11-30");
+  assert.equal(Math.round(r.alDia), 286, "2.000 en 7 días");
+});
+
+test("con un solo día de datos no se atreve", () => {
+  const r = hastaCuandoEfectivo([saco(10000, "2026-11-30")], [pago(3000, "2026-11-30")], "JPY", "2026-11-30");
+  assert.equal(r, null);
+});
+
+test("sin billetes, sin gastar o sin cartera de esa divisa, nada", () => {
+  assert.equal(hastaCuandoEfectivo([saco(1000, "2026-11-20")], [pago(1000, "2026-11-29")], "JPY", "2026-11-30"), null, "no queda");
+  assert.equal(hastaCuandoEfectivo([saco(1000, "2026-11-20")], [], "JPY", "2026-11-30"), null, "sin gastar no hay ritmo");
+  assert.equal(hastaCuandoEfectivo([saco(1000, "2026-11-20")], [pago(10, "2026-11-29")], "USD", "2026-11-30"), null);
+});
+
+test("si pasa del final del viaje, te llega; si es hoy o mañana, lo dice", () => {
+  const gastos = [pago(1000, "2026-11-29")];
+  const r = hastaCuandoEfectivo([saco(10000, "2026-11-29")], gastos, "JPY", "2026-11-30", "2026-12-04");
+  assert.equal(r.llega, true);
+  assert.equal(textoHastaCuando(r), "te llega");
+  assert.equal(textoHastaCuando({ dias: 0, fecha: "2026-11-30" }), "se acaba hoy");
+  assert.equal(textoHastaCuando({ dias: 1, fecha: "2026-12-01" }), "hasta mañana");
+  assert.equal(textoHastaCuando({ dias: 12, fecha: "2026-12-12" }, "2026-11-30"), "hasta el 12 dic");
+});
+
+test("la versión corta cabe al lado de lo que queda", () => {
+  assert.equal(textoHastaCuando({ dias: 3, fecha: "2026-12-03" }, "2026-11-30", true), "jue");
+  assert.equal(textoHastaCuando({ dias: 0, fecha: "2026-11-30" }, "2026-11-30", true), "hoy");
+  assert.equal(textoHastaCuando({ dias: 1, fecha: "2026-12-01" }, "2026-11-30", true), "mañana");
+  assert.equal(textoHastaCuando({ llega: true }, "2026-11-30", true), "✓");
 });

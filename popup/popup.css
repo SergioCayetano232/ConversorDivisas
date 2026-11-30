@@ -5365,6 +5365,53 @@ body::after {
   transition: color var(--fast) var(--ease), text-decoration-color var(--fast) var(--ease);
 }
 
+/* Con el reloj se sale un poco de su columna: a esa altura la de al lado está vacía. */
+.gastos__efectivo.con-dura {
+  max-width: none;
+  overflow: visible;
+}
+
+/* Hasta cuándo te dura: un relojito de arena con lo que queda arriba. */
+.gastos__dura {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+}
+
+.gastos__dura::before {
+  content: "";
+  flex-shrink: 0;
+  width: 6px;
+  height: 9px;
+  background:
+    linear-gradient(to bottom,
+      transparent calc(50% - var(--arena, 1) * 45%), var(--tono) 0 50%,
+      transparent 0 calc(50% + var(--arena, 1) * 45%), var(--tono) 0),
+    color-mix(in srgb, var(--tono) 22%, transparent);
+  clip-path: polygon(0 0, 100% 0, 58% 50%, 100% 100%, 0 100%, 42% 50%);
+}
+
+.gastos__dura[data-prisa="pronto"] {
+  --tono: var(--brass);
+  color: color-mix(in srgb, var(--brass) 75%, var(--muted));
+}
+
+/* Hoy o mañana: el reloj se da la vuelta cada poco, como pidiendo cajero. */
+.gastos__dura[data-prisa="ya"] {
+  --tono: var(--cinnabar);
+  color: var(--cinnabar);
+}
+
+.gastos__dura[data-prisa="ya"]::before {
+  animation: dar-vuelta 2600ms var(--ease-spring) infinite;
+}
+
+@keyframes dar-vuelta {
+  0%, 70% { transform: none; }
+  100% { transform: rotate(180deg); }
+}
+
 .gastos__tramo {
   --tono: var(--viaje-azul);
 }
