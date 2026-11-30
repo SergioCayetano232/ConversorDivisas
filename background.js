@@ -114,6 +114,7 @@ chrome.runtime.onInstalled.addListener(async (detalles) => {
   await chrome.alarms.clear("insignia");
   chrome.alarms.create("cada-hora", { periodInMinutes: 60 });
   actualizarInsignia();
+  pintarAroIcono();
   revisarAvisos();
   mezclarSync();
   avisarCambioDePais();
@@ -122,6 +123,7 @@ chrome.runtime.onInstalled.addListener(async (detalles) => {
 chrome.runtime.onStartup.addListener(() => {
   mezclarSync();
   actualizarInsignia();
+  pintarAroIcono();
   revisarAvisos();
   recordarGastos();
   resumirSemana();
@@ -136,6 +138,7 @@ chrome.runtime.onStartup.addListener(() => {
 chrome.alarms.onAlarm.addListener((alarma) => {
   if (alarma.name !== "cada-hora") return;
   actualizarInsignia();
+  pintarAroIcono();
   revisarAvisos();
   recordarGastos();
   resumirSemana();
@@ -202,6 +205,7 @@ chrome.storage.onChanged.addListener((cambios, zona) => {
   if (cambios.viajes) {
     revisarPresupuesto(cambios.viajes.oldValue, cambios.viajes.newValue);
     ponerTitulo();
+    pintarAroIcono();
   }
   if (cambios[IDIOMA_KEY]) {
     idiomaListo = aplicarIdioma();
@@ -539,14 +543,19 @@ const ICONO_BARRA = { 16: "icons/icon16.png", 32: "icons/icon48.png" };
 let iconoBitmaps = null;
 const girandoEn = new Set();
 
+async function bitmapsIcono() {
+  iconoBitmaps ??= Object.fromEntries(await Promise.all(Object.entries(ICONO_BARRA).map(async ([tam, ruta]) => {
+    const blob = await (await fetch(chrome.runtime.getURL(ruta))).blob();
+    return [tam, await createImageBitmap(blob)];
+  })));
+  return iconoBitmaps;
+}
+
 async function girarIcono(tabId) {
   if (girandoEn.has(tabId)) return;
   girandoEn.add(tabId);
   try {
-    iconoBitmaps ??= Object.fromEntries(await Promise.all(Object.entries(ICONO_BARRA).map(async ([tam, ruta]) => {
-      const blob = await (await fetch(chrome.runtime.getURL(ruta))).blob();
-      return [tam, await createImageBitmap(blob)];
-    })));
+    await bitmapsIcono();
     for (const fotograma of vueltaMoneda()) {
       const imageData = {};
       for (const [tam, bitmap] of Object.entries(iconoBitmaps)) imageData[tam] = caraDeMoneda(bitmap, Number(tam), fotograma);
@@ -557,8 +566,62 @@ async function girarIcono(tabId) {
     // Si la pestaña se cierra a media vuelta, setIcon falla: no pasa nada.
     console.warn("No se pudo girar el icono", error);
   } finally {
-    await chrome.action.setIcon({ tabId, path: ICONO_BARRA }).catch(() => {});
+    // Vuelve al de ahora, que puede llevar el aro de hoy.
+    await chrome.action.setIcon({ tabId, ...(aroPintado ? { imageData: aroPintado.imageData } : { path: ICONO_BARRA }) }).catch(() => {});
     girandoEn.delete(tabId);
+  }
+}
+
+// Lo de hoy contra lo que toca hoy, como un aro alrededor de la moneda: verde,
+// dorado pasado el 80 % y rojo si te pasas. Me guardo el último dibujo para
+// saber desde dónde correr y para volver a él después de girar la moneda.
+let aroPintado = null;
+
+function caraConAro(bitmap, tam, { lleno, color }) {
+  const lienzo = new OffscreenCanvas(tam, tam);
+  const ctx = lienzo.getContext("2d");
+  const grosor = Math.max(2, Math.round(tam * 0.13));
+  const hueco = grosor + 1;
+  ctx.drawImage(bitmap, hueco, hueco, tam - hueco * 2, tam - hueco * 2);
+  const centro = tam / 2;
+  const radio = (tam - grosor) / 2;
+  ctx.lineWidth = grosor;
+  ctx.strokeStyle = "rgba(139, 148, 158, 0.35)";
+  ctx.beginPath();
+  ctx.arc(centro, centro, radio, 0, Math.PI * 2);
+  ctx.stroke();
+  if (lleno > 0) {
+    ctx.strokeStyle = color;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.arc(centro, centro, radio, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * lleno);
+    ctx.stroke();
+  }
+  return ctx.getImageData(0, 0, tam, tam);
+}
+
+async function pintarAroIcono() {
+  try {
+    await idiomaListo;
+    const { viajes } = await chrome.storage.local.get("viajes");
+    const aro = viajes ? aroDelIcono(leerViajes(viajes)) : null;
+    if (!aro) {
+      if (aroPintado) await chrome.action.setIcon({ path: ICONO_BARRA });
+      aroPintado = null;
+      return;
+    }
+    if (aroPintado && aroPintado.lleno === aro.lleno && aroPintado.color === aro.color) return;
+    const bitmaps = await bitmapsIcono();
+    // Si cambia de color salta, que correr de verde a rojo se ve raro.
+    const desde = aroPintado?.color === aro.color ? aroPintado.lleno : null;
+    for (const lleno of pasosDelAro(desde, aro.lleno)) {
+      const imageData = Object.fromEntries(Object.entries(bitmaps).map(([tam, b]) => [tam, caraConAro(b, Number(tam), { lleno, color: aro.color })]));
+      await chrome.action.setIcon({ imageData });
+      aroPintado = { lleno, color: aro.color, imageData };
+      await new Promise((ok) => setTimeout(ok, 40));
+    }
+  } catch (error) {
+    console.warn("No se pudo pintar el aro del icono", error);
   }
 }
 

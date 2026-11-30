@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { diasHasta, leerPresupuesto, estadoPresupuesto, diaDelViaje, hastaCuandoLlega } = require("../logica.js");
+const { diasHasta, leerPresupuesto, estadoPresupuesto, diaDelViaje, hastaCuandoLlega, aroDelIcono, pasosDelAro, leerViajes } = require("../logica.js");
 
 const gasto = (valor, to = "EUR") => ({ id: String(valor), from: "USD", to, cantidad: valor, valor, concepto: "", cuando: 0 });
 const cerca = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`);
@@ -123,4 +123,38 @@ test("el primer día, pasado, fuera del viaje o sin gastar, no se dice", () => {
   assert.equal(hastaCuandoLlega(p, [gasto(500)], "2026-10-12"), null, "acabado el viaje");
   assert.equal(hastaCuandoLlega(p, [], "2026-10-04"), null, "sin gastar");
   assert.equal(hastaCuandoLlega(null, [gasto(500)], "2026-10-04"), null);
+});
+
+const enHoy = (valor, h = 12) => ({ id: `h${valor}`, from: "JPY", to: "EUR", cantidad: valor * 160, valor, concepto: "", cuando: new Date(2026, 10, 30, h).getTime() });
+const viajeCon = (presupuesto, gastos) => leerViajes({ activo: "v", lista: [{ id: "v", presupuesto, gastos }] });
+
+test("el aro del icono va con lo de hoy contra lo que toca hoy", () => {
+  // 700 para 7 días desde el 28: tocan 100 al día y hoy llevas 50.
+  const viajes = viajeCon({ importe: 700, to: "EUR", desde: "2026-11-28", hasta: "2026-12-04" }, [enHoy(50)]);
+  const aro = aroDelIcono(viajes, "2026-11-30");
+  cerca(aro.lleno, 50 / (700 / 5));
+  assert.equal(aro.tono, "bien");
+  assert.equal(aro.color, "#4EA96B");
+});
+
+test("pasado de lo de hoy, el aro lleno y en rojo", () => {
+  const viajes = viajeCon({ importe: 700, to: "EUR", desde: "2026-11-28", hasta: "2026-12-04" }, [enHoy(300)]);
+  const aro = aroDelIcono(viajes, "2026-11-30");
+  assert.equal(aro.lleno, 1);
+  assert.equal(aro.tono, "pasado");
+});
+
+test("sin presupuesto o fuera del viaje, el icono de siempre", () => {
+  assert.equal(aroDelIcono(viajeCon(null, [enHoy(10)]), "2026-11-30"), null);
+  assert.equal(aroDelIcono(viajeCon({ importe: 700, to: "EUR", desde: "2026-12-10", hasta: "2026-12-14" }, []), "2026-11-30"), null);
+  assert.equal(aroDelIcono(null), null);
+});
+
+test("al subir corre en unos fotogramas que frenan; al bajar, salta", () => {
+  const pasos = pasosDelAro(0.2, 0.8);
+  assert.equal(pasos.length, 6);
+  cerca(pasos.at(-1), 0.8);
+  assert.ok(pasos[1] - pasos[0] > pasos[5] - pasos[4], "frena al final");
+  assert.deepEqual(pasosDelAro(0.8, 0.3), [0.3]);
+  assert.deepEqual(pasosDelAro(null, 0.5), [0.5]);
 });

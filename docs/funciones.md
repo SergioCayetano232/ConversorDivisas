@@ -615,7 +615,9 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   el día anterior, en rojo si ha bajado. Se actualiza cada hora; si no la
   quieres, clic derecho en el icono y la quitas. Pasando el ratón por el icono,
   lo que llevas gastado hoy en el viaje ("Hoy llevas 42,00 de 100,00 EUR en
-  Japón"), que cambia en cuanto apuntas algo
+  Japón"), que cambia en cuanto apuntas algo. Y con presupuesto, durante el
+  viaje, un aro alrededor del icono con lo de hoy contra lo que toca hoy: verde,
+  dorado pasado el 80 % y rojo si te pasas. Al apuntar algo, corre hasta su sitio
 - Avisos de tasa: pones a cuánto quieres que llegue ("avísame si el dólar pasa
   de 1,15") y te salta una notificación cuando pase, aunque tengas el popup
   cerrado. Hasta cuatro a la vez. También vale un porcentaje: con "2 %" te

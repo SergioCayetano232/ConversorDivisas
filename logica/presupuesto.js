@@ -177,6 +177,31 @@ function loDeHoy(presupuesto, gastos, hoyIso = hoy()) {
   };
 }
 
+// El aro de hoy también en el icono de la barra, para verlo sin abrir nada. Del
+// viaje abierto y solo mientras dura: antes de salir o a la vuelta, el icono de siempre.
+const COLORES_ARO = { bien: "#4EA96B", justo: "#E8B75C", pasado: "#E5534B" };
+
+function aroDelIcono(viajes, hoyIso = hoy()) {
+  const viaje = viajes ? viajeActivo(viajes) : null;
+  if (!viaje?.presupuesto) return null;
+  const r = loDeHoy(viaje.presupuesto, viaje.gastos, hoyIso);
+  if (!r) return null;
+  return { lleno: Math.min(Math.max(r.fraccion, 0), 1), tono: r.tono, color: COLORES_ARO[r.tono] };
+}
+
+// Lo que se rellena de un aro a otro, en unos pocos fotogramas: el icono se
+// redibuja a mano y con seis ya se ve correr. Si baja (borras un gasto), salta.
+const FOTOGRAMAS_ARO = 6;
+
+function pasosDelAro(desde, hasta) {
+  if (!Number.isFinite(desde) || desde >= hasta) return [hasta];
+  return Array.from({ length: FOTOGRAMAS_ARO }, (_, i) => {
+    const t = (i + 1) / FOTOGRAMAS_ARO;
+    // Frena al final, como las curvas del popup.
+    return desde + (hasta - desde) * (1 - (1 - t) ** 3);
+  });
+}
+
 // Los viajes que ya celebré, para que el confeti salga una vez y no cada vez
 // que abres los gastos. Con cincuenta sobra: luego se van los más viejos.
 const CELEBRADOS_MAX = 50;
