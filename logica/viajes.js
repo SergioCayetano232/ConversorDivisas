@@ -875,6 +875,9 @@ function resumenParaCompartir({ nombre, gastos, presupuesto, personas, gente, sa
       que: estrella.concepto, veces: estrella.veces, valor: dinero(estrella.total, estrella.to),
     }));
   }
+  for (const e of etiquetasDelViaje(gastos).slice(0, 3)) {
+    lineas.push(tr(e.n === 1 ? "compartir.etiquetaUno" : "compartir.etiqueta", { nombre: e.nombre, valor: dinero(e.total, e.to), n: e.n }));
+  }
   const valio = loQueValio(gastos);
   if (valio?.buenos.length) lineas.push(tr("compartir.valio", { que: valio.buenos.map((g) => g.concepto || nombreCategoria(g.categoria)).join(", ") }));
   if (valio?.malos) lineas.push(tr(valio.malos === 1 ? "compartir.noValioUno" : "compartir.noValio", { n: valio.malos, valor: dinero(valio.sobro, valio.to) }));

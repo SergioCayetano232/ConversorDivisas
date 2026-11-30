@@ -103,6 +103,11 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   la categoría, así que "comida" encuentra la cena aunque no lo pusieras. Y con
   el botón de las tres barras, del más caro al más barato, con una barra de
   fondo en cada uno que dice lo que pesa al lado del que más
+- Etiquetas para lo que no es una categoría sino un plan: escribes "Cena
+  #cumpleAna" o "Taxi #boda" (en el concepto o en la nota) y la etiqueta sale
+  como una pastilla. Al abrir la lupa salen todas, con cuántos gastos llevan, y
+  pulsando una ves solo esos y lo que suman. #Málaga y #malaga son la misma, y
+  #cumple no trae los de #cumpleAna. Las tres que más suman van en el resumen
 - Varios viajes, cada uno con sus gastos y su presupuesto: pulsando el nombre
   del viaje, arriba del panel, cambias de uno a otro, ves cuánto llevas en
   cada uno y empiezas otro ("Japón", "Lisboa"). Si no le pones nombre, coge

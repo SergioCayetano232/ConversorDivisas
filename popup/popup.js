@@ -179,6 +179,7 @@ const el = {
   pendientesVence: document.getElementById("pendientes-vence"),
   presupuestoPendiente: document.getElementById("presupuesto-pendiente"),
   curvaAbrir: document.getElementById("curva-abrir"),
+  etiquetas: document.getElementById("etiquetas"),
   calor: document.getElementById("calor"),
   calorAbrir: document.getElementById("calor-abrir"),
   calorSemana: document.getElementById("calor-semana"),
@@ -4582,7 +4583,14 @@ function crearFilaGasto(gasto, i, peso, rey = false) {
       return marca;
     }));
   } else {
-    que.textContent = concepto;
+    // Las etiquetas, como pastillas dentro del concepto.
+    que.replaceChildren(...trozosEtiquetas(concepto).map(({ texto, etiqueta }) => {
+      if (!etiqueta) return texto;
+      const marca = document.createElement("span");
+      marca.className = "gastos__etiqueta";
+      marca.textContent = texto;
+      return marca;
+    }));
   }
   que.title = tr("gastos.editar");
   que.setAttribute("aria-label", tr("gastos.editarDe", { concepto }));
@@ -6395,7 +6403,41 @@ function pintarGastos() {
   el.gastosCompartir.hidden = n === 0;
 }
 
+// Tus etiquetas debajo de la lupa: pulsando una, la buscas; otra vez, la sueltas.
+function pintarEtiquetas() {
+  const todas = el.buscar.hidden ? [] : etiquetasDelViaje(gastos);
+  el.etiquetas.hidden = todas.length === 0;
+  const buscada = normalizar(busqueda.trim());
+  const antes = el.etiquetas.dataset.claves;
+  el.etiquetas.dataset.claves = todas.map((e) => e.clave).join(" ");
+  el.etiquetas.replaceChildren(...todas.map((e, i) => {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "etiqueta";
+    boton.style.setProperty("--i", i);
+    const elegida = buscada === `#${e.clave}`;
+    boton.setAttribute("aria-pressed", String(elegida));
+    const nombre = document.createElement("span");
+    nombre.textContent = `#${e.nombre}`;
+    const n = document.createElement("span");
+    n.className = "etiqueta__n";
+    n.textContent = e.n;
+    boton.append(nombre, n);
+    boton.title = tr("etiquetas.una", { nombre: e.nombre, n: e.n, valor: `${nf.format(e.total)} ${e.to}` });
+    boton.addEventListener("click", () => {
+      el.buscarCampo.value = elegida ? "" : `#${e.nombre}`;
+      busqueda = el.buscarCampo.value;
+      pintarGastos();
+      el.etiquetas.querySelectorAll(".etiqueta")[i]?.focus();
+    });
+    return boton;
+  }));
+  // Solo entran en cascada al aparecer, no cada vez que se repinta la lista.
+  el.etiquetas.classList.toggle("is-entrando", antes !== el.etiquetas.dataset.claves);
+}
+
 function pintarBusqueda(visibles) {
+  pintarEtiquetas();
   const texto = el.buscar.hidden || !busqueda.trim() ? ""
     : visibles.length === 0 ? tr("buscar.ninguno")
       : tr(visibles.length === 1 ? "buscar.uno" : "buscar.total", { n: visibles.length, total: textoTotales(sumarPorDivisa(visibles)) });

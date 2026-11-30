@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const {
-  GASTOS_MAX, CONCEPTO_MAX, crearGasto, leerGastos, efectivoQueda, apuntarGasto, quitarGasto, cambiarConcepto, cambiarImporte, partirPago, apuntarPartido, valorarGasto, loQueValio, resumenParaCompartir, repetirGasto, devolverGasto, devolverTodos, sumarPorDivisa, gastosPorDia, mediaPorDia, nombreDia, comisionesPagadas, pagadoEnEfectivo, gastadoHoy,
+  GASTOS_MAX, CONCEPTO_MAX, crearGasto, leerGastos, efectivoQueda, apuntarGasto, quitarGasto, cambiarConcepto, cambiarImporte, partirPago, apuntarPartido, valorarGasto, loQueValio, resumenParaCompartir, buscarGastos, etiquetasDe, etiquetasDelViaje, trozosEtiquetas, repetirGasto, devolverGasto, devolverTodos, sumarPorDivisa, gastosPorDia, mediaPorDia, nombreDia, comisionesPagadas, pagadoEnEfectivo, gastadoHoy,
 } = require("../logica.js");
 
 const hora = (dia, h = 12) => new Date(...dia.split("-").map((n, i) => (i === 1 ? n - 1 : Number(n))), h).getTime();
@@ -399,4 +399,43 @@ test("lo que mereció la pena, de lo más caro a lo menos, y lo que sobró", () 
   const texto = resumenParaCompartir({ nombre: "Japón", gastos: lista, presupuesto: null, personas: 1 }, "2026-10-04");
   assert.match(texto, /👍 Lo que mereció la pena: Ryokan, Sushi/);
   assert.match(texto, /👎 Lo que no: 45,00 EUR en 2 cosas/);
+});
+
+test("las etiquetas se sacan del texto, sin tildes ni mayúsculas para juntarlas", () => {
+  assert.deepEqual(etiquetasDe("Cena #cumpleAna con #Málaga y #malaga"), [
+    { clave: "cumpleana", nombre: "cumpleAna" }, { clave: "malaga", nombre: "Málaga" },
+  ]);
+  assert.deepEqual(etiquetasDe("Precio 20 # nada"), []);
+  assert.deepEqual(etiquetasDe(undefined), []);
+});
+
+test("cada etiqueta con cuántos gastos y cuánto suman", () => {
+  const lista = [
+    gasto({ id: "1", concepto: "Cena #cumpleAna", valor: 80, cuando: 1 }),
+    gasto({ id: "2", concepto: "Tarta", nota: "para #CumpleAna", valor: 25, cuando: 2 }),
+    gasto({ id: "3", concepto: "Taxi #boda", valor: 15, cuando: 3 }),
+    gasto({ id: "4", concepto: "Café", valor: 3, cuando: 4 }),
+  ];
+  assert.deepEqual(etiquetasDelViaje(lista).map((e) => [e.nombre, e.n, e.total]), [["cumpleAna", 2, 105], ["boda", 1, 15]]);
+  const texto = resumenParaCompartir({ nombre: "Japón", gastos: lista, presupuesto: null, personas: 1 }, "2026-10-04");
+  assert.match(texto, /🏷️ #cumpleAna: 105,00 EUR en 2 gastos/);
+  assert.match(texto, /🏷️ #boda: 15,00 EUR/);
+});
+
+test("buscar #cumple trae esa etiqueta entera, no las que empiezan igual", () => {
+  const lista = [
+    gasto({ id: "1", concepto: "Cena #cumple" }),
+    gasto({ id: "2", concepto: "Tarta #cumpleAna" }),
+    gasto({ id: "3", concepto: "Cumpleaños" }),
+  ];
+  assert.deepEqual(buscarGastos(lista, "#cumple").map((g) => g.id), ["1"]);
+  assert.deepEqual(buscarGastos(lista, "#CUMPLEANA").map((g) => g.id), ["2"]);
+  assert.deepEqual(buscarGastos(lista, "cumple").map((g) => g.id), ["1", "2", "3"], "sin # busca como siempre");
+});
+
+test("el concepto en trozos, con las etiquetas aparte", () => {
+  assert.deepEqual(trozosEtiquetas("Cena #cumpleAna ya"), [
+    { texto: "Cena ", etiqueta: false }, { texto: "#cumpleAna", etiqueta: true }, { texto: " ya", etiqueta: false },
+  ]);
+  assert.deepEqual(trozosEtiquetas("Cena"), [{ texto: "Cena", etiqueta: false }]);
 });

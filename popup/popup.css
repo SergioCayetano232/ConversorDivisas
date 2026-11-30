@@ -10101,6 +10101,69 @@ body::after {
 }
 
 /* Ocupa el sitio de las categorías, que mientras buscas se esconden. */
+/* Las etiquetas del viaje, en pastillas bajo la lupa. */
+.etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: -4px 0 var(--s-2);
+}
+
+.etiquetas[hidden] {
+  display: none;
+}
+
+.etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 18px;
+  padding: 0 4px 0 7px;
+  background: color-mix(in srgb, var(--viaje-azul) 10%, var(--slate));
+  border: 1px solid color-mix(in srgb, var(--viaje-azul) 35%, transparent);
+  border-radius: 999px;
+  color: color-mix(in srgb, var(--viaje-azul) 75%, var(--mist));
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  cursor: pointer;
+  transition: background-color var(--fast) var(--ease), transform var(--fast) var(--ease-spring);
+}
+
+.etiquetas.is-entrando .etiqueta {
+  animation: pop var(--mid) var(--ease-spring) backwards;
+  animation-delay: calc(var(--i) * 40ms);
+}
+
+.etiqueta:hover {
+  transform: translateY(-1px);
+}
+
+.etiqueta[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--viaje-azul) 85%, transparent);
+  border-color: transparent;
+  color: var(--graphite);
+  box-shadow: 0 0 10px -2px color-mix(in srgb, var(--viaje-azul) 70%, transparent);
+}
+
+.etiqueta__n {
+  min-width: 12px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 18%, transparent);
+  font-size: 8.5px;
+  text-align: center;
+}
+
+/* La etiqueta dentro del concepto, como una pastilla pequeña. */
+.gastos__etiqueta {
+  padding: 0 4px;
+  margin-inline: 1px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--viaje-azul) 16%, transparent);
+  color: color-mix(in srgb, var(--viaje-azul) 80%, var(--mist));
+  font-size: 0.9em;
+}
+
 .buscar {
   display: flex;
   align-items: center;

@@ -784,8 +784,54 @@ function buscarGastos(gastos, consulta) {
   if (palabras.length === 0) return gastos;
   return gastos.filter((g) => {
     const texto = normalizar(`${g.concepto} ${nombreCategoria(g.categoria)} ${g.nota ?? ""}`);
-    return palabras.every((p) => casaPalabra(texto, p));
+    // Una etiqueta entera: "#cumple" no debe traer los de "#cumpleAna".
+    const suyas = etiquetasDe(`${g.concepto} ${g.nota ?? ""}`).map((e) => e.clave);
+    return palabras.every((p) => (p.startsWith("#") && p.length > 1 ? suyas.includes(p.slice(1)) : casaPalabra(texto, p)));
   });
+}
+
+// Lo que no es de una categoría sino de un plan: "Cena #cumpleAna", "Entradas
+// #boda". Se escriben en el concepto o en la nota, y sin tildes ni mayúsculas
+// son la misma: #Málaga y #malaga van juntas.
+const ETIQUETA = /#([\p{L}\p{N}_-]{1,24})/gu;
+
+function etiquetasDe(texto) {
+  const vistas = new Map();
+  for (const [, nombre] of String(texto ?? "").matchAll(ETIQUETA)) {
+    const clave = normalizar(nombre);
+    if (!vistas.has(clave)) vistas.set(clave, { clave, nombre });
+  }
+  return [...vistas.values()];
+}
+
+// Cada etiqueta con cuántos gastos y cuánto suman, en la divisa que más suma.
+// El nombre, como lo escribiste la primera vez.
+function etiquetasDelViaje(gastos) {
+  const principal = sumarPorDivisa(gastos)[0];
+  if (!principal) return [];
+  const porClave = new Map();
+  for (const g of [...gastos].sort((a, b) => a.cuando - b.cuando)) {
+    for (const { clave, nombre } of etiquetasDe(`${g.concepto} ${g.nota ?? ""}`)) {
+      const e = porClave.get(clave) ?? { clave, nombre, n: 0, total: 0, to: principal.to };
+      e.n += 1;
+      if (g.to === principal.to) e.total += g.valor;
+      porClave.set(clave, e);
+    }
+  }
+  return [...porClave.values()].map((e) => ({ ...e, total: Math.round(e.total * 100) / 100 })).sort((a, b) => b.total - a.total || b.n - a.n);
+}
+
+// El concepto en trozos para pintar las etiquetas aparte: "Cena " y "#cumpleAna".
+function trozosEtiquetas(texto) {
+  const trozos = [];
+  let desde = 0;
+  for (const m of String(texto).matchAll(ETIQUETA)) {
+    if (m.index > desde) trozos.push({ texto: texto.slice(desde, m.index), etiqueta: false });
+    trozos.push({ texto: m[0], etiqueta: true });
+    desde = m.index + m[0].length;
+  }
+  if (desde < texto.length) trozos.push({ texto: texto.slice(desde), etiqueta: false });
+  return trozos;
 }
 
 // Preguntar a los gastos desde Ctrl+K: "cuánto llevo en taxis en Kioto", "comida
