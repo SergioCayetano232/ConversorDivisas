@@ -82,6 +82,11 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   primera vez abre una pestaña para dar permiso al micrófono, que desde el
   popup Chrome no lo pregunta. Ojo: el reconocimiento de voz es el de Chrome,
   que manda el audio a Google
+- El viaje en un calendario, con el botón de los cuatro cuadritos: cada día
+  teñido de dorado según lo que gastaste, de lunes a domingo, con hoy
+  recuadrado, lo que falta del viaje a rayas y un puntito rojo en los días que
+  pasan de lo que tocaba al día con el presupuesto. Pulsando un día vas a él en
+  la lista. Lo pagado aparte no cuenta, y como mucho enseña ocho semanas
 - Modo discreto, con el ojo de arriba de los gastos: las cifras se difuminan
   para enseñar la pantalla sin que se vea lo que llevas. Pasando el ratón por
   una, se asoma. Se queda como lo dejes

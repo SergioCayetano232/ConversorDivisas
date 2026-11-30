@@ -179,6 +179,11 @@ const el = {
   pendientesVence: document.getElementById("pendientes-vence"),
   presupuestoPendiente: document.getElementById("presupuesto-pendiente"),
   curvaAbrir: document.getElementById("curva-abrir"),
+  calor: document.getElementById("calor"),
+  calorAbrir: document.getElementById("calor-abrir"),
+  calorSemana: document.getElementById("calor-semana"),
+  calorRejilla: document.getElementById("calor-rejilla"),
+  calorPie: document.getElementById("calor-pie"),
   maleta: document.getElementById("maleta"),
   maletaAbrir: document.getElementById("maleta-abrir"),
   maletaCuenta: document.getElementById("maleta-cuenta"),
@@ -4287,6 +4292,7 @@ function abrirHoras() {
   cerrarPendientes();
   cerrarEmpresa();
   cerrarCurva();
+  cerrarCalor();
   cerrarMaleta();
   cerrarGente();
   cerrarCategorias();
@@ -4433,6 +4439,7 @@ function crearCabezaFijos(fijos) {
 function crearDiaGastos({ dia, gastos: suyos, totales }, peso, d) {
   const fila = document.createElement("li");
   fila.className = "gastos__dia";
+  fila.dataset.dia = dia;
   const nombre = document.createElement("span");
   nombre.textContent = nombreDia(dia);
   // Con uno solo sobra: ya lo ves debajo.
@@ -5466,6 +5473,7 @@ function abrirEmpresa() {
   cerrarTramos();
   cerrarPendientes();
   cerrarCurva();
+  cerrarCalor();
   cerrarMaleta();
   cerrarHoras();
   cerrarGente();
@@ -5615,6 +5623,7 @@ function abrirPendientes() {
   cerrarCajero();
   cerrarTramos();
   cerrarCurva();
+  cerrarCalor();
   cerrarMaleta();
   cerrarHoras();
   cerrarGente();
@@ -5837,6 +5846,7 @@ function abrirMaleta() {
   cerrarEmpresa();
   cerrarHoras();
   cerrarCurva();
+  cerrarCalor();
   cerrarGente();
   cerrarCategorias();
   dejarDeEditarPresupuesto();
@@ -5880,6 +5890,86 @@ function cerrarCurva() {
   el.curvaAbrir.setAttribute("aria-expanded", "false");
   curvaMirando = null;
   return true;
+}
+
+// El calendario del viaje. Cada día con su color, y pulsándolo vas a él en la lista.
+function abrirCalor() {
+  cerrarCurva();
+  cerrarMaleta();
+  cerrarViajes();
+  cerrarCajero();
+  cerrarTramos();
+  cerrarPendientes();
+  cerrarEmpresa();
+  cerrarHoras();
+  cerrarGente();
+  cerrarCategorias();
+  dejarDeEditarPresupuesto();
+  const arriba = el.gastosSuma.getBoundingClientRect().bottom - el.gastos.getBoundingClientRect().top;
+  el.calor.style.setProperty("--cajero-arriba", `${Math.round(arriba) + 4}px`);
+  el.calor.hidden = false;
+  el.calorAbrir.setAttribute("aria-expanded", "true");
+  pintarCalor();
+  (el.calorRejilla.querySelector(".is-hoy:not(:disabled)") ?? el.calorRejilla.querySelector(".calor__dia:not(:disabled)"))?.focus();
+}
+
+function cerrarCalor() {
+  if (el.calor.hidden) return false;
+  el.calor.hidden = true;
+  el.calorAbrir.setAttribute("aria-expanded", "false");
+  return true;
+}
+
+// Lo que tocaba al día con el presupuesto entero, no lo que queda: un día caro
+// es caro aunque luego te hayas apretado.
+function tocabaAlDia() {
+  if (!presupuesto) return null;
+  const dias = diasHasta(presupuesto.hasta, inicioDelViaje(presupuesto, gastos));
+  return dias > 0 ? presupuesto.importe / dias : null;
+}
+
+function pintarCalor() {
+  const toca = tocabaAlDia();
+  const c = calendarioCalor(gastos, { desde: presupuesto?.desde, hasta: presupuesto?.hasta, porDia: presupuesto?.to === gastos[0]?.to ? toca : null });
+  if (!c) return;
+  const corto = fechas({ weekday: "narrow" });
+  // El 5 de enero de 2026 fue lunes.
+  el.calorSemana.replaceChildren(...Array.from({ length: 7 }, (_, i) => {
+    const letra = document.createElement("span");
+    letra.textContent = corto.format(new Date(2026, 0, 5 + i));
+    return letra;
+  }));
+  const largo = fechas({ weekday: "short", day: "numeric", month: "short" });
+  el.calorRejilla.replaceChildren(...c.semanas.flatMap((semana, f) => semana.map((d, col) => {
+    const celda = document.createElement("button");
+    celda.type = "button";
+    celda.className = "calor__dia";
+    celda.dataset.nivel = d.nivel;
+    celda.style.setProperty("--f", f);
+    celda.style.setProperty("--c", col);
+    celda.textContent = Number(d.dia.slice(8));
+    celda.classList.toggle("is-fuera", d.fuera);
+    celda.classList.toggle("is-hoy", d.hoy);
+    celda.classList.toggle("is-futuro", d.futuro && !d.fuera);
+    celda.classList.toggle("is-pasa", d.pasa);
+    const [a, m, dd] = d.dia.split("-").map(Number);
+    const cuando = largo.format(new Date(a, m - 1, dd));
+    celda.title = d.total > 0 ? `${cuando}: ${nf.format(d.total)} ${c.to}${d.pasa ? ` · ${tr("calor.pasa")}` : ""}` : cuando;
+    celda.setAttribute("aria-label", d.total > 0 ? celda.title : tr("calor.nada", { dia: cuando }));
+    celda.disabled = d.total <= 0;
+    if (d.total > 0) celda.addEventListener("click", () => saltarAlDia(d.dia));
+    return celda;
+  })));
+  el.calorPie.textContent = tr("calor.pie", { dias: c.dias, max: `${nf.format(c.maximo)} ${c.to}` });
+}
+
+function saltarAlDia(dia) {
+  cerrarCalor();
+  const cabeza = el.gastosLista.querySelector(`.gastos__dia[data-dia="${dia}"]`);
+  if (!cabeza) return;
+  cabeza.scrollIntoView({ block: "start", behavior: sinMovimiento.matches ? "auto" : "smooth" });
+  restartAnimation(cabeza, "is-senalado");
+  cabeza.nextElementSibling?.querySelector(".gastos__que")?.focus({ preventScroll: true });
 }
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -5995,6 +6085,7 @@ function abrirTramos() {
   cerrarPendientes();
   cerrarEmpresa();
   cerrarCurva();
+  cerrarCalor();
   cerrarMaleta();
   cerrarHoras();
   cerrarGente();
@@ -6090,6 +6181,7 @@ function abrirCajero() {
   cerrarPendientes();
   cerrarEmpresa();
   cerrarCurva();
+  cerrarCalor();
   cerrarMaleta();
   cerrarHoras();
   cerrarGente();
@@ -6245,6 +6337,10 @@ function pintarGastos() {
   el.gastosVacio.textContent = nada ? tr("buscar.nada", { busqueda: busqueda.trim() }) : tr("gastos.vacio");
   el.gastosVacio.classList.toggle("is-busqueda", nada);
   el.buscarAbrir.hidden = n < 2;
+  const calor = calendarioCalor(gastos, { desde: presupuesto?.desde, hasta: presupuesto?.hasta });
+  el.calorAbrir.hidden = !calor || calor.dias < 2;
+  if (el.calorAbrir.hidden) cerrarCalor();
+  else if (!el.calor.hidden) pintarCalor();
   el.gastosVaciar.hidden = n === 0;
   el.gastosCsv.hidden = n === 0;
   el.gastosCompartir.hidden = n === 0;
@@ -7473,6 +7569,7 @@ function abrirViajes() {
   cerrarPendientes();
   cerrarEmpresa();
   cerrarCurva();
+  cerrarCalor();
   cerrarMaleta();
   cerrarHoras();
   cerrarGente();
@@ -7514,6 +7611,7 @@ function ponerViaje(nuevos) {
   cerrarPendientes();
   cerrarEmpresa();
   cerrarCurva();
+  cerrarCalor();
   cerrarMaleta();
   cerrarHoras();
   cerrarGente();
@@ -7919,6 +8017,7 @@ function cerrarGastos() {
   cerrarPendientes();
   cerrarEmpresa();
   cerrarCurva();
+  cerrarCalor();
   cerrarMaleta();
   cerrarHoras();
   cerrarGente();
@@ -10869,6 +10968,7 @@ function bindEvents() {
   el.gastosTramo.addEventListener("click", () => (el.tramos.hidden ? abrirTramos() : cerrarTramos()));
   el.tramosForm.addEventListener("submit", onPonerTramo);
   el.curvaAbrir.addEventListener("click", () => (el.curva.hidden ? abrirCurva() : cerrarCurva()));
+  el.calorAbrir.addEventListener("click", () => (el.calor.hidden ? abrirCalor() : cerrarCalor()));
   el.gastosCasa.addEventListener("click", editarCasa);
   el.gastosCasaCampo.addEventListener("keydown", (event) => {
     if (event.key === "Enter" || event.key === "Escape") {
@@ -11121,6 +11221,7 @@ function bindEvents() {
       else if (cerrarPendientes()) el.gastosPendiente.focus();
       else if (cerrarEmpresa()) el.gastosEmpresa.focus();
       else if (cerrarCurva()) el.curvaAbrir.focus();
+      else if (cerrarCalor()) el.calorAbrir.focus();
       else if (cerrarMaleta()) el.maletaAbrir.focus();
       else if (cerrarHoras()) document.getElementById("horas-abrir")?.focus();
       else if (cerrarGente()) el.personasCabeza.focus();
@@ -11165,6 +11266,9 @@ function bindEvents() {
     }
     if (!el.curva.hidden && !el.curva.contains(event.target) && !el.curvaAbrir.contains(event.target)) {
       cerrarCurva();
+    }
+    if (!el.calor.hidden && !el.calor.contains(event.target) && !el.calorAbrir.contains(event.target)) {
+      cerrarCalor();
     }
     if (!el.maleta.hidden && !el.maleta.contains(event.target) && !el.maletaAbrir.contains(event.target)) {
       cerrarMaleta();

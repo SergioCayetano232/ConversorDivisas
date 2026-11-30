@@ -2,7 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert");
 const {
   VIAJES_MAX, NOMBRE_VIAJE_MAX, leerViajes, viajeActivo, crearViaje, renombrarViaje, elegirViaje, borrarViaje, cambiarViaje,
-  resumenViaje, archivoGastos,
+  resumenViaje, archivoGastos, calendarioCalor,
 } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
@@ -119,4 +119,56 @@ test("el CSV se llama como el viaje, sin tildes ni espacios", () => {
   assert.equal(archivoGastos("Lisboa"), "expenses-lisboa");
   assert.equal(archivoGastos(""), "trip-expenses");
   ponerIdioma("es");
+});
+
+const enDia = (dia, h = 12) => new Date(`${dia}T${String(h).padStart(2, "0")}:00`).getTime();
+const gc = (dia, valor, extra = {}) => ({ id: `${dia}-${valor}`, from: "JPY", to: "EUR", cantidad: valor * 160, valor, concepto: "", cuando: enDia(dia), ...extra });
+
+test("por semanas de lunes a domingo, con el nivel de cada día", () => {
+  // Miércoles 25 nov a lunes 30 nov.
+  const c = calendarioCalor([gc("2026-11-25", 100), gc("2026-11-26", 30), gc("2026-11-26", 20), gc("2026-11-30", 10)], {}, "2026-11-30");
+  assert.equal(c.semanas.length, 2);
+  assert.equal(c.semanas[0][0].dia, "2026-11-23", "empieza en lunes");
+  assert.equal(c.semanas[1][6].dia, "2026-12-06", "acaba en domingo");
+  const dia = (d) => c.semanas.flat().find((x) => x.dia === d);
+  assert.equal(dia("2026-11-25").nivel, 4);
+  assert.equal(dia("2026-11-26").total, 50);
+  assert.equal(dia("2026-11-26").nivel, 2);
+  assert.equal(dia("2026-11-30").nivel, 1, "lo poco también se ve");
+  assert.equal(dia("2026-11-27").nivel, 0);
+  assert.equal(dia("2026-11-23").fuera, true, "antes del primer gasto");
+  assert.equal(dia("2026-11-30").hoy, true);
+  assert.equal(c.dias, 3);
+});
+
+test("lo pagado aparte, las devoluciones y otra divisa no tiñen", () => {
+  const c = calendarioCalor([gc("2026-11-25", 50), gc("2026-11-26", 900, { fijo: true }), gc("2026-11-27", -20, { cantidad: -3200 }), gc("2026-11-28", 9, { to: "USD" })], {}, "2026-11-28");
+  const dias = c.semanas.flat().filter((d) => d.total > 0).map((d) => d.dia);
+  assert.deepEqual(dias, ["2026-11-25"]);
+});
+
+test("con fecha de vuelta, llega hasta ella aunque sea en el futuro", () => {
+  const c = calendarioCalor([gc("2026-11-28", 50)], { desde: "2026-11-27", hasta: "2026-12-09" }, "2026-11-30");
+  const todos = c.semanas.flat();
+  assert.equal(c.inicio, "2026-11-27");
+  assert.equal(c.fin, "2026-12-09");
+  assert.equal(todos.find((d) => d.dia === "2026-12-05").futuro, true);
+  assert.equal(todos.find((d) => d.dia === "2026-12-05").fuera, false);
+});
+
+test("marca los días que pasan de lo que toca al día", () => {
+  const c = calendarioCalor([gc("2026-11-28", 50), gc("2026-11-29", 120)], { porDia: 100 }, "2026-11-30");
+  const todos = c.semanas.flat();
+  assert.equal(todos.find((d) => d.dia === "2026-11-29").pasa, true);
+  assert.equal(todos.find((d) => d.dia === "2026-11-28").pasa, false);
+});
+
+test("un viaje muy largo se queda en las últimas ocho semanas", () => {
+  const c = calendarioCalor([gc("2026-05-01", 10), gc("2026-11-30", 10)], {}, "2026-11-30");
+  assert.ok(c.semanas.length <= 9);
+  assert.equal(c.inicio, "2026-10-06");
+});
+
+test("sin gastos no hay calendario", () => {
+  assert.equal(calendarioCalor([], {}, "2026-11-30"), null);
 });

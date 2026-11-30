@@ -937,6 +937,9 @@
             <button class="csv compartir buscar__abrir" type="button" id="buscar-abrir" aria-expanded="false" aria-controls="buscar" title="Buscar en los gastos" aria-label="Buscar en los gastos" data-t-title="buscar.abrir" data-t-aria-label="buscar.abrir" hidden>
               <svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="5.2" cy="5.2" r="3.3"/><path d="M7.7 7.7L10.3 10.3"/></svg>
             </button>
+            <button class="csv compartir calor__abrir" type="button" id="calor-abrir" aria-expanded="false" aria-controls="calor" title="El viaje en un calendario, cada día con su color" aria-label="El viaje en un calendario, cada día con su color" data-t-title="calor.abrir" data-t-aria-label="calor.abrir" hidden>
+              <svg viewBox="0 0 12 12" aria-hidden="true"><rect class="calor__icono-1" x="1.5" y="1.5" width="4" height="4" rx="1"/><rect class="calor__icono-2" x="6.5" y="1.5" width="4" height="4" rx="1"/><rect class="calor__icono-3" x="1.5" y="6.5" width="4" height="4" rx="1"/><rect class="calor__icono-4" x="6.5" y="6.5" width="4" height="4" rx="1"/></svg>
+            </button>
             <button class="csv compartir" type="button" id="gastos-compartir" title="Copiar el resumen del viaje, listo para pegar en WhatsApp" aria-label="Copiar el resumen del viaje, listo para pegar en WhatsApp" data-t-title="compartir" data-t-aria-label="compartir">
               <svg class="compartir__icono" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 9.5V3a1.2 1.2 0 0 1 1.2-1.2h5.6A1.2 1.2 0 0 1 10 3v3.6a1.2 1.2 0 0 1-1.2 1.2H4.2z"/><path class="compartir__puntos" d="M4.4 4.8h.01M6 4.8h.01M7.6 4.8h.01"/></svg>
               <svg class="compartir__ok" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.3l2.3 2.2 4.7-5"/></svg>
@@ -1149,6 +1152,12 @@
           <li class="curva__clave curva__clave--prevision" id="curva-clave-prevision" data-t="curva.prevision">A este ritmo</li>
         </ul>
         <p class="curva__texto" id="curva-texto" aria-live="polite"></p>
+      </div>
+      <div class="cajero calor" id="calor" role="group" aria-labelledby="calor-titulo" hidden>
+        <p class="cajero__titulo" id="calor-titulo" data-t="calor.titulo">El viaje, día a día</p>
+        <div class="calor__semana" id="calor-semana" aria-hidden="true"></div>
+        <div class="calor__rejilla" id="calor-rejilla"></div>
+        <p class="calor__pie" id="calor-pie" aria-live="polite"></p>
       </div>
       <div class="cajero maleta" id="maleta" role="group" aria-labelledby="maleta-titulo" hidden>
         <p class="cajero__titulo" id="maleta-titulo"></p>

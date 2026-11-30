@@ -1029,6 +1029,55 @@ function pesoDeLosDias(dias) {
   return suyos.map((total) => (maximo > 0 ? total / maximo : 0));
 }
 
+// El viaje en un calendario, cada día teñido por lo que gastaste. Por semanas
+// de lunes a domingo, en la divisa que más suma y sin lo pagado aparte, que el
+// vuelo no es de ningún día. Ocho semanas como mucho: más no caben y no se leen.
+const CALOR_SEMANAS = 8;
+const CALOR_NIVELES = 4;
+
+function calendarioCalor(gastos, { desde = null, hasta = null, porDia = null } = {}, hoyIso = hoy()) {
+  const diarios = delDiaADia(gastos).filter((g) => g.cantidad > 0);
+  const principal = sumarPorDivisa(diarios)[0];
+  if (!principal) return null;
+  const totales = new Map();
+  for (const g of diarios) {
+    if (g.to !== principal.to) continue;
+    const dia = isoLocal(new Date(g.cuando));
+    totales.set(dia, (totales.get(dia) ?? 0) + g.valor);
+  }
+  const conGasto = [...totales.keys()].sort();
+  const ultimo = conGasto.at(-1);
+  // Hasta la vuelta si la sé; si no, hasta hoy si el viaje sigue (algo esta semana).
+  let fin = esIso(hasta) && hasta > ultimo ? hasta : ultimo;
+  if (!esIso(hasta) && hoyIso > fin && diasHasta(hoyIso, fin) <= 7) fin = hoyIso;
+  let inicio = esIso(desde) && desde < conGasto[0] ? desde : conGasto[0];
+  const [fa, fm, fd] = fin.split("-").map(Number);
+  const tope = isoLocal(new Date(fa, fm - 1, fd - (CALOR_SEMANAS * 7 - 1)));
+  if (inicio < tope) inicio = tope;
+  const [ia, im, id] = inicio.split("-").map(Number);
+  const lunes = new Date(ia, im - 1, id - ((new Date(ia, im - 1, id).getDay() + 6) % 7));
+  const maximo = Math.max(...[...totales].filter(([d]) => d >= inicio && d <= fin).map(([, t]) => t), 0);
+  const semanas = [];
+  for (let s = 0; ; s += 1) {
+    const semana = Array.from({ length: 7 }, (_, i) => {
+      const dia = isoLocal(new Date(lunes.getFullYear(), lunes.getMonth(), lunes.getDate() + s * 7 + i));
+      const total = totales.get(dia) ?? 0;
+      return {
+        dia,
+        total,
+        nivel: total > 0 && maximo > 0 ? Math.max(1, Math.ceil((total / maximo) * CALOR_NIVELES)) : 0,
+        fuera: dia < inicio || dia > fin,
+        hoy: dia === hoyIso,
+        futuro: dia > hoyIso,
+        pasa: porDia > 0 && total > porDia,
+      };
+    });
+    semanas.push(semana);
+    if (semana[6].dia >= fin) break;
+  }
+  return { semanas, maximo, to: principal.to, inicio, fin, dias: conGasto.filter((d) => d >= inicio && d <= fin).length };
+}
+
 // Del primer día al último con gastos, contando los de en medio sin nada: en el
 // viaje estabas igual. Con un solo día la media sería el total, no la enseño.
 // Lo que se ha quedado el banco, en la divisa que más suma, como el total. El

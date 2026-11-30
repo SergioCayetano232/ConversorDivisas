@@ -5964,6 +5964,131 @@ body::after {
   display: none;
 }
 
+/* El calendario del viaje: siete columnas, cada día teñido de dorado según lo
+   que gastaste. Entran en ola, de la esquina de arriba a la de abajo. */
+.calor__semana,
+.calor__rejilla {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.calor__semana {
+  margin-bottom: 3px;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  text-align: center;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.calor__dia {
+  --tinte: 0%;
+  position: relative;
+  aspect-ratio: 1;
+  max-height: 26px;
+  padding: 0;
+  background: color-mix(in srgb, var(--brass) var(--tinte), var(--slate));
+  border: 1px solid color-mix(in srgb, var(--brass) calc(var(--tinte) / 2), var(--hairline));
+  border-radius: 5px;
+  color: color-mix(in srgb, var(--mist) 70%, transparent);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  animation: calor-entra 420ms var(--ease-spring) backwards;
+  animation-delay: calc((var(--f) + var(--c)) * 22ms);
+  transition: transform var(--fast) var(--ease-spring), box-shadow var(--fast) var(--ease);
+}
+
+.calor__dia[data-nivel="1"] { --tinte: 22%; }
+.calor__dia[data-nivel="2"] { --tinte: 45%; }
+.calor__dia[data-nivel="3"] { --tinte: 70%; }
+.calor__dia[data-nivel="4"] {
+  --tinte: 100%;
+  color: var(--graphite);
+  font-weight: 700;
+}
+
+.calor__dia[data-nivel="3"] {
+  color: var(--graphite);
+}
+
+.calor__dia:disabled {
+  cursor: default;
+}
+
+.calor__dia:not(:disabled):hover,
+.calor__dia:not(:disabled):focus-visible {
+  z-index: 1;
+  transform: scale(1.22);
+  box-shadow: 0 0 0 2px var(--brass-glow), 0 4px 10px rgba(0, 0, 0, 0.25);
+  outline: none;
+}
+
+.calor__dia.is-fuera {
+  opacity: 0.25;
+}
+
+/* Lo que aún no ha pasado, a rayas: hueco para lo que venga. */
+.calor__dia.is-futuro {
+  background: repeating-linear-gradient(135deg, var(--slate) 0 3px, transparent 3px 6px);
+  border-style: dashed;
+}
+
+.calor__dia.is-hoy {
+  border-color: var(--mist);
+  box-shadow: 0 0 0 1px var(--mist);
+}
+
+/* Más de lo que tocaba al día: un puntito rojo en la esquina. */
+.calor__dia.is-pasa::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--cinnabar);
+  box-shadow: 0 0 4px var(--cinnabar-glow);
+}
+
+@keyframes calor-entra {
+  0% { opacity: 0; transform: scale(0.4) rotate(-8deg); }
+  70% { opacity: 1; transform: scale(1.08); }
+  100% { transform: none; }
+}
+
+.calor__pie {
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+/* El icono del botón, ya teñido como el calendario. */
+.calor__abrir rect {
+  fill: currentColor;
+  stroke: none;
+}
+
+.calor__icono-1 { opacity: 0.3; }
+.calor__icono-2 { opacity: 0.9; }
+.calor__icono-3 { opacity: 0.6; }
+.calor__icono-4 { opacity: 0.15; }
+
+/* Al llegar desde el calendario, el día se enciende un momento. */
+.gastos__dia.is-senalado {
+  animation: senalado 1100ms var(--ease-out);
+}
+
+@keyframes senalado {
+  0%, 30% { background: var(--brass-glow); box-shadow: 0 0 0 4px var(--brass-glow); }
+  100% { background: transparent; box-shadow: none; }
+}
+
 .cajero__titulo {
   margin-bottom: 6px;
   font-size: 9px;
