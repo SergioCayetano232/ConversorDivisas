@@ -8160,13 +8160,34 @@ function editarConcepto(gasto, que) {
   campo.placeholder = tr("gastos.sinConcepto");
   campo.setAttribute("aria-label", tr("gastos.concepto"));
   const fila = que.closest(".gastos__fila");
+  // La cantidad de allí también se corrige ahí mismo, y lo de tu divisa se va
+  // rehaciendo mientras escribes con la tasa que tuvo.
+  const deAntes = fila.querySelector(".gastos__de");
+  const valorFila = fila.querySelector(".gastos__valor");
+  const importe = document.createElement("input");
+  importe.type = "text";
+  importe.inputMode = "decimal";
+  importe.className = "gastos__editar gastos__editar-importe";
+  importe.value = nf.format(Math.abs(gasto.cantidad));
+  importe.setAttribute("aria-label", tr("gastos.importe", { divisa: gasto.from }));
+  importe.title = importe.getAttribute("aria-label");
+  importe.addEventListener("input", () => {
+    const n = evaluar(importe.value);
+    const vale = Number.isFinite(n) && n > 0;
+    importe.classList.toggle("is-mal", !vale && importe.value.trim() !== "");
+    if (!vale || !valorFila) return;
+    const [previa] = cambiarImporte([gasto], gasto.id, n);
+    valorFila.textContent = `${nf.format(previa.valor)} ${gasto.to}`;
+    valorFila.classList.toggle("is-previa", previa !== gasto);
+  });
   let hecho = false;
   const acabar = (guardar, dia, fijo) => {
     if (hecho) return;
     hecho = true;
     const conNota = guardar ? cambiarNota(gastos, gasto.id, notaCampo.value) : gastos;
     const conEntre = guardar && entreFila ? cambiarEntre(conNota, gasto.id, [...elegidos], personas, pesos) : conNota;
-    const renombrados = guardar ? cambiarConcepto(conEntre, gasto.id, campo.value) : gastos;
+    const conImporte = guardar ? cambiarImporte(conEntre, gasto.id, evaluar(importe.value) ?? NaN) : conEntre;
+    const renombrados = guardar ? cambiarConcepto(conImporte, gasto.id, campo.value) : gastos;
     const fechados = dia ? cambiarDia(renombrados, gasto.id, dia) : renombrados;
     const nuevos = fijo === undefined ? fechados : marcarFijo(fechados, gasto.id, fijo);
     // Pasar a fijos o volver de ahí también es moverse de sitio en la lista.
@@ -8180,6 +8201,8 @@ function editarConcepto(gasto, que) {
     pintarGastos();
     const otro = el.gastosLista.querySelector(`[data-id="${gasto.id}"] .gastos__que`);
     if (renombrados !== gastos && !movido) restartAnimation(otro, "is-cambiado");
+    const valorNuevo = otro?.closest(".gastos__fila").querySelector(".gastos__valor");
+    if (conImporte !== conEntre && valorNuevo) restartAnimation(valorNuevo, "is-corregido");
     if (movido) otro?.closest(".gastos__fila").scrollIntoView({ block: "nearest", behavior: sinMovimiento.matches ? "auto" : "smooth" });
     otro?.focus();
   };
@@ -8334,7 +8357,7 @@ function editarConcepto(gasto, que) {
       guardarTique(gasto, imagen);
     });
   }
-  for (const caja of [campo, notaCampo]) {
+  for (const caja of [campo, notaCampo, importe]) {
     caja.addEventListener("keydown", (event) => {
       if (event.key === "Enter") {
         event.preventDefault();
@@ -8346,7 +8369,7 @@ function editarConcepto(gasto, que) {
   const fuera = (event) => {
     if (![fila, tira, notaFila, entreFila].some((parte) => parte?.contains(event.relatedTarget))) acabar(true);
   };
-  for (const parte of [campo, tira, notaFila, entreFila].filter(Boolean)) {
+  for (const parte of [campo, importe, tira, notaFila, entreFila].filter(Boolean)) {
     parte.addEventListener("focusout", fuera);
     parte.addEventListener("keydown", (event) => {
       if (event.key !== "Escape") return;
@@ -8356,6 +8379,11 @@ function editarConcepto(gasto, que) {
     });
   }
   que.replaceWith(campo);
+  const codigo = document.createElement("span");
+  codigo.className = "gastos__editar-divisa";
+  codigo.textContent = gasto.from;
+  deAntes?.replaceWith(importe, codigo);
+  fila.classList.add("is-editando");
   fila.after(tira, notaFila, ...(entreFila ? [entreFila] : []));
   campo.focus();
   campo.select();

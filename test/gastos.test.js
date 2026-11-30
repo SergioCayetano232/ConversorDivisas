@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const {
-  GASTOS_MAX, CONCEPTO_MAX, crearGasto, leerGastos, apuntarGasto, quitarGasto, cambiarConcepto, repetirGasto, devolverGasto, devolverTodos, sumarPorDivisa, gastosPorDia, mediaPorDia, nombreDia, comisionesPagadas, pagadoEnEfectivo, gastadoHoy,
+  GASTOS_MAX, CONCEPTO_MAX, crearGasto, leerGastos, apuntarGasto, quitarGasto, cambiarConcepto, cambiarImporte, repetirGasto, devolverGasto, devolverTodos, sumarPorDivisa, gastosPorDia, mediaPorDia, nombreDia, comisionesPagadas, pagadoEnEfectivo, gastadoHoy,
 } = require("../logica.js");
 
 const hora = (dia, h = 12) => new Date(...dia.split("-").map((n, i) => (i === 1 ? n - 1 : Number(n))), h).getTime();
@@ -282,4 +282,36 @@ test("lo de hoy suma solo los de ese día, en la divisa del total", () => {
   assert.deepEqual(gastadoHoy(lista, "2026-10-04"), { total: 42.5, to: "EUR" });
   assert.equal(gastadoHoy(lista, "2026-10-05"), null);
   assert.equal(gastadoHoy([], "2026-10-04"), null);
+});
+
+test("corregir el importe escala el valor con la tasa que tuvo, no la de hoy", () => {
+  const cena = { ...gasto({ id: "c", from: "JPY", cantidad: 4500, valor: 27.6, comision: 2 }), nota: "pedir factura" };
+  const [nueva] = cambiarImporte([cena], "c", 450);
+  assert.equal(nueva.cantidad, 450);
+  assert.equal(nueva.valor, 2.76);
+  assert.equal(nueva.comision, 2);
+  assert.equal(nueva.nota, "pedir factura", "lo demás se queda");
+  assert.equal(nueva.cuando, cena.cuando);
+});
+
+test("una devolución sigue en negativo aunque escribas el importe en positivo", () => {
+  const vuelta = gasto({ id: "d", cantidad: -100, valor: -90 });
+  const [nueva] = cambiarImporte([vuelta], "d", 50);
+  assert.equal(nueva.cantidad, -50);
+  assert.equal(nueva.valor, -45);
+});
+
+test("lo que se cobró de más sobre el BCE se escala con él", () => {
+  const banco = { ...gasto({ id: "b", cantidad: 200, valor: 184 }), alBce: 180 };
+  const [nueva] = cambiarImporte([banco], "b", 100);
+  assert.equal(nueva.valor, 92);
+  assert.equal(nueva.alBce, 90);
+});
+
+test("sin cambio, a cero o sin número, la lista se queda igual", () => {
+  const lista = [gasto({ id: "x", cantidad: 10, valor: 9 })];
+  assert.equal(cambiarImporte(lista, "x", 10), lista);
+  assert.equal(cambiarImporte(lista, "x", 0), lista);
+  assert.equal(cambiarImporte(lista, "x", NaN), lista);
+  assert.equal(cambiarImporte(lista, "otro", 20), lista);
 });

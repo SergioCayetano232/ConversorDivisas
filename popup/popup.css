@@ -6934,6 +6934,50 @@ body::after {
   box-shadow: 0 0 0 3px var(--brass-glow);
 }
 
+/* La cantidad de allí, en su sitio de la fila y a la derecha, como la cifra. */
+.gastos__editar.gastos__editar-importe {
+  flex: 0 0 auto;
+  width: 9ch;
+  margin-left: 0;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  transition: border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
+}
+
+.gastos__editar-divisa {
+  flex-shrink: 0;
+  margin-left: -2px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--muted);
+}
+
+.gastos__editar-importe.is-mal {
+  border-color: var(--cinnabar);
+  box-shadow: 0 0 0 3px var(--cinnabar-glow);
+  animation: shake 320ms var(--ease);
+}
+
+/* Lo que saldría con la cantidad nueva: a medio escribir, hasta que lo guardes. */
+.gastos__valor.is-previa {
+  color: var(--mist);
+  text-decoration: underline dotted var(--brass-dim);
+  text-underline-offset: 3px;
+}
+
+/* Corregido: la cifra cae como un sello y se le va el brillo. */
+.gastos__valor.is-corregido {
+  animation: corregido 560ms var(--ease-spring);
+}
+
+@keyframes corregido {
+  0% { transform: translateY(-7px) scale(1.18); filter: drop-shadow(0 0 7px var(--brass-glow)) brightness(1.4); }
+  55% { transform: translateY(1px) scale(0.96); }
+  100% { transform: none; filter: none; }
+}
+
 .gastos__editar::placeholder {
   color: var(--muted);
   font-style: italic;

@@ -668,6 +668,24 @@ function cambiarConcepto(lista, id, concepto) {
   return lista.map((g) => (g.id === id ? { ...g, concepto: limpio, categoria } : g));
 }
 
+// Un cero de más o de menos al teclear. Escalo el valor con la misma tasa y la
+// misma comisión que tuvo: corregir no es volver a apuntarlo con la de hoy.
+function cambiarImporte(lista, id, cantidad) {
+  const nueva = Math.round(Math.abs(cantidad) * 100) / 100;
+  const gasto = lista.find((g) => g.id === id);
+  if (!gasto || !Number.isFinite(nueva) || nueva <= 0) return lista;
+  const signo = Math.sign(gasto.cantidad);
+  if (nueva === Math.abs(gasto.cantidad)) return lista;
+  const factor = nueva / Math.abs(gasto.cantidad);
+  const alCentimo = (n) => Math.round(n * 100) / 100;
+  return lista.map((g) => {
+    if (g.id !== id) return g;
+    const cambiado = { ...g, cantidad: signo * nueva, valor: alCentimo(g.valor * factor) };
+    if (Number.isFinite(g.alBce)) cambiado.alBce = alCentimo(g.alBce * factor);
+    return cambiado;
+  });
+}
+
 // Para el gasto que se te olvidó apuntar. Dejo la hora, así dentro del día
 // sigue en su sitio, y el valor: de un día a otro la tasa apenas se mueve y no
 // merece otra petición por unos céntimos.
