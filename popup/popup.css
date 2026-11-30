@@ -6697,6 +6697,59 @@ body::after {
   padding-top: 0;
 }
 
+/* Al bajar por la lista, el día se queda arriba hasta que llega el siguiente.
+   El cristal y la sombra solo cuando está pegado: suelto se ve como siempre. */
+.gastos__lista > .gastos__dia {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  container-type: scroll-state;
+}
+
+.gastos__lista > .gastos__dia::before,
+.gastos__lista > .gastos__dia::after {
+  content: "";
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--mid) var(--ease);
+}
+
+.gastos__lista > .gastos__dia::before {
+  top: 0;
+  bottom: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--graphite) 86%, transparent);
+  backdrop-filter: blur(14px) saturate(170%);
+  -webkit-backdrop-filter: blur(14px) saturate(170%);
+  border-bottom: 1px solid var(--hairline-strong);
+  border-radius: 0 0 6px 6px;
+  box-shadow: inset 0 -1px 0 var(--sheen);
+}
+
+.gastos__lista > .gastos__dia::after {
+  top: 100%;
+  height: 8px;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.18), transparent);
+}
+
+@container scroll-state(stuck: top) {
+  .gastos__lista > .gastos__dia::before,
+  .gastos__lista > .gastos__dia::after {
+    opacity: 1;
+  }
+}
+
+/* Sin esa consulta (Safari, Firefox) no sé si está pegado: el cristal siempre,
+   que si no las filas se le verían por detrás. */
+@supports not (container-type: scroll-state) {
+  .gastos__lista > .gastos__dia::before {
+    opacity: 1;
+  }
+}
+
 /* Lo pagado aparte, arriba y en otro tono: no es un día más. */
 .gastos__dia--fijos {
   color: color-mix(in srgb, var(--viaje-lila) 70%, var(--muted));
