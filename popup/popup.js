@@ -405,6 +405,9 @@ const el = {
   tip: document.getElementById("trend-tip"),
   tipFecha: document.getElementById("tip-fecha"),
   tipValor: document.getElementById("tip-valor"),
+  tipCajero: document.getElementById("tip-cajero"),
+  trendMonedas: document.getElementById("trend-monedas"),
+  trendCajero: document.getElementById("trend-cajero"),
   pie: document.getElementById("trend-pie"),
   pieMin: document.getElementById("pie-min"),
   pieMax: document.getElementById("pie-max"),
@@ -1392,6 +1395,9 @@ function hideTrend() {
   pararTransformar();
   serie = [];
   coords = [];
+  retiradasGrafico = [];
+  el.trendMonedas.replaceChildren();
+  el.trendCajero.hidden = true;
   hayGrafico = false;
   pintarVista();
   el.trendLine.setAttribute("d", "");
@@ -1421,6 +1427,13 @@ function mirar(i) {
   el.lienzo.style.setProperty("--mirando-x", `${coords[i].x}%`);
   el.tipFecha.textContent = fechaCorta(punto.fecha);
   el.tipValor.textContent = nfRate.format(punto.valor);
+  const sacaste = retiradasGrafico.filter((r) => r.i === i);
+  el.tipCajero.hidden = !sacaste.length;
+  if (sacaste.length) {
+    const [r] = sacaste;
+    el.tipCajero.textContent = `💵 ${nf.format(sacaste.reduce((s, x) => s + x.cantidad, 0))} ${r.divisa} · ${signoPct(r.sobre)}`;
+    el.tipCajero.dataset.tono = r.sobre > 0.03 ? "caro" : "bien";
+  }
 
   // Centrado sobre el punto, pero pegado al borde si no cabe: en los extremos
   // se salía de la tarjeta y lo cortaba el overflow.
@@ -1798,6 +1811,30 @@ function dibujarLinea(seTransforma = false) {
   colocar(el.trendHoy, coords[coords.length - 1]);
   restartAnimation(el.trendHoy);
   pintarExtremos(serie.map((p) => p.valor));
+  pintarRetiradasGrafico();
+}
+
+// Los días que sacaste del cajero, como monedas sobre la línea. Pasando por
+// una, lo que sacaste y lo que se quedó el banco sobre el BCE de ese día.
+let retiradasGrafico = [];
+const signoPct = (n) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${tr("pct", { n: nfDias.format(Math.abs(n) * 100) })}`;
+
+function pintarRetiradasGrafico() {
+  retiradasGrafico = viajes ? retiradasEnSerie(viajes, el.from.value, el.to.value, serie) : [];
+  el.trendMonedas.replaceChildren(...retiradasGrafico.map((r, n) => {
+    const moneda = document.createElement("span");
+    moneda.className = "trend__moneda";
+    moneda.dataset.tono = r.sobre > 0.03 ? "caro" : "bien";
+    moneda.style.setProperty("--n", n);
+    colocar(moneda, coords[r.i]);
+    return moneda;
+  }));
+  const resumen = resumenRetiradas(retiradasGrafico);
+  el.trendCajero.hidden = !resumen;
+  if (resumen) {
+    el.trendCajero.textContent = tr(resumen.n === 1 ? "grafico.cajeroUno" : "grafico.cajero", { n: resumen.n, pct: signoPct(resumen.sobre) });
+    el.trendCajero.dataset.tono = resumen.sobre > 0.03 ? "caro" : "bien";
+  }
 }
 
 async function refreshTrend(from, to) {

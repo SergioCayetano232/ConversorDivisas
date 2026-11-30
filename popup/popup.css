@@ -13288,6 +13288,57 @@ body::after {
   100% { transform: scale(3.2); opacity: 0; }
 }
 
+/* Los días que sacaste: una moneda sobre la línea, que cae y rebota en su
+   sitio cuando la curva ya ha llegado. Verde si el banco se quedó poco. */
+.trend__monedas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.trend__moneda {
+  --tono: var(--jade);
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--chispa), var(--brass) 55%, color-mix(in srgb, var(--brass) 60%, black));
+  box-shadow: 0 0 0 1.5px var(--tono), 0 2px 6px rgba(0, 0, 0, 0.3);
+  animation: moneda-cae 620ms var(--ease-spring) backwards;
+  animation-delay: calc(820ms + var(--n) * 90ms);
+}
+
+.trend__moneda[data-tono="caro"] {
+  --tono: var(--cinnabar);
+}
+
+@keyframes moneda-cae {
+  0% { opacity: 0; transform: translateY(-18px) rotateY(0deg); }
+  60% { opacity: 1; transform: translateY(2px) rotateY(320deg); }
+  100% { transform: none; }
+}
+
+.trend__tip-cajero {
+  font-size: 10px;
+  color: var(--jade);
+}
+
+.trend__tip-cajero[data-tono="caro"] {
+  color: var(--cinnabar);
+}
+
+.trend__cajero {
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--muted);
+  animation: fade 600ms var(--ease-out) 900ms backwards;
+}
+
+.trend__cajero[data-tono="caro"] {
+  color: color-mix(in srgb, var(--cinnabar) 70%, var(--muted));
+}
+
 .trend__marca--max {
   background: var(--jade);
   box-shadow: 0 0 8px var(--jade-glow);

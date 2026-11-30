@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const {
-  RETIRADAS_MAX, leerRetiradas, crearRetirada, apuntarRetirada, quitarRetirada, efectivoQueda, tonoEfectivo, leerViajes, hastaCuandoEfectivo, textoHastaCuando,
+  RETIRADAS_MAX, leerRetiradas, crearRetirada, apuntarRetirada, quitarRetirada, efectivoQueda, tonoEfectivo, leerViajes, hastaCuandoEfectivo, textoHastaCuando, retiradasEnSerie, resumenRetiradas,
 } = require("../logica.js");
 
 const retirada = (id, cantidad, divisa = "JPY") => ({ id, cantidad, divisa, cuando: 1 });
@@ -115,4 +115,47 @@ test("la versión corta cabe al lado de lo que queda", () => {
   assert.equal(textoHastaCuando({ dias: 0, fecha: "2026-11-30" }, "2026-11-30", true), "hoy");
   assert.equal(textoHastaCuando({ dias: 1, fecha: "2026-12-01" }, "2026-11-30", true), "mañana");
   assert.equal(textoHastaCuando({ llega: true }, "2026-11-30", true), "✓");
+});
+
+const serieEurJpy = [
+  { fecha: "2026-11-20", valor: 160 }, { fecha: "2026-11-23", valor: 162 }, { fecha: "2026-11-24", valor: 163 },
+];
+const conCajero = (cajero, archivados = []) => leerViajes({ activo: "v", lista: [{ id: "v", cajero }], archivados });
+
+test("la retirada cae en su día del gráfico, con lo que te costó sobre el BCE", () => {
+  // 20.000 JPY por 129,60 EUR el lunes 23, con el BCE a 162: 123,46 al BCE.
+  const viajes = conCajero([{ id: "r", cantidad: 20000, divisa: "JPY", cuando: el("2026-11-23", 10), coste: 129.6, en: "EUR" }]);
+  const [r] = retiradasEnSerie(viajes, "EUR", "JPY", serieEurJpy);
+  assert.equal(r.i, 1);
+  assert.equal(Math.round(r.tuya * 10) / 10, 154.3, "te dieron 154,3 yenes por euro");
+  assert.equal(Math.round(r.sobre * 1000) / 10, 5, "un 5 % sobre el BCE");
+  // Con el par al revés, la tasa también va al revés.
+  const [alReves] = retiradasEnSerie(viajes, "JPY", "EUR", serieEurJpy.map((p) => ({ ...p, valor: 1 / p.valor })));
+  assert.equal(Math.round(alReves.tuya * 1e6), 6480);
+  assert.equal(Math.round(alReves.sobre * 1000) / 10, 5);
+});
+
+test("el sábado va con la tasa del viernes; fuera del periodo, no sale", () => {
+  const viajes = conCajero([
+    { id: "s", cantidad: 10000, divisa: "JPY", cuando: el("2026-11-21", 10), coste: 66, en: "EUR" },
+    { id: "v", cantidad: 10000, divisa: "JPY", cuando: el("2026-10-01", 10), coste: 66, en: "EUR" },
+  ]);
+  const lista = retiradasEnSerie(viajes, "EUR", "JPY", serieEurJpy);
+  assert.deepEqual(lista.map((r) => [r.id, r.i]), [["s", 0]]);
+});
+
+test("sin lo que costó, de otro par o traída de otro viaje, no cuenta; archivados sí", () => {
+  const viajes = conCajero([
+    { id: "a", cantidad: 10000, divisa: "JPY", cuando: el("2026-11-24", 10) },
+    { id: "b", cantidad: 100, divisa: "USD", cuando: el("2026-11-24", 10), coste: 95, en: "EUR" },
+    { id: "c", cantidad: 5000, divisa: "JPY", cuando: el("2026-11-24", 10), coste: 33, en: "EUR", de: "otro" },
+  ], [{ id: "x", cajero: [{ id: "d", cantidad: 10000, divisa: "JPY", cuando: el("2026-11-24", 10), coste: 64, en: "EUR" }] }]);
+  assert.deepEqual(retiradasEnSerie(viajes, "EUR", "JPY", serieEurJpy).map((r) => r.id), ["d"]);
+});
+
+test("la media de lo que se quedó el banco pesa por lo que sacaste", () => {
+  const m = resumenRetiradas([{ coste: 105, sobre: 0.05, en: "EUR" }, { coste: 10, sobre: 0, en: "EUR" }]);
+  assert.equal(m.n, 2);
+  assert.equal(Math.round(m.sobre * 10000) / 100, 4.55);
+  assert.equal(resumenRetiradas([]), null);
 });

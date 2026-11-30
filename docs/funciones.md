@@ -522,7 +522,11 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   cambies mucho de par. Hasta tres. El que tienes puesto, con la `F`
 - Un gráfico de cómo ha ido la tasa, a 7 días, 1 mes, 3 meses o 1 año. Pasando
   el ratón ves la tasa de cada día, y marca el máximo y el mínimo del periodo.
-  Pulsando un día (o con Enter) te lleva a la pestaña del día con esa fecha
+  Pulsando un día (o con Enter) te lleva a la pestaña del día con esa fecha.
+  Los días que sacaste del cajero (con lo que te costó apuntado) salen como
+  monedas sobre la línea, con aro verde o rojo según lo que se quedó el banco;
+  pasando por encima, lo que sacaste y el % sobre el BCE de ese día, y debajo,
+  la media de todas ("el banco se quedó +4,2 % sobre el BCE")
 - Si es buen momento para cambiar: arriba a la derecha sale "Buen momento",
   "Momento normal" o "Mal momento", según si la tasa de hoy es mejor que la de
   tres de cada cuatro días del periodo del gráfico, y cuánto se aparta de la

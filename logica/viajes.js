@@ -1317,6 +1317,40 @@ function efectivoQueda(retiradas, gastos) {
     .sort((a, b) => b.sacado - a.sacado);
 }
 
+// Tus retiradas en el gráfico de la tasa: el día que sacaste, a cuánto te salió
+// y lo que te cobró el banco sobre el BCE de ese día. Solo las que llevan lo que
+// te costó, y de todos los viajes, archivados también, que el gráfico es del par.
+// Las que pasaron de un viaje a otro no: no las sacaste ese día.
+function retiradasEnSerie(viajes, from, to, serie) {
+  if (!Array.isArray(serie) || serie.length < 2) return [];
+  const primero = serie[0].fecha;
+  const ultimo = serie.at(-1).fecha;
+  return todosLosViajes(viajes)
+    .flatMap((v) => leerRetiradas(v.cajero))
+    .filter((r) => !r.a && !r.de && r.coste > 0 && ((r.divisa === from && r.en === to) || (r.divisa === to && r.en === from)))
+    .map((r) => {
+      const dia = isoLocal(new Date(r.cuando));
+      if (dia < primero || dia > ultimo) return null;
+      // En fin de semana no hay tasa: la del último día que hubo.
+      const i = serie.findLastIndex((p) => p.fecha <= dia);
+      const bce = serie[i].valor;
+      // El gráfico dice cuánto "to" es un "from"; lo tuyo, igual.
+      const tuya = r.divisa === from ? r.coste / r.cantidad : r.cantidad / r.coste;
+      const alBce = r.divisa === from ? r.cantidad * bce : r.cantidad / bce;
+      return { id: r.id, i, dia, cantidad: r.cantidad, divisa: r.divisa, coste: r.coste, en: r.en, tuya, bce, sobre: r.coste / alBce - 1 };
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.i - b.i);
+}
+
+// La media de lo que se quedó el banco, pesada por lo que sacaste cada vez.
+function resumenRetiradas(lista) {
+  if (!lista.length) return null;
+  const pagado = lista.reduce((s, r) => s + r.coste, 0);
+  const alBce = lista.reduce((s, r) => s + r.coste / (1 + r.sobre), 0);
+  return { n: lista.length, sobre: pagado / alBce - 1, en: lista[0].en };
+}
+
 // A cuánto se te van los billetes, con lo pagado en efectivo de la última
 // semana (o desde que sacaste, si fue después). Con un solo día no me fío: el
 // primero siempre es el del taxi del aeropuerto.
