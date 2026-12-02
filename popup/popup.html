@@ -479,6 +479,7 @@
                 </defs>
                 <path class="trend__area" id="trend-area" d=""></path>
                 <line class="trend__media" id="trend-media" x1="1.5" x2="98.5" y1="14" y2="14"></line>
+                <path class="trend__otra" id="trend-otra" d=""></path>
                 <path class="trend__line" id="trend-line" d=""></path>
               </svg>
               <span class="trend__media-texto" id="media-texto" aria-hidden="true" data-t="media">media</span>
@@ -501,6 +502,17 @@
             <div class="trend__pie" id="trend-pie">
               <span class="trend__extremo trend__extremo--min" id="pie-min"></span>
               <span class="trend__extremo trend__extremo--max" id="pie-max"></span>
+            </div>
+            <div class="trend__comparar" id="trend-comparar">
+              <label class="comparar__elegir" title="Pon otra divisa encima para ver cuál ha subido más" data-t-title="comparar.titulo">
+                <span class="comparar__icono" aria-hidden="true">⇄</span>
+                <select id="comparar-con" aria-label="Comparar con otra divisa" data-t-aria-label="comparar.elegir"></select>
+              </label>
+              <span class="comparar__leyenda" id="comparar-leyenda" aria-live="polite" hidden>
+                <span class="comparar__clave comparar__clave--tuya" id="comparar-tuya"></span>
+                <span class="comparar__clave comparar__clave--otra" id="comparar-otra"></span>
+              </span>
+              <button class="comparar__quitar" type="button" id="comparar-quitar" title="Quitar la comparación" aria-label="Quitar la comparación" data-t-title="comparar.quitar" data-t-aria-label="comparar.quitar" hidden>✕</button>
             </div>
             <p class="trend__cajero" id="trend-cajero" hidden></p>
             <p class="trend__semana" id="trend-semana" hidden>

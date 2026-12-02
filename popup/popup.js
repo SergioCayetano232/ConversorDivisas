@@ -400,6 +400,13 @@ const el = {
   recientes: document.getElementById("recientes"),
   lienzo: document.getElementById("trend-lienzo"),
   tramo: document.getElementById("trend-tramo"),
+  trendOtra: document.getElementById("trend-otra"),
+  compararGrafico: document.getElementById("trend-comparar"),
+  compararCon: document.getElementById("comparar-con"),
+  compararLeyenda: document.getElementById("comparar-leyenda"),
+  compararTuya: document.getElementById("comparar-tuya"),
+  compararOtra: document.getElementById("comparar-otra"),
+  compararQuitar: document.getElementById("comparar-quitar"),
   tramoTexto: document.getElementById("trend-tramo-texto"),
   marcaMax: document.getElementById("marca-max"),
   marcaMin: document.getElementById("marca-min"),
@@ -1398,6 +1405,8 @@ function restartAnimation(node, className) {
 function hideTrend() {
   dejarDeMirar();
   quitarMedida();
+  escalaGrafico = null;
+  pintarOtra(null);
   pararTransformar();
   serie = [];
   coords = [];
@@ -1647,9 +1656,12 @@ function renderTrend(puntos) {
     && parDeLaSerie === `${el.from.value}-${el.to.value}` ? coords : null;
   serie = puntos;
   const values = puntos.map((p) => p.valor);
-  coords = coordenadas(values);
+  const otra = otraEnSerie();
+  escalaGrafico = otra ? [...values, ...otra.filter((v) => v !== null)] : values;
+  coords = coordenadas(values, escalaGrafico);
+  pintarOtra(otra);
 
-  const { line, area } = buildPaths(values);
+  const { line, area } = trazos(coords);
   el.trendLine.setAttribute("d", line);
   el.trendArea.setAttribute("d", area);
 
@@ -1728,7 +1740,7 @@ function pintarMomento(values) {
   el.momento.setAttribute("aria-label", tr("momento.aria", { ...texto, dias }));
   if (cambia) restartAnimation(el.momento, "is-nuevo");
 
-  const y = alturaEn(values)(m.media);
+  const y = alturaEn(escalaGrafico ?? values)(m.media);
   el.lineaMedia.setAttribute("y1", y);
   el.lineaMedia.setAttribute("y2", y);
   el.textoMedia.style.top = `${(y / 28) * 100}%`;
@@ -1916,6 +1928,111 @@ function pintarRetiradasGrafico() {
   }
 }
 
+// Otra divisa encima del gráfico, desde la misma de arriba: con EUR → USD y la
+// libra, EUR → GBP. Se queda como la dejes.
+const COMPARAR_KEY = "compararCon";
+let compararCon = null;
+let serieEncima = null;
+let escalaGrafico = null;
+
+const claveComparacion = () => `${el.from.value}-${compararCon}-${dias}`;
+const comparaDeVerdad = () => compararCon && compararCon !== el.from.value && compararCon !== el.to.value;
+
+function otraEnSerie() {
+  if (!comparaDeVerdad() || serieEncima?.clave !== claveComparacion()) return null;
+  return rebasarSerie(serie, serieEncima.puntos);
+}
+
+async function cargarComparacion(trend) {
+  pintarLeyendaEncima();
+  if (!comparaDeVerdad() || serieEncima?.clave === claveComparacion()) return;
+  const from = el.from.value;
+  const code = compararCon;
+  const clave = claveComparacion();
+  const key = `hist:${from}${code}:${dias}`;
+  try {
+    const cache = await loadCache();
+    let puntos = isFresh(cache[key]) && Array.isArray(cache[key].puntos) ? cache[key].puntos : null;
+    if (!puntos) {
+      puntos = await fetchHistory(from, code, dias);
+      saveCache({ [key]: { puntos, day: hoy(), saved: Date.now() } });
+    }
+    if (trend !== trendId || clave !== claveComparacion()) return;
+    serieEncima = { clave, puntos };
+    reescalarGrafico();
+  } catch (error) {
+    // Es un extra encima de otro extra: si falla, el gráfico se queda solo.
+    console.warn("No se pudo comparar con otra divisa", error);
+  }
+}
+
+// La misma serie con otra escala: la línea pasa de una a otra en vez de
+// borrarse, igual que al cambiar de periodo.
+function reescalarGrafico() {
+  if (serie.length < 2) return;
+  const values = serie.map((p) => p.valor);
+  const vieja = coords;
+  const otra = otraEnSerie();
+  escalaGrafico = otra ? [...values, ...otra.filter((v) => v !== null)] : values;
+  coords = coordenadas(values, escalaGrafico);
+  const final = trazos(coords);
+  pintarOtra(otra);
+  pintarMomento(values);
+  pintarLeyendaEncima();
+  quitarMedida();
+  if (el.trend.hidden || sinMovimiento.matches || vieja.length < 2) {
+    pararTransformar();
+    el.trendLine.setAttribute("d", final.line);
+    el.trendArea.setAttribute("d", final.area);
+  } else {
+    pararTransformar();
+    transformarCurva(vieja, coords, final);
+  }
+  dibujarLinea(true);
+}
+
+function pintarOtra(otra) {
+  el.trendOtra.setAttribute("d", otra ? trazoConHuecos(otra, escalaGrafico) : "");
+  if (otra) restartAnimation(el.trendOtra);
+}
+
+function pintarLeyendaEncima() {
+  const lista = el.compararCon;
+  const fuera = new Set([el.from.value, el.to.value]);
+  // Rehago las opciones solo si cambia el par, que si no se cierra el desplegable.
+  if (lista.dataset.par !== `${el.from.value}-${el.to.value}-${idiomaActual()}`) {
+    lista.dataset.par = `${el.from.value}-${el.to.value}-${idiomaActual()}`;
+    const ninguna = new Option(tr("comparar.elegir"), "");
+    lista.replaceChildren(ninguna, ...CURRENCIES.filter(({ code }) => !fuera.has(code)).map(({ code }) => new Option(`${banderaDivisa(code)} ${code}`, code)));
+  }
+  const activa = comparaDeVerdad();
+  lista.value = activa ? compararCon : "";
+  el.compararGrafico.classList.toggle("is-activa", Boolean(activa));
+  el.compararQuitar.hidden = !activa;
+  const otra = activa ? otraEnSerie() : null;
+  const cambios = otra ? cambiosComparados(serie, otra) : null;
+  el.compararLeyenda.hidden = !cambios;
+  if (!cambios) return;
+  el.compararTuya.textContent = `${el.to.value} ${nfPercent.format(cambios.tuya)}`;
+  el.compararOtra.textContent = `${compararCon} ${nfPercent.format(cambios.otra)}`;
+  // Gana la que más ha subido: es la que más te da ahora por lo mismo.
+  el.compararTuya.classList.toggle("is-gana", cambios.tuya > cambios.otra);
+  el.compararOtra.classList.toggle("is-gana", cambios.otra > cambios.tuya);
+  restartAnimation(el.compararLeyenda, "is-entra");
+}
+
+function ponerComparar(code) {
+  compararCon = code || null;
+  chrome.storage.local.set({ [COMPARAR_KEY]: compararCon });
+  if (!compararCon) {
+    serieEncima = null;
+    reescalarGrafico();
+    pintarLeyendaEncima();
+    return;
+  }
+  cargarComparacion(trendId);
+}
+
 async function refreshTrend(from, to) {
   const currentTrend = ++trendId;
 
@@ -1933,6 +2050,7 @@ async function refreshTrend(from, to) {
   // otra vez y se sobrescribe.
   if (isFresh(cached) && Array.isArray(cached.puntos)) {
     renderTrend(cached.puntos);
+    cargarComparacion(currentTrend);
     return;
   }
 
@@ -1944,6 +2062,7 @@ async function refreshTrend(from, to) {
     if (currentTrend !== trendId) return;
     el.trend.classList.remove("is-cargando");
     renderTrend(puntos);
+    cargarComparacion(currentTrend);
 
     saveCache({ [key]: { puntos, day: hoy(), saved: Date.now() } });
   } catch (error) {
@@ -11072,6 +11191,8 @@ function bindEvents() {
   el.copiar.addEventListener("mouseenter", onShift);
   el.copiar.addEventListener("mouseleave", onShift);
   for (const boton of el.rangos) boton.addEventListener("click", onRango);
+  el.compararCon.addEventListener("change", () => ponerComparar(el.compararCon.value));
+  el.compararQuitar.addEventListener("click", () => ponerComparar(null));
   el.lienzo.addEventListener("pointermove", onPunteroGrafico);
   el.lienzo.addEventListener("pointerdown", empezarMedida);
   el.lienzo.addEventListener("pointerup", soltarMedida);
@@ -11623,6 +11744,11 @@ async function init() {
   } catch (error) {
     console.warn("No se pudo leer tu divisa", error);
   }
+  // Antes que el gráfico, para que la primera vez ya salga con la otra encima.
+  chrome.storage.local.get(COMPARAR_KEY).then((guardado) => {
+    compararCon = isValidCode(guardado[COMPARAR_KEY]) ? guardado[COMPARAR_KEY] : null;
+    if (compararCon && hayGrafico) cargarComparacion(trendId);
+  }).catch((error) => console.warn("No se pudo leer con qué comparar", error));
   const [pair, rango, guardados, pendiente, guardadas, vistaGuardada, avisosGuardados, comisionGuardada, fechaGuardada, historialGuardado, viajesGuardados, repartoGuardado, alRevesGuardado, pagoGuardado, cantidadGuardada, impuestoGuardado, cafeGuardado, sueldoGuardado, discretoGuardado, tarjetasGuardadas] = await Promise.all([
     loadPair(), cargarRango(), cargarRecientes(), tomarPendiente(), cargarExtras(), cargarVista(), cargarAvisos(),
     cargarComision(), cargarFecha(), cargarHistorial(), cargarViajes(), cargarReparto(), cargarTasaAlReves(), cargarPago(),

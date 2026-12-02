@@ -492,10 +492,11 @@ function alturaEn(values) {
   return (value) => (span === 0 ? 14 : bottom - ((value - min) / span) * height);
 }
 
-// Dónde cae cada valor en el viewBox de 100x28 del gráfico.
-function coordenadas(values) {
+// Dónde cae cada valor en el viewBox de 100x28 del gráfico. Con otra divisa
+// encima, la escala es la de las dos juntas, para que ninguna se salga.
+function coordenadas(values, escala = values) {
   const stepX = (100 - PAD_X * 2) / (values.length - 1);
-  const y = alturaEn(values);
+  const y = alturaEn(escala);
   return values.map((value, index) => ({ x: PAD_X + index * stepX, y: y(value) }));
 }
 
@@ -573,6 +574,47 @@ function indiceCercano(x, total) {
   const paso = (100 - PAD_X * 2) / (total - 1);
   const i = Math.round((x - PAD_X) / paso);
   return Math.min(Math.max(i, 0), total - 1);
+}
+
+// La otra divisa del gráfico, en la escala de la tuya: las dos salen del mismo
+// punto, así lo que se ve es cuál ha subido más y no cuál vale más. Los días
+// que una tiene y la otra no (algún festivo suelto) quedan en null.
+function rebasarSerie(serie, otra) {
+  if (!Array.isArray(serie) || !Array.isArray(otra)) return null;
+  const porFecha = new Map(otra.filter((p) => p?.valor > 0).map((p) => [p.fecha, p.valor]));
+  const base = serie.find((p) => porFecha.has(p.fecha) && p.valor > 0);
+  if (!base) return null;
+  const factor = base.valor / porFecha.get(base.fecha);
+  const rebasada = serie.map((p) => (porFecha.has(p.fecha) ? porFecha.get(p.fecha) * factor : null));
+  return rebasada.filter((v) => v !== null).length >= 2 ? rebasada : null;
+}
+
+// Cuánto ha subido cada una desde el primer día que tienen las dos.
+function cambiosComparados(serie, rebasada) {
+  const desde = rebasada?.findIndex((v) => v !== null) ?? -1;
+  if (desde === -1) return null;
+  const hasta = rebasada.findLastIndex((v) => v !== null);
+  return {
+    tuya: serie.at(-1).valor / serie[desde].valor - 1,
+    otra: rebasada[hasta] / rebasada[desde] - 1,
+  };
+}
+
+// La línea de la otra, que puede tener huecos: después de uno empieza otro trazo.
+function trazoConHuecos(rebasada, escala) {
+  const stepX = (100 - PAD_X * 2) / (rebasada.length - 1);
+  const y = alturaEn(escala);
+  let d = "";
+  let suelto = true;
+  rebasada.forEach((v, i) => {
+    if (v === null) {
+      suelto = true;
+      return;
+    }
+    d += `${suelto ? "M" : "L"}${(PAD_X + i * stepX).toFixed(2)},${y(v).toFixed(2)}`;
+    suelto = false;
+  });
+  return d;
 }
 
 // Lo que se ha movido la tasa entre dos días del gráfico, al arrastrar sobre él.

@@ -542,6 +542,8 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   Arrastrando de un día a otro (o con Shift y las flechas) mides ese tramo: "6 nov → 24 nov (18 días):
   ▲ 1,84 %", y con tu cantidad, lo que es en dinero ("tus 1.000,00 USD, +16,50 EUR"), con la franja en
   verde si ha subido y en rojo si ha bajado.
+  Con **⇄ Comparar con…**, debajo, pones otra divisa encima, a rayas: con EUR → USD y la libra, las dos
+  salen del mismo punto y se ve cuál ha subido más ("USD −3,21 % · GBP −0,23 %"). Se queda puesta
   Los días que sacaste del cajero (con lo que te costó apuntado) salen como
   monedas sobre la línea, con aro verde o rojo según lo que se quedó el banco;
   pasando por encima, lo que sacaste y el % sobre el BCE de ese día, y debajo,
