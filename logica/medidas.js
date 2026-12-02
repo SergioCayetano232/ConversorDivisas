@@ -353,6 +353,73 @@ function textoConsumo(leido) {
   return `${consumo(leido.valor, leido.de)} = ${consumo(otro.valor, otro.a)}`;
 }
 
+// "cd gasolina 350 km 1,90": lo que te cuesta el trayecto con el coche de
+// alquiler. El consumo es opcional; sin él, lo de un coche normal de alquiler
+// (allí, uno americano gasta más).
+const GASOLINA_CONSUMO = { km: { valor: 7, de: "l/100 km" }, mi: { valor: 30, de: "mpg" } };
+const HAY_GASOLINA = /^\s*(?:gasolina|gasoil|gas[oó]leo|di[eé]sel|combustible|fuel|petrol|gas)\s+(\d+(?:[.,]\d+)?)\s*(km|kil[oó]metros?|kilomet(?:er|re)s?|mi|millas?|miles?)(?=\s|$)(.*)$/i;
+const CONSUMO_GASOLINA = /^\s*(?:(?:a|con|at|with)\s+)?(\d+(?:[.,]\d+)?\s*(?:mpg|l\/100\s*km|l\/100|km\/l)(?:\s*uk)?)(?=\s|$)/i;
+const PRECIO_GASOLINA = /^\s*(?:(?:a|at)\s+)?(\d+(?:[.,]\d+)*)\s*(?:\/\s*(l|litros?|lit(?:er|re)s?|gal(?:[oó]n|lons?)?))?(?=\s|$)/i;
+
+function leerGasolina(texto) {
+  const m = String(texto ?? "").match(HAY_GASOLINA);
+  if (!m) return null;
+  const distancia = Number(m[1].replace(",", "."));
+  if (!distancia) return null;
+  let resto = m[3];
+  const leido = { distancia, de: /^k/i.test(m[2]) ? "km" : "mi", consumo: null, precio: null, por: null, code: null };
+  const c = resto.match(CONSUMO_GASOLINA);
+  if (c) {
+    leido.consumo = leerConsumo(c[1]);
+    if (!leido.consumo) return null;
+    resto = resto.slice(c[0].length);
+  }
+  const p = resto.match(PRECIO_GASOLINA);
+  if (p) {
+    leido.precio = leerNumero(p[1]);
+    if (!(leido.precio > 0)) return null;
+    if (p[2]) leido.por = /^g/i.test(p[2]) ? "gal" : "l";
+    resto = resto.slice(p[0].length);
+  }
+  const d = resto.match(/^\s*([a-z]{3})\s*$/i);
+  if (d) {
+    leido.code = d[1].toUpperCase();
+    if (!isValidCode(leido.code)) return null;
+  } else if (resto.trim()) return null;
+  return leido;
+}
+
+function cuentaGasolina({ distancia, de, consumo, precio, por }) {
+  const km = de === "mi" ? distancia * KM_POR_MILLA : distancia;
+  const gasto = consumo ?? GASOLINA_CONSUMO[de];
+  const porCien = gasto.de === "l/100 km" ? gasto.valor : convertirConsumo(gasto).valor;
+  const litros = (km * porCien) / 100;
+  // Con millas, el precio va por galón; salvo con los mpg UK, que en Reino
+  // Unido la gasolina se vende por litros aunque las distancias sean en millas.
+  const unidad = por ?? (de === "mi" && !gasto.uk ? "gal" : "l");
+  const volumen = unidad === "gal" ? litros / L_POR_GALON : litros;
+  return { litros, volumen, unidad, coste: precio ? volumen * precio : null };
+}
+
+function textoGasolina(leido, code = null, tuya = null, tasa = null) {
+  if (!leido) return "";
+  const { litros, volumen, unidad, coste } = cuentaGasolina(leido);
+  const uno = numeros({ maximumFractionDigits: 1 });
+  const dinero = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const gasto = leido.consumo ?? GASOLINA_CONSUMO[leido.de];
+  const cantidad = unidad === "gal" ? `${uno.format(volumen)} gal (${uno.format(litros)} l)` : `${uno.format(litros)} l`;
+  const linea = tr("gasolina.cuenta", {
+    distancia: `${uno.format(leido.distancia)} ${leido.de}`,
+    consumo: `${uno.format(gasto.valor)} ${gasto.de === "mpg" && gasto.uk ? "mpg UK" : gasto.de}`,
+    cantidad,
+  });
+  if (coste === null) return `⛽ ${linea} · ${tr("gasolina.pista", { unidad: tr(`gasolina.${unidad}`) })}`;
+  const divisa = leido.code ?? code;
+  let precio = divisa ? `${dinero.format(coste)} ${divisa}` : dinero.format(coste);
+  if (divisa && tuya && tuya !== divisa && Number.isFinite(tasa) && tasa > 0) precio += ` ≈ ${dinero.format(coste * tasa)} ${tuya}`;
+  return `⛽ ${linea} · ${precio}`;
+}
+
 // "cd 3,5 mi/kWh", para el eléctrico de alquiler en Estados Unidos. Como con los
 // mpg, va al revés y la misma cuenta sirve para volver. Los Tesla de allí lo
 // dan en Wh/mi, que va derecho a kWh/100 km.
