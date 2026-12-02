@@ -165,6 +165,19 @@ function cuentasViaje(gastos, personas, saldados = []) {
   };
 }
 
+// La próxima ronda, a quien más por debajo va de lo suyo: así las cuentas se
+// van cuadrando solas sin tener que pasaros dinero. Por debajo de un euro (o
+// de lo que sea) ya estáis en paz y no le toca a nadie.
+const PROXIMA_MINIMO = 1;
+
+function quienPagaLaProxima(cuentas) {
+  if (!cuentas) return null;
+  let i = 0;
+  cuentas.gente.forEach((p, k) => { if (p.saldo < cuentas.gente[i].saldo) i = k; });
+  const falta = -cuentas.gente[i].saldo;
+  return falta < PROXIMA_MINIMO ? null : { i, falta };
+}
+
 // Lo que ya se ha pagado entre vosotros. Lo de antes no lo trae: nada.
 function leerSaldados(guardado) {
   if (!Array.isArray(guardado)) return [];

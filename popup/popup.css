@@ -5602,15 +5602,16 @@ body::after {
 
 /* Cada persona con su color, los mismos de los viajes. Tú, en el dorado. */
 .gastos__quien,
-.gastos__pagador {
+.gastos__pagador,
+.gente__proxima {
   --tono: var(--viaje-oro);
 }
 
-:is(.gastos__quien, .gastos__pagador)[data-n="1"] { --tono: var(--viaje-azul); }
-:is(.gastos__quien, .gastos__pagador)[data-n="2"] { --tono: var(--viaje-coral); }
-:is(.gastos__quien, .gastos__pagador)[data-n="3"] { --tono: var(--viaje-jade); }
-:is(.gastos__quien, .gastos__pagador)[data-n="4"] { --tono: var(--viaje-lila); }
-:is(.gastos__quien, .gastos__pagador)[data-n="5"] { --tono: var(--viaje-rosa); }
+:is(.gastos__quien, .gastos__pagador, .gente__proxima)[data-n="1"] { --tono: var(--viaje-azul); }
+:is(.gastos__quien, .gastos__pagador, .gente__proxima)[data-n="2"] { --tono: var(--viaje-coral); }
+:is(.gastos__quien, .gastos__pagador, .gente__proxima)[data-n="3"] { --tono: var(--viaje-jade); }
+:is(.gastos__quien, .gastos__pagador, .gente__proxima)[data-n="4"] { --tono: var(--viaje-lila); }
+:is(.gastos__quien, .gastos__pagador, .gente__proxima)[data-n="5"] { --tono: var(--viaje-rosa); }
 
 .gastos__quien {
   display: inline-grid;
@@ -5775,6 +5776,58 @@ body::after {
 
 .gente__saldo[data-tono="debe"] {
   color: var(--cinnabar);
+}
+
+/* La próxima ronda, del color de quien le toca: el mismo que su botón de pagar. */
+.gente__proxima {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin: 2px 0 7px;
+  padding: 5px 9px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--mist);
+  text-align: left;
+  background: color-mix(in srgb, var(--tono) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tono) 40%, transparent);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background var(--fast) var(--ease), transform var(--fast) var(--ease-spring);
+}
+
+.gente__proxima:hover,
+.gente__proxima:focus-visible {
+  background: color-mix(in srgb, var(--tono) 22%, transparent);
+  outline: none;
+  transform: translateY(-1px);
+}
+
+.gente__proxima:active {
+  transform: scale(0.97);
+}
+
+.gente__jarra {
+  display: inline-block;
+  transform-origin: 50% 90%;
+}
+
+.gente__proxima.is-brindis {
+  animation: enter var(--mid) var(--ease-out);
+}
+
+.gente__proxima.is-brindis .gente__jarra {
+  animation: brindis 800ms var(--ease-spring) 120ms;
+}
+
+/* Las jarras chocan: se inclina, rebota y vuelve. */
+@keyframes brindis {
+  0%, 100% { transform: rotate(0) scale(1); }
+  30% { transform: rotate(-22deg) scale(1.2); }
+  55% { transform: rotate(10deg) scale(1.05); }
+  75% { transform: rotate(-4deg); }
 }
 
 .gente__pagos {

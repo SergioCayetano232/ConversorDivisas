@@ -159,6 +159,8 @@ const el = {
   gente: document.getElementById("gente"),
   genteLista: document.getElementById("gente-lista"),
   gentePagos: document.getElementById("gente-pagos"),
+  genteProxima: document.getElementById("gente-proxima"),
+  genteProximaTexto: document.getElementById("gente-proxima-texto"),
   gastosTramo: document.getElementById("gastos-tramo"),
   gastosPendiente: document.getElementById("gastos-pendiente"),
   gastosEmpresa: document.getElementById("gastos-empresa"),
@@ -5287,9 +5289,38 @@ function pintarCuentasGente() {
     return li;
   });
   saldadoNuevo = null;
+  pintarProxima(cuentas, gente);
   el.gentePagos.replaceChildren(...pendientes, ...hechos);
   el.genteDevuelto.hidden = cuentas.devuelto === 0;
   el.genteDevuelto.textContent = tr("gente.devuelto", { devuelto: dinero(cuentas.devuelto), queda: dinero(cuentas.queda) });
+}
+
+let proximaDe = null;
+
+function pintarProxima(cuentas, gente) {
+  const toca = quienPagaLaProxima(cuentas);
+  const boton = el.genteProxima;
+  boton.hidden = !toca;
+  if (!toca) {
+    proximaDe = null;
+    return;
+  }
+  const nombre = nombrePersona(gente, toca.i);
+  const valor = `${nf.format(toca.falta)} ${cuentas.to}`;
+  el.genteProximaTexto.textContent = toca.i === 0 ? tr("gente.proximaTu") : tr("gente.proxima", { nombre });
+  boton.title = toca.i === 0 ? tr("gente.proximaTuTitulo", { valor }) : tr("gente.proximaTitulo", { nombre, valor });
+  boton.dataset.n = toca.i % 6;
+  // Brinda solo cuando cambia de persona, no cada vez que se repintan las cuentas.
+  if (proximaDe !== toca.i) restartAnimation(boton, "is-brindis");
+  proximaDe = toca.i;
+}
+
+function onProxima() {
+  const toca = quienPagaLaProxima(cuentasViaje(gastos, viajeActivo(viajes).personas, viajeActivo(viajes).saldados));
+  if (!toca) return;
+  pagadorNuevo = toca.i;
+  cerrarGente();
+  pintarPagador(true);
 }
 
 // Queda apuntado con su importe: si luego cambia un gasto, lo que falte sale solo.
@@ -11224,6 +11255,7 @@ function bindEvents() {
   el.personasMas.addEventListener("click", () => onPersonas(1));
   el.personasCabeza.addEventListener("click", () => (el.gente.hidden ? abrirGente() : cerrarGente()));
   el.gastosPagador.addEventListener("click", onCambiarPagador);
+  el.genteProxima.addEventListener("click", onProxima);
   el.viaje.addEventListener("animationend", () => el.viaje.classList.remove("is-estreno"));
   el.gastosTitulo.addEventListener("animationend", () => el.gastosTitulo.classList.remove("is-cambiado"));
   el.viajesNuevo.addEventListener("submit", onCrearViaje);

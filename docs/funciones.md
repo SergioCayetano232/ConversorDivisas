@@ -152,7 +152,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   con tu inicial; pulsándolo apuntas el gasto a otro. Y pulsando lo de cada
   uno se abren las cuentas: lo que ha puesto cada cual, con sus nombres, y
   quién le debe a quién ("Ana te debe 32,75 EUR"), con los mínimos pagos para
-  quedar en paz. Si un gasto no es de todos (el museo de Ana y tuyo), al
+  quedar en paz. Arriba de esos pagos, a quién le toca la próxima ("🍻 La próxima la paga Luis"), el que más por debajo va de lo suyo, y pulsándolo el siguiente gasto va a su nombre: así las cuentas se cuadran solas. Si un gasto no es de todos (el museo de Ana y tuyo), al
   pulsar su concepto sale la fila **Entre** con las caras: quitas a los que no
   entran, te dice lo que sale cada uno y en la lista se queda "👥 Solo Ana y
   tú". Las cuentas lo reparten solo entre ellos. Y si no todos cuentan lo
