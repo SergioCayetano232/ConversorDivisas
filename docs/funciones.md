@@ -377,7 +377,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
 - La tarjeta del viaje: en la lista de viajes, al lado de duplicar, el botón
   del cuadro abre el viaje en una imagen para mandarla al grupo: el total, lo
   de cada día, lo más caro, el día que más, en qué se fue, si sobró
-  presupuesto y el cambio medio, con el color del viaje. Se descarga en JPG o
+  presupuesto y el cambio medio, con el color del viaje. Con tramos, también por dónde fuiste ("Tokio 30/día --- 🔥 Kioto 85/día --- Osaka 40/día"), con el más caro al día relleno; con cuatro o más, solo ese lleva la cifra. Se descarga en JPG o
   se copia para pegarla directamente en el chat
 - El viaje al calendario: en la lista de viajes, el botón del calendario
   baja un `.ics` con las fechas del viaje, cada tramo ("📍 Kioto", del día que

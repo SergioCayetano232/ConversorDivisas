@@ -132,6 +132,89 @@
   border-bottom: 1px solid var(--postal-borde);
 }
 
+.postal__datos.is-con-ruta {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+/* La ruta: un punto por sitio, unidos a rayas, que salen uno detrás de otro. */
+.postal__ruta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.2cqi 0;
+  margin: 4cqi 0 0;
+  padding: 0 0 4cqi;
+  border-bottom: 1px solid var(--postal-borde);
+  list-style: none;
+  font-size: 2.8cqi;
+  font-weight: 600;
+}
+
+.postal__parada {
+  display: flex;
+  align-items: center;
+  gap: 1.4cqi;
+  white-space: nowrap;
+  animation: parada-llega 420ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+  animation-delay: calc(400ms + var(--i) * 160ms);
+}
+
+.postal__parada::before {
+  content: "";
+  width: 1.5cqi;
+  height: 1.5cqi;
+  border: 0.3cqi solid var(--tono);
+  border-radius: 50%;
+}
+
+.postal__parada[data-caro] {
+  color: var(--tono);
+}
+
+.postal__parada[data-caro]::before {
+  background: var(--tono);
+}
+
+/* La raya hasta el siguiente: se dibuja de izquierda a derecha al llegar. */
+.postal__parada + .postal__parada {
+  margin-left: 5cqi;
+}
+
+.postal__parada + .postal__parada::after {
+  content: "";
+  order: -1;
+  width: 3.4cqi;
+  margin-left: -4.6cqi;
+  margin-right: 0.6cqi;
+  border-top: 0.3cqi dashed color-mix(in srgb, var(--tono) 55%, transparent);
+  transform-origin: left;
+  animation: raya-ruta 300ms ease-out backwards;
+  animation-delay: calc(280ms + var(--i) * 160ms);
+}
+
+/* Como en la imagen: con ruta, lo de abajo se aprieta un poco para no pisar el pie. */
+.postal:has(.postal__ruta) .postal__destacados {
+  gap: 2.8cqi;
+  margin-top: 4cqi;
+}
+
+.postal:has(.postal__ruta) .postal__presupuesto {
+  margin-top: 4cqi;
+}
+
+.postal:has(.postal__ruta) .postal__pie {
+  padding-top: 2cqi;
+}
+
+@keyframes parada-llega {
+  from { opacity: 0; transform: translateY(1.2cqi) scale(0.9); }
+}
+
+@keyframes raya-ruta {
+  from { transform: scaleX(0); }
+}
+
 .postal__dato {
   display: flex;
   flex-direction: column-reverse;

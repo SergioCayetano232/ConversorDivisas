@@ -43,6 +43,16 @@ function rango(desde, hasta) {
   return desde === hasta ? formato.format(new Date(a1, m1 - 1, d1)) : formato.formatRange(new Date(a1, m1 - 1, d1), new Date(a2, m2 - 1, d2));
 }
 
+// Con cuatro sitios o más no cabe lo del día de todos: se queda solo en el más
+// caro, que es el que cuenta algo. Los demás, con el nombre.
+const RUTA_LARGA = 4;
+
+function montarRuta(ruta) {
+  if (!ruta) return null;
+  const larga = ruta.length >= RUTA_LARGA;
+  return ruta.map((parada) => ({ texto: larga && !parada.caro ? parada.nombre : textoParada(parada), caro: parada.caro }));
+}
+
 function montarPiezas(t) {
   const datos = [];
   if (t.media) datos.push([dinero(t.media.valor, t.media.to), tr("resumen.alDia")]);
@@ -71,6 +81,7 @@ function montarPiezas(t) {
     total: dinero(t.total.total, t.total.to),
     otras: t.otras.map((o) => dinero(o.total, o.to)).join(" + "),
     datos,
+    ruta: montarRuta(t.ruta),
     destacados,
     categorias: t.categorias.map((c) => ({ emoji: emojiCategoria(c.categoria), nombre: nombreCategoria(c.categoria), fraccion: c.fraccion, categoria: c.categoria })),
     presupuesto,
@@ -128,6 +139,19 @@ function pintarPostal(p) {
     datos.append(caja);
   }
   partes.push(datos);
+  if (p.ruta) {
+    // La raya de abajo pasa de los datos a la ruta, como en la imagen.
+    datos.classList.add("is-con-ruta");
+    const ruta = nodo("ol", "postal__ruta");
+    ruta.setAttribute("aria-label", tr("resumen.ruta"));
+    p.ruta.forEach((parada, i) => {
+      const li = nodo("li", "postal__parada", parada.caro ? `🔥 ${parada.texto}` : parada.texto);
+      li.style.setProperty("--i", i);
+      if (parada.caro) li.dataset.caro = "";
+      ruta.append(li);
+    });
+    partes.push(ruta);
+  }
   if (p.destacados.length) {
     const lista = nodo("ul", "postal__destacados");
     for (const [que, valor] of p.destacados) {
@@ -329,7 +353,15 @@ function dibujar(p) {
     texto(ctx, etiqueta, x, y + 42, columna - 24);
   });
 
-  y += 120;
+  // Con ruta, los huecos de abajo se aprietan un poco: la imagen no crece.
+  const apretar = p.ruta ? 8 : 0;
+  if (p.ruta) {
+    y += 100;
+    dibujarRuta(ctx, p, y, util);
+    y += 46;
+  } else {
+    y += 120;
+  }
   ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -338,7 +370,7 @@ function dibujar(p) {
   ctx.stroke();
 
   for (const [que, valor] of p.destacados) {
-    y += 76;
+    y += 76 - apretar;
     ctx.fillStyle = TENUE;
     ctx.font = `400 30px ${LETRA}`;
     ctx.fillText(que, MARGEN, y);
@@ -350,7 +382,7 @@ function dibujar(p) {
   }
 
   if (p.categorias.length) {
-    y += 90;
+    y += 90 - apretar;
     // La barra de categorías: cada trozo en el color del viaje, cada vez más suave.
     let x = MARGEN;
     const alto = 22;
@@ -369,7 +401,7 @@ function dibujar(p) {
   }
 
   if (p.presupuesto) {
-    y += 90;
+    y += 90 - apretar;
     ctx.fillStyle = p.presupuesto.tono === "bien" ? VERDE : ROJO;
     ctx.font = `600 34px ${LETRA}`;
     texto(ctx, p.presupuesto.texto, MARGEN, y, util);
@@ -386,6 +418,53 @@ function dibujar(p) {
   }
   if (p.matasellos) dibujarMatasellos(ctx, p.matasellos, p.color);
   return lienzo;
+}
+
+// La ruta en una línea: un punto por sitio, unidos a rayas, y el más caro al
+// día relleno. Si no cabe, la letra baja hasta 22 y luego se recortan los nombres.
+function dibujarRuta(ctx, p, y, util) {
+  const textos = p.ruta.map((parada) => (parada.caro ? `🔥 ${parada.texto}` : parada.texto));
+  const PUNTO = 24;
+  const ENTRE = 52;
+  let tam = 30;
+  const medir = () => textos.reduce((suma, t) => suma + ctx.measureText(t).width + PUNTO, 0) + ENTRE * (textos.length - 1);
+  do {
+    ctx.font = `600 ${tam}px ${LETRA}`;
+    tam -= 2;
+  } while (tam >= 22 && medir() > util);
+  // Si ni con la letra pequeña cabe, cada uno cede en proporción a lo que mide.
+  const anchos = textos.map((t) => ctx.measureText(t).width);
+  const libre = util - (ENTRE + PUNTO) * textos.length + ENTRE;
+  const cede = Math.min(1, libre / anchos.reduce((a, b) => a + b, 0));
+  let x = MARGEN;
+  const centro = y - 10;
+  textos.forEach((t, i) => {
+    ctx.beginPath();
+    ctx.arc(x + 8, centro, 8, 0, Math.PI * 2);
+    if (p.ruta[i].caro) {
+      ctx.fillStyle = p.color;
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+    ctx.fillStyle = p.ruta[i].caro ? p.color : TEXTO;
+    const ancho = anchos[i] * cede;
+    texto(ctx, t, x + PUNTO, y, ancho + 1);
+    x += PUNTO + ancho;
+    if (i < textos.length - 1) {
+      ctx.strokeStyle = `${p.color}88`;
+      ctx.lineWidth = 3;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.moveTo(x + 12, centro);
+      ctx.lineTo(x + ENTRE - 12, centro);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      x += ENTRE;
+    }
+  });
 }
 
 // El mismo sello que en la página, en su sitio y a su tamaño: allí mide el 30 %

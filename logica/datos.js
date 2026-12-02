@@ -388,7 +388,23 @@ function datosTarjeta(viaje, hoyIso = hoy()) {
     comisiones: comisionesPagadas(gastos),
     cambio: cambioDelViaje(gastos),
     cabeza: porPersona(gastos, viaje.personas),
+    ruta: paradasTarjeta(viaje, hoyIso),
   };
+}
+
+// Por dónde fuiste, si el viaje tiene tramos: cada sitio con lo que gastaste
+// al día allí. Con uno solo no es una ruta, y lo de antes del primero no va.
+function paradasTarjeta(viaje, hoyIso = hoy()) {
+  const paradas = resumenTramos(viaje?.gastos ?? [], viaje?.tramos, { hoyIso, hasta: viaje?.presupuesto?.hasta ?? null })
+    .filter((t) => t.id !== null)
+    .map(({ nombre, dias, alDia, to, caro }) => ({ nombre, dias, alDia, to, caro: Boolean(caro) }));
+  return paradas.length >= 2 ? paradas : null;
+}
+
+// "Kioto 85/día", sin céntimos ni divisa, que en la tarjeta van cuatro seguidas.
+function textoParada({ nombre, alDia }) {
+  if (alDia === null) return nombre;
+  return `${nombre} ${tr("resumen.alDiaCorto", { valor: numeros({ maximumFractionDigits: alDia < 10 ? 1 : 0 }).format(alDia) })}`;
 }
 
 // Tu año viajando: todos los viajes, archivados también, contados solo con lo
