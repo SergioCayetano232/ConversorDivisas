@@ -777,12 +777,57 @@ function cambiarDia(lista, id, dia, hoyIso = hoy()) {
 const raicesDe = (p) => [p, p.length > 4 && p.endsWith("es") && p.slice(0, -2), p.length > 3 && p.endsWith("s") && p.slice(0, -1)].filter(Boolean);
 const casaPalabra = (texto, p) => raicesDe(p).some((r) => texto.includes(r));
 
+// Un importe dentro de la búsqueda: ">50", "<20", "más de 30", "menos de 10",
+// "20-50" o, en inglés, "over 50" y "under 20". Va contra lo de tu divisa, que
+// es lo que suma la lupa; con la divisa detrás (">5000 jpy"), contra lo que
+// pagaste allí.
+const IMPORTE_BUSQUEDA = /(?:^|\s)(?:(>=?|<=?|mas de|menos de|over|under|more than|less than)\s*(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*-\s*(\d+(?:[.,]\d+)?))(?:\s+([a-z]{3}))?(?=\s|$)/;
+
+function leerImporteBusqueda(consulta) {
+  const plano = normalizar(String(consulta ?? ""));
+  const m = plano.match(IMPORTE_BUSQUEDA);
+  if (!m) return { resto: plano, importe: null };
+  const [entero, signo, cifra, desde, hasta, divisa] = m;
+  // Una palabra de tres letras que no es una divisa ("bar") sigue siendo de la búsqueda.
+  const code = divisa && isValidCode(divisa.toUpperCase()) ? divisa.toUpperCase() : null;
+  const quitar = divisa && !code ? entero.replace(/\s+[a-z]{3}$/, "") : entero;
+  const resto = plano.replace(quitar, " ").replace(/\s+/g, " ").trim();
+  let importe;
+  if (signo) {
+    const n = leerNumero(cifra);
+    const arriba = [">", ">=", "mas de", "over", "more than"].includes(signo);
+    importe = arriba ? { min: n, max: null, justo: signo === ">=" } : { min: null, max: n, justo: signo === "<=" };
+  } else {
+    const [a, b] = [leerNumero(desde), leerNumero(hasta)].sort((x, y) => x - y);
+    importe = { min: a, max: b, justo: true };
+  }
+  return { resto, importe: { ...importe, code } };
+}
+
+function pasaImporte(g, { min, max, justo, code }) {
+  const v = code ? (g.from === code ? g.cantidad : null) : g.valor;
+  if (v === null) return false;
+  if (min !== null && (justo ? v < min : v <= min)) return false;
+  if (max !== null && (justo ? v > max : v >= max)) return false;
+  return true;
+}
+
+// Lo que sale en la pastilla de la lupa: "> 50", "18–30", "≤ 20 USD".
+function textoFiltroImporte({ min, max, justo, code }) {
+  const n = (v) => numeros({ maximumFractionDigits: 2 }).format(v);
+  const texto = min !== null && max !== null ? `${n(min)}–${n(max)}`
+    : min !== null ? `${justo ? "≥" : ">"} ${n(min)}` : `${justo ? "≤" : "<"} ${n(max)}`;
+  return code ? `${texto} ${code}` : texto;
+}
+
 // Tienen que estar todas las palabras, en el concepto o en el nombre de la
 // categoría: así "comida" encuentra la cena aunque no lo pusieras.
 function buscarGastos(gastos, consulta) {
-  const palabras = normalizar(String(consulta ?? "")).split(/\s+/).filter(Boolean);
-  if (palabras.length === 0) return gastos;
+  const { resto, importe } = leerImporteBusqueda(consulta);
+  const palabras = resto.split(/\s+/).filter(Boolean);
+  if (palabras.length === 0 && !importe) return gastos;
   return gastos.filter((g) => {
+    if (importe && !pasaImporte(g, importe)) return false;
     const texto = normalizar(`${g.concepto} ${nombreCategoria(g.categoria)} ${g.nota ?? ""}`);
     // Una etiqueta entera: "#cumple" no debe traer los de "#cumpleAna".
     const suyas = etiquetasDe(`${g.concepto} ${g.nota ?? ""}`).map((e) => e.clave);
@@ -888,7 +933,8 @@ function textoPregunta({ n, totales }) {
 // El concepto en trozos, marcando lo que coincide con la búsqueda. Normalizo
 // letra a letra para que las posiciones casen: "é" sigue ocupando una.
 function trozosResaltados(texto, consulta) {
-  const palabras = normalizar(String(consulta ?? "")).split(/\s+/).filter(Boolean);
+  // El importe no está en el texto: ">50" no tiene nada que marcar.
+  const palabras = leerImporteBusqueda(consulta).resto.split(/\s+/).filter(Boolean);
   const plano = [...texto].map((c) => normalizar(c).charAt(0) || c).join("");
   const marcadas = new Array(plano.length).fill(false);
   for (const palabra of palabras) {

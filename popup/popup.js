@@ -278,6 +278,7 @@ const el = {
   gastosDiscreto: document.getElementById("gastos-discreto"),
   buscarCampo: document.getElementById("buscar-campo"),
   buscarTotal: document.getElementById("buscar-total"),
+  buscarImporte: document.getElementById("buscar-importe"),
   presupuesto: document.getElementById("presupuesto"),
   presupuestoAnadir: document.getElementById("presupuesto-anadir"),
   presupuestoVer: document.getElementById("presupuesto-ver"),
@@ -4909,6 +4910,9 @@ function crearFilaGasto(gasto, i, peso, rey = false) {
   cuanto.textContent = valor;
   cuanto.title = tr("gastos.copiar");
   cuanto.addEventListener("dblclick", () => onCopiarGasto(gasto, cuanto));
+  // Buscando por importe, la cifra que lo cumple se marca como las palabras.
+  const filtroImporte = busqueda ? leerImporteBusqueda(busqueda).importe : null;
+  if (filtroImporte) (filtroImporte.code && peso === undefined ? de : cuanto).classList.add("is-en-rango");
   const texto = document.createElement("span");
   texto.className = "gastos__texto";
   texto.setAttribute("aria-label", tr("gastos.fila", { concepto, cantidad: nf.format(gasto.cantidad), from: gasto.from, valor })
@@ -6767,6 +6771,14 @@ function pintarEtiquetas() {
 
 function pintarBusqueda(visibles) {
   pintarEtiquetas();
+  // Con ">50" sale la pastilla con el filtro, que salta cuando cambia.
+  const importe = el.buscar.hidden ? null : leerImporteBusqueda(busqueda).importe;
+  const filtro = importe ? textoFiltroImporte(importe) : "";
+  if (el.buscarImporte.textContent !== filtro) {
+    el.buscarImporte.textContent = filtro;
+    el.buscarImporte.hidden = !filtro;
+    if (filtro) restartAnimation(el.buscarImporte, "is-nuevo");
+  }
   const texto = el.buscar.hidden || !busqueda.trim() ? ""
     : visibles.length === 0 ? tr("buscar.ninguno")
       : tr(visibles.length === 1 ? "buscar.uno" : "buscar.total", { n: visibles.length, total: textoTotales(sumarPorDivisa(visibles)) });
@@ -6793,6 +6805,8 @@ function cerrarBusqueda() {
   busqueda = "";
   el.buscarCampo.value = "";
   el.buscarTotal.textContent = "";
+  el.buscarImporte.textContent = "";
+  el.buscarImporte.hidden = true;
   el.buscarAbrir.setAttribute("aria-expanded", "false");
   return true;
 }
