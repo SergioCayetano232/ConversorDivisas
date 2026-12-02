@@ -563,7 +563,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   viernes solo porque la divisa vaya subiendo. Ya te digo que la diferencia es
   poca; con menos de dos meses de datos no lo enseña
 - En la pestaña de al lado, la misma cantidad en otras divisas a la vez (hasta
-  cinco, las eliges tú). Pulsando una la pones como destino. Detrás de cada una
+  cinco, las eliges tú). Pulsando una la pones como destino, y arrastrándola (o con Alt y las flechas) la cambias de sitio: se levanta y las demás le hacen hueco. Detrás de cada una
   va un minigráfico de su última semana, verde si ahora te dan más que hace
   siete días y rojo si menos, con una flechita al lado del código; pasando el
   ratón ves el porcentaje. Con el botón de **WhatsApp** las copias todas, con su

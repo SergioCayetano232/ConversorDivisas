@@ -11465,7 +11465,9 @@ body::after {
   animation-delay: calc(var(--i, 0) * 45ms);
 }
 
+/* Relative para que las celdas midan su sitio desde aquí al arrastrarlas. */
 .extras__rejilla {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-template-rows: repeat(3, 19px);
@@ -11481,6 +11483,41 @@ body::after {
 .extra.is-nueva {
   animation: pop var(--mid) var(--ease-spring) backwards;
   animation-delay: calc(var(--i, 0) * 40ms);
+}
+
+/* Levantada mientras la arrastras: un poco más grande, ladeada y con sombra,
+   como una carta que coges de la mesa. */
+.extra.is-arrastrada {
+  z-index: 3;
+  scale: 1.07;
+  rotate: -2deg;
+  filter: drop-shadow(0 6px 10px var(--shadow-lg-color));
+  cursor: grabbing;
+  transition: scale var(--fast) var(--ease-spring), rotate var(--fast) var(--ease-spring);
+}
+
+.extra.is-arrastrada .extra__elegir {
+  border-color: var(--brass-dim);
+  cursor: grabbing;
+}
+
+.extras__rejilla.is-ordenando {
+  cursor: grabbing;
+}
+
+.extras__rejilla.is-ordenando .extra:not(.is-arrastrada) {
+  opacity: 0.8;
+  transition: opacity var(--fast) var(--ease);
+}
+
+.extra.is-aterriza {
+  animation: aterriza 380ms var(--ease-spring);
+}
+
+@keyframes aterriza {
+  0% { scale: 1.07; }
+  45% { scale: 0.95; }
+  100% { scale: 1; }
 }
 
 .extra.is-saliendo {

@@ -191,7 +191,7 @@ const TEXTOS = {
     "momento.aria": "{titulo}, {detalle} de {dias} días. {explicacion}",
 
     "extras.anadir": "Añadir",
-    "extras.elegir": "{nombre}. Pulsa para ponerla como destino",
+    "extras.elegir": "{nombre}. Pulsa para ponerla como destino, o arrástrala (Alt y las flechas) para cambiarla de sitio",
     "extras.aria": "{nombre}: {valor}. Ponerla como destino",
     "extras.semana": "{cambio} en la última semana",
     "extras.quitar": "Quitar {nombre}",
@@ -1797,7 +1797,7 @@ const TEXTOS = {
     "momento.aria": "{titulo}, {detalle} over {dias} days. {explicacion}",
 
     "extras.anadir": "Add",
-    "extras.elegir": "{nombre}. Click to make it the target",
+    "extras.elegir": "{nombre}. Click to make it the target, or drag it (Alt and the arrow keys) to move it",
     "extras.aria": "{nombre}: {valor}. Make it the target",
     "extras.semana": "{cambio} over the last week",
     "extras.quitar": "Remove {nombre}",

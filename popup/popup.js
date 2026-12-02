@@ -2705,6 +2705,109 @@ function onElegirExtra(code) {
   onCurrencyChange();
 }
 
+// Arrastrar una de la rejilla para cambiarla de sitio. Hasta que no se mueve
+// unos píxeles es un clic de siempre, que la pone de destino.
+const ARRASTRE_UMBRAL = 5;
+let arrastreCelda = null;
+let celdaSoltada = false;
+
+// Dónde está cada una sin contar lo que se esté moviendo: offsetLeft no ve los
+// translate, así que no se lía con las que van de camino.
+function posicionesCeldas() {
+  return new Map([...el.rejilla.children].map((c) => [c.dataset.code, { x: c.offsetLeft, y: c.offsetTop }]));
+}
+
+// Las que cambian de hueco no saltan: salen de donde estaban y llegan con muelle.
+function deslizarCeldas(antes, quieta) {
+  if (sinMovimiento.matches) return;
+  for (const celda of el.rejilla.children) {
+    const estaba = antes.get(celda.dataset.code);
+    if (celda === quieta || !estaba) continue;
+    const dx = estaba.x - celda.offsetLeft;
+    const dy = estaba.y - celda.offsetTop;
+    if (!dx && !dy) continue;
+    celda.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], { duration: 340, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" });
+  }
+}
+
+function celdaEn(x, y, menos) {
+  return [...el.rejilla.children].find((c) => c !== menos && c.dataset.code !== "anadir"
+    && x >= c.offsetLeft && x < c.offsetLeft + c.offsetWidth && y >= c.offsetTop && y < c.offsetTop + c.offsetHeight);
+}
+
+function agarrarCelda(event) {
+  if (event.button > 0 || event.target.closest(".extra__quitar")) return;
+  const celda = event.target.closest(".extra");
+  if (!celda || celda.dataset.code === "anadir") return;
+  arrastreCelda = { celda, code: celda.dataset.code, x: event.clientX, y: event.clientY, id: event.pointerId, moviendo: false };
+}
+
+function arrastrarCelda(event) {
+  const a = arrastreCelda;
+  if (!a || event.pointerId !== a.id) return;
+  const caja = el.rejilla.getBoundingClientRect();
+  if (!a.moviendo) {
+    if (Math.hypot(event.clientX - a.x, event.clientY - a.y) < ARRASTRE_UMBRAL) return;
+    a.moviendo = true;
+    // Por dónde la cogiste, para que no pegue un salto al levantarla.
+    a.agarre = { x: a.x - caja.left - a.celda.offsetLeft, y: a.y - caja.top - a.celda.offsetTop };
+    a.celda.classList.add("is-arrastrada");
+    el.rejilla.classList.add("is-ordenando");
+    el.rejilla.setPointerCapture(event.pointerId);
+  }
+  const x = event.clientX - caja.left;
+  const y = event.clientY - caja.top;
+  const debajo = celdaEn(x, y, a.celda);
+  if (debajo) {
+    const nueva = moverExtra(extras, a.code, debajo.dataset.code);
+    if (nueva !== extras) {
+      const antes = posicionesCeldas();
+      extras = nueva;
+      pintarExtras();
+      deslizarCeldas(antes, a.celda);
+    }
+  }
+  a.celda.style.translate = `${x - a.agarre.x - a.celda.offsetLeft}px ${y - a.agarre.y - a.celda.offsetTop}px`;
+}
+
+function soltarCelda(event) {
+  const a = arrastreCelda;
+  if (!a || event.pointerId !== a.id) return;
+  arrastreCelda = null;
+  if (!a.moviendo) return;
+  // El clic que viene detrás de soltar no es para elegirla.
+  celdaSoltada = true;
+  setTimeout(() => { celdaSoltada = false; }, 0);
+  const desde = a.celda.style.translate;
+  a.celda.style.translate = "";
+  a.celda.classList.remove("is-arrastrada");
+  el.rejilla.classList.remove("is-ordenando");
+  if (!sinMovimiento.matches && desde) {
+    a.celda.animate([{ translate: desde }, { translate: "0 0" }], { duration: 380, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" });
+  }
+  restartAnimation(a.celda, "is-aterriza");
+  guardarExtras();
+}
+
+// Alt y las flechas: ← → de una en una, ↑ ↓ de fila en fila, que son dos.
+function onTeclaRejilla(event) {
+  const paso = event.altKey ? { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -2, ArrowDown: 2 }[event.key] : null;
+  const celda = event.target.closest?.(".extra");
+  if (!paso || !celda || celda.dataset.code === "anadir") return;
+  event.preventDefault();
+  event.stopPropagation();
+  const visibles = extrasVisibles(extras, el.from.value, el.to.value);
+  const nueva = moverExtraPaso(extras, celda.dataset.code, paso, visibles);
+  if (nueva === extras) return;
+  const antes = posicionesCeldas();
+  extras = nueva;
+  pintarExtras();
+  deslizarCeldas(antes, null);
+  celda.querySelector(".extra__elegir").focus();
+  restartAnimation(celda, "is-aterriza");
+  guardarExtras();
+}
+
 function onQuitarExtra(code) {
   const celda = el.rejilla.querySelector(`[data-code="${code}"]`);
   const quitar = () => {
@@ -11191,6 +11294,16 @@ function bindEvents() {
   el.copiar.addEventListener("mouseenter", onShift);
   el.copiar.addEventListener("mouseleave", onShift);
   for (const boton of el.rangos) boton.addEventListener("click", onRango);
+  el.rejilla.addEventListener("pointerdown", agarrarCelda);
+  el.rejilla.addEventListener("pointermove", arrastrarCelda);
+  el.rejilla.addEventListener("pointerup", soltarCelda);
+  el.rejilla.addEventListener("pointercancel", soltarCelda);
+  el.rejilla.addEventListener("keydown", onTeclaRejilla);
+  el.rejilla.addEventListener("click", (event) => {
+    if (!celdaSoltada) return;
+    event.stopPropagation();
+    event.preventDefault();
+  }, true);
   el.compararCon.addEventListener("change", () => ponerComparar(el.compararCon.value));
   el.compararQuitar.addEventListener("click", () => ponerComparar(null));
   el.lienzo.addEventListener("pointermove", onPunteroGrafico);

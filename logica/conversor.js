@@ -67,6 +67,26 @@ function quitarExtra(lista, code) {
   return lista.filter((c) => c !== code);
 }
 
+// Arrastrando una encima de otra, se queda en su sitio y las de en medio se
+// corren un hueco: como mover una carta en la mano.
+function moverExtra(lista, code, destino) {
+  const i = lista.indexOf(code);
+  const j = lista.indexOf(destino);
+  if (i === -1 || j === -1 || i === j) return lista;
+  const nueva = [...lista];
+  nueva.splice(i, 1);
+  nueva.splice(j, 0, code);
+  return nueva;
+}
+
+// Con el teclado, de una en una entre las que se ven: las del par están en la
+// lista pero no en la rejilla, y saltarse una invisible parecería no hacer nada.
+function moverExtraPaso(lista, code, paso, visibles = lista) {
+  const k = visibles.indexOf(code);
+  const destino = visibles[k + paso];
+  return k === -1 || !destino ? lista : moverExtra(lista, code, destino);
+}
+
 // Las del par que tienes puesto ya salen arriba, no las repito.
 function extrasVisibles(lista, from, to) {
   return lista.filter((c) => c !== from && c !== to);
