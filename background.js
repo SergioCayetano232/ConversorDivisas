@@ -128,6 +128,7 @@ chrome.runtime.onStartup.addListener(() => {
   recordarGastos();
   resumirSemana();
   avisarTaxFree();
+  avisarDeudas();
   avisarPendientes();
   avisarCobros();
   avisarCambioDePais();
@@ -143,6 +144,7 @@ chrome.alarms.onAlarm.addListener((alarma) => {
   recordarGastos();
   resumirSemana();
   avisarTaxFree();
+  avisarDeudas();
   avisarPendientes();
   avisarCobros();
   avisarCambioDePais();
@@ -2021,6 +2023,30 @@ async function avisarTaxFree() {
   }
 }
 
+// Una vez por viaje, como el del tax free: si alargas la vuelta, vuelve a mirar.
+async function avisarDeudas() {
+  try {
+    await idiomaListo;
+    const { deudasAvisadas, viajes } = await chrome.storage.local.get(["deudasAvisadas", "viajes"]);
+    if (!viajes) return;
+    const leidos = leerViajes(viajes);
+    const aviso = tocaDeudas(leidos, deudasAvisadas);
+    if (!aviso) return;
+    const avisados = Object.fromEntries(Object.entries(deudasAvisadas ?? {}).filter(([id]) => leidos.lista.some((v) => v.id === id)));
+    await chrome.storage.local.set({ deudasAvisadas: { ...avisados, [aviso.viaje.id]: aviso.hasta } });
+    const { titulo, cuerpo } = mensajeDeudas(aviso);
+    await chrome.notifications.create(`deudas:${aviso.viaje.id}`, {
+      type: "basic",
+      iconUrl: "icons/icon128.png",
+      title: titulo,
+      message: cuerpo,
+      priority: 1,
+    });
+  } catch (error) {
+    console.warn("No se pudieron mirar las cuentas del grupo", error);
+  }
+}
+
 // Tampoco depende del recordatorio: lo pusiste tú con su fecha, y quieres que salte.
 async function avisarPendientes() {
   try {
@@ -2071,10 +2097,10 @@ async function avisarCobros() {
 }
 
 // Te lleva a ese viaje con los gastos ya abiertos, que es a lo que vienes.
-async function irAGastos(viajeId) {
+async function irAGastos(viajeId, que = true) {
   const { viajes } = await chrome.storage.local.get("viajes");
   if (viajes?.lista?.some((v) => v.id === viajeId)) await chrome.storage.local.set({ viajes: { ...viajes, activo: viajeId } });
-  await chrome.storage.session.set({ abrirGastos: true });
+  await chrome.storage.session.set({ abrirGastos: que });
 }
 
 async function abrirConGastos() {
@@ -2092,6 +2118,7 @@ chrome.notifications.onClicked.addListener(async (id) => {
   chrome.notifications.clear(id);
   if (id.startsWith("recordatorio:")) await irAGastos(id.slice(13));
   if (id.startsWith("taxfree:")) await irAGastos(id.slice(8));
+  if (id.startsWith("deudas:")) await irAGastos(id.slice(7), "gente");
   if (id.startsWith("pendiente:")) await irAGastos(id.slice(10));
   if (id.startsWith("semana:")) await irAGastos(id.slice(7));
   if (id.startsWith("gasto:")) await irAGastos(id.split(":")[1]);

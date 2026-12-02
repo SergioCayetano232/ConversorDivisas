@@ -11605,19 +11605,30 @@ async function init() {
 
   el.amount.focus();
   el.amount.select();
-  if (await tomarAbrirGastos()) abrirGastos();
+  const abrir = await tomarAbrirGastos();
+  if (abrir) abrirGastos();
+  if (abrir === "gente") recordarCuentas();
 }
 
-// Viene de pulsar el recordatorio de la noche.
+// Viene de pulsar el recordatorio de la noche, o el de las cuentas al volver
+// ("gente"), que además abre las cuentas.
 async function tomarAbrirGastos() {
   try {
     const { abrirGastos: abrir } = await chrome.storage.session.get("abrirGastos");
     if (abrir) await chrome.storage.session.remove("abrirGastos");
-    return Boolean(abrir);
+    return abrir || false;
   } catch (error) {
     console.warn("No se pudo leer si abrir los gastos", error);
     return false;
   }
+}
+
+function recordarCuentas() {
+  abrirGente();
+  if (el.gente.hidden) return;
+  restartAnimation(el.gente, "is-recordado");
+  // Si no, cada vez que se repintan las cuentas volverían a latir.
+  setTimeout(() => el.gente.classList.remove("is-recordado"), 3000);
 }
 
 // La luz del cristal: solo guardo dónde está el ratón, lo demás es CSS.

@@ -5825,6 +5825,26 @@ body::after {
   transform: scale(0.94);
 }
 
+/* Al llegar desde el aviso de las cuentas: cada Pagado late dos veces, uno detrás de otro. */
+.gente.is-recordado .gente__saldar {
+  animation: saldar-llama 900ms var(--ease-out) calc(var(--i, 0) * 140ms + 250ms) 2;
+}
+
+.gente.is-recordado .gente__pago {
+  border-radius: 6px;
+  animation: enter var(--mid) var(--ease-out) backwards, pago-brilla 1.6s var(--ease-out) calc(var(--i, 0) * 140ms) both;
+}
+
+@keyframes saldar-llama {
+  0%, 100% { box-shadow: 0 0 0 0 transparent; transform: scale(1); }
+  35% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--jade) 22%, transparent); transform: scale(1.1); }
+}
+
+@keyframes pago-brilla {
+  0% { background-color: color-mix(in srgb, var(--jade) 18%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--jade) 18%, transparent); }
+  100% { background-color: transparent; box-shadow: 0 0 0 4px transparent; }
+}
+
 /* El margen lo pega a Pagado; si no, el space-between lo deja en medio. */
 .gente__cobrar {
   flex-shrink: 0;

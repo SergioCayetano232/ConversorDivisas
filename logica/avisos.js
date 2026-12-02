@@ -787,6 +787,42 @@ function mensajeTaxFree({ viaje, tax }) {
   };
 }
 
+// Las cuentas del grupo, al día siguiente de volver: es cuando se olvida cobrar.
+// Hasta tres días después, por si esos no abriste Chrome.
+const DEUDAS_HORA = 10;
+const DEUDAS_DIAS = 3;
+const DEUDAS_LINEAS = 3;
+
+function tocaDeudas(viajes, avisados, ahora = new Date()) {
+  if (ahora.getHours() < DEUDAS_HORA) return null;
+  const hoyIso = isoLocal(ahora);
+  for (const viaje of viajes?.lista ?? []) {
+    const hasta = viaje.presupuesto?.hasta;
+    if (!hasta || avisados?.[viaje.id] === hasta) continue;
+    // diasHasta cuenta el último día incluido: el de después de volver da 0.
+    const pasados = 1 - diasHasta(hasta, hoyIso);
+    if (pasados < 1 || pasados > DEUDAS_DIAS) continue;
+    // Si nadie más ha pagado nada ni os habéis dado nada, la gente era solo
+    // para el por cabeza: no hay cuentas de verdad que recordar.
+    if (!hayOtrosPagadores(viaje.gastos, viaje.personas) && !viaje.saldados?.length) continue;
+    const cuentas = cuentasViaje(viaje.gastos, viaje.personas, viaje.saldados);
+    const tuyos = cuentas?.pagos.filter((p) => p.de === 0 || p.a === 0) ?? [];
+    if (tuyos.length) return { viaje, pagos: tuyos, to: cuentas.to, hasta };
+  }
+  return null;
+}
+
+// Lo que te deben primero, que es lo que más se olvida.
+function mensajeDeudas({ viaje, pagos, to }) {
+  const orden = [...pagos].sort((x, y) => (y.a === 0) - (x.a === 0) || y.importe - x.importe);
+  const lineas = orden.slice(0, DEUDAS_LINEAS).map((p) => frasePago(p, viaje.gente, to));
+  if (orden.length > DEUDAS_LINEAS) lineas.push(tr("deudas.aviso.mas", { n: orden.length - DEUDAS_LINEAS }));
+  return {
+    titulo: tr(viaje.nombre ? "deudas.aviso.tituloEn" : "deudas.aviso.titulo", { viaje: viaje.nombre }),
+    cuerpo: `${lineas.join(" · ")}. ${tr("deudas.aviso.cierre")}`,
+  };
+}
+
 // Por event.code y no por event.key: en Mac, Opción+S escribe "ß", y en otros
 // teclados la tecla de la S puede traer otra letra.
 const ATAJOS = {

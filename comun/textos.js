@@ -1323,6 +1323,10 @@ const TEXTOS = {
     "taxFree.aviso.cuerpoEn": "En {viaje} tienes {compras} con tax free, unos {valor}. Lleva los tiques y el pasaporte, y pide el sello en la aduana antes de facturar.",
     "taxFree.aviso.una": "una compra",
     "taxFree.aviso.n": "{n} compras",
+    "deudas.aviso.titulo": "💸 Cuentas del viaje sin cerrar",
+    "deudas.aviso.tituloEn": "💸 Cuentas de {viaje} sin cerrar",
+    "deudas.aviso.mas": "y {n} más",
+    "deudas.aviso.cierre": "Cuando os lo deis, márcalo como pagado.",
 
     "tarjeta": "Conversión de divisa",
     "tarjeta.cita": "«{texto}»",
@@ -2914,6 +2918,10 @@ const TEXTOS = {
     "taxFree.aviso.cuerpoEn": "In {viaje} you have {compras} with tax free, about {valor}. Bring the receipts and your passport, and get the customs stamp before check-in.",
     "taxFree.aviso.una": "one purchase",
     "taxFree.aviso.n": "{n} purchases",
+    "deudas.aviso.titulo": "💸 Trip accounts still open",
+    "deudas.aviso.tituloEn": "💸 {viaje} accounts still open",
+    "deudas.aviso.mas": "and {n} more",
+    "deudas.aviso.cierre": "Once you've settled up, mark it as paid.",
 
     "tarjeta": "Currency conversion",
     "tarjeta.cita": "“{texto}”",

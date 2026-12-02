@@ -170,7 +170,10 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   Debajo, en **Cómo te pagan**, pones tu enlace o tu Bizum y va al final del
   mensaje; si es un `paypal.me`, con el importe ya puesto (`paypal.me/tu/30EUR`).
   Y si lo que has puesto es un enlace, al lado del 💬 sale un botón con su QR:
-  lo enseñas, lo escanean con el móvil y te pagan en la mesa
+  lo enseñas, lo escanean con el móvil y te pagan en la mesa. Y al día siguiente de volver, si aún
+  queda algo, te salta una notificación ("Luis te debe 40,00 EUR · Ana te debe 10,00 EUR"), que es
+  cuando se olvida cobrar; pulsándola se abren las cuentas con los **Pagado** latiendo. Solo con
+  fecha de vuelta, si alguien más pagó algo, y una vez por viaje
 - Si un gasto es cinco veces lo normal de su categoría, te avisa antes de
   apuntarlo ("11 veces lo normal en comida"), que un cero de más se cuela
   fácil. Para apuntarlo igual, le das otra vez. Lo mismo si apuntas otra vez

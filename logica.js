@@ -70,7 +70,7 @@ module.exports = {
   SUSCRIPCIONES_MAX, NOMBRE_SUSCRIPCION_MAX, PERIODOS_SUSCRIPCION, SUSCRIPCION_IGUAL, crearSuscripcion, leerSuscripciones, ponerSuscripcion, quitarSuscripcion, tuDivisa, cuentaSuscripciones, proximoCobro, SUSCRIPCION_HORA, tocaCobrar, avisadosCobros, mensajeCobros,
   AVISOS_MAX, AVISO_PCT_MAX, sentidoAviso, crearAviso, leerPorcentajeAviso, crearAvisoPorcentaje, crearCompra, leerAvisos, avisoCumplido, repartirAvisos, mensajeAviso, faltaParaAviso, cercaniaAviso, textoFalta,
   nivelPresupuesto, avisosPresupuesto, mensajePresupuesto,
-  RECORDATORIO_HORA, RECORDATORIO_HORAS, leerHoraRecordatorio, viajesSinApuntar, tocaRecordar, mensajeRecordatorio, TAX_FREE_HORA, tocaTaxFree, mensajeTaxFree,
+  RECORDATORIO_HORA, RECORDATORIO_HORAS, leerHoraRecordatorio, viajesSinApuntar, tocaRecordar, mensajeRecordatorio, TAX_FREE_HORA, tocaTaxFree, mensajeTaxFree, DEUDAS_HORA, DEUDAS_DIAS, tocaDeudas, mensajeDeudas,
   ATAJOS, atajoPara, textoAtajo, FUNCIONES, FUNCIONES_MAX, buscarFunciones,
   esPanel, cambioDeFuera, MEDIDAS, medidaDeSeleccion,
   numeroDePrecio, precioDeLaPagina, precioComoTexto,
