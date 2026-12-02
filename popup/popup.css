@@ -13505,6 +13505,86 @@ body::after {
   transition-timing-function: var(--ease), var(--ease-spring), var(--ease-out), var(--ease-out);
 }
 
+/* El tramo que mides arrastrando: una franja de cristal entre los dos días,
+   verde si la tasa ha subido en ese tiempo y roja si ha bajado. */
+.trend__tramo {
+  --tono: var(--brass);
+  position: absolute;
+  top: -4px;
+  bottom: 0;
+  z-index: 1;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--tono) 30%, transparent), color-mix(in srgb, var(--tono) 6%, transparent));
+  border-inline: 1.5px solid var(--tono);
+  border-radius: 3px;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: left center;
+  transition: left 120ms var(--ease-out), width 120ms var(--ease-out), opacity var(--fast) var(--ease);
+}
+
+.trend__tramo[data-tono="sube"],
+.trend__tramo-texto[data-tono="sube"] { --tono: var(--jade); }
+.trend__tramo[data-tono="baja"],
+.trend__tramo-texto[data-tono="baja"] { --tono: var(--cinnabar); }
+
+.trend__tramo.is-entra {
+  animation: tramo-abre var(--mid) var(--ease-spring);
+}
+
+@keyframes tramo-abre {
+  from { transform: scaleX(0.6); }
+  to { transform: scaleX(1); }
+}
+
+.trend__tramo-texto {
+  --tono: var(--brass);
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  margin: 0;
+  padding: 4px 8px;
+  font-family: var(--font-mono);
+  display: grid;
+  gap: 1px;
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--mist);
+  background: color-mix(in srgb, var(--graphite) 95%, transparent);
+  backdrop-filter: blur(12px) saturate(180%);
+  -webkit-backdrop-filter: blur(12px) saturate(180%);
+  border: 1px solid color-mix(in srgb, var(--tono) 55%, transparent);
+  border-radius: var(--r-sm);
+  corner-shape: var(--forma);
+  box-shadow: inset 0 1px 0 var(--sheen), var(--shadow-md);
+  opacity: 0;
+  transform: translateY(calc(-100% - 4px)) scale(0.92);
+  transform-origin: bottom center;
+  pointer-events: none;
+  transition: opacity var(--fast) var(--ease), transform var(--mid) var(--ease-spring), left 120ms var(--ease-out);
+}
+
+.trend__tramo-texto span + span {
+  font-weight: 500;
+  color: var(--tono);
+}
+
+.is-midiendo .trend__tramo {
+  opacity: 1;
+}
+
+.is-midiendo .trend__tramo-texto {
+  opacity: 1;
+  transform: translateY(calc(-100% - 10px)) scale(1);
+}
+
+/* Midiendo, el tip de un solo día sobra: taparía al del tramo. */
+.is-midiendo .trend__tip {
+  opacity: 0;
+}
+
 /* Salen cuando la línea ya casi ha terminado de dibujarse. */
 .trend__media {
   stroke: var(--muted);

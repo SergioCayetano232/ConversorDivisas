@@ -399,6 +399,8 @@ const el = {
   trendArea: document.getElementById("trend-area"),
   recientes: document.getElementById("recientes"),
   lienzo: document.getElementById("trend-lienzo"),
+  tramo: document.getElementById("trend-tramo"),
+  tramoTexto: document.getElementById("trend-tramo-texto"),
   marcaMax: document.getElementById("marca-max"),
   marcaMin: document.getElementById("marca-min"),
   trendHoy: document.getElementById("trend-hoy"),
@@ -1395,6 +1397,7 @@ function restartAnimation(node, className) {
 
 function hideTrend() {
   dejarDeMirar();
+  quitarMedida();
   pararTransformar();
   serie = [];
   coords = [];
@@ -1458,12 +1461,75 @@ function dejarDeMirar() {
   mirando = null;
 }
 
+// Arrastrando se mide un tramo: desde dónde empezaste hasta donde estás.
+// Al soltar se queda puesto hasta que sales del gráfico o vuelves a pulsar.
+let anclaMedida = null;
+let midiendo = false;
+let hayMedida = false;
+let yaMedido = false;
+
+function indiceDelPuntero(event) {
+  const rect = el.lienzo.getBoundingClientRect();
+  return indiceCercano(((event.clientX - rect.left) / rect.width) * 100, serie.length);
+}
+
 function onPunteroGrafico(event) {
   if (serie.length < 2) return;
-  const rect = el.lienzo.getBoundingClientRect();
-  const x = ((event.clientX - rect.left) / rect.width) * 100;
-  const i = indiceCercano(x, serie.length);
-  if (i !== mirando) mirar(i);
+  const i = indiceDelPuntero(event);
+  if (midiendo && i !== anclaMedida) {
+    yaMedido = true;
+    pintarMedida(anclaMedida, i);
+    return;
+  }
+  if (!hayMedida && i !== mirando) mirar(i);
+}
+
+function empezarMedida(event) {
+  if (serie.length < 2 || event.button > 0) return;
+  quitarMedida();
+  anclaMedida = indiceDelPuntero(event);
+  midiendo = true;
+  yaMedido = false;
+  el.lienzo.setPointerCapture?.(event.pointerId);
+  mirar(anclaMedida);
+}
+
+function soltarMedida() {
+  midiendo = false;
+}
+
+function pintarMedida(a, b) {
+  const t = medirTramo(serie, a, b);
+  if (!t) return quitarMedida();
+  const izq = coords[t.i].x;
+  const der = coords[t.j].x;
+  el.tramo.style.left = `${izq}%`;
+  el.tramo.style.width = `${der - izq}%`;
+  const tono = t.cambio > 0 ? "sube" : t.cambio < 0 ? "baja" : "";
+  el.tramo.dataset.tono = tono;
+  el.tramoTexto.dataset.tono = tono;
+  // En dos líneas, el cambio y lo que es en dinero: en una no cabía. Con 1, que
+  // es lo que se pone para ver la tasa, lo del dinero son céntimos sueltos.
+  const importe = leerImporte(el.amount.value);
+  const lineas = textoTramo(t, { cantidad: importe === 1 ? null : importe, from: el.from.value, to: el.to.value }).split(" · ");
+  el.tramoTexto.replaceChildren(...lineas.map((linea) => {
+    const span = document.createElement("span");
+    span.textContent = linea;
+    return span;
+  }));
+  // Encima del centro del tramo, pero sin salirse por los lados, como el tip.
+  const ancho = el.lienzo.clientWidth;
+  const caja = el.tramoTexto.offsetWidth;
+  const centro = (((izq + der) / 2) / 100) * ancho;
+  el.tramoTexto.style.left = `${Math.min(Math.max(centro - caja / 2, 0), Math.max(ancho - caja, 0))}px`;
+  if (!hayMedida) restartAnimation(el.tramo, "is-entra");
+  el.lienzo.classList.add("is-midiendo");
+  hayMedida = true;
+}
+
+function quitarMedida() {
+  hayMedida = false;
+  el.lienzo.classList.remove("is-midiendo");
 }
 
 // Al pulsar un día, a la pestaña del día con esa fecha puesta. Antes, un latido
@@ -1500,6 +1566,15 @@ function onTeclaGrafico(event) {
   }[event.key];
   if (destino === undefined) return;
   event.preventDefault();
+  if (event.shiftKey) {
+    anclaMedida ??= actual;
+    mirar(destino);
+    if (destino === anclaMedida) quitarMedida();
+    else pintarMedida(anclaMedida, destino);
+    return;
+  }
+  anclaMedida = null;
+  quitarMedida();
   mirar(destino);
 }
 
@@ -1557,6 +1632,7 @@ function contarCambio(hasta) {
 }
 
 function renderTrend(puntos) {
+  quitarMedida();
   // Con menos de dos puntos no hay nada que dibujar ni con qué comparar.
   if (puntos.length < 2) {
     hideTrend();
@@ -10997,10 +11073,22 @@ function bindEvents() {
   el.copiar.addEventListener("mouseleave", onShift);
   for (const boton of el.rangos) boton.addEventListener("click", onRango);
   el.lienzo.addEventListener("pointermove", onPunteroGrafico);
-  el.lienzo.addEventListener("pointerdown", onPunteroGrafico);
-  el.lienzo.addEventListener("pointerleave", dejarDeMirar);
+  el.lienzo.addEventListener("pointerdown", empezarMedida);
+  el.lienzo.addEventListener("pointerup", soltarMedida);
+  el.lienzo.addEventListener("pointercancel", soltarMedida);
+  el.lienzo.addEventListener("pointerleave", () => {
+    dejarDeMirar();
+    if (!midiendo) quitarMedida();
+  });
   el.lienzo.addEventListener("keydown", onTeclaGrafico);
-  el.lienzo.addEventListener("click", () => irAlDia(false));
+  el.lienzo.addEventListener("click", () => {
+    // Si venías de arrastrar, el clic de soltar no es para ir al día.
+    if (yaMedido) {
+      yaMedido = false;
+      return;
+    }
+    irAlDia(false);
+  });
   el.punto.addEventListener("animationend", () => el.punto.classList.remove("is-pulsado"));
   el.lienzo.addEventListener("focus", () => {
     if (serie.length >= 2 && mirando === null) mirar(serie.length - 1);

@@ -575,6 +575,39 @@ function indiceCercano(x, total) {
   return Math.min(Math.max(i, 0), total - 1);
 }
 
+// Lo que se ha movido la tasa entre dos días del gráfico, al arrastrar sobre él.
+// Da igual hacia qué lado arrastres: siempre del más antiguo al más nuevo.
+function medirTramo(serie, a, b) {
+  if (!Array.isArray(serie) || a === b) return null;
+  const [i, j] = a < b ? [a, b] : [b, a];
+  const desde = serie[i];
+  const hasta = serie[j];
+  if (!desde || !hasta || !(desde.valor > 0)) return null;
+  return { i, j, desde, hasta, dias: diasEntre(desde.fecha, hasta.fecha), cambio: hasta.valor / desde.valor - 1 };
+}
+
+const diasEntre = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
+
+// "3 oct → 17 oct (14 días): ▲ 2,10 %". Con una cantidad puesta, lo que eso es
+// en dinero: los mismos dólares te daban 18 euros más el día 17 que el 3.
+function textoTramo(tramo, { cantidad = null, from = "", to = "" } = {}) {
+  if (!tramo) return "";
+  const pct = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(tramo.cambio) * 100);
+  const flecha = tramo.cambio > 0 ? "▲" : tramo.cambio < 0 ? "▼" : "=";
+  const partes = [tr("tramoGrafico.cambio", {
+    desde: fechaCorta(tramo.desde.fecha), hasta: fechaCorta(tramo.hasta.fecha),
+    dias: tr(tramo.dias === 1 ? "tramoGrafico.dia" : "tramoGrafico.dias", { n: tramo.dias }),
+    cambio: `${flecha} ${tr("pct", { n: pct })}`,
+  })];
+  if (cantidad > 0 && from && to) {
+    const dinero = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const dif = cantidad * (tramo.hasta.valor - tramo.desde.valor);
+    const signo = dif > 0.005 ? "+" : dif < -0.005 ? "−" : "";
+    partes.push(tr("tramoGrafico.dinero", { cantidad: `${dinero.format(cantidad)} ${from}`, dif: `${signo}${dinero.format(Math.abs(dif))} ${to}` }));
+  }
+  return partes.join(" · ");
+}
+
 // Si se repite el máximo me quedo con el primero; da igual cuál, pero que sea
 // siempre el mismo para que la marca no salte al recargar.
 function extremos(values) {
