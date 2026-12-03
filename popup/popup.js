@@ -398,6 +398,7 @@ const el = {
   rangos: document.querySelectorAll("#rangos .rango"),
   grupoRangos: document.getElementById("rangos"),
   trendLine: document.getElementById("trend-line"),
+  trendAnios: document.getElementById("trend-anios"),
   trendArea: document.getElementById("trend-area"),
   recientes: document.getElementById("recientes"),
   lienzo: document.getElementById("trend-lienzo"),
@@ -1410,6 +1411,7 @@ function hideTrend() {
   escalaGrafico = null;
   pintarOtra(null);
   pararTransformar();
+  el.trendAnios.replaceChildren();
   serie = [];
   coords = [];
   retiradasGrafico = [];
@@ -1666,6 +1668,7 @@ function renderTrend(puntos) {
   const { line, area } = trazos(coords);
   el.trendLine.setAttribute("d", line);
   el.trendArea.setAttribute("d", area);
+  pintarAniosGrafico(puntos);
 
   const first = values[0];
   const last = values[values.length - 1];
@@ -1687,6 +1690,18 @@ function renderTrend(puntos) {
   if (el.trend.hidden) return;
   if (vieja) transformarCurva(vieja, coords, { line, area });
   dibujarLinea(Boolean(vieja));
+}
+
+// Las rayas de cada año caen de una en una, de izquierda a derecha.
+function pintarAniosGrafico(puntos) {
+  el.trendAnios.replaceChildren(...marcasDeAnio(puntos).map(({ anio, x }, i) => {
+    const marca = document.createElement("span");
+    marca.className = "trend__anio";
+    marca.style.left = `${x}%`;
+    marca.style.setProperty("--i", i);
+    marca.textContent = anio;
+    return marca;
+  }));
 }
 
 let transformando = null;

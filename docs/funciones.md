@@ -538,7 +538,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
 - Pastillas con tus últimos pares, para cambiar de uno a otro con un clic. Con
   la chincheta que sale al pasar el ratón fijas uno, y ese ya no se va aunque
   cambies mucho de par. Hasta tres. El que tienes puesto, con la `F`
-- Un gráfico de cómo ha ido la tasa, a 7 días, 1 mes, 3 meses o 1 año. Pasando
+- Un gráfico de cómo ha ido la tasa, a 7 días, 1 mes, 3 meses, 1 año o 5 años (con una raya en cada cambio de año). Pasando
   el ratón ves la tasa de cada día, y marca el máximo y el mínimo del periodo.
   Pulsando un día (o con Enter) te lleva a la pestaña del día con esa fecha.
   Arrastrando de un día a otro (o con Shift y las flechas) mides ese tramo: "6 nov → 24 nov (18 días):

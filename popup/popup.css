@@ -13725,6 +13725,40 @@ body::after {
   animation-delay: 700ms;
 }
 
+/* Con cinco años, una raya fina en cada cambio de año, con el año abajo. No se
+   llevan el ratón, que es del gráfico. */
+.trend__anios {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.trend__anio {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  width: 0;
+  padding-left: 2px;
+  border-left: 1px dashed color-mix(in srgb, var(--muted) 35%, transparent);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: var(--muted);
+  transform-origin: 50% 100%;
+  animation: anio-cae 520ms var(--ease-spring) backwards;
+  animation-delay: calc(500ms + var(--i, 0) * 90ms);
+}
+
+@keyframes anio-cae {
+  0% { opacity: 0; transform: scaleY(0.2); }
+  100% { opacity: 1; transform: scaleY(1); }
+}
+
 .trend__marca {
   position: absolute;
   width: 5px;
@@ -15196,6 +15230,7 @@ kbd {
   .rinde__fila.is-nueva,
   .presupuesto__cambio.is-tic,
   .presupuesto__de-mas.is-tic,
+  .trend__anio,
   .presupuesto__de-mas.is-tic .presupuesto__palmera,
   .rinde__barra,
   .historial__fila,

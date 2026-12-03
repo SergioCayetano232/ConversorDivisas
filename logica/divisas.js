@@ -511,6 +511,22 @@ function trazos(puntos) {
   return { line, area };
 }
 
+// Con varios años en el gráfico no se sabe dónde cae cada uno: una raya en el
+// primer día publicado de cada año. Con uno solo, el tooltip ya lo dice.
+function marcasDeAnio(puntos) {
+  if (puntos.length < 2) return [];
+  const primero = Number(puntos[0].fecha.slice(0, 4));
+  const ultimo = Number(puntos[puntos.length - 1].fecha.slice(0, 4));
+  if (ultimo - primero < 2) return [];
+  const paso = (100 - PAD_X * 2) / (puntos.length - 1);
+  const marcas = [];
+  for (let i = 1; i < puntos.length; i += 1) {
+    const anio = Number(puntos[i].fecha.slice(0, 4));
+    if (anio !== Number(puntos[i - 1].fecha.slice(0, 4))) marcas.push({ anio, x: PAD_X + i * paso });
+  }
+  return marcas;
+}
+
 // Al cambiar de periodo una curva se convierte en la otra, y para mezclarlas
 // tienen que tener los mismos puntos: 7 días contra 365 no casan uno a uno.
 const PUNTOS_TRANSFORMAR = 120;
@@ -780,7 +796,9 @@ function textoMomento(m, dias, from, to) {
   const detalle = pct < 0.05
     ? tr("momento.enLaMedia")
     : tr(m.diferencia > 0 ? "momento.sobre" : "momento.bajo", { pct: cuanto });
-  const periodo = dias === 365 ? tr("momento.anio") : tr("momento.dias", { dias });
+  const periodo = dias === 365 ? tr("momento.anio")
+    : dias > 365 ? tr("momento.anios", { n: Math.round(dias / 365) })
+      : tr("momento.dias", { dias });
   const explicacion = tr("momento.explicacion", { pct: porCiento(Math.round(m.posicion * 100)), periodo, from, to });
   return { titulo: tr(`momento.${m.veredicto}`), detalle, explicacion };
 }
@@ -800,14 +818,14 @@ function fechaCorta(iso, anoActual = new Date().getFullYear()) {
 
 // En días, que es lo que pide la API. El año son 365 y no "un año atrás
 // exacto": los bisiestos dan igual para un gráfico.
-const RANGOS = [7, 30, 90, 365];
+const RANGOS = [7, 30, 90, 365, 1825];
 const RANGO_POR_DEFECTO = 30;
 
 function leerRango(guardado) {
   return RANGOS.includes(guardado) ? guardado : RANGO_POR_DEFECTO;
 }
 
-// Del año vuelve a la semana, como un dial.
+// De los cinco años vuelve a la semana, como un dial.
 function siguienteRango(dias) {
   return RANGOS[(RANGOS.indexOf(leerRango(dias)) + 1) % RANGOS.length];
 }

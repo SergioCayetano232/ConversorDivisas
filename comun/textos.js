@@ -139,6 +139,8 @@ const TEXTOS = {
     "rango.90.largo": "3 meses",
     "rango.365": "1A",
     "rango.365.largo": "1 año",
+    "rango.1825": "5A",
+    "rango.1825.largo": "5 años",
     "grafico": "Gráfico de la tasa. Con las flechas vas día a día, con Shift mides un tramo y con Enter ves ese día.",
     "grafico.minimo": "Mínimo {valor}",
     "tramoGrafico.cambio": "{desde} → {hasta} ({dias}): {cambio}",
@@ -187,6 +189,7 @@ const TEXTOS = {
     "momento.bajo": "{pct} bajo la media",
     "momento.explicacion": "Hoy la tasa es mejor que el {pct} de los días {periodo}. Cuanto más alta, más {to} te dan por cada {from}.",
     "momento.anio": "del último año",
+    "momento.anios": "de los últimos {n} años",
     "momento.dias": "de los últimos {dias}",
     "momento.aria": "{titulo}, {detalle} de {dias} días. {explicacion}",
 
@@ -1751,6 +1754,8 @@ const TEXTOS = {
     "rango.90.largo": "3 months",
     "rango.365": "1Y",
     "rango.365.largo": "1 year",
+    "rango.1825": "5Y",
+    "rango.1825.largo": "5 years",
     "grafico": "Rate chart. Use the arrow keys to move day by day, Shift to measure a stretch and Enter to open that day.",
     "grafico.minimo": "Low {valor}",
     "tramoGrafico.cambio": "{desde} → {hasta} ({dias}): {cambio}",
@@ -1799,6 +1804,7 @@ const TEXTOS = {
     "momento.bajo": "{pct} below average",
     "momento.explicacion": "Today's rate beats {pct} of the days {periodo}. The higher it is, the more {to} you get for each {from}.",
     "momento.anio": "in the last year",
+    "momento.anios": "in the last {n} years",
     "momento.dias": "in the last {dias} days",
     "momento.aria": "{titulo}, {detalle} over {dias} days. {explicacion}",
 
