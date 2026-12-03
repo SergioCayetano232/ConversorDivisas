@@ -399,6 +399,7 @@ const el = {
   grupoRangos: document.getElementById("rangos"),
   trendLine: document.getElementById("trend-line"),
   trendAnios: document.getElementById("trend-anios"),
+  trendFoto: document.getElementById("trend-foto"),
   trendArea: document.getElementById("trend-area"),
   recientes: document.getElementById("recientes"),
   lienzo: document.getElementById("trend-lienzo"),
@@ -1702,6 +1703,173 @@ function pintarAniosGrafico(puntos) {
     marca.textContent = anio;
     return marca;
   }));
+}
+
+// La foto del gráfico va siempre en oscuro, como la tarjeta del viaje. Los
+// colores repetidos aquí porque el canvas no lee variables CSS.
+const FOTO_ANCHO = 1200;
+const FOTO_ALTO = 675;
+const FOTO_COLORES = { fondo: "#0B0E13", texto: "#E6EDF3", tenue: "#8B949E", sube: "#4EA96B", baja: "#E5534B", igual: "#E8B75C" };
+const FOTO_LETRA = 'system-ui, -apple-system, "Segoe UI", Inter, sans-serif';
+const FOTO_MONO = 'ui-monospace, "SF Mono", Menlo, monospace';
+
+function dibujarFotoGrafico(p, anios) {
+  const lienzo = document.createElement("canvas");
+  lienzo.width = FOTO_ANCHO;
+  lienzo.height = FOTO_ALTO;
+  const ctx = lienzo.getContext("2d");
+  const c = FOTO_COLORES;
+  const tono = c[p.tono];
+  const m = 64;
+
+  ctx.fillStyle = c.fondo;
+  ctx.fillRect(0, 0, FOTO_ANCHO, FOTO_ALTO);
+  for (const [x, y, r, alfa] of [[180, 80, 640, "38"], [1100, 640, 560, "22"]]) {
+    const mancha = ctx.createRadialGradient(x, y, 0, x, y, r);
+    mancha.addColorStop(0, `${tono}${alfa}`);
+    mancha.addColorStop(1, `${tono}00`);
+    ctx.fillStyle = mancha;
+    ctx.fillRect(0, 0, FOTO_ANCHO, FOTO_ALTO);
+  }
+  const grano = ctx.getImageData(0, 0, FOTO_ANCHO, FOTO_ALTO);
+  for (let i = 0; i < grano.data.length; i += 4) {
+    const ruido = (Math.random() - 0.5) * 12;
+    grano.data[i] += ruido;
+    grano.data[i + 1] += ruido;
+    grano.data[i + 2] += ruido;
+  }
+  ctx.putImageData(grano, 0, 0);
+
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = c.tenue;
+  ctx.font = `600 18px ${FOTO_LETRA}`;
+  ctx.letterSpacing = "4px";
+  ctx.fillText("CONVERSORDIVISAS", m, m + 10);
+  ctx.letterSpacing = "0px";
+  ctx.fillStyle = c.texto;
+  ctx.font = `700 64px ${FOTO_LETRA}`;
+  ctx.fillText(p.par, m, m + 88);
+  ctx.fillStyle = c.tenue;
+  ctx.font = `400 24px ${FOTO_LETRA}`;
+  ctx.fillText(`${p.periodo} · ${p.fechas}`, m, m + 126);
+
+  ctx.textAlign = "right";
+  ctx.fillStyle = tono;
+  ctx.font = `700 64px ${FOTO_MONO}`;
+  ctx.fillText(p.cambioTexto, FOTO_ANCHO - m, m + 88);
+  ctx.fillStyle = c.texto;
+  ctx.font = `500 24px ${FOTO_MONO}`;
+  ctx.fillText(p.tasa, FOTO_ANCHO - m, m + 126);
+  ctx.textAlign = "left";
+
+  // La curva, con aire arriba y abajo para las etiquetas del máximo y el mínimo.
+  const arriba = 260;
+  const abajo = FOTO_ALTO - m - 20;
+  const ancho = FOTO_ANCHO - m * 2;
+  const xy = ({ x, y }) => [m + x * ancho, arriba + y * (abajo - arriba)];
+
+  // Los años en su propia fila, abajo del todo: más arriba se pisaban con el mínimo.
+  ctx.font = `500 16px ${FOTO_MONO}`;
+  for (const { anio, x } of anios) {
+    const px = m + x * ancho;
+    ctx.strokeStyle = `${c.tenue}55`;
+    ctx.setLineDash([4, 6]);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(px, arriba - 30);
+    ctx.lineTo(px, FOTO_ALTO - 22);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = c.tenue;
+    ctx.fillText(String(anio), px + 6, FOTO_ALTO - 22);
+  }
+
+  const relleno = ctx.createLinearGradient(0, arriba, 0, FOTO_ALTO);
+  relleno.addColorStop(0, `${tono}55`);
+  relleno.addColorStop(1, `${tono}00`);
+  ctx.beginPath();
+  p.curva.forEach((punto, i) => ctx[i ? "lineTo" : "moveTo"](...xy(punto)));
+  ctx.lineTo(m + ancho, FOTO_ALTO);
+  ctx.lineTo(m, FOTO_ALTO);
+  ctx.closePath();
+  ctx.fillStyle = relleno;
+  ctx.fill();
+
+  ctx.beginPath();
+  p.curva.forEach((punto, i) => ctx[i ? "lineTo" : "moveTo"](...xy(punto)));
+  ctx.strokeStyle = tono;
+  ctx.lineWidth = 4;
+  ctx.lineJoin = "round";
+  ctx.shadowColor = `${tono}AA`;
+  ctx.shadowBlur = 18;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // El máximo y el mínimo, con la etiqueta hacia dentro para que no se salga.
+  const etiqueta = ({ i, texto }, nombre, encima) => {
+    const [x, y] = xy(p.curva[i]);
+    ctx.fillStyle = c.texto;
+    ctx.beginPath();
+    ctx.arc(x, y, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.font = `500 18px ${FOTO_MONO}`;
+    const linea = `${nombre} ${texto}`;
+    const w = ctx.measureText(linea).width;
+    const lx = Math.min(Math.max(x - w / 2, m), FOTO_ANCHO - m - w);
+    ctx.fillStyle = c.tenue;
+    ctx.fillText(linea, lx, encima ? y - 18 : y + 34);
+  };
+  etiqueta(p.max, tr("fotoGrafico.max"), true);
+  if (p.min.i !== p.max.i) etiqueta(p.min, tr("fotoGrafico.min"), false);
+
+  // Hoy, con un aro, que es donde se mira primero.
+  const [hx, hy] = xy(p.curva[p.curva.length - 1]);
+  ctx.strokeStyle = tono;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(hx, hy, 13, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = tono;
+  ctx.beginPath();
+  ctx.arc(hx, hy, 6, 0, Math.PI * 2);
+  ctx.fill();
+  return lienzo;
+}
+
+const fotoEnPng = (lienzo) => new Promise((resolver, fallar) => {
+  lienzo.toBlob((b) => (b ? resolver(b) : fallar(new Error("sin imagen"))), "image/png");
+});
+
+function bajarFoto(blob, nombre) {
+  const url = URL.createObjectURL(blob);
+  const enlace = document.createElement("a");
+  enlace.href = url;
+  enlace.download = `${nombre}.png`;
+  document.body.append(enlace);
+  enlace.click();
+  enlace.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// Copia la foto; con Shift, o si el portapapeles no la quiere, la descarga.
+async function onFotoGrafico(event) {
+  const p = piezasGrafico(serie, { from: el.from.value, to: el.to.value, dias });
+  if (!p || parDeLaSerie !== `${el.from.value}-${el.to.value}`) return;
+  const anios = marcasDeAnio(serie).map(({ anio, x }) => ({ anio, x: (x - PAD_X) / (100 - PAD_X * 2) }));
+  const blob = fotoEnPng(dibujarFotoGrafico(p, anios));
+  restartAnimation(el.trend, "is-foto");
+  let copiada = false;
+  if (!event.shiftKey) {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      copiada = true;
+    } catch (error) {
+      console.warn("No se pudo copiar el gráfico", error);
+    }
+  }
+  if (!copiada) bajarFoto(await blob, `conversordivisas-${p.archivo}`);
+  restartAnimation(el.trendFoto, "is-hecho");
+  avisar(tr(copiada ? "fotoGrafico.copiada" : "fotoGrafico.bajada"), true);
 }
 
 let transformando = null;
@@ -11356,6 +11524,7 @@ function bindEvents() {
   }, true);
   el.compararCon.addEventListener("change", () => ponerComparar(el.compararCon.value));
   el.compararQuitar.addEventListener("click", () => ponerComparar(null));
+  el.trendFoto.addEventListener("click", onFotoGrafico);
   el.lienzo.addEventListener("pointermove", onPunteroGrafico);
   el.lienzo.addEventListener("pointerdown", empezarMedida);
   el.lienzo.addEventListener("pointerup", soltarMedida);

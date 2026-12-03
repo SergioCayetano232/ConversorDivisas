@@ -621,3 +621,33 @@ function tituloHoy(viaje, hoyIso = hoy()) {
   const gastado = gastadoHoy(viaje.gastos, hoyIso);
   return gastado ? tr("insignia.hoy", { gastado: `${dinero(gastado.total)} ${gastado.to}`, viaje: nombre }) : "";
 }
+
+// Lo que va en la foto del gráfico. La curva va de 0 a 1 en los dos ejes (el 0
+// de arriba es el máximo), que el canvas la estira al tamaño que tenga. Con
+// las fechas siempre con año: la imagen se queda en el chat y se lee meses después.
+function piezasGrafico(puntos, { from, to, dias }) {
+  if (!Array.isArray(puntos) || puntos.length < 2 || !isValidCode(from) || !isValidCode(to)) return null;
+  const valores = puntos.map((p) => p.valor);
+  const max = Math.max(...valores);
+  const min = Math.min(...valores);
+  const alto = max - min || 1;
+  const iMax = valores.indexOf(max);
+  const iMin = valores.indexOf(min);
+  const primero = valores[0];
+  const ultimo = valores[valores.length - 1];
+  const cambio = primero ? (ultimo - primero) / primero : 0;
+  const conAnio = (iso) => fechaCorta(iso, 0);
+  return {
+    par: `${from} → ${to}`,
+    periodo: tr(`rango.${dias}.largo`),
+    fechas: `${conAnio(puntos[0].fecha)} – ${conAnio(puntos[puntos.length - 1].fecha)}`,
+    tasa: lineaTasa(ultimo, from, to),
+    cambio,
+    cambioTexto: numeros({ style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero" }).format(cambio),
+    tono: cambio > 0 ? "sube" : cambio < 0 ? "baja" : "igual",
+    max: { i: iMax, texto: `${tasaLegible(max)} · ${conAnio(puntos[iMax].fecha)}` },
+    min: { i: iMin, texto: `${tasaLegible(min)} · ${conAnio(puntos[iMin].fecha)}` },
+    curva: valores.map((v, i) => ({ x: i / (valores.length - 1), y: max === min ? 0.5 : (max - v) / alto })),
+    archivo: `${from}-${to}-${dias}`.toLowerCase(),
+  };
+}

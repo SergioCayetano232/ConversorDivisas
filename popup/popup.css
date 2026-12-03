@@ -14217,6 +14217,81 @@ body::after {
   transform: scale(1.2);
 }
 
+/* La cámara, siempre a la derecha; si está la ✕ de comparar, va pegada a ella. */
+.trend__foto {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-left: auto;
+  padding: 0;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  corner-shape: var(--forma);
+  cursor: pointer;
+  transition: color var(--fast) var(--ease), background-color var(--fast) var(--ease),
+    border-color var(--fast) var(--ease), transform var(--fast) var(--ease-spring);
+}
+
+.comparar__quitar:not([hidden]) + .trend__foto {
+  margin-left: 0;
+}
+
+.trend__foto svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.trend__foto:hover,
+.trend__foto:focus-visible {
+  color: var(--tendencia);
+  background: var(--brass-ghost);
+  border-color: var(--hairline);
+  outline: none;
+}
+
+.trend__foto:active {
+  transform: scale(0.88);
+}
+
+.trend__foto.is-hecho {
+  color: var(--jade);
+  animation: foto-dispara 520ms var(--ease-spring);
+}
+
+@keyframes foto-dispara {
+  0% { transform: scale(0.8); }
+  45% { transform: scale(1.25) rotate(-8deg); }
+  100% { transform: none; }
+}
+
+/* El flash: un destello blanco sobre el gráfico, como al hacer la foto. */
+.trend__lienzo::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 6px;
+  background: radial-gradient(circle at 50% 40%, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.35) 60%, transparent 80%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.trend.is-foto .trend__lienzo::after {
+  animation: foto-flash 600ms var(--ease-out);
+}
+
+@keyframes foto-flash {
+  0% { opacity: 0; }
+  12% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
 .trend__line {
   fill: none;
   stroke: var(--tendencia);
@@ -15231,6 +15306,8 @@ kbd {
   .presupuesto__cambio.is-tic,
   .presupuesto__de-mas.is-tic,
   .trend__anio,
+  .trend__foto.is-hecho,
+  .trend.is-foto .trend__lienzo::after,
   .presupuesto__de-mas.is-tic .presupuesto__palmera,
   .rinde__barra,
   .historial__fila,

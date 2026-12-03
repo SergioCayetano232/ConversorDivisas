@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const {
-  buildPaths, coordenadas, indiceCercano, extremos, fechaCorta, largoEnPantalla,
+  buildPaths, coordenadas, indiceCercano, extremos, fechaCorta, largoEnPantalla, piezasGrafico,
 } = require("../logica.js");
 
 // Saca los pares x,y de un path "M1.50,3.00L6.12,6.18L..."
@@ -127,4 +127,55 @@ test("con una línea que sube, estirar el alto también cuenta", () => {
 
 test("con un solo punto mide cero", () => {
   assert.equal(largoEnPantalla([{ x: 50, y: 14 }], 266, 40), 0);
+});
+
+const serieFoto = [
+  { fecha: "2025-12-01", valor: 1.1 },
+  { fecha: "2026-03-02", valor: 1.2 },
+  { fecha: "2026-06-01", valor: 1.0 },
+  { fecha: "2026-12-01", valor: 1.155 },
+];
+
+test("foto del gráfico: el par, el periodo, las fechas con año y la tasa de ahora", () => {
+  const p = piezasGrafico(serieFoto, { from: "EUR", to: "USD", dias: 365 });
+  assert.equal(p.par, "EUR → USD");
+  assert.equal(p.periodo, "1 año");
+  assert.equal(p.fechas, "1 dic 2025 – 1 dic 2026");
+  assert.equal(p.tasa, "1 EUR = 1,1550 USD");
+  assert.equal(p.archivo, "eur-usd-365");
+});
+
+test("foto del gráfico: lo que ha subido, con su signo, y el tono", () => {
+  const p = piezasGrafico(serieFoto, { from: "EUR", to: "USD", dias: 365 });
+  assert.ok(Math.abs(p.cambio - 0.05) < 1e-9);
+  // El Intl pone un espacio duro antes del %.
+  assert.match(p.cambioTexto, /^\+5,00\s%$/);
+  assert.equal(p.tono, "sube");
+  const baja = piezasGrafico([...serieFoto].reverse().map((x, i) => ({ ...x, fecha: serieFoto[i].fecha })), { from: "EUR", to: "USD", dias: 365 });
+  assert.equal(baja.tono, "baja");
+});
+
+test("foto del gráfico: el máximo y el mínimo con su día", () => {
+  const p = piezasGrafico(serieFoto, { from: "EUR", to: "USD", dias: 365 });
+  assert.equal(p.max.i, 1);
+  assert.equal(p.max.texto, "1,2000 · 2 mar 2026");
+  assert.equal(p.min.i, 2);
+  assert.equal(p.min.texto, "1,0000 · 1 jun 2026");
+});
+
+test("foto del gráfico: la curva de 0 a 1, con el máximo arriba", () => {
+  const p = piezasGrafico(serieFoto, { from: "EUR", to: "USD", dias: 365 });
+  assert.deepEqual(p.curva.map((c) => c.x), [0, 1 / 3, 2 / 3, 1]);
+  assert.equal(p.curva[1].y, 0);
+  assert.equal(p.curva[2].y, 1);
+  // Plana, por la mitad.
+  const plana = piezasGrafico(serieFoto.map((x) => ({ ...x, valor: 2 })), { from: "EUR", to: "USD", dias: 7 });
+  assert.ok(plana.curva.every((c) => c.y === 0.5));
+  assert.equal(plana.tono, "igual");
+});
+
+test("foto del gráfico: sin dos puntos o con una divisa rara, nada", () => {
+  assert.equal(piezasGrafico([serieFoto[0]], { from: "EUR", to: "USD", dias: 7 }), null);
+  assert.equal(piezasGrafico(null, { from: "EUR", to: "USD", dias: 7 }), null);
+  assert.equal(piezasGrafico(serieFoto, { from: "EUR", to: "XXX", dias: 7 }), null);
 });
