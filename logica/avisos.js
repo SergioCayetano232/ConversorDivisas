@@ -138,6 +138,59 @@ function resumenTasaBarra(par, puntos) {
   };
 }
 
+// "cd 100 usd 1 ene 2025" o "cd 50 eur hace 6 meses": lo que valía ese día. La
+// fecha va al final y con el año, que "20 mar" a secas se confunde con una cuenta.
+const FECHA_BARRA = /\s+(?:el\s+|del\s+|on\s+)?(\d{4}-\d{2}-\d{2}|\d{1,2}[/.]\d{1,2}[/.]\d{4}|\d{1,2}(?:\s+de)?\s+[a-z]{3,}\.?(?:\s+de)?\s+\d{4}|[a-z]{3,}\.?\s+\d{1,2},?\s+\d{4})\s*$/i;
+const HACE_BARRA = /\s+(?:hace\s+(un|una|\d+)\s+(dias?|semanas?|mes(?:es)?|anos?)|(an?|one|\d+)\s+(days?|weeks?|months?|years?)\s+ago)\s*$/i;
+
+function leerFechaBarra(texto, par, casa = null, hoyIso = hoy()) {
+  const t = normalizar(String(texto ?? ""));
+  let fecha = null;
+  let resto = null;
+  const hace = t.match(HACE_BARRA);
+  if (hace) {
+    const cuanto = hace[1] ?? hace[3];
+    const n = /^\d+$/.test(cuanto) ? Number(cuanto) : 1;
+    const unidad = (hace[2] ?? hace[4]).slice(0, 3);
+    if (n >= 1) {
+      if (unidad === "dia" || unidad === "day") fecha = otroDia(hoyIso, -n);
+      else if (unidad === "sem" || unidad === "wee") fecha = otroDia(hoyIso, -7 * n);
+      else fecha = mesesAtras(hoyIso, unidad === "ano" || unidad === "yea" ? 12 * n : n);
+    }
+    resto = t.slice(0, hace.index);
+  } else {
+    const x = t.match(FECHA_BARRA);
+    if (!x) return null;
+    // Que el mes sea un mes: "3 mil 2025" no es ninguna fecha.
+    const palabra = x[1].match(/[a-z]{3,}/)?.[0];
+    if (palabra && !MESES[palabra.slice(0, 3)]) return null;
+    fecha = leerFechaReserva(x[1], hoyIso);
+    resto = t.slice(0, x.index);
+  }
+  if (!fechaValida(fecha, hoyIso) || fecha === hoyIso) return null;
+  const leido = leerOmnibox(resto, par, casa);
+  return leido && !leido.unidad ? { ...leido, fecha } : null;
+}
+
+// entonces es { fecha, valor } del día con tasa (el BCE no publica en fin de
+// semana); hoy, la tasa de ahora.
+function resumenFechaBarra({ cantidad, from, to, fecha }, entonces, tasaHoy) {
+  if (!(entonces?.valor > 0) || !(tasaHoy > 0)) return null;
+  const dinero = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const valia = cantidad * entonces.valor;
+  const ahora = cantidad * tasaHoy;
+  const pct = numeros({ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "exceptZero" }).format((ahora - valia) / valia);
+  const detalle = [
+    tr("barra.fechaHoy", { valor: `${dinero.format(ahora)} ${to}`, pct }),
+    lineaTasa(entonces.valor, from, to),
+  ];
+  if (entonces.fecha !== fecha) detalle.push(notaDiaHabil(fecha, entonces.fecha));
+  return {
+    principal: tr("barra.fecha", { cantidad: `${dinero.format(cantidad)} ${from}`, fecha: fechaCorta(fecha, 0), valor: `${dinero.format(valia)} ${to}` }),
+    detalle,
+  };
+}
+
 // "cd todos": todos los viajes juntos. Recibe la lista entera, no el activo.
 // Los de otra divisa no se pueden sumar; los dejo fuera y lo digo.
 const esTodosBarra = (texto) => /^\s*(todos|all)\s*$/i.test(String(texto ?? ""));

@@ -857,6 +857,38 @@ async function sugerirTasa(sugerir, actual) {
   }
 }
 
+// La tasa de ese día o, si no hubo (fin de semana, festivo), la del último antes.
+// Pido la semana de antes para tener siempre alguna.
+async function tasaDelDiaBarra(from, to, fecha) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    const response = await fetch(urlSerie(from, to, otroDia(fecha, -7), fecha), { signal: controller.signal });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = aFormatoV1(await response.json(), true);
+    const dia = Object.keys(data.rates ?? {}).filter((f) => f <= fecha && typeof data.rates[f]?.[to] === "number").sort().pop();
+    return dia ? { fecha: dia, valor: data.rates[dia][to] } : null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function sugerirFecha(leido, sugerir, actual) {
+  sugerir([]);
+  try {
+    const [entonces, rates] = await Promise.all([tasaDelDiaBarra(leido.from, leido.to, leido.fecha), tasasDe(leido.from)]);
+    const r = resumenFechaBarra(leido, entonces, rates[leido.to]);
+    if (actual !== barraId) return;
+    if (!r) throw new Error("Respuesta inesperada");
+    chrome.omnibox.setDefaultSuggestion({
+      description: `<match>${escaparXml(r.principal)}</match> <dim>${escaparXml([...r.detalle, tr("barra.fechaEnter")].map((t) => `· ${t}`).join(" "))}</dim>`,
+    });
+  } catch (error) {
+    if (actual !== barraId) return;
+    pistaBarra(errorMessageFor(error));
+  }
+}
+
 async function sugerirEnBarra(texto, sugerir) {
   const actual = ++barraId;
   await idiomaListo;
@@ -870,6 +902,8 @@ async function sugerirEnBarra(texto, sugerir) {
   if (esViajeBarra(texto)) return sugerirHoy(sugerir, actual, resumenViajeBarra);
   if (esCaroBarra(texto)) return sugerirHoy(sugerir, actual, resumenCaroBarra);
   if (esTodosBarra(texto)) return sugerirHoy(sugerir, actual, resumenTodosBarra, (viajes) => viajes);
+  const conFecha = leerFechaBarra(texto, await leerPar(), await leerCasa());
+  if (conFecha) return sugerirFecha(conFecha, sugerir, actual);
   const horaZona = leerHoraZona(texto);
   if (horaZona) {
     sugerir([]);
@@ -1662,6 +1696,19 @@ async function abrirDesdeBarra(texto) {
   }
   if (esHoyBarra(texto) || esAyerBarra(texto) || esAnteayerBarra(texto) || esSemanaBarra(texto) || esMesBarra(texto) || esViajeBarra(texto) || esCaroBarra(texto) || esTodosBarra(texto)) {
     await abrirConGastos();
+    return;
+  }
+  // Con fecha, a la pestaña del día con ese día puesto y la cantidad arriba.
+  const conFecha = leerFechaBarra(texto, await leerPar(), await leerCasa());
+  if (conFecha) {
+    const { fecha, ...leido } = conFecha;
+    await chrome.storage.local.set({ fechaConsulta: fecha, vistaPanel: "fecha" });
+    await chrome.storage.session.set({ pendiente: leido });
+    try {
+      await chrome.action.openPopup();
+    } catch (error) {
+      console.warn("No se pudo abrir el popup", error);
+    }
     return;
   }
   // Las medidas ya están en la sugerencia: no hay nada que abrir.
