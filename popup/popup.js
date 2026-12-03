@@ -400,6 +400,8 @@ const el = {
   trendLine: document.getElementById("trend-line"),
   trendAnios: document.getElementById("trend-anios"),
   trendFoto: document.getElementById("trend-foto"),
+  gastosMismoDia: document.getElementById("gastos-mismo-dia"),
+  gastosMismoDiaTexto: document.getElementById("gastos-mismo-dia-texto"),
   trendArea: document.getElementById("trend-area"),
   recientes: document.getElementById("recientes"),
   lienzo: document.getElementById("trend-lienzo"),
@@ -3575,6 +3577,23 @@ function pintarCasa(media) {
   el.gastosCasa.title = r
     ? tr("casa.titulo", { mes: `${nf.format(casa.precio)} ${casa.divisa}`, dia: nf.format(r.diaCasa), media: `${nf.format(media.media)} ${media.to}` })
     : tr("casa.anadirTitulo");
+}
+
+// Dos barritas, la del otro viaje y la de este, medidas contra la más alta. Solo
+// laten cuando cambia lo que dicen, no en cada repintado de la lista.
+function pintarMismoDia() {
+  const r = alMismoDia(viajeActivo(viajes), todosLosViajes(viajes));
+  el.gastosMismoDia.hidden = !r;
+  if (!r) return;
+  const texto = textoMismoDia(r);
+  const cambia = el.gastosMismoDiaTexto.textContent !== texto;
+  const alto = Math.max(r.antes, r.ahora);
+  el.gastosMismoDia.style.setProperty("--antes", (r.antes / alto).toFixed(3));
+  el.gastosMismoDia.style.setProperty("--ahora", (r.ahora / alto).toFixed(3));
+  el.gastosMismoDia.dataset.tono = r.tono;
+  el.gastosMismoDiaTexto.textContent = texto;
+  el.gastosMismoDia.title = textoMismoDia(r, { largo: true });
+  if (cambia) restartAnimation(el.gastosMismoDia, "is-nuevo");
 }
 
 function editarCasa() {
@@ -6867,6 +6886,7 @@ function pintarGastos() {
     el.gastosMedia.title = tr("gastos.mediaTitulo", { dias: media.dias });
   }
   pintarCasa(media);
+  pintarMismoDia();
   pintarComisiones();
   pintarEfectivo();
   pintarTramo();

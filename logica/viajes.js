@@ -624,6 +624,59 @@ function compararViajes(lista) {
   });
 }
 
+// Cómo vas contra el último viaje cuando llevaba los mismos días que este: la
+// media del viaje entero no vale, que los primeros días siempre se gasta más.
+// Solo mientras estás de viaje (algo apuntado hace dos días o menos), y desde el
+// segundo día, que el primero lleva el hotel y no dice nada.
+const MISMO_DIA_RECIENTE = 2;
+const MISMO_DIA_IGUAL = 0.05;
+
+function alMismoDia(viaje, otros, hoyIso = hoy()) {
+  const aIso = (g) => isoLocal(new Date(g.cuando));
+  const propios = delDiaADia(viaje?.gastos ?? []).filter((g) => aIso(g) <= hoyIso);
+  const principal = sumarPorDivisa(propios)[0];
+  if (!principal) return null;
+  const suyos = propios.filter((g) => g.to === principal.to);
+  const fechas = suyos.map(aIso).sort();
+  const inicio = viaje.presupuesto?.desde && viaje.presupuesto.desde < fechas[0] ? viaje.presupuesto.desde : fechas[0];
+  if (diasHasta(hoyIso, fechas[fechas.length - 1]) - 1 > MISMO_DIA_RECIENTE) return null;
+  const dia = diasHasta(hoyIso, inicio);
+  if (dia < 2) return null;
+  // El anterior: el que acabó más tarde antes de empezar este, en la misma divisa
+  // y que durara al menos lo que llevas.
+  let anterior = null;
+  for (const otro of otros) {
+    if (otro.id === viaje.id) continue;
+    const g = delDiaADia(otro.gastos).filter((x) => x.to === principal.to);
+    if (!g.length) continue;
+    const dias = g.map(aIso).sort();
+    const fin = dias[dias.length - 1];
+    if (fin >= inicio || diasHasta(fin, dias[0]) < dia) continue;
+    if (!anterior || fin > anterior.fin) anterior = { viaje: otro, gastos: g, desde: dias[0], fin };
+  }
+  if (!anterior) return null;
+  const hasta = otroDia(anterior.desde, dia - 1);
+  const antes = anterior.gastos.filter((g) => aIso(g) <= hasta).reduce((s, g) => s + g.valor, 0) / dia;
+  const ahora = principal.total / dia;
+  if (!(antes > 0)) return null;
+  const pct = (ahora - antes) / antes;
+  return {
+    nombre: anterior.viaje.nombre || tr("viajes.sinNombre"), dia, antes, ahora, pct, to: principal.to,
+    tono: Math.abs(pct) < MISMO_DIA_IGUAL ? "igual" : pct > 0 ? "mas" : "menos",
+  };
+}
+
+function textoMismoDia(r, { largo = false } = {}) {
+  if (!r) return "";
+  const dinero = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (largo) {
+    return tr("mismoDia.titulo", { dia: r.dia, viaje: r.nombre, antes: `${dinero.format(r.antes)} ${r.to}`, ahora: dinero.format(r.ahora) });
+  }
+  if (r.tono === "igual") return tr("mismoDia.igual", { viaje: r.nombre });
+  const pct = numeros({ style: "percent", maximumFractionDigits: 0, signDisplay: "always" }).format(r.pct);
+  return tr("mismoDia.corto", { viaje: r.nombre, pct });
+}
+
 // Lo mismo que gastaste, con el cambio de hoy y la comisión que llevaba cada
 // gasto: si el yen ha caído, Japón te sale más barato que cuando fuiste. Solo
 // es la divisa, los precios de allí también habrán cambiado. tasas[code] es lo

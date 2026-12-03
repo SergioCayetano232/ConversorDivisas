@@ -5181,6 +5181,87 @@ body::after {
   animation: beat var(--mid) var(--ease-spring);
 }
 
+/* Contra el viaje anterior al mismo día. El otro, en gris; este, con su color. */
+.gastos__mismo-dia {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  max-width: 100%;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  cursor: default;
+}
+
+.gastos__mismo-dia[hidden] {
+  display: none;
+}
+
+.mismo-dia__barras {
+  display: inline-flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 1px;
+  height: 10px;
+  margin-top: 1px;
+}
+
+.mismo-dia__barra {
+  width: 3px;
+  height: 100%;
+  border-radius: 1px;
+  transform-origin: 50% 100%;
+  transition: transform var(--mid) var(--ease-spring);
+}
+
+.mismo-dia__barra--antes {
+  background: color-mix(in srgb, var(--muted) 55%, transparent);
+  transform: scaleY(var(--antes, 1));
+}
+
+.mismo-dia__barra--ahora {
+  background: var(--brass);
+  transform: scaleY(var(--ahora, 1));
+}
+
+/* La columna es estrecha: mejor en dos líneas que cortar el nombre del viaje. */
+.mismo-dia__texto {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.25;
+}
+
+.gastos__mismo-dia[data-tono="menos"] {
+  color: var(--jade);
+}
+
+.gastos__mismo-dia[data-tono="menos"] .mismo-dia__barra--ahora {
+  background: var(--jade);
+}
+
+.gastos__mismo-dia[data-tono="mas"] {
+  color: color-mix(in srgb, var(--cinnabar) 80%, var(--muted));
+}
+
+.gastos__mismo-dia[data-tono="mas"] .mismo-dia__barra--ahora {
+  background: var(--cinnabar);
+}
+
+/* Al cambiar, las barritas crecen desde abajo, primero la del otro viaje. */
+.gastos__mismo-dia.is-nuevo .mismo-dia__barra {
+  animation: mismo-dia-crece 560ms var(--ease-spring) backwards;
+}
+
+.gastos__mismo-dia.is-nuevo .mismo-dia__barra--ahora {
+  animation-delay: 120ms;
+}
+
+@keyframes mismo-dia-crece {
+  from { transform: scaleY(0); }
+}
+
 .gastos__casa-campo {
   display: block;
   width: 100%;
@@ -15307,6 +15388,7 @@ kbd {
   .presupuesto__de-mas.is-tic,
   .trend__anio,
   .trend__foto.is-hecho,
+  .gastos__mismo-dia.is-nuevo .mismo-dia__barra,
   .trend.is-foto .trend__lienzo::after,
   .presupuesto__de-mas.is-tic .presupuesto__palmera,
   .rinde__barra,
