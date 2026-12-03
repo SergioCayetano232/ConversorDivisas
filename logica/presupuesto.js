@@ -411,6 +411,22 @@ function previsionViaje(presupuesto, gastos, hoyIso = hoy(), pendientes = []) {
   return { total, sobra: presupuesto.importe - total, fraccion: total / presupuesto.importe, to: presupuesto.to };
 }
 
+// Para qué te da lo que vas a ahorrar: cuántos días más de viaje. Aquí el hotel
+// sí cuenta, que un día más también es una noche más; el vuelo no se repite.
+const DIAS_DE_MAS_MAX = 30;
+
+function diasDeMas(presupuesto, gastos, hoyIso = hoy(), pendientes = []) {
+  const prevision = previsionViaje(presupuesto, gastos, hoyIso, pendientes);
+  if (!prevision || prevision.sobra <= 0) return null;
+  const dia = diaDelViaje(presupuesto, gastos, hoyIso);
+  const hechos = gastos.filter((g) => g.to === presupuesto.to && !esFijo(g) && isoLocal(new Date(g.cuando)) <= hoyIso);
+  const porDia = hechos.reduce((s, g) => s + g.valor, 0) / dia.dia;
+  if (!(porDia > 0)) return null;
+  const dias = Math.floor(prevision.sobra / porDia + 1e-9);
+  if (dias < 1) return null;
+  return { dias: Math.min(dias, DIAS_DE_MAS_MAX), muchos: dias > DIAS_DE_MAS_MAX, sobra: prevision.sobra, porDia, to: presupuesto.to };
+}
+
 // Lo gastado día a día contra lo que tocaría yendo parejo, para ver cuándo se
 // torció la cosa. Lo comprado antes de salir (el vuelo) va en el primer día, y
 // lo apuntado para días que vienen (las noches del hotel), en el suyo, aunque
@@ -459,6 +475,16 @@ function textoPrevision(prevision, importe) {
   if (Math.abs(prevision.sobra) < importe * PREVISION_JUSTA) return tr("prevision.justo", { total });
   const diferencia = entero.format(Math.abs(prevision.sobra));
   return tr(prevision.sobra > 0 ? "prevision.sobra" : "prevision.pasa", { total, diferencia });
+}
+
+function textoDiasDeMas(r, { largo = false } = {}) {
+  if (!r) return "";
+  if (largo) {
+    const entero = numeros({ maximumFractionDigits: 0 });
+    return tr("diasDeMas.titulo", { sobra: `${entero.format(r.sobra)} ${r.to}`, porDia: `${entero.format(r.porDia)} ${r.to}` });
+  }
+  if (r.muchos) return tr("diasDeMas.muchos", { n: r.dias });
+  return r.dias === 1 ? tr("diasDeMas.uno") : tr("diasDeMas.varios", { n: r.dias });
 }
 
 // Lo que se llevaría el gasto que vas a apuntar: qué trozo del presupuesto y

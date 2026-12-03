@@ -289,6 +289,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   que hiciste: con 60 al día en Tailandia, para Suiza te propone unos 234 ("💡 En
   🇨🇭 Suiza, unos 234 al día: 7 días, 1.600 EUR"). Sale de la paridad del FMI y
   de la tasa a la que te salió cada viaje
+- Para qué te da lo que vas a ahorrar: si a tu ritmo te va a sobrar, debajo de la barra del presupuesto sale en días de viaje ("🌴 Te da para 3 días más"), con el hotel dentro y sin el vuelo
 - Lo que hay que hacer antes de salir: con el día de salida puesto, al lado de
   la curva sale una maleta con lo que llevas hecho ("🧳 2/8"). Dentro, lo de
   allí sacado de los `cd`: el visado o el ESTA, la tarjeta sanitaria o el

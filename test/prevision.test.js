@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { previsionViaje, textoPrevision } = require("../logica.js");
+const { previsionViaje, textoPrevision, diasDeMas, textoDiasDeMas } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 const p = { importe: 1000, to: "EUR", desde: "2026-10-01", hasta: "2026-10-10" };
@@ -78,6 +78,62 @@ test("en inglés", () => {
       textoPrevision({ total: 1240, sobra: 260, to: "EUR" }, 1500),
       "At this pace you'll end up spending about 1,240 EUR: 260 to spare",
     );
+  } finally {
+    ponerIdioma("es");
+  }
+});
+
+test("días de más: lo que sobra entre lo que te cuesta un día", () => {
+  // Día 4 con 240: 60 al día, 600 al acabar; sobran 400, que son 6 días más.
+  const r = diasDeMas(p, [gasto(240, 2)], "2026-10-04");
+  assert.equal(r.dias, 6);
+  assert.equal(r.muchos, false);
+  cerca(r.porDia, 60);
+  cerca(r.sobra, 400);
+});
+
+test("días de más: el hotel cuenta en lo de un día, el vuelo no", () => {
+  const vuelo = { ...gasto(300, 1, "transporte"), fijo: true };
+  const hotel = [1, 2, 3, 4].map((d) => gasto(50, d, "alojamiento"));
+  // Un día: 50 de hotel + 25 de comida. Con 1.000 acabas en 1.050, no sobra nada.
+  assert.equal(diasDeMas(p, [vuelo, ...hotel, gasto(100, 3)], "2026-10-04"), null);
+  // Con 2.000 sobran 950: 12 días de 75.
+  const holgado = diasDeMas({ ...p, importe: 2000 }, [vuelo, ...hotel, gasto(100, 3)], "2026-10-04");
+  cerca(holgado.porDia, 75);
+  assert.equal(holgado.dias, 12);
+});
+
+test("días de más: si te pasas, si no da ni para uno o sin gastos, nada", () => {
+  assert.equal(diasDeMas(p, [gasto(500, 2)], "2026-10-04"), null, "te pasas");
+  assert.equal(diasDeMas(p, [], "2026-10-04"), null, "sin gastos");
+  // 380 en 4 días: 95 al día, 950 al acabar; los 50 que sobran no dan para uno.
+  assert.equal(diasDeMas(p, [gasto(380, 2)], "2026-10-04"), null, "ni uno");
+  assert.equal(diasDeMas(p, [gasto(100, 1)], "2026-10-01"), null, "primer día");
+});
+
+test("días de más: lo apuntado para días que vienen no sube lo de un día", () => {
+  const r = diasDeMas(p, [gasto(240, 2), gasto(60, 8, "alojamiento")], "2026-10-04");
+  cerca(r.porDia, 60);
+});
+
+test("días de más: pasado de un mes, se queda en el tope", () => {
+  const r = diasDeMas(p, [gasto(4, 2)], "2026-10-04");
+  assert.equal(r.dias, 30);
+  assert.equal(r.muchos, true);
+  assert.equal(textoDiasDeMas(r), "🌴 Te da para más de 30 días más");
+});
+
+test("días de más: los textos", () => {
+  assert.equal(textoDiasDeMas({ dias: 1, muchos: false }), "🌴 Te da para un día más");
+  assert.equal(textoDiasDeMas({ dias: 3, muchos: false }), "🌴 Te da para 3 días más");
+  assert.equal(
+    textoDiasDeMas({ dias: 3, sobra: 412.6, porDia: 85.2, to: "EUR" }, { largo: true }),
+    "A este ritmo te sobrarán 413 EUR, y un día de viaje te sale por unos 85 EUR, hotel incluido",
+  );
+  assert.equal(textoDiasDeMas(null), "");
+  ponerIdioma("en");
+  try {
+    assert.equal(textoDiasDeMas({ dias: 3, muchos: false }), "🌴 Enough for 3 more days");
   } finally {
     ponerIdioma("es");
   }

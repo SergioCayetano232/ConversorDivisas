@@ -9055,6 +9055,44 @@ body::after {
   animation: beat var(--mid) var(--ease-spring);
 }
 
+/* Lo que te sobra, en días de viaje. Verde como lo ahorrado en efectivo. */
+.presupuesto__de-mas {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  color: color-mix(in srgb, var(--jade) 80%, var(--muted));
+}
+
+.presupuesto__de-mas[hidden] {
+  display: none;
+}
+
+.presupuesto__palmera {
+  display: inline-block;
+  transform-origin: 50% 100%;
+}
+
+.presupuesto__de-mas.is-tic {
+  animation: beat var(--mid) var(--ease-spring);
+}
+
+.presupuesto__de-mas.is-tic .presupuesto__palmera {
+  animation: palmera-mece 1200ms var(--ease-spring);
+}
+
+@keyframes palmera-mece {
+  0% { transform: rotate(0deg) scale(0.6); }
+  25% { transform: rotate(-14deg) scale(1.15); }
+  50% { transform: rotate(9deg); }
+  75% { transform: rotate(-4deg); }
+  100% { transform: rotate(0deg); }
+}
+
 /* La cuenta atrás va en dorado, con el avión despegando cuando cambia. */
 .presupuesto__dia.is-cuenta {
   color: var(--brass);
@@ -15157,6 +15195,8 @@ kbd {
   .chuleta__fila.is-nueva,
   .rinde__fila.is-nueva,
   .presupuesto__cambio.is-tic,
+  .presupuesto__de-mas.is-tic,
+  .presupuesto__de-mas.is-tic .presupuesto__palmera,
   .rinde__barra,
   .historial__fila,
   .gastos__fila.is-nueva,

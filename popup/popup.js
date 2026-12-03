@@ -299,6 +299,7 @@ const el = {
   presupuestoTexto: document.getElementById("presupuesto-texto"),
   presupuestoHucha: document.getElementById("presupuesto-hucha"),
   presupuestoCambio: document.getElementById("presupuesto-cambio"),
+  presupuestoDeMas: document.getElementById("presupuesto-de-mas"),
   presupuestoAlli: document.getElementById("presupuesto-alli"),
   presupuestoForm: document.getElementById("presupuesto-form"),
   presupuestoImporte: document.getElementById("presupuesto-importe"),
@@ -6148,6 +6149,24 @@ function pintarCambioMarca() {
   el.presupuestoCambio.title = textoCambioMarca(cambio, { largo: true });
 }
 
+// La palmera va aparte para mecerla sola, y solo cuando cambia la cifra.
+function pintarDiasDeMas(pendientes) {
+  const r = diasDeMas(presupuesto, gastos, hoy(), pendientes);
+  el.presupuestoDeMas.hidden = !r;
+  if (!r) return;
+  el.presupuestoVer.title += `\n${textoDiasDeMas(r, { largo: true })}`;
+  const texto = textoDiasDeMas(r);
+  const antes = el.presupuestoDeMas.textContent;
+  if (antes === texto) return;
+  const [palmera, ...resto] = texto.split(" ");
+  const icono = document.createElement("span");
+  icono.className = "presupuesto__palmera";
+  icono.setAttribute("aria-hidden", "true");
+  icono.textContent = palmera;
+  el.presupuestoDeMas.replaceChildren(icono, ` ${resto.join(" ")}`);
+  if (antes) restartAnimation(el.presupuestoDeMas, "is-tic");
+}
+
 function pintarCurvaBoton() {
   const curva = curvaPresupuesto(presupuesto, gastos, hoy(), viajeActivo(viajes).pendientes);
   el.curvaAbrir.hidden = !curva;
@@ -6841,6 +6860,7 @@ function pintarPresupuesto() {
   if (!estado) {
     delete el.presupuestoVer.dataset.tono;
     el.presupuestoHucha.hidden = true;
+    el.presupuestoDeMas.hidden = true;
     return;
   }
   const dinero = (n) => `${nf.format(n)} ${presupuesto.to}`;
@@ -6880,6 +6900,7 @@ function pintarPresupuesto() {
   }
   const prevision = previsionViaje(presupuesto, gastos, hoy(), pendientes);
   if (prevision) el.presupuestoVer.title += `\n${textoPrevision(prevision, presupuesto.importe)}`;
+  pintarDiasDeMas(pendientes);
   // La marca es hasta dónde deberías llevar gastado al acabar hoy, si fueras
   // parejo. El último día no la pongo: estaría pegada al final y no dice nada.
   const marca = dia && dia.dia < dia.total;
