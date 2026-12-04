@@ -124,6 +124,13 @@ const el = {
   cuentaN: document.getElementById("cuenta-n"),
   cuentaGente: document.getElementById("cuenta-gente"),
   cuentaModos: document.getElementById("cuenta-modos"),
+  recuerdo: document.getElementById("recuerdo"),
+  recuerdoAbrir: document.getElementById("recuerdo-abrir"),
+  recuerdoBandera: document.getElementById("recuerdo-bandera"),
+  recuerdoFecha: document.getElementById("recuerdo-fecha"),
+  recuerdoTitulo: document.getElementById("recuerdo-titulo"),
+  recuerdoDetalle: document.getElementById("recuerdo-detalle"),
+  recuerdoCerrar: document.getElementById("recuerdo-cerrar"),
   elegirAbrir: document.getElementById("elegir-abrir"),
   elegir: document.getElementById("elegir"),
   elegirMenu: document.getElementById("elegir-menu"),
@@ -620,6 +627,8 @@ const TRAMO_APLICADO_KEY = "tramoAplicado";
 const CATEGORIAS_KEY = "categoriasPropias";
 const CELEBRADOS_KEY = "viajesCelebrados";
 const CUENTA_KEY = "cuentaReparto";
+// El día en que le diste a la ✕ del recuerdo: ese día ya no sale.
+const RECUERDO_KEY = "recuerdoVisto";
 const AL_REVES_KEY = "tasaAlReves";
 const DISCRETO_KEY = "gastosDiscretos";
 const CANTIDAD_KEY = "ultimaCantidad";
@@ -9726,6 +9735,46 @@ function moverElegidos(destino) {
   });
 }
 
+// Tal día como hoy, encima del pie. Sale una vez al abrir; con la ✕, hasta mañana.
+async function pintarRecuerdo() {
+  const r = recuerdoDeHoy(todosLosViajes(viajes));
+  let visto = null;
+  try {
+    visto = (await chrome.storage.local.get(RECUERDO_KEY))[RECUERDO_KEY];
+  } catch (error) {
+    console.warn("No se pudo leer el recuerdo", error);
+  }
+  el.recuerdo.hidden = !r || visto === hoy();
+  if (el.recuerdo.hidden) return;
+  const { titulo, detalle } = textoRecuerdo(r);
+  el.recuerdoTitulo.textContent = titulo;
+  el.recuerdoDetalle.textContent = detalle;
+  el.recuerdoDetalle.title = detalle;
+  el.recuerdoBandera.textContent = banderaDivisa(r.from) || "🧳";
+  const [a, m, d] = r.dia.split("-").map(Number);
+  el.recuerdoFecha.textContent = new Date(a, m - 1, d).toLocaleDateString(localeActual(), { day: "numeric", month: "short", year: "2-digit" });
+  el.recuerdoAbrir.dataset.viaje = r.viaje;
+  el.recuerdoAbrir.setAttribute("aria-label", `${titulo}. ${detalle}. ${tr("recuerdo.abrir")}`);
+  restartAnimation(el.recuerdo, "is-entra");
+}
+
+function cerrarRecuerdo() {
+  try {
+    chrome.storage.local.set({ [RECUERDO_KEY]: hoy() });
+  } catch (error) {
+    console.warn("No se pudo guardar el recuerdo", error);
+  }
+  if (sinMovimiento.matches) {
+    el.recuerdo.hidden = true;
+    return;
+  }
+  el.recuerdo.classList.add("is-saliendo");
+  el.recuerdo.addEventListener("animationend", () => {
+    el.recuerdo.hidden = true;
+    el.recuerdo.classList.remove("is-saliendo");
+  }, { once: true });
+}
+
 function onQuitarGasto(id, fila, yaFuera = false) {
   const quitar = () => {
     const indice = gastos.findIndex((g) => g.id === id);
@@ -12503,6 +12552,7 @@ async function init() {
   ({ gastos, presupuesto, cajero } = viajeActivo(viajes));
   pintarCategoriaNueva();
   pintarGastos();
+  pintarRecuerdo();
   cargarTiques();
   comision = comisionGuardada;
   pintarPago();
@@ -12682,6 +12732,8 @@ el.gastosLista.addEventListener("pointerdown", empezarDeslizar);
 el.gastosLista.addEventListener("click", onElegirFila, true);
 el.gastosLista.addEventListener("dblclick", (e) => gastosElegidos !== null && e.stopPropagation(), true);
 el.elegirAbrir.addEventListener("click", entrarEligiendo);
+el.recuerdoAbrir.addEventListener("click", () => chrome.tabs.create({ url: `/paginas/resumen.html?viaje=${encodeURIComponent(el.recuerdoAbrir.dataset.viaje)}` }));
+el.recuerdoCerrar.addEventListener("click", cerrarRecuerdo);
 el.elegirSalir.addEventListener("click", () => {
   salirEligiendo();
   el.elegirAbrir.focus();

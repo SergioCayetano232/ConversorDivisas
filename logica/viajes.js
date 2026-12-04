@@ -1023,6 +1023,62 @@ function categoriaDelDia(delDia) {
 
 // Si a mitad de viaje cambias de divisa no las mezclo: un total por cada una,
 // la que más suma primero.
+// Tal día como hoy: lo que gastaste este mismo día de otro año, del viaje que
+// sea, archivados también. Si hay varios años, el más cercano. El 29 de
+// febrero, los años que no lo tienen, sale el 28. Lo pagado aparte no cuenta,
+// que el vuelo comprado meses antes no es un recuerdo de ese día.
+function recuerdoDeHoy(lista, hoyIso = hoy()) {
+  const [a, m, d] = hoyIso.split("-").map(Number);
+  const sinBisiesto = new Date(a, 1, 29).getMonth() !== 1;
+  const cuadra = (iso) => {
+    const [y, mm, dd] = iso.split("-").map(Number);
+    if (y >= a) return false;
+    return (mm === m && dd === d) || (sinBisiesto && m === 2 && d === 28 && mm === 2 && dd === 29);
+  };
+  let mejor = null;
+  for (const viaje of lista ?? []) {
+    for (const { dia, gastos } of gastosPorDia(delDiaADia(viaje.gastos ?? []))) {
+      if (!cuadra(dia)) continue;
+      const total = gastos.reduce((s, g) => s + g.valor, 0);
+      if (!mejor || dia > mejor.dia || (dia === mejor.dia && total > mejor.peso)) mejor = { viaje, dia, gastos, peso: total };
+    }
+  }
+  if (!mejor) return null;
+  const { viaje, dia, gastos } = mejor;
+  const sumas = sumarPorDivisa(gastos);
+  const caro = gastos.reduce((x, g) => (g.valor > x.valor ? g : x));
+  const veces = new Map();
+  for (const g of gastos) veces.set(g.from, (veces.get(g.from) ?? 0) + 1);
+  const [from] = [...veces].sort((x, y) => y[1] - x[1])[0];
+  return {
+    viaje: viaje.id,
+    nombre: viaje.nombre || tr("viajes.sinNombre"),
+    dia,
+    anios: a - Number(dia.slice(0, 4)),
+    n: gastos.length,
+    total: sumas.length === 1 ? sumas[0].total : null,
+    to: sumas.length === 1 ? sumas[0].to : null,
+    from,
+    caro: caro.concepto || null,
+    nota: leerNotasDia(viaje.notasDia)[dia] ?? null,
+  };
+}
+
+// "Hace un año, en 🇯🇵 Japón" y debajo lo de ese día: la nota si la pusiste,
+// que dice más que cualquier cifra; si no, lo más caro.
+function textoRecuerdo(r) {
+  if (!r) return null;
+  const dinero = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  // Los viajes sin nombre ya llevan la bandera delante; los demás, se la pongo.
+  const conBandera = /^\p{Regional_Indicator}/u.test(r.nombre) ? r.nombre : `${banderaDivisa(r.from)} ${r.nombre}`.trim();
+  const cuanto = r.total === null ? tr(r.n === 1 ? "recuerdo.unGasto" : "recuerdo.gastos", { n: r.n })
+    : tr(r.n === 1 ? "recuerdo.totalUno" : "recuerdo.total", { total: `${dinero.format(r.total)} ${r.to}`, n: r.n });
+  return {
+    titulo: tr(r.anios === 1 ? "recuerdo.unAnio" : "recuerdo.anios", { n: r.anios, viaje: conBandera }),
+    detalle: r.nota ? `«${r.nota}» · ${cuanto}` : r.caro ? `${cuanto} · ${r.caro}` : cuanto,
+  };
+}
+
 function sumarPorDivisa(gastos) {
   const totales = new Map();
   for (const g of gastos) totales.set(g.to, (totales.get(g.to) ?? 0) + g.valor);

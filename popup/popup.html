@@ -703,6 +703,21 @@
 
     </main>
 
+    <aside class="recuerdo" id="recuerdo" aria-labelledby="recuerdo-titulo" hidden>
+      <button class="recuerdo__abrir" type="button" id="recuerdo-abrir" title="Ver la tarjeta de ese viaje" data-t-title="recuerdo.abrir">
+        <span class="recuerdo__polaroid" aria-hidden="true">
+          <span class="recuerdo__foto"><span class="recuerdo__bandera" id="recuerdo-bandera"></span></span>
+          <span class="recuerdo__fecha" id="recuerdo-fecha"></span>
+        </span>
+        <span class="recuerdo__texto">
+          <span class="recuerdo__marca" data-t="recuerdo.marca">Tal día como hoy</span>
+          <span class="recuerdo__titulo" id="recuerdo-titulo"></span>
+          <span class="recuerdo__detalle" id="recuerdo-detalle"></span>
+        </span>
+      </button>
+      <button class="recuerdo__cerrar" type="button" id="recuerdo-cerrar" aria-label="Hoy no" title="Hoy no" data-t-aria-label="recuerdo.cerrar" data-t-title="recuerdo.cerrar">✕</button>
+    </aside>
+
     <footer class="footer">
       <p class="footer__source">
         <span data-t="pie.tasasDe">Tasas de</span> <a href="https://frankfurter.dev" target="_blank" rel="noopener noreferrer">Frankfurter</a>
