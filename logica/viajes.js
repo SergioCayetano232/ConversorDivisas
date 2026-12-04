@@ -2071,6 +2071,43 @@ function presupuestoSugerido(viajes, to, dias, { destino = null, tasa = null, id
   return importe > 0 ? { porDia, dias, importe, to, viajes: otros.length } : null;
 }
 
+// Cómo sueles repartir el dinero entre las categorías, mirando tus otros
+// viajes en esa divisa: la parte de cada una, con la mediana como el
+// presupuesto. En partes y no en euros, que así sirve igual para un finde que
+// para un mes, y lo caro del sitio ya va en el importe que pongas.
+const PARTE_MINIMA = 0.03;
+
+function repartoHabitual(viajes, to) {
+  const otros = todosLosViajes(viajes)
+    .filter((v) => v.id !== viajes.activo)
+    .map((v) => delDiaADia(v.gastos ?? []).filter((g) => g.to === to && g.valor > 0))
+    .filter((gastos) => gastos.length >= GASTOS_PARA_SUGERIR);
+  if (!otros.length) return null;
+  const partesDe = otros.map((gastos) => {
+    const total = gastos.reduce((s, g) => s + g.valor, 0);
+    const suyas = {};
+    for (const g of gastos) suyas[g.categoria] = (suyas[g.categoria] ?? 0) + g.valor / total;
+    return suyas;
+  });
+  const categorias = [...new Set(partesDe.flatMap((p) => Object.keys(p)))];
+  const medianas = Object.fromEntries(categorias
+    .map((c) => [c, mediana(partesDe.map((p) => p[c] ?? 0))])
+    .filter(([, parte]) => parte >= PARTE_MINIMA));
+  const suma = Object.values(medianas).reduce((s, n) => s + n, 0);
+  if (!(suma > 0)) return null;
+  // Que sumen uno: con la mediana de cada una por separado se quedan cortas.
+  const partes = Object.fromEntries(Object.entries(medianas).map(([c, n]) => [c, n / suma]));
+  return { partes, viajes: otros.length };
+}
+
+// Los topes de cada una para ese presupuesto, redondos como el presupuesto.
+function topesSugeridos(reparto, importe) {
+  if (!reparto || !(importe > 0)) return {};
+  return Object.fromEntries(Object.entries(reparto.partes)
+    .map(([c, parte]) => [c, redondoPresupuesto(importe * parte)])
+    .filter(([, n]) => n > 0));
+}
+
 // Lo que te paga el trabajo. En su propia lista, como los pendientes: así no
 // cuenta en nada de lo tuyo sin tener que filtrarlo en cada cuenta.
 const puedeSerDeEmpresa = (g) => !g.pagador;

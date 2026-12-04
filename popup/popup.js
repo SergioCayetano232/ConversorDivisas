@@ -124,6 +124,7 @@ const el = {
   cuentaN: document.getElementById("cuenta-n"),
   cuentaGente: document.getElementById("cuenta-gente"),
   cuentaModos: document.getElementById("cuenta-modos"),
+  presupuestoTopesSugeridos: document.getElementById("presupuesto-topes-sugeridos"),
   tarjetasViaje: document.getElementById("tarjetas-viaje"),
   tarjetasViajeBarra: document.getElementById("tarjetas-viaje-barra"),
   tarjetasViajeLista: document.getElementById("tarjetas-viaje-lista"),
@@ -7375,6 +7376,7 @@ function adondeVas(to) {
 
 function onSugerido() {
   el.presupuestoImporte.value = nfEntero.format(Number(el.presupuestoSugerido.dataset.importe));
+  pintarTopesSugeridos();
   restartAnimation(el.presupuestoImporte, "is-puesto");
   el.presupuestoImporte.focus();
 }
@@ -7413,6 +7415,48 @@ function pintarCamposTopes() {
     caja.append(campo);
     return caja;
   }));
+  pintarTopesSugeridos();
+}
+
+// Lo que sueles gastar en cada categoría, como pista en su campo vacío ("≈ 420")
+// y en un botón que los pone. Cambia con el importe, que es de donde sale.
+function topesQueSugiero() {
+  const reparto = repartoHabitual(viajes, el.presupuestoCodigo.textContent);
+  return { reparto, topes: topesSugeridos(reparto, leerImporte(el.presupuestoImporte.value)) };
+}
+
+function pintarTopesSugeridos() {
+  const { reparto, topes } = topesQueSugiero();
+  const vacios = [];
+  for (const campo of el.presupuestoTopes.querySelectorAll("input")) {
+    const sugerido = topes[campo.dataset.categoria];
+    campo.placeholder = sugerido ? `≈ ${nfEntero.format(sugerido)}` : "—";
+    if (sugerido && !campo.value.trim()) vacios.push(campo.dataset.categoria);
+  }
+  const boton = el.presupuestoTopesSugeridos;
+  const antes = boton.hidden;
+  boton.hidden = vacios.length === 0;
+  if (boton.hidden) return;
+  // Los dos vacíos que más pesan, que los seis no caben en una línea.
+  const lista = Object.entries(topes).filter(([c]) => vacios.includes(c)).sort((a, b) => b[1] - a[1]).slice(0, 2)
+    .map(([c, n]) => `${emojiCategoria(c)} ${nfEntero.format(n)}`).join(" · ");
+  boton.textContent = tr("topes.sugeridos", { lista });
+  boton.title = tr(reparto.viajes === 1 ? "topes.sugeridosTituloUno" : "topes.sugeridosTitulo", { n: reparto.viajes });
+  if (antes) restartAnimation(boton, "is-entra");
+}
+
+function onTopesSugeridos() {
+  const { topes } = topesQueSugiero();
+  let i = 0;
+  for (const campo of el.presupuestoTopes.querySelectorAll("input")) {
+    const sugerido = topes[campo.dataset.categoria];
+    if (!sugerido || campo.value.trim()) continue;
+    campo.value = nf.format(sugerido);
+    campo.style.setProperty("--i", i++);
+    restartAnimation(campo, "is-sugerido");
+  }
+  pintarTopesSugeridos();
+  el.presupuestoTopes.querySelector("input")?.focus();
 }
 
 // Vacío es sin tope; lo que no sea un número de verdad, error, que un "2o" no
@@ -12369,6 +12413,10 @@ function bindEvents() {
   el.presupuestoDesde.addEventListener("input", pintarSugerido);
   el.presupuestoHasta.addEventListener("input", pintarSugerido);
   el.presupuestoSugerido.addEventListener("click", onSugerido);
+  el.presupuestoTopesSugeridos.addEventListener("click", onTopesSugeridos);
+  el.presupuestoImporte.addEventListener("input", pintarTopesSugeridos);
+  el.presupuestoTopes.addEventListener("input", pintarTopesSugeridos);
+  el.presupuestoTopes.addEventListener("animationend", (e) => e.target.classList.remove("is-sugerido"));
   el.presupuestoQuitar.addEventListener("click", () => ponerPresupuesto(null));
   el.presupuestoVer.addEventListener("animationend", () => el.presupuestoVer.classList.remove("is-nuevo", "is-alarma"));
   el.presupuestoForm.addEventListener("animationend", (event) => {

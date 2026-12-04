@@ -9763,6 +9763,35 @@ body::after {
   outline-offset: 1px;
 }
 
+/* El tope que te propongo cae en su campo como una moneda en la hucha, uno
+   detrás de otro. */
+.presupuesto__tope-campo.is-sugerido {
+  border-color: var(--brass);
+  animation: tope-cae var(--slow) var(--ease-spring) backwards;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+@keyframes tope-cae {
+  from {
+    color: transparent;
+    transform: translateY(-6px) scale(0.92);
+    box-shadow: 0 0 0 3px var(--brass-glow);
+  }
+}
+
+.presupuesto__tope-campo::placeholder {
+  color: color-mix(in srgb, var(--brass) 55%, var(--muted));
+  opacity: 0.8;
+}
+
+.presupuesto__topes-sugeridos {
+  animation-delay: 150ms;
+}
+
+.presupuesto__topes-sugeridos.is-entra {
+  animation: enter var(--mid) var(--ease-out);
+}
+
 .presupuesto__tope-campo.is-mal {
   border-color: var(--cinnabar);
   animation: shake 400ms var(--ease);
@@ -16172,6 +16201,7 @@ kbd {
   .trend__hoy::after,
   .chuleta__fila.is-nueva,
   .cuenta__plato.is-nueva,
+  .presupuesto__tope-campo.is-sugerido,
   .tarjetas-viaje__trozo.is-nuevo,
   .tarjetas-viaje__fila,
   .recuerdo.is-entra,
