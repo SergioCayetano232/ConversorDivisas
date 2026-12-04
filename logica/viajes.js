@@ -480,6 +480,26 @@ function moverGasto(viajes, gastoId, desdeId, aId, indice) {
   };
 }
 
+// Los que caben, uno detrás de otro. Si el otro viaje se llena a medias, los
+// que no caben se quedan donde estaban, y lo dice cuántos se han ido.
+function moverVarios(viajes, ids, desdeId, aId) {
+  const desde = viajes.lista.find((v) => v.id === desdeId);
+  if (!desde) return { viajes, movidos: [] };
+  const movidos = [];
+  let nuevos = viajes;
+  for (const id of ids) {
+    const indice = viajeConId(nuevos, desdeId).gastos.findIndex((g) => g.id === id);
+    const gasto = viajeConId(nuevos, desdeId).gastos[indice];
+    const tras = moverGasto(nuevos, id, desdeId, aId);
+    if (tras === nuevos) continue;
+    movidos.push({ gasto, indice });
+    nuevos = tras;
+  }
+  return { viajes: nuevos, movidos };
+}
+
+const viajeConId = (viajes, id) => viajes.lista.find((v) => v.id === id);
+
 function cambiarViaje(viajes, id, cambios) {
   return { ...viajes, lista: viajes.lista.map((v) => (v.id === id ? { ...v, ...cambios } : v)) };
 }

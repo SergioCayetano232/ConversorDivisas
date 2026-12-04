@@ -965,3 +965,62 @@ function devolverGasto(lista, gasto, indice) {
   copia.splice(Math.min(Math.max(indice, 0), copia.length) || 0, 0, gasto);
   return copia.slice(0, GASTOS_MAX);
 }
+
+// Varios a la vez: los eliges en la lista y les cambias la categoría, los
+// mueves o los quitas de golpe. Lo elegido es una lista de ids, en el orden en
+// que los marcaste.
+const alternarVarios = (elegidos, id) => (elegidos.includes(id) ? elegidos.filter((e) => e !== id) : [...elegidos, id]);
+
+// Con Shift, del último que marcaste a este, en el orden en que salen en la
+// lista. Los de en medio se marcan todos, sin desmarcar ninguno.
+function rangoVarios(elegidos, orden, desde, hasta) {
+  const a = orden.indexOf(desde);
+  const b = orden.indexOf(hasta);
+  if (a === -1 || b === -1) return alternarVarios(elegidos, hasta);
+  const tramo = orden.slice(Math.min(a, b), Math.max(a, b) + 1);
+  return [...elegidos, ...tramo.filter((id) => !elegidos.includes(id))];
+}
+
+// Cuántos y cuánto suman. Si van en divisas distintas (gastos de antes de un
+// cambio de tu divisa) el total no diría nada, así que no lo doy.
+function resumenVarios(lista, elegidos) {
+  const cuales = lista.filter((g) => elegidos.includes(g.id));
+  const divisas = new Set(cuales.map((g) => g.to));
+  return {
+    n: cuales.length,
+    total: divisas.size === 1 ? cuales.reduce((suma, g) => suma + g.valor, 0) : null,
+    to: divisas.size === 1 ? [...divisas][0] : null,
+  };
+}
+
+// Con lo que tenía cada uno antes, para poder deshacerlo.
+function recategorizarVarios(lista, elegidos, categoria) {
+  if (!esCategoria(categoria)) return { lista, antes: [] };
+  const antes = [];
+  const nueva = lista.map((g) => {
+    if (!elegidos.includes(g.id) || g.categoria === categoria) return g;
+    antes.push({ id: g.id, categoria: g.categoria });
+    return { ...g, categoria };
+  });
+  return { lista: antes.length ? nueva : lista, antes };
+}
+
+const deshacerCategorias = (lista, antes) => lista.map((g) => {
+  const era = antes.find((a) => a.id === g.id);
+  return era ? { ...g, categoria: era.categoria } : g;
+});
+
+// Cada uno con su sitio, para que deshacer los deje donde estaban.
+function quitarVarios(lista, elegidos) {
+  const quitados = [];
+  lista.forEach((gasto, indice) => {
+    if (elegidos.includes(gasto.id)) quitados.push({ gasto, indice });
+  });
+  return { lista: lista.filter((g) => !elegidos.includes(g.id)), quitados };
+}
+
+// De menor a mayor sitio: así cada uno cae donde estaba aunque los de antes
+// aún no hayan vuelto.
+const devolverVarios = (lista, quitados) => [...quitados]
+  .sort((a, b) => a.indice - b.indice)
+  .reduce((nueva, { gasto, indice }) => devolverGasto(nueva, gasto, indice), lista);

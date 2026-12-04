@@ -10352,6 +10352,264 @@ body::after {
   stroke-dashoffset: 0;
 }
 
+/* Elegir varios. El botón se queda dorado mientras eliges y su visto se dibuja. */
+.elegir__abrir-tic {
+  stroke-dasharray: 8;
+  stroke-dashoffset: 8;
+  transition: stroke-dashoffset var(--mid) var(--ease-out);
+}
+
+.elegir__abrir[aria-pressed="true"] {
+  color: var(--graphite);
+  background: var(--brass);
+  border-color: var(--brass);
+}
+
+.elegir__abrir[aria-pressed="true"] .elegir__abrir-tic {
+  stroke-dashoffset: 0;
+}
+
+/* Eligiendo, cada fila es una casilla: el icono de la categoría se convierte
+   en el círculo que se marca, y lo de quitar o repetir se aparta para que no se
+   toque sin querer. */
+.is-eligiendo .gastos__fila[data-id] {
+  cursor: pointer;
+}
+
+.is-eligiendo .gastos__fila[data-id] > :not(.gastos__texto) {
+  display: none;
+}
+
+.is-eligiendo .gastos__fila[data-id] .gastos__que {
+  pointer-events: none;
+}
+
+.is-eligiendo .gastos__fila[data-id] .gastos__icono {
+  position: relative;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1.5px var(--brass-dim);
+}
+
+.is-eligiendo .gastos__fila[data-id] .gastos__icono::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 999px;
+  background: var(--brass) center / 10px no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.3l2.3 2.2 4.7-5' fill='none' stroke='%230B0E13' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  box-shadow: 0 0 10px -2px var(--brass-glow);
+  opacity: 0;
+  transform: scale(0.3) rotate(-30deg);
+  transition: opacity var(--fast) var(--ease), transform var(--mid) var(--ease-spring);
+}
+
+.is-eligiendo .gastos__fila.is-elegida[data-id] .gastos__icono::after {
+  opacity: 1;
+  transform: none;
+}
+
+.gastos__fila.is-elegida .gastos__texto {
+  background: var(--brass-ghost);
+  border-color: var(--brass-dim);
+}
+
+.gastos__fila.is-marcada .gastos__texto {
+  animation: beat var(--mid) var(--ease-spring);
+}
+
+/* La categoría nueva entra dando la vuelta al icono, como una moneda. */
+.gastos__fila.is-recategorizada .gastos__icono > :is(svg, .cat__letra) {
+  animation: icono-moneda var(--slow) var(--ease-spring);
+}
+
+@keyframes icono-moneda {
+  from { transform: rotateY(180deg) scale(0.6); }
+}
+
+/* La barra de abajo: cristal como el deshacer, y sube desde el borde. */
+.elegir {
+  position: relative;
+  flex-shrink: 0;
+  margin-top: var(--s-2);
+  padding: 6px;
+  background: var(--glass-light);
+  border: 1px solid var(--brass-dim);
+  border-radius: var(--r-sm);
+  corner-shape: var(--forma);
+  box-shadow: inset 0 1px 0 var(--sheen), var(--shadow-md), 0 0 18px -8px var(--brass-glow);
+}
+
+.elegir[hidden] {
+  display: none;
+}
+
+.elegir.is-entra {
+  animation: deshacer-entra var(--slow) var(--ease-spring);
+}
+
+.elegir__fila {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.elegir__cuenta {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  padding-left: 2px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--brass);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.elegir__cuenta.is-pista {
+  font-family: var(--font-ui);
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.elegir__boton {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  background: var(--slate);
+  border: 1px solid var(--hairline-strong);
+  border-radius: 6px;
+  color: var(--mist);
+  font: 600 10px var(--font-ui);
+  cursor: pointer;
+  transition: color var(--fast) var(--ease), border-color var(--fast) var(--ease),
+    background-color var(--fast) var(--ease), transform var(--fast) var(--ease-spring);
+}
+
+.elegir__boton[hidden] {
+  display: none;
+}
+
+.elegir__boton svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.elegir__boton:hover:not(:disabled),
+.elegir__boton[aria-expanded="true"] {
+  border-color: var(--brass-dim);
+  background: var(--brass-ghost);
+  color: var(--brass);
+}
+
+.elegir__boton:active:not(:disabled) {
+  transform: scale(0.9);
+}
+
+.elegir__boton:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.elegir__boton:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 1px;
+}
+
+.elegir__quitar:hover:not(:disabled) {
+  border-color: var(--cinnabar);
+  background: color-mix(in srgb, var(--cinnabar) 14%, transparent);
+  color: var(--cinnabar);
+}
+
+.elegir__boton.is-mal {
+  animation: shake var(--mid) var(--ease);
+}
+
+.elegir__salir {
+  margin-left: 2px;
+}
+
+/* Encima de la barra: las categorías o los viajes, como pastillas que caen
+   una detrás de otra. */
+.elegir__menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.elegir__menu[hidden] {
+  display: none;
+}
+
+.elegir__opcion {
+  --tono: var(--brass);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px 0 5px;
+  background: var(--slate);
+  border: 1px solid var(--hairline-strong);
+  border-radius: 999px;
+  color: var(--mist);
+  font: 500 10px var(--font-ui);
+  cursor: pointer;
+  animation: pop var(--mid) var(--ease-spring) backwards;
+  animation-delay: calc(var(--i, 0) * 30ms);
+  transition: border-color var(--fast) var(--ease), background-color var(--fast) var(--ease),
+    transform var(--fast) var(--ease-spring);
+}
+
+.elegir__opcion--viaje {
+  padding-left: 8px;
+}
+
+.elegir__opcion--viaje::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--tono);
+  box-shadow: 0 0 6px var(--tono);
+}
+
+.elegir__opcion:hover {
+  border-color: color-mix(in srgb, var(--cat, var(--tono)) 60%, transparent);
+  background: color-mix(in srgb, var(--cat, var(--tono)) 14%, transparent);
+}
+
+.elegir__opcion:has([data-categoria="comida"]) { --cat: var(--viaje-coral); }
+.elegir__opcion:has([data-categoria="transporte"]) { --cat: var(--viaje-azul); }
+.elegir__opcion:has([data-categoria="alojamiento"]) { --cat: var(--viaje-lila); }
+.elegir__opcion:has([data-categoria="ocio"]) { --cat: var(--viaje-rosa); }
+.elegir__opcion:has([data-categoria="compras"]) { --cat: var(--viaje-jade); }
+
+.elegir__opcion:active {
+  transform: scale(0.92);
+}
+
+.elegir__opcion:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 1px;
+}
+
+.elegir__opcion .gastos__icono {
+  color: var(--cat, var(--brass));
+}
+
 /* Las cifras se difuminan pero no se van: se sigue viendo cuántos gastos hay
    y en qué. Pasando el ratón por encima, se asoma esa. */
 .gastos :is(.gastos__suma, .gastos__media, .gastos__comisiones, .gastos__ahorro, .gastos__taxfree, .gastos__efectivo,
@@ -15534,6 +15792,7 @@ kbd {
   .trend__hoy::after,
   .chuleta__fila.is-nueva,
   .cuenta__plato.is-nueva,
+  .elegir__opcion,
   .rinde__fila.is-nueva,
   .presupuesto__cambio.is-tic,
   .presupuesto__de-mas.is-tic,

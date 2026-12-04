@@ -124,6 +124,15 @@ const el = {
   cuentaN: document.getElementById("cuenta-n"),
   cuentaGente: document.getElementById("cuenta-gente"),
   cuentaModos: document.getElementById("cuenta-modos"),
+  elegirAbrir: document.getElementById("elegir-abrir"),
+  elegir: document.getElementById("elegir"),
+  elegirMenu: document.getElementById("elegir-menu"),
+  elegirCuenta: document.getElementById("elegir-cuenta"),
+  elegirTodos: document.getElementById("elegir-todos"),
+  elegirCategoria: document.getElementById("elegir-categoria"),
+  elegirMover: document.getElementById("elegir-mover"),
+  elegirQuitar: document.getElementById("elegir-quitar"),
+  elegirSalir: document.getElementById("elegir-salir"),
   cuentaPlatos: document.getElementById("cuenta-platos"),
   cuentaComun: document.getElementById("cuenta-comun"),
   cuentaPie: document.getElementById("cuenta-pie"),
@@ -510,6 +519,9 @@ let vaciarId = null;
 // Lo último que has quitado, mientras se puede deshacer: un gasto y dónde
 // estaba, o la lista entera si has vaciado.
 let quitado = null;
+// Eligiendo varios gastos: la lista de ids, o null si no estás eligiendo.
+let gastosElegidos = null;
+let ultimoElegido = null;
 let presupuesto = null;
 let reparto = { ...CUENTA_POR_DEFECTO };
 // Lo que escribes para cada uno, tal cual ("12+4,50"). Solo mientras el popup
@@ -6962,6 +6974,8 @@ function pintarGastos() {
   el.gastosVaciar.hidden = n === 0;
   el.gastosCsv.hidden = n === 0;
   el.gastosCompartir.hidden = n === 0;
+  el.elegirAbrir.hidden = n < 2 && gastosElegidos === null;
+  marcarElegidos();
 }
 
 // Tus etiquetas debajo de la lupa: pulsando una, la buscas; otra vez, la sueltas.
@@ -8813,6 +8827,7 @@ function cerrarGastos() {
   dejarDeEditarPresupuesto();
   cerrarCategorias();
   cerrarBusqueda();
+  salirEligiendo();
   el.gastos.hidden = true;
   el.abrirGastos.setAttribute("aria-expanded", "false");
   noVaciar();
@@ -9527,6 +9542,190 @@ function tiraDeDias(gasto, elegir, alternarFijo) {
   return tira;
 }
 
+// Elegir varios: la lista pasa a ser de casillas. Cada fila se marca al tocarla
+// (con Shift, todo el tramo) y abajo sale una barra con lo que se les puede hacer.
+function entrarEligiendo() {
+  if (gastosElegidos !== null) return salirEligiendo();
+  gastosElegidos = [];
+  ultimoElegido = null;
+  el.gastos.classList.add("is-eligiendo");
+  el.elegirAbrir.setAttribute("aria-pressed", "true");
+  el.elegir.hidden = false;
+  restartAnimation(el.elegir, "is-entra");
+  marcarElegidos();
+}
+
+function salirEligiendo() {
+  if (gastosElegidos === null) return;
+  gastosElegidos = null;
+  ultimoElegido = null;
+  el.gastos.classList.remove("is-eligiendo");
+  el.elegirAbrir.setAttribute("aria-pressed", "false");
+  el.elegir.hidden = true;
+  cerrarMenuElegir();
+  for (const fila of el.gastosLista.querySelectorAll(".gastos__fila.is-elegida")) fila.classList.remove("is-elegida");
+  for (const fila of el.gastosLista.querySelectorAll(".gastos__fila[aria-selected]")) fila.removeAttribute("aria-selected");
+}
+
+const idsEnLista = () => [...el.gastosLista.querySelectorAll(".gastos__fila[data-id]")].map((f) => f.dataset.id);
+
+function marcarElegidos() {
+  if (gastosElegidos === null) return;
+  // Los que ya no están (quitados, de otro viaje) dejan de contar.
+  gastosElegidos = gastosElegidos.filter((id) => gastos.some((g) => g.id === id));
+  for (const fila of el.gastosLista.querySelectorAll(".gastos__fila[data-id]")) {
+    const si = gastosElegidos.includes(fila.dataset.id);
+    fila.classList.toggle("is-elegida", si);
+    fila.setAttribute("aria-selected", String(si));
+  }
+  const { n, total, to } = resumenVarios(gastos, gastosElegidos);
+  const nombre = n === 1 ? tr("gastos.uno") : tr("gastos.n", { n });
+  el.elegirCuenta.textContent = n === 0 ? tr("elegir.pista")
+    : total === null ? nombre : tr("elegir.cuenta", { n, total: `${nf.format(total)} ${to}` });
+  el.elegirCuenta.title = n === 0 ? "" : nombre;
+  el.elegirCuenta.classList.toggle("is-pista", n === 0);
+  const visibles = idsEnLista();
+  const todos = visibles.length > 0 && visibles.every((id) => gastosElegidos.includes(id));
+  el.elegirTodos.textContent = tr(todos ? "elegir.ninguno" : "elegir.todos");
+  for (const boton of [el.elegirCategoria, el.elegirMover, el.elegirQuitar]) boton.disabled = n === 0;
+  el.elegirMover.hidden = viajes.lista.length < 2;
+  if (n === 0) cerrarMenuElegir();
+}
+
+function onElegirFila(event) {
+  if (gastosElegidos === null) return;
+  const fila = event.target.closest(".gastos__fila[data-id]");
+  if (!fila) return;
+  // Eligiendo, tocar la fila es marcarla: ni se edita el concepto ni se copia.
+  event.preventDefault();
+  event.stopPropagation();
+  const id = fila.dataset.id;
+  gastosElegidos = event.shiftKey && ultimoElegido
+    ? rangoVarios(gastosElegidos, idsEnLista(), ultimoElegido, id)
+    : alternarVarios(gastosElegidos, id);
+  ultimoElegido = id;
+  marcarElegidos();
+  if (gastosElegidos.includes(id)) restartAnimation(fila, "is-marcada");
+}
+
+function onElegirTodos() {
+  const visibles = idsEnLista();
+  const todos = visibles.every((id) => gastosElegidos.includes(id));
+  gastosElegidos = todos ? gastosElegidos.filter((id) => !visibles.includes(id)) : rangoVarios(gastosElegidos, visibles, visibles[0], visibles.at(-1));
+  marcarElegidos();
+}
+
+function cerrarMenuElegir() {
+  el.elegirMenu.hidden = true;
+  delete el.elegirMenu.dataset.que;
+  el.elegirCategoria.setAttribute("aria-expanded", "false");
+  el.elegirMover.setAttribute("aria-expanded", "false");
+}
+
+// El mismo hueco para las categorías y los viajes: se abre encima de la barra.
+function abrirMenuElegir(que) {
+  if (el.elegirMenu.dataset.que === que) return cerrarMenuElegir();
+  const opciones = que === "categoria"
+    ? todasCategorias().map((c) => {
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.className = "elegir__opcion";
+      const icono = document.createElement("span");
+      icono.className = "gastos__icono";
+      icono.dataset.categoria = c;
+      icono.innerHTML = iconoCategoria(c);
+      const nombre = document.createElement("span");
+      nombre.textContent = nombreCategoria(c);
+      boton.append(icono, nombre);
+      boton.setAttribute("aria-label", tr("elegir.aCategoria", { categoria: nombreCategoria(c) }));
+      boton.addEventListener("click", () => recategorizarElegidos(c));
+      return boton;
+    })
+    : viajes.lista.filter((v) => v.id !== viajes.activo).map((v) => {
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.className = "elegir__opcion elegir__opcion--viaje";
+      if (v.color) boton.style.setProperty("--tono", `var(--viaje-${v.color})`);
+      boton.textContent = nombreViaje(v);
+      boton.setAttribute("aria-label", tr("elegir.aViaje", { viaje: nombreViaje(v) }));
+      boton.addEventListener("click", () => moverElegidos(v.id));
+      return boton;
+    });
+  opciones.forEach((o, i) => o.style.setProperty("--i", i));
+  el.elegirMenu.replaceChildren(...opciones);
+  el.elegirMenu.dataset.que = que;
+  el.elegirMenu.hidden = false;
+  el.elegirCategoria.setAttribute("aria-expanded", String(que === "categoria"));
+  el.elegirMover.setAttribute("aria-expanded", String(que === "mover"));
+  restartAnimation(el.elegirMenu, "is-entra");
+  opciones[0]?.focus();
+}
+
+function recategorizarElegidos(categoria) {
+  const { lista, antes } = recategorizarVarios(gastos, gastosElegidos, categoria);
+  cerrarMenuElegir();
+  if (!antes.length) return;
+  gastos = lista;
+  guardarViajes();
+  pintarGastos();
+  for (const { id } of antes) {
+    const fila = el.gastosLista.querySelector(`[data-id="${id}"]`);
+    if (fila) restartAnimation(fila, "is-recategorizada");
+  }
+  const n = antes.length === 1 ? tr("gastos.uno") : tr("gastos.n", { n: antes.length });
+  ofrecerDeshacer({ varios: { categorias: antes, texto: tr("elegir.recategorizados", { n, categoria: nombreCategoria(categoria) }) } });
+}
+
+// Se van como uno que quitas, todos a la vez pero un poco escalonados.
+function despedirFilas(ids, hecho) {
+  const filas = ids.map((id) => el.gastosLista.querySelector(`[data-id="${id}"]`)).filter(Boolean);
+  if (sinMovimiento.matches || !filas.length) return hecho();
+  filas.forEach((fila, i) => {
+    fila.style.setProperty("--i", Math.min(i, 8));
+    fila.classList.remove("is-nueva");
+    fila.classList.add("is-saliendo");
+  });
+  filas.at(-1).addEventListener("animationend", hecho, { once: true });
+}
+
+function quitarElegidos() {
+  const ids = [...gastosElegidos];
+  if (!ids.length) return;
+  cerrarMenuElegir();
+  despedirFilas(ids, () => {
+    const { lista, quitados } = quitarVarios(gastos, ids);
+    gastos = lista;
+    guardarViajes();
+    pintarGastos();
+    const n = quitados.length === 1 ? tr("gastos.uno") : tr("gastos.n", { n: quitados.length });
+    ofrecerDeshacer({ varios: { quitados, texto: tr("elegir.quitados", { n }) } });
+  });
+}
+
+function moverElegidos(destino) {
+  const ids = [...gastosElegidos];
+  cerrarMenuElegir();
+  viajes = cambiarViaje(viajes, viajes.activo, { gastos, presupuesto, cajero });
+  const { viajes: nuevos, movidos } = moverVarios(viajes, ids, viajes.activo, destino);
+  if (!movidos.length) {
+    restartAnimation(el.elegirMover, "is-mal");
+    return;
+  }
+  const otro = viajes.lista.find((v) => v.id === destino);
+  despedirFilas(movidos.map((m) => m.gasto.id), () => {
+    viajes = nuevos;
+    ({ gastos } = viajeActivo(viajes));
+    guardarViajes();
+    pintarGastos();
+    const n = movidos.length === 1 ? tr("gastos.uno") : tr("gastos.n", { n: movidos.length });
+    const resto = ids.length - movidos.length;
+    const texto = resto
+      ? tr("elegir.noCaben", { n, viaje: nombreViaje(otro), resto })
+      : tr("elegir.movidos", { n, viaje: nombreViaje(otro) });
+    ofrecerDeshacer({ varios: { movidos, a: destino, texto } });
+  });
+}
+
 function onQuitarGasto(id, fila, yaFuera = false) {
   const quitar = () => {
     const indice = gastos.findIndex((g) => g.id === id);
@@ -9550,7 +9749,7 @@ function onQuitarGasto(id, fila, yaFuera = false) {
 const DESLIZAR_ARRANQUE = 8;
 
 function empezarDeslizar(event) {
-  if (event.button !== 0 || !event.isPrimary) return;
+  if (event.button !== 0 || !event.isPrimary || gastosElegidos !== null) return;
   const fila = event.target.closest(".gastos__fila[data-id]");
   if (!fila || event.target.closest("input, textarea, select") || fila.querySelector(".gastos__editar")) return;
   if (!gastos.some((g) => g.id === fila.dataset.id)) return;
@@ -9646,6 +9845,8 @@ function ofrecerDeshacer(nuevo) {
     const { gasto, a } = nuevo.movido;
     const destino = viajes.lista.find((v) => v.id === a);
     el.deshacerTexto.textContent = tr("mover.hecho", { concepto: gasto.concepto || tr("gastos.sinConcepto"), viaje: destino ? nombreViaje(destino) : "" });
+  } else if (nuevo.varios) {
+    el.deshacerTexto.textContent = nuevo.varios.texto;
   } else if (nuevo.todos) {
     const n = nuevo.todos.length;
     el.deshacerTexto.textContent = tr("gastos.vaciados", { n: n === 1 ? tr("gastos.uno") : tr("gastos.n", { n }) });
@@ -9697,6 +9898,25 @@ function onDeshacer() {
     guardarViajes();
     pintarGastos();
     (el.gastosLista.querySelector(`[data-id="${gasto.id}"] .gastos__que`) ?? el.gastosConcepto).focus();
+    return;
+  }
+  if (quitado.varios) {
+    const { quitados, movidos, a: destino, categorias } = quitado.varios;
+    if (quitados) gastos = devolverVarios(gastos, quitados);
+    if (categorias) gastos = deshacerCategorias(gastos, categorias);
+    if (movidos) {
+      viajes = cambiarViaje(viajes, viajes.activo, { gastos, presupuesto, cajero });
+      // Al revés de como se fueron, para que cada uno caiga en su sitio.
+      viajes = [...movidos].reverse()
+        .reduce((v, { gasto, indice }) => moverGasto(v, gasto.id, destino, viajes.activo, indice), viajes);
+      ({ gastos } = viajeActivo(viajes));
+    }
+    filtroCategoria = null;
+    cascadaGastos = true;
+    olvidarDeshacer();
+    guardarViajes();
+    pintarGastos();
+    el.gastosConcepto.focus();
     return;
   }
   if (quitado.todos) {
@@ -12459,6 +12679,27 @@ function soltarOnda(event) {
 
 document.addEventListener("pointerdown", soltarOnda);
 el.gastosLista.addEventListener("pointerdown", empezarDeslizar);
+el.gastosLista.addEventListener("click", onElegirFila, true);
+el.gastosLista.addEventListener("dblclick", (e) => gastosElegidos !== null && e.stopPropagation(), true);
+el.elegirAbrir.addEventListener("click", entrarEligiendo);
+el.elegirSalir.addEventListener("click", () => {
+  salirEligiendo();
+  el.elegirAbrir.focus();
+});
+el.elegirTodos.addEventListener("click", onElegirTodos);
+el.elegirCategoria.addEventListener("click", () => abrirMenuElegir("categoria"));
+el.elegirMover.addEventListener("click", () => abrirMenuElegir("mover"));
+el.elegirQuitar.addEventListener("click", quitarElegidos);
+el.elegirMover.addEventListener("animationend", () => el.elegirMover.classList.remove("is-mal"));
+// Antes que el Escape de siempre, que cerraría los gastos enteros.
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || gastosElegidos === null || el.gastos.hidden) return;
+  event.preventDefault();
+  event.stopPropagation();
+  if (!el.elegirMenu.hidden) return cerrarMenuElegir();
+  salirEligiendo();
+  el.elegirAbrir.focus();
+}, true);
 
 const SIN_APLASTAR = ".field__select, .header__tasa, .gastos__cabeza, .tramos__desde";
 

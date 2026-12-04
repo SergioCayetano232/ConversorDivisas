@@ -73,6 +73,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   quitas uno o los vacías todos sin querer, tienes cinco segundos para
   deshacerlo. También se quita arrastrándolo a la izquierda: se va tiñendo de
   rojo y, pasado un tercio de la fila (o lanzándolo rápido), sale volando
+- Varios gastos a la vez, con la casilla de al lado de ordenar: tocas los que quieras (con Shift, todo el tramo) y abajo te dice cuántos y cuánto suman, para cambiarles la categoría, llevarlos a otro viaje o quitarlos de golpe. Todo se puede deshacer, y con `Esc` dejas de elegir
 - La nota del día: pasando por el nombre de un día sale "✎ ¿Qué tal el día?",
   y pulsándolo le pones una línea ("Playa en Kamakura") que se queda debajo, en
   cursiva, como en un diario. Va también en el resumen para WhatsApp, al lado
