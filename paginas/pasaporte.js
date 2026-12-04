@@ -48,6 +48,7 @@ function crearSello(s, i) {
   boton.style.setProperty("--dx", `${(s.giro * 7) % 13}px`);
   boton.style.setProperty("--dy", `${(s.giro * 5) % 11}px`);
   if (s.color) boton.dataset.color = s.color;
+  boton.dataset.divisa = s.divisa;
   const dias = s.dias === 1 ? tr("pasaporte.unDia") : tr("pasaporte.nDias", { n: s.dias });
   const largo = { day: "numeric", month: "short", year: "numeric" };
   boton.setAttribute("aria-label", tr(s.veces > 1 ? "pasaporte.selloAriaVeces" : "pasaporte.selloAria", {
@@ -137,6 +138,17 @@ async function init() {
   }
   pintarCifras(resumen);
   pintarLibreta(resumen.sellos);
+  marcarNuevo(new URLSearchParams(location.search).get("sello"));
+}
+
+// Si vienes del popup por un sello recién ganado, la página se va a ese y le
+// da un brillo cuando cae, para que no tengas que buscarlo.
+function marcarNuevo(divisa) {
+  const sello = divisa && el.libreta.querySelector(`.sello[data-divisa="${CSS.escape(divisa)}"]`);
+  if (!sello) return;
+  sello.classList.add("is-nuevo");
+  const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  sello.scrollIntoView({ block: "center", behavior: quieto ? "auto" : "smooth" });
 }
 
 init();

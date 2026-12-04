@@ -292,6 +292,10 @@ const el = {
   cadaDiaChips: document.getElementById("cada-dia-chips"),
   cadaDiaCerrar: document.getElementById("cada-dia-cerrar"),
   gemelos: document.getElementById("gemelos"),
+  selloNuevo: document.getElementById("sello-nuevo"),
+  selloNuevoBoton: document.getElementById("sello-nuevo-boton"),
+  selloNuevoBandera: document.getElementById("sello-nuevo-bandera"),
+  selloNuevoTexto: document.getElementById("sello-nuevo-texto"),
   gemelosTexto: document.getElementById("gemelos-texto"),
   gemelosJuntar: document.getElementById("gemelos-juntar"),
   gemelosNo: document.getElementById("gemelos-no"),
@@ -9138,6 +9142,7 @@ function cerrarGastos() {
   salirEligiendo();
   el.gastos.hidden = true;
   el.abrirGastos.setAttribute("aria-expanded", "false");
+  pintarSelloNuevo(null);
   noVaciar();
   quitado = null;
   el.deshacer.hidden = true;
@@ -9169,6 +9174,7 @@ function onApuntarGasto(event) {
   }
   raroAvisado = null;
   repetidoAvisado = null;
+  const sellosAntes = todosLosViajes(cambiarViaje(viajes, viajes.activo, { gastos }));
   gastos = noches.length > 1 ? apuntarNoches(gastos, noches) : apuntarGasto(gastos, gasto);
   sonar("moneda");
   gastoNuevo = noches[0].id;
@@ -9183,12 +9189,29 @@ function onApuntarGasto(event) {
   pintarCategoriaNueva();
   guardarViajes();
   pintarGastos();
+  pintarSelloNuevo(selloNuevo(sellosAntes, todosLosViajes(viajes)));
   restartAnimation(el.abrirGastos, "is-apuntado");
   el.gastosLista.scrollTop = 0;
   monedaAlGasto(noches[0].id, `+${nf.format(gasto.valor)}`);
   el.gastosConcepto.focus();
   // Ya tenía el foco, así que no salta el evento: las pinto a mano para el siguiente.
   pintarFrecuentes();
+}
+
+// El primer gasto en una divisa nueva estampa un sello: sale un momento encima
+// de la lista y, pulsándolo, abre el pasaporte por esa página.
+const SELLO_NUEVO_MS = 6000;
+let selloNuevoTiempo = null;
+
+function pintarSelloNuevo(sello) {
+  clearTimeout(selloNuevoTiempo);
+  el.selloNuevo.hidden = !sello;
+  if (!sello) return;
+  el.selloNuevo.dataset.divisa = sello.divisa;
+  el.selloNuevoBandera.textContent = sello.bandera || "🛂";
+  el.selloNuevoTexto.textContent = tr("selloNuevo.texto", { nombre: sello.nombre });
+  restartAnimation(el.selloNuevo, "is-estampa");
+  selloNuevoTiempo = setTimeout(() => pintarSelloNuevo(null), SELLO_NUEVO_MS);
 }
 
 // Desde el botón de apuntar, la cifra vuela en arco hasta su gasto en la
@@ -12373,6 +12396,7 @@ function bindEvents() {
   el.viajesCalendario.addEventListener("click", descargarCalendario);
   el.viajesAnio.addEventListener("click", () => chrome.tabs.create({ url: `/paginas/resumen.html?anio=${el.viajesAnio.dataset.anio}` }));
   el.viajesPasaporte.addEventListener("click", () => chrome.tabs.create({ url: "/paginas/pasaporte.html" }));
+  el.selloNuevoBoton.addEventListener("click", () => chrome.tabs.create({ url: `/paginas/pasaporte.html?sello=${encodeURIComponent(el.selloNuevo.dataset.divisa)}` }));
   el.viajesAbrirArchivo.addEventListener("click", () => {
     archivoAbierto = !archivoAbierto;
     indiceAbierto = false;

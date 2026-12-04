@@ -1090,6 +1090,13 @@ function resumenPasaporte(lista) {
   return { sellos, sitios: sellos.length, dias: dias.size };
 }
 
+// El sello que acabas de ganar: el de una divisa que antes no tenía ninguno.
+// Volver a Japón no cuenta, que ese ya lo tienes.
+function selloNuevo(antes, despues) {
+  const habia = new Set(sellosPasaporte(antes).map((s) => s.clave));
+  return sellosPasaporte(despues).find((s) => !habia.has(s.clave)) ?? null;
+}
+
 // Tal día como hoy: lo que gastaste este mismo día de otro año, del viaje que
 // sea, archivados también. Si hay varios años, el más cercano. El 29 de
 // febrero, los años que no lo tienen, sale el 28. Lo pagado aparte no cuenta,
