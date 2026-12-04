@@ -14912,6 +14912,72 @@ body::after {
   animation: fade 500ms var(--ease-out) backwards;
 }
 
+/* La media móvil: en puntos y fina, que acompañe sin quitarle sitio a la tasa. */
+.trend__movil {
+  fill: none;
+  stroke: var(--mist);
+  stroke-width: 1.4;
+  stroke-dasharray: 1 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.8;
+  animation: fade 600ms var(--ease-out) 900ms backwards;
+}
+
+.trend__movil-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  color: var(--muted);
+  background: transparent;
+  border: 1px dashed var(--hairline-strong);
+  border-radius: 999px;
+  font: inherit;
+  font-size: 10px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--fast) var(--ease), border-color var(--fast) var(--ease), background var(--fast) var(--ease);
+}
+
+.trend__movil-boton svg {
+  width: 13px;
+  height: 9px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-dasharray: 0.5 2.6;
+  stroke-linecap: round;
+}
+
+.trend__movil-boton[aria-pressed="true"] {
+  color: var(--mist);
+  border-style: solid;
+  background: var(--slate);
+}
+
+/* La rayita del botón se pone del color de cómo va hoy contra su media. */
+.trend__movil-boton[aria-pressed="true"][data-lado="sobre"] svg {
+  color: var(--jade);
+}
+
+.trend__movil-boton[aria-pressed="true"][data-lado="bajo"] svg {
+  color: var(--cinnabar);
+}
+
+.trend__movil-boton:hover,
+.trend__movil-boton:focus-visible {
+  color: var(--mist);
+  border-color: var(--brass-dim);
+  outline: none;
+}
+
+.trend__movil-boton:active {
+  transform: scale(0.94);
+}
+
 .trend__comparar {
   display: flex;
   align-items: center;
@@ -16296,6 +16362,7 @@ kbd {
   .trend__hoy,
   .trend__hoy::after,
   .chuleta__fila.is-nueva,
+  .trend__movil,
   .trend__viaje,
   .cuenta__plato.is-nueva,
   .presupuesto__tope-campo.is-sugerido,

@@ -453,6 +453,9 @@ const el = {
   tipFecha: document.getElementById("tip-fecha"),
   tipValor: document.getElementById("tip-valor"),
   tipCajero: document.getElementById("tip-cajero"),
+  trendMovil: document.getElementById("trend-movil"),
+  trendMovilBoton: document.getElementById("trend-movil-boton"),
+  trendMovilTexto: document.getElementById("trend-movil-texto"),
   tipViaje: document.getElementById("tip-viaje"),
   trendViajes: document.getElementById("trend-viajes"),
   trendMonedas: document.getElementById("trend-monedas"),
@@ -1452,6 +1455,7 @@ function hideTrend() {
   quitarMedida();
   escalaGrafico = null;
   pintarOtra(null);
+  pintarMovil();
   pararTransformar();
   el.trendAnios.replaceChildren();
   serie = [];
@@ -1709,6 +1713,7 @@ function renderTrend(puntos) {
   escalaGrafico = otra ? [...values, ...otra.filter((v) => v !== null)] : values;
   coords = coordenadas(values, escalaGrafico);
   pintarOtra(otra);
+  pintarMovil();
 
   const { line, area } = trazos(coords);
   el.trendLine.setAttribute("d", line);
@@ -2225,6 +2230,7 @@ function reescalarGrafico() {
   coords = coordenadas(values, escalaGrafico);
   const final = trazos(coords);
   pintarOtra(otra);
+  pintarMovil(false);
   pintarMomento(values);
   pintarLeyendaEncima();
   quitarMedida();
@@ -2237,6 +2243,33 @@ function reescalarGrafico() {
     transformarCurva(vieja, coords, final);
   }
   dibujarLinea(true);
+}
+
+// La media móvil, en puntos por debajo de la línea. Se queda como la dejes.
+const MOVIL_KEY = "mediaMovil";
+let conMediaMovil = true;
+
+function pintarMovil(entra = true) {
+  const values = serie.map((p) => p.valor);
+  const lectura = escalaGrafico ? lecturaMediaMovil(values) : null;
+  el.trendMovilBoton.hidden = !lectura;
+  el.trendMovil.setAttribute("d", lectura && conMediaMovil ? trazoConHuecos(mediaMovil(values, lectura.ventana), escalaGrafico) : "");
+  if (!lectura) return;
+  const n = lectura.ventana;
+  el.trendMovilTexto.textContent = tr("movil.boton", { n });
+  el.trendMovilBoton.setAttribute("aria-pressed", String(conMediaMovil));
+  const pct = nfPercent.format(Math.abs(lectura.sobre)).replace(/^[+−-]/, "");
+  el.trendMovilBoton.title = conMediaMovil
+    ? `${tr(lectura.sobre >= 0 ? "movil.sobre" : "movil.bajo", { n, pct })}. ${tr("movil.quitar", { n })}`
+    : tr("movil.poner", { n });
+  el.trendMovilBoton.dataset.lado = lectura.sobre >= 0 ? "sobre" : "bajo";
+  if (entra && conMediaMovil) restartAnimation(el.trendMovil);
+}
+
+function onMediaMovil() {
+  conMediaMovil = !conMediaMovil;
+  chrome.storage.local.set({ [MOVIL_KEY]: conMediaMovil }).catch((error) => console.warn("No se pudo guardar la media", error));
+  pintarMovil();
 }
 
 function pintarOtra(otra) {
@@ -12407,6 +12440,7 @@ function bindEvents() {
   el.cajeroTraer.addEventListener("click", onTraer);
   el.cadaDiaCerrar.addEventListener("click", onCadaDiaNo);
   el.gemelosJuntar.addEventListener("click", onJuntarGemelos);
+  el.trendMovilBoton.addEventListener("click", onMediaMovil);
   el.gemelosNo.addEventListener("click", onGemelosNo);
   el.gemelos.addEventListener("animationend", () => el.gemelos.classList.remove("is-nuevo"));
   // Sin robar el foco: al salir del campo se pliegan los frecuentes de arriba,
@@ -12742,6 +12776,10 @@ async function init() {
     console.warn("No se pudo leer tu divisa", error);
   }
   // Antes que el gráfico, para que la primera vez ya salga con la otra encima.
+  chrome.storage.local.get(MOVIL_KEY).then((guardado) => {
+    conMediaMovil = guardado[MOVIL_KEY] !== false;
+    if (hayGrafico) pintarMovil(false);
+  }).catch((error) => console.warn("No se pudo leer la media", error));
   chrome.storage.local.get(COMPARAR_KEY).then((guardado) => {
     compararCon = isValidCode(guardado[COMPARAR_KEY]) ? guardado[COMPARAR_KEY] : null;
     if (compararCon && hayGrafico) cargarComparacion(trendId);

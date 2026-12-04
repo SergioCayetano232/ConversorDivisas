@@ -617,6 +617,35 @@ function cambiosComparados(serie, rebasada) {
 }
 
 // La línea de la otra, que puede tener huecos: después de uno empieza otro trazo.
+// La media móvil: cada día, la media de los últimos tantos. Con pocos días no
+// tiene sentido; con muchos, una ventana larga, que si no copia la línea.
+// Los primeros días, sin bastantes detrás, se quedan en hueco.
+function ventanaMediaMovil(n) {
+  if (n < 15) return 0;
+  if (n < 45) return 5;
+  if (n < 130) return 20;
+  if (n < 600) return 50;
+  return 200;
+}
+
+function mediaMovil(valores, ventana) {
+  if (!(ventana > 1) || valores.length < ventana) return [];
+  let suma = 0;
+  return valores.map((v, i) => {
+    suma += v;
+    if (i >= ventana) suma -= valores[i - ventana];
+    return i >= ventana - 1 ? suma / ventana : null;
+  });
+}
+
+// Lo de hoy contra su media: por encima, la divisa de destino está cara.
+function lecturaMediaMovil(valores) {
+  const ventana = ventanaMediaMovil(valores.length);
+  const media = mediaMovil(valores, ventana).at(-1);
+  if (!(media > 0)) return null;
+  return { ventana, media, sobre: valores.at(-1) / media - 1 };
+}
+
 function trazoConHuecos(rebasada, escala) {
   const stepX = (100 - PAD_X * 2) / (rebasada.length - 1);
   const y = alturaEn(escala);
