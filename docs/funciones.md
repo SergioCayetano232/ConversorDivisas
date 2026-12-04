@@ -318,6 +318,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
 - Conceptos que son lo mismo escrito distinto ("Taxi" y "taxis", "7eleven" y "7-Eleven", una errata): encima de la lista pregunta **¿Es lo mismo?**, y con **Juntar** pasan todos a llamarse como el que más usas (se puede deshacer); con ✕ no vuelve a preguntar
 - Media móvil en la gráfica de la tasa: una línea de puntos con la media de los últimos 5, 20, 50 o 200 días según el periodo; el botón **media N d** la enciende o la apaga, y su título dice cuánto va hoy la tasa por encima o por debajo
 - El historial de conversiones guarda las últimas 50 y, a partir de 6, lleva un buscador: por código, por el nombre de la divisa ("yen", "dólar") o por la cantidad ("1000" encuentra 1.000,00); Escape borra lo escrito
+- Al cambiar de pestaña debajo del resultado, la píldora va como una gota: se estira hasta la nueva, adelgaza por el camino y se encoge al llegar (con "reducir movimiento", el salto de siempre)
 - Notas en los gastos: al pulsar el concepto, debajo de la tira de días hay
   un campo para lo que no cabe en él ("pedir factura", "pagó Ana"). Sale en
   pequeño debajo del gasto y la lupa también busca ahí. Al volver a apuntarlo

@@ -12220,6 +12220,12 @@ body::after {
   transition: transform var(--mid) var(--ease-spring);
 }
 
+/* Mientras corre la gota manda ella: sin esto el salto de siempre iba por
+   debajo y se veían dos píldoras. */
+.vistas__pildora.is-liquida {
+  transition: none;
+}
+
 .vistas[data-vista="extras"] { --i: 1; }
 .vistas[data-vista="avisos"] { --i: 2; }
 .vistas[data-vista="chuleta"] { --i: 3; }

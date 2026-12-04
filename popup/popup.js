@@ -457,6 +457,7 @@ const el = {
   tipFecha: document.getElementById("tip-fecha"),
   tipValor: document.getElementById("tip-valor"),
   tipCajero: document.getElementById("tip-cajero"),
+  vistasPildora: document.getElementById("vistas-pildora"),
   trendMovil: document.getElementById("trend-movil"),
   trendMovilBoton: document.getElementById("trend-movil-boton"),
   trendMovilTexto: document.getElementById("trend-movil-texto"),
@@ -2382,12 +2383,41 @@ function pintarVista() {
   }
 }
 
+// La píldora va como una gota: el borde de delante se estira hasta la nueva,
+// el de detrás le alcanza después, y por el camino adelgaza un poco. Cuanto
+// más lejos, más tarda, pero sin pasarse, que es para cambiar de pestaña.
+function derramarPildora(antes, nueva) {
+  const pildora = el.vistasPildora;
+  const de = [...el.botonesVista].find((b) => b.dataset.vista === antes);
+  const a = [...el.botonesVista].find((b) => b.dataset.vista === nueva);
+  pildora.getAnimations().forEach((animacion) => animacion.cancel());
+  if (sinMovimiento.matches || !de || !a || !pildora.offsetWidth) return;
+  // La píldora empieza a 2 px del borde, como los botones.
+  const x0 = de.offsetLeft - 2;
+  const x1 = a.offsetLeft - 2;
+  const ancho = pildora.offsetWidth;
+  const lejos = Math.abs(x1 - x0);
+  const hacia = x1 > x0 ? 1 : -1;
+  const duracion = Math.min(380 + lejos * 0.8, 620);
+  pildora.classList.add("is-liquida");
+  const gota = pildora.animate([
+    { transform: `translateX(${x0}px)`, width: `${ancho}px`, easing: "cubic-bezier(0.5, 0, 0.6, 1)" },
+    // Estirada entre las dos, fina como un hilo de miel.
+    { transform: `translateX(${hacia > 0 ? x0 : x1}px) scaleY(0.72)`, width: `${lejos + ancho}px`, offset: 0.42, easing: "cubic-bezier(0.2, 0.9, 0.3, 1.25)" },
+    { transform: `translateX(${x1}px)`, width: `${ancho}px` },
+  ], { duration: duracion });
+  gota.finished.catch(() => {}).finally(() => {
+    if (!pildora.getAnimations().length) pildora.classList.remove("is-liquida");
+  });
+}
+
 function cambiarVista(nueva) {
   if (nueva === vista) return;
   const antes = vista;
   vista = nueva;
   cerrarBandeja();
   dejarDeMirar();
+  derramarPildora(antes, nueva);
   pintarVista();
   deslizarVista(VISTAS.indexOf(nueva) > VISTAS.indexOf(antes) ? 1 : -1);
   if (vista === "evolucion" && hayGrafico) dibujarLinea();
