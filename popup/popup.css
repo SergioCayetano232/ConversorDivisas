@@ -14441,6 +14441,52 @@ body::after {
 
 /* Con cinco años, una raya fina en cada cambio de año, con el año abajo. No se
    llevan el ratón, que es del gráfico. */
+/* Las franjas de tus viajes: crecen desde el suelo detrás de la línea, del
+   color de cada viaje, con su bandera arriba. Una de un día sigue viéndose. */
+.trend__viajes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.trend__viaje {
+  --tono: var(--viaje-oro);
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 4px;
+  display: flex;
+  justify-content: center;
+  padding-top: 1px;
+  font-size: 9px;
+  line-height: 1;
+  border-inline: 1px solid color-mix(in srgb, var(--tono) 45%, transparent);
+  background: linear-gradient(to top,
+    color-mix(in srgb, var(--tono) 22%, transparent),
+    color-mix(in srgb, var(--tono) 6%, transparent));
+  transform-origin: 50% 100%;
+  animation: viaje-crece 640ms var(--ease-spring) backwards;
+  animation-delay: calc(700ms + var(--n, 0) * 110ms);
+}
+
+.trend__viaje[data-color="azul"] { --tono: var(--viaje-azul); }
+.trend__viaje[data-color="coral"] { --tono: var(--viaje-coral); }
+.trend__viaje[data-color="jade"] { --tono: var(--viaje-jade); }
+.trend__viaje[data-color="lila"] { --tono: var(--viaje-lila); }
+.trend__viaje[data-color="rosa"] { --tono: var(--viaje-rosa); }
+
+@keyframes viaje-crece {
+  from {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+}
+
+.trend__tip-viaje {
+  font-size: 10px;
+  color: var(--muted);
+}
+
 .trend__anios {
   position: absolute;
   inset: 0;
@@ -16205,6 +16251,7 @@ kbd {
   .trend__hoy,
   .trend__hoy::after,
   .chuleta__fila.is-nueva,
+  .trend__viaje,
   .cuenta__plato.is-nueva,
   .presupuesto__tope-campo.is-sugerido,
   .tarjetas-viaje__trozo.is-nuevo,

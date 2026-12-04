@@ -449,6 +449,8 @@ const el = {
   tipFecha: document.getElementById("tip-fecha"),
   tipValor: document.getElementById("tip-valor"),
   tipCajero: document.getElementById("tip-cajero"),
+  tipViaje: document.getElementById("tip-viaje"),
+  trendViajes: document.getElementById("trend-viajes"),
   trendMonedas: document.getElementById("trend-monedas"),
   trendCajero: document.getElementById("trend-cajero"),
   pie: document.getElementById("trend-pie"),
@@ -1482,6 +1484,9 @@ function mirar(i) {
   el.lienzo.style.setProperty("--mirando-x", `${coords[i].x}%`);
   el.tipFecha.textContent = fechaCorta(punto.fecha);
   el.tipValor.textContent = nfRate.format(punto.valor);
+  const enViaje = viajesGrafico.find((f) => i >= f.i1 && i <= f.i2);
+  el.tipViaje.hidden = !enViaje;
+  if (enViaje) el.tipViaje.textContent = `${enViaje.bandera} ${enViaje.nombre}`.trim();
   const sacaste = retiradasGrafico.filter((r) => r.i === i);
   el.tipCajero.hidden = !sacaste.length;
   if (sacaste.length) {
@@ -2123,6 +2128,25 @@ function dibujarLinea(seTransforma = false) {
   restartAnimation(el.trendHoy);
   pintarExtremos(serie.map((p) => p.valor));
   pintarRetiradasGrafico();
+  pintarViajesGrafico();
+}
+
+// Tus viajes con este par, como franjas del color de cada uno detrás de la
+// línea, con la bandera arriba. Así se ve si fuiste en buen momento.
+let viajesGrafico = [];
+
+function pintarViajesGrafico() {
+  viajesGrafico = viajesEnSerie(viajes, el.from.value, el.to.value, serie);
+  el.trendViajes.replaceChildren(...viajesGrafico.map((f, n) => {
+    const franja = document.createElement("span");
+    franja.className = "trend__viaje";
+    if (f.color) franja.dataset.color = f.color;
+    franja.style.setProperty("--n", n);
+    franja.style.left = `${coords[f.i1].x}%`;
+    franja.style.width = `${coords[f.i2].x - coords[f.i1].x}%`;
+    franja.textContent = f.bandera;
+    return franja;
+  }));
 }
 
 // Los días que sacaste del cajero, como monedas sobre la línea. Pasando por

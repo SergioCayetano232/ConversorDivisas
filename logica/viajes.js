@@ -1621,6 +1621,30 @@ function retiradasEnSerie(viajes, from, to, serie) {
     .sort((a, b) => a.i - b.i);
 }
 
+// Tus viajes encima del gráfico: una franja del primer al último día que
+// pagaste algo con este par, en cualquiera de los dos sentidos. Lo pagado
+// aparte no cuenta, que el vuelo se compra meses antes y estiraría la franja.
+// Un viaje de fin de semana no tiene tasa propia: se queda en el viernes.
+function viajesEnSerie(viajes, from, to, serie) {
+  if (!viajes || !Array.isArray(serie) || serie.length < 2) return [];
+  const primero = serie[0].fecha;
+  const ultimo = serie.at(-1).fecha;
+  return todosLosViajes(viajes).map((v) => {
+    const suyos = delDiaADia(v.gastos ?? []).filter((g) => (g.from === from && g.to === to) || (g.from === to && g.to === from));
+    if (!suyos.length) return null;
+    const dias = suyos.map((g) => isoLocal(new Date(g.cuando))).sort();
+    const desde = dias[0];
+    const hasta = dias.at(-1);
+    if (hasta < primero || desde > ultimo) return null;
+    const i2 = serie.findLastIndex((p) => p.fecha <= hasta);
+    const i1 = Math.min(Math.max(serie.findIndex((p) => p.fecha >= desde), 0), i2);
+    return {
+      id: v.id, nombre: v.nombre || tr("viajes.sinNombre"), color: v.color ?? null,
+      bandera: banderaDivisa(suyos[0].from), desde, hasta, i1, i2,
+    };
+  }).filter(Boolean).sort((a, b) => a.i1 - b.i1);
+}
+
 // La media de lo que se quedó el banco, pesada por lo que sacaste cada vez.
 function resumenRetiradas(lista) {
   if (!lista.length) return null;
