@@ -313,6 +313,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   de él, verde, dorada pasado el 80 % y roja si te pasas, y pasando el ratón,
   cuánto te queda ("85,00 de 100,00: te quedan 15,00 EUR")
 - Y si no sabes qué tope poner, en cada campo sale de pista lo que te tocaría repartiendo el presupuesto como en tus otros viajes ("≈ 420"), y con **💡 Topes como sueles repartir** se ponen en los que tengas vacíos
+- **🛂 Pasaporte**, en la lista de viajes: una página con un sello por cada país en el que has pagado algo, del color del viaje, que caen uno detrás de otro; pulsar uno abre la tarjeta de ese viaje
 - Notas en los gastos: al pulsar el concepto, debajo de la tira de días hay
   un campo para lo que no cabe en él ("pedir factura", "pagó Ana"). Sale en
   pequeño debajo del gasto y la lupa también busca ahí. Al volver a apuntarlo

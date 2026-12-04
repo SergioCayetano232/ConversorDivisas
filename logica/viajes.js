@@ -1023,6 +1023,73 @@ function categoriaDelDia(delDia) {
 
 // Si a mitad de viaje cambias de divisa no las mezclo: un total por cada una,
 // la que más suma primero.
+// El pasaporte: un sello por cada sitio en el que has estado, sacado de la
+// divisa de lo que pagaste allí. Volver no es otro sello: el mismo, con las
+// veces. Lo pagado aparte no cuenta, que el vuelo se paga desde casa.
+const FORMAS_SELLO = ["redondo", "rectangulo", "ovalo", "octogono"];
+
+// Siempre la misma forma y el mismo giro para el mismo sitio, que el pasaporte
+// no cambie cada vez que lo abres.
+function huellaSello(texto) {
+  let h = 7;
+  for (const c of texto) h = (h * 31 + c.codePointAt(0)) % 100003;
+  return h;
+}
+
+function sellosPasaporte(lista) {
+  const sellos = new Map();
+  for (const viaje of lista ?? []) {
+    const grupos = new Map();
+    for (const g of delDiaADia(viaje.gastos ?? [])) {
+      if (!(g.valor > 0) || g.from === g.to || !isValidCode(g.from)) continue;
+      if (!grupos.has(g.from)) grupos.set(g.from, []);
+      grupos.get(g.from).push(g);
+    }
+    for (const [clave, suyos] of grupos) {
+      const sello = sellos.get(clave) ?? { clave, dias: new Set(), viajes: [], n: 0 };
+      for (const g of suyos) sello.dias.add(isoLocal(new Date(g.cuando)));
+      sello.n += suyos.length;
+      sello.viajes.push({ id: viaje.id, nombre: viaje.nombre || tr("viajes.sinNombre"), color: viaje.color ?? null, desde: [...suyos].sort((x, y) => x.cuando - y.cuando)[0].cuando });
+      sellos.set(clave, sello);
+    }
+  }
+  return [...sellos.values()].map((s) => {
+    const viajes = s.viajes.sort((x, y) => x.desde - y.desde);
+    const dias = [...s.dias].sort();
+    const divisa = s.clave;
+    // El euro no dice el país: sale como la zona euro.
+    const region = divisa !== "EUR" ? divisa.slice(0, 2) : null;
+    const h = huellaSello(s.clave);
+    return {
+      clave: s.clave,
+      divisa,
+      region,
+      // Sin el artículo, que en un sello "EL REINO UNIDO" queda raro.
+      nombre: nombrePais(region).replace(/^(el|la|the) /i, ""),
+      bandera: banderaDivisa(divisa),
+      desde: dias[0],
+      hasta: dias.at(-1),
+      dias: dias.length,
+      veces: viajes.length,
+      viaje: viajes[0].id,
+      color: viajes[0].color,
+      forma: FORMAS_SELLO[h % FORMAS_SELLO.length],
+      giro: (h % 25) - 12,
+    };
+  }).sort((a, b) => a.desde.localeCompare(b.desde));
+}
+
+// Lo de arriba de la página: cuántos sellos, cuántos sitios y cuántos días fuera,
+// sin contar dos veces un día con dos divisas (Viena y Budapest el mismo día).
+function resumenPasaporte(lista) {
+  const sellos = sellosPasaporte(lista);
+  const dias = new Set();
+  for (const viaje of lista ?? []) {
+    for (const g of delDiaADia(viaje.gastos ?? [])) if (g.valor > 0) dias.add(isoLocal(new Date(g.cuando)));
+  }
+  return { sellos, sitios: sellos.length, dias: dias.size };
+}
+
 // Tal día como hoy: lo que gastaste este mismo día de otro año, del viaje que
 // sea, archivados también. Si hay varios años, el más cercano. El 29 de
 // febrero, los años que no lo tienen, sale el 28. Lo pagado aparte no cuenta,

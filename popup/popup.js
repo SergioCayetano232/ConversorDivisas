@@ -124,6 +124,7 @@ const el = {
   cuentaN: document.getElementById("cuenta-n"),
   cuentaGente: document.getElementById("cuenta-gente"),
   cuentaModos: document.getElementById("cuenta-modos"),
+  viajesPasaporte: document.getElementById("viajes-pasaporte"),
   presupuestoTopesSugeridos: document.getElementById("presupuesto-topes-sugeridos"),
   tarjetasViaje: document.getElementById("tarjetas-viaje"),
   tarjetasViajeBarra: document.getElementById("tarjetas-viaje-barra"),
@@ -8511,7 +8512,8 @@ function pintarViajes() {
   const [anio] = aniosConGastos(todosLosViajes(viajes));
   el.viajesCsv.hidden = todosLosViajes(viajes).length < 2;
   el.viajesAnio.hidden = !anio;
-  el.viajesPie.hidden = !anio;
+  el.viajesPasaporte.hidden = sellosPasaporte(todosLosViajes(viajes)).length === 0;
+  el.viajesPie.hidden = !anio && el.viajesPasaporte.hidden;
   if (anio) {
     el.viajesAnio.textContent = tr("anio.abrir", { anio });
     el.viajesAnio.title = tr("anio.abrirTitulo", { anio });
@@ -12217,6 +12219,7 @@ function bindEvents() {
   el.viajesCsv.addEventListener("click", () => descargarCsv(csvViajes(todosLosViajes(viajes)), tr("csv.archivoViajes"), el.viajesCsv));
   el.viajesCalendario.addEventListener("click", descargarCalendario);
   el.viajesAnio.addEventListener("click", () => chrome.tabs.create({ url: `/paginas/resumen.html?anio=${el.viajesAnio.dataset.anio}` }));
+  el.viajesPasaporte.addEventListener("click", () => chrome.tabs.create({ url: "/paginas/pasaporte.html" }));
   el.viajesAbrirArchivo.addEventListener("click", () => {
     archivoAbierto = !archivoAbierto;
     indiceAbierto = false;

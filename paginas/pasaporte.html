@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ConversorDivisas · Tu pasaporte</title>
+  <link rel="icon" href="../icons/icon48.png">
+  <link rel="stylesheet" href="copia.css">
+  <link rel="stylesheet" href="pasaporte.css">
+  <script src="../comun/tema.js"></script>
+</head>
+<body>
+  <!-- La tinta de todos los sellos: un poco corrida, que no parezca dibujada con regla. -->
+  <svg class="oculto" width="0" height="0" aria-hidden="true">
+    <filter id="tinta" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="4"/>
+      <feDisplacementMap in="SourceGraphic" scale="2.4"/>
+    </filter>
+  </svg>
+  <main class="pagina">
+    <header class="cabeza">
+      <img class="cabeza__logo" src="../icons/icon128.png" alt="" width="44" height="44">
+      <div>
+        <p class="cabeza__app">ConversorDivisas</p>
+        <h1 class="cabeza__titulo" data-t="pasaporte.titulo">Tu pasaporte</h1>
+      </div>
+    </header>
+    <p class="intro" data-t="pasaporte.intro">Un sello por cada sitio en el que has pagado algo. Pulsa uno para ver la tarjeta de ese viaje.</p>
+
+    <ul class="cifras cifras--pequenas pasaporte__cifras" id="cifras" aria-live="polite"></ul>
+
+    <section class="libreta" id="libreta" aria-labelledby="libreta-titulo">
+      <h2 class="libreta__titulo" id="libreta-titulo" data-t="pasaporte.visados">Visados</h2>
+    </section>
+    <p class="error" id="vacio" role="status" data-t="pasaporte.vacio" hidden>Aún no hay sellos: apunta algún gasto de un viaje en otra divisa y saldrá aquí.</p>
+
+    <footer class="pie">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8l5 2v4c0 3-2.2 5.3-5 6.4-2.8-1.1-5-3.4-5-6.4v-4z"/></svg>
+      <span data-t="pasaporte.pie">Sale de tus gastos, en este ordenador. No se manda a ningún sitio.</span>
+    </footer>
+  </main>
+
+  <script src="../comun/luz.js"></script>
+  <script src="../comun/textos.js"></script>
+  <script src="../logica/divisas.js"></script>
+  <script src="../logica/conversor.js"></script>
+  <script src="../logica/alli.js"></script>
+  <script src="../logica/leer.js"></script>
+  <script src="../logica/gastos.js"></script>
+  <script src="../logica/viajes.js"></script>
+  <script src="../logica/presupuesto.js"></script>
+  <script src="../logica/copiar.js"></script>
+  <script src="../logica/medidas.js"></script>
+  <script src="../logica/avisos.js"></script>
+  <script src="../logica/datos.js"></script>
+  <script src="../logica/web.js"></script>
+  <script src="pasaporte.js"></script>
+</body>
+</html>

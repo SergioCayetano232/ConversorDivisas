@@ -5136,6 +5136,11 @@ body::after {
   background: color-mix(in srgb, var(--brass) 8%, transparent);
 }
 
+/* Juntos, que el del año ya se lleva el margen. */
+.viajes__anio:not([hidden]) + .viajes__pasaporte {
+  margin-left: 0;
+}
+
 .viajes__anio:hover,
 .viajes__anio:focus-visible {
   outline: none;
