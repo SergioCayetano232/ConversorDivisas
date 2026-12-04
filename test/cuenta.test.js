@@ -7,20 +7,20 @@ const {
 test("sin nada guardado, un 10 % entre dos", () => {
   assert.deepEqual(leerCuenta(undefined), CUENTA_POR_DEFECTO);
   assert.deepEqual(leerCuenta("hola"), CUENTA_POR_DEFECTO);
-  assert.deepEqual(CUENTA_POR_DEFECTO, { propina: 10, personas: 2, redondear: false });
+  assert.deepEqual(CUENTA_POR_DEFECTO, { propina: 10, personas: 2, redondear: false, porPlatos: false });
 });
 
 test("lo guardado se respeta si tiene sentido", () => {
-  assert.deepEqual(leerCuenta({ propina: 18, personas: 4 }), { propina: 18, personas: 4, redondear: false });
-  assert.deepEqual(leerCuenta({ propina: 0, personas: 1 }), { propina: 0, personas: 1, redondear: false });
+  assert.deepEqual(leerCuenta({ propina: 18, personas: 4 }), { propina: 18, personas: 4, redondear: false, porPlatos: false });
+  assert.deepEqual(leerCuenta({ propina: 0, personas: 1 }), { propina: 0, personas: 1, redondear: false, porPlatos: false });
 });
 
 test("lo que no tiene sentido vuelve a lo de siempre, cada cosa por su lado", () => {
-  assert.deepEqual(leerCuenta({ propina: -5, personas: 3 }), { propina: 10, personas: 3, redondear: false });
-  assert.deepEqual(leerCuenta({ propina: PROPINA_MAX + 1, personas: 3 }), { propina: 10, personas: 3, redondear: false });
-  assert.deepEqual(leerCuenta({ propina: 15, personas: 0 }), { propina: 15, personas: 2, redondear: false });
-  assert.deepEqual(leerCuenta({ propina: 15, personas: 2.5 }), { propina: 15, personas: 2, redondear: false });
-  assert.deepEqual(leerCuenta({ propina: 15, personas: PERSONAS_MAX + 1 }), { propina: 15, personas: 2, redondear: false });
+  assert.deepEqual(leerCuenta({ propina: -5, personas: 3 }), { propina: 10, personas: 3, redondear: false, porPlatos: false });
+  assert.deepEqual(leerCuenta({ propina: PROPINA_MAX + 1, personas: 3 }), { propina: 10, personas: 3, redondear: false, porPlatos: false });
+  assert.deepEqual(leerCuenta({ propina: 15, personas: 0 }), { propina: 15, personas: 2, redondear: false, porPlatos: false });
+  assert.deepEqual(leerCuenta({ propina: 15, personas: 2.5 }), { propina: 15, personas: 2, redondear: false, porPlatos: false });
+  assert.deepEqual(leerCuenta({ propina: 15, personas: PERSONAS_MAX + 1 }), { propina: 15, personas: 2, redondear: false, porPlatos: false });
 });
 
 test("la propina se escribe como la comisión, pero llega más alto", () => {

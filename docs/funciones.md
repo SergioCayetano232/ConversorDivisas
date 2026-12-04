@@ -425,6 +425,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   12,80"), y debajo, con qué te debería llegar esa vuelta ("10 + 2,80 en
   monedas"), para contarla en la mano. Arriba, con **+ 19,02 EUR**, apuntas tu parte en los gastos del
   viaje, propina incluida, y se queda en verde para que no la metas dos veces
+- Y si cada uno pidió lo suyo, con **Lo suyo** en la misma cuenta: pones lo de cada uno ("12+4,50") y lo que queda (el pan, el vino) va a partes iguales, con la propina en proporción ("Tú 27,50 · Ana 33,00 · Luis 5,50")
 - La comisión de tu banco: pones el % que te cobra la tarjeta (0, 1, 2, 3 o el
   que quieras) y al lado del resultado sale lo que pagarías de verdad. También
   va sumada en la chuleta y en las otras divisas. Se queda guardada para la

@@ -123,6 +123,9 @@ const el = {
   cuentaMas: document.getElementById("cuenta-mas"),
   cuentaN: document.getElementById("cuenta-n"),
   cuentaGente: document.getElementById("cuenta-gente"),
+  cuentaModos: document.getElementById("cuenta-modos"),
+  cuentaPlatos: document.getElementById("cuenta-platos"),
+  cuentaComun: document.getElementById("cuenta-comun"),
   cuentaPie: document.getElementById("cuenta-pie"),
   cuentaJusto: document.getElementById("cuenta-justo"),
   cuentaJustoBilletes: document.getElementById("cuenta-justo-billetes"),
@@ -509,6 +512,9 @@ let vaciarId = null;
 let quitado = null;
 let presupuesto = null;
 let reparto = { ...CUENTA_POR_DEFECTO };
+// Lo que escribes para cada uno, tal cual ("12+4,50"). Solo mientras el popup
+// está abierto: es de esta cena, no de la siguiente.
+let platosCuenta = [];
 // La categoría del gasto que vas a apuntar. Mientras no la elijas tú, la saco
 // del concepto; si la eliges, ya no te la cambio por mucho que escribas.
 let categoriaNueva = CATEGORIA_POR_DEFECTO;
@@ -7362,14 +7368,24 @@ function pintarGente() {
   }
 }
 
+function repartoDeLaCuenta() {
+  const from = el.from.value;
+  const tasa = from === el.to.value ? null : rate;
+  if (!reparto.porPlatos) return repartirCuenta(cantidadOrigen(), tasa, reparto, comision);
+  return repartirPorPlatos(cantidadOrigen(), tasa, reparto, platosCuenta.map((t) => evaluar(t ?? "")), comision);
+}
+
 function pintarCuenta() {
   if (el.cuenta.hidden) return;
   const from = el.from.value;
   const to = el.to.value;
-  const r = repartirCuenta(cantidadOrigen(), from === to ? null : rate, reparto, comision);
+  const calculado = repartoDeLaCuenta();
+  // Si lo pedido pasa de la cuenta no hay reparto que enseñar, solo el aviso.
+  const r = calculado?.pasa ? null : calculado;
   const solo = reparto.personas === 1;
 
-  el.cuentaEtiqueta.textContent = tr(solo ? "cuenta.conPropina" : "cuenta.cadaUno");
+  const porPlatos = reparto.porPlatos && !solo;
+  el.cuentaEtiqueta.textContent = tr(solo ? "cuenta.conPropina" : porPlatos ? "cuenta.tuPagas" : "cuenta.cadaUno");
   const cifra = r ? `${nf.format(r.cadaUno)} ${from}` : "—";
   if (el.cuentaCifra.textContent !== cifra) {
     const habia = el.cuentaCifra.textContent !== "—";
@@ -7390,13 +7406,15 @@ function pintarCuenta() {
   el.cuentaMenos.disabled = reparto.personas <= 1;
   el.cuentaMas.disabled = reparto.personas >= PERSONAS_MAX;
   pintarGente();
+  pintarPlatosCuenta(calculado, from);
   pintarPagoJusto(r?.cadaUno ?? null, from);
   pintarPagoCon(r?.cadaUno ?? null, from);
   el.cuentaCompartir.disabled = !r;
   pintarApuntarCuenta();
 
   if (!r) {
-    el.cuentaPie.textContent = tr("cuenta.nada");
+    // Pasándose ya hay un aviso en rojo; la pista de escribir la cuenta confundiría.
+    el.cuentaPie.textContent = calculado?.pasa ? "" : tr("cuenta.nada");
     el.cuentaPie.classList.add("is-pista");
     return;
   }
@@ -7410,6 +7428,113 @@ function pintarCuenta() {
   tuyo.className = "cuenta__pie-tuyo";
   if (r.totalTuyo !== null) tuyo.textContent = `${nf.format(r.totalTuyo)} ${to}`;
   el.cuentaPie.replaceChildren(texto, tuyo);
+}
+
+// Una fila por persona: lo que pidió y lo que le toca. Las filas se rehacen solo
+// si cambia la gente, que si no el campo perdería el foco a cada tecla.
+function pintarPlatosCuenta(calculado, from) {
+  const porPlatos = reparto.porPlatos && reparto.personas > 1;
+  el.cuentaModos.style.setProperty("--indice", reparto.porPlatos ? 1 : 0);
+  for (const b of el.cuentaModos.querySelectorAll(".rango")) {
+    const activo = (b.dataset.modo === "platos") === reparto.porPlatos;
+    b.classList.toggle("is-activo", activo);
+    b.setAttribute("aria-pressed", String(activo));
+  }
+  el.cuentaGente.hidden = porPlatos;
+  el.cuentaPlatos.hidden = !porPlatos;
+  el.cuentaComun.hidden = !porPlatos;
+  if (!porPlatos) return;
+
+  const gente = viajeActivo(viajes).gente;
+  const nombres = Array.from({ length: reparto.personas }, (_, i) => nombrePersona(gente, i));
+  const clave = nombres.join("|");
+  if (el.cuentaPlatos.dataset.clave !== clave) {
+    const nuevas = el.cuentaPlatos.dataset.clave !== undefined;
+    el.cuentaPlatos.dataset.clave = clave;
+    const habia = el.cuentaPlatos.children.length;
+    el.cuentaPlatos.replaceChildren(...nombres.map((nombre, i) => {
+      const fila = document.createElement("label");
+      fila.className = "cuenta__plato";
+      fila.style.setProperty("--i", i);
+      if (nuevas && i >= habia) fila.classList.add("is-nueva");
+      const cara = document.createElement("span");
+      cara.className = "cuenta__plato-cara";
+      cara.dataset.n = i % 6;
+      cara.textContent = inicialPersona(gente, i);
+      cara.setAttribute("aria-hidden", "true");
+      const quien = document.createElement("span");
+      quien.className = "cuenta__plato-nombre";
+      quien.textContent = nombre;
+      const campo = document.createElement("input");
+      campo.className = "burbuja__campo cuenta__plato-campo";
+      campo.inputMode = "decimal";
+      campo.autocomplete = "off";
+      campo.spellcheck = false;
+      campo.placeholder = tr("cuenta.platoPista");
+      campo.value = platosCuenta[i] ?? "";
+      campo.setAttribute("aria-label", tr("cuenta.plato", { nombre }));
+      campo.addEventListener("input", () => {
+        platosCuenta[i] = campo.value;
+        pintarCuenta();
+      });
+      campo.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        const siguiente = el.cuentaPlatos.querySelectorAll(".cuenta__plato-campo")[i + 1];
+        siguiente?.focus();
+      });
+      const paga = document.createElement("span");
+      paga.className = "cuenta__plato-paga";
+      fila.append(cara, quien, campo, paga);
+      return fila;
+    }));
+  }
+
+  const pasa = calculado?.pasa;
+  const partes = pasa ? null : calculado?.partes;
+  const mayor = Math.max(0, ...(partes ?? []).map((p) => p.paga));
+  [...el.cuentaPlatos.children].forEach((fila, i) => {
+    const parte = partes?.[i];
+    const texto = parte ? nf.format(parte.paga) : "—";
+    const paga = fila.querySelector(".cuenta__plato-paga");
+    if (paga.textContent !== texto) {
+      const antes = paga.textContent;
+      paga.textContent = texto;
+      if (antes && parte) restartAnimation(paga, "is-tic");
+    }
+    paga.setAttribute("aria-label", parte ? tr("cuenta.platoPaga", { importe: `${texto} ${from}` }) : "");
+    // La barrita de fondo dice cuánto paga cada uno al lado del que más.
+    fila.style.setProperty("--peso", parte && mayor > 0 ? (parte.paga / mayor).toFixed(3) : 0);
+    const campo = fila.querySelector(".cuenta__plato-campo");
+    const escrito = (platosCuenta[i] ?? "").trim();
+    const mal = escrito !== "" && !(evaluar(escrito) >= 0);
+    campo.toggleAttribute("aria-invalid", mal || Boolean(pasa && escrito));
+  });
+
+  const nodo = el.cuentaComun;
+  const antes = nodo.dataset.estado;
+  if (pasa) {
+    nodo.textContent = tr("cuenta.pasa", { pasa: `${nf.format(pasa)} ${from}` });
+    nodo.dataset.estado = "pasa";
+    if (antes !== "pasa") restartAnimation(nodo, "is-mal");
+  } else if (calculado) {
+    nodo.textContent = calculado.comun >= 0.005
+      ? tr("cuenta.comun", { comun: `${nf.format(calculado.comun)} ${from}`, cada: nf.format(calculado.comun / reparto.personas) })
+      : tr("cuenta.comunNada");
+    nodo.dataset.estado = "bien";
+  } else {
+    nodo.textContent = "";
+    delete nodo.dataset.estado;
+  }
+}
+
+function cambiarModoCuenta(modo) {
+  const porPlatos = modo === "platos";
+  if (porPlatos === reparto.porPlatos) return;
+  reparto = { ...reparto, porPlatos };
+  pintarCuenta();
+  guardarReparto();
+  if (porPlatos) el.cuentaPlatos.querySelector(".cuenta__plato-campo")?.focus();
 }
 
 // Si solo son monedas no lo enseño: para eso no hace falta ayuda.
@@ -7503,8 +7628,11 @@ function pintarVuelta(cantidad, from) {
 async function onCompartirCuenta() {
   const from = el.from.value;
   const to = el.to.value;
-  const r = repartirCuenta(cantidadOrigen(), from === to ? null : rate, reparto, comision);
-  const texto = cuentaParaCompartir(r, from, to, reparto);
+  const calculado = repartoDeLaCuenta();
+  const r = calculado?.pasa ? null : calculado;
+  const texto = reparto.porPlatos && reparto.personas > 1
+    ? platosParaCompartir(r, from, reparto, viajeActivo(viajes).gente)
+    : cuentaParaCompartir(r, from, to, reparto);
   if (!texto) return;
   const bien = await copiar(texto);
   const boton = el.cuentaCompartir;
@@ -7518,7 +7646,8 @@ async function onCompartirCuenta() {
 function gastoDeCuenta() {
   const from = el.from.value;
   const to = el.to.value;
-  const r = repartirCuenta(cantidadOrigen(), from === to ? null : rate, reparto, comision);
+  const calculado = repartoDeLaCuenta();
+  const r = calculado?.pasa ? null : calculado;
   const solo = reparto.personas === 1;
   return alCambioDelCajero(gastoDeLaCuenta(r, {
     id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
@@ -7700,6 +7829,8 @@ function abrirCuenta() {
   el.cuentaCampo.value = rapida ? "" : nfComision.format(reparto.propina);
   el.cuentaCampo.removeAttribute("aria-invalid");
   el.cuentaGente.replaceChildren();
+  delete el.cuentaPlatos.dataset.clave;
+  el.cuentaPlatos.replaceChildren();
   el.cuentaCifra.textContent = "—";
   el.cuenta.hidden = false;
   el.abrirCuenta.setAttribute("aria-expanded", "true");
@@ -11845,6 +11976,11 @@ function bindEvents() {
   el.compararAlli.addEventListener("animationend", () => el.compararAlli.classList.remove("is-tic"));
   el.compararVeredicto.addEventListener("animationend", () => el.compararVeredicto.classList.remove("is-nuevo"));
   el.cuentaCompartir.addEventListener("click", onCompartirCuenta);
+  el.cuentaModos.addEventListener("click", (e) => {
+    const boton = e.target.closest(".rango");
+    if (boton) cambiarModoCuenta(boton.dataset.modo);
+  });
+  el.cuentaComun.addEventListener("animationend", () => el.cuentaComun.classList.remove("is-mal"));
   el.cuentaCampo.addEventListener("input", onCampoPropina);
   el.cuentaHabitual.addEventListener("click", onPropinaHabitual);
   el.cuentaCampo.addEventListener("keydown", onTeclaCampoPropina);

@@ -3946,6 +3946,155 @@ body::after {
   color: var(--brass);
 }
 
+.cuenta__modos .rangos__pildora {
+  width: 62px;
+  transform: translateX(calc(var(--indice, 0) * 64px));
+}
+
+.cuenta__modos .rango {
+  width: 62px;
+  font-family: inherit;
+  letter-spacing: 0;
+}
+
+/* Cada uno en su fila, con una barrita de fondo en su color que dice lo que
+   paga al lado del que más. Así se ve de un vistazo quién se pidió el chuletón. */
+.cuenta__platos {
+  display: grid;
+  gap: 3px;
+  max-height: 184px;
+  margin-top: var(--s-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.cuenta__plato {
+  --tono: var(--viaje-oro);
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 72px 66px;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px 3px 4px;
+  border-radius: 7px;
+  isolation: isolate;
+}
+
+.cuenta__plato::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--tono) 16%, transparent),
+    color-mix(in srgb, var(--tono) 6%, transparent));
+  transform: scaleX(var(--peso, 0));
+  transform-origin: left center;
+  transition: transform var(--slow) var(--ease-spring);
+}
+
+.cuenta__plato:has(.cuenta__plato-cara[data-n="1"]) { --tono: var(--viaje-azul); }
+.cuenta__plato:has(.cuenta__plato-cara[data-n="2"]) { --tono: var(--viaje-coral); }
+.cuenta__plato:has(.cuenta__plato-cara[data-n="3"]) { --tono: var(--viaje-jade); }
+.cuenta__plato:has(.cuenta__plato-cara[data-n="4"]) { --tono: var(--viaje-lila); }
+.cuenta__plato:has(.cuenta__plato-cara[data-n="5"]) { --tono: var(--viaje-rosa); }
+
+.cuenta__plato.is-nueva {
+  animation: plato-entra var(--slow) var(--ease-spring) both;
+}
+
+@keyframes plato-entra {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+}
+
+.cuenta__plato-cara {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tono) 18%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tono) 50%, transparent);
+  color: var(--tono);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.cuenta__plato-nombre {
+  overflow: hidden;
+  font-size: 11px;
+  color: var(--mist);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Le quito los 42px de "otra": aquí se escriben cuentas, "12,50+4". */
+.cuenta .cuenta__plato-campo {
+  width: 100%;
+  padding: 0 6px;
+}
+
+.cuenta__plato-campo:focus-visible {
+  outline: none;
+  border-color: var(--tono);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tono) 22%, transparent);
+}
+
+.cuenta__plato-campo[aria-invalid] {
+  border-color: var(--cinnabar);
+  color: var(--cinnabar);
+}
+
+.cuenta__plato-paga {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--mist);
+}
+
+/* Tú, en dorado como la cifra grande de arriba, que es la misma. */
+.cuenta__plato:first-child .cuenta__plato-paga {
+  color: var(--brass);
+}
+
+.cuenta__plato-paga.is-tic {
+  display: inline-block;
+  animation: beat var(--mid) var(--ease-spring);
+}
+
+.cuenta__comun {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.cuenta__comun[hidden] {
+  display: none;
+}
+
+.cuenta__comun[data-estado="pasa"] {
+  color: var(--cinnabar);
+}
+
+.cuenta__comun.is-mal {
+  animation: shake var(--mid) var(--ease);
+}
+
+/* En pantallas estrechas el nombre se queda con la cara, que el sitio es para las cifras. */
+@media (max-width: 300px) {
+  .cuenta__plato {
+    grid-template-columns: auto 0 minmax(0, 1fr) 62px;
+  }
+}
+
 /* Los billetes para pagar justo, como si los fueras dejando en la mesa: caen
    uno detrás de otro, cada uno un poco torcido. */
 .cuenta__billetes {
@@ -5684,15 +5833,16 @@ body::after {
 /* Cada persona con su color, los mismos de los viajes. Tú, en el dorado. */
 .gastos__quien,
 .gastos__pagador,
-.gente__proxima {
+.gente__proxima,
+.cuenta__plato-cara {
   --tono: var(--viaje-oro);
 }
 
-:is(.gastos__quien, .gastos__pagador, .gente__proxima)[data-n="1"] { --tono: var(--viaje-azul); }
-:is(.gastos__quien, .gastos__pagador, .gente__proxima)[data-n="2"] { --tono: var(--viaje-coral); }
-:is(.gastos__quien, .gastos__pagador, .gente__proxima)[data-n="3"] { --tono: var(--viaje-jade); }
-:is(.gastos__quien, .gastos__pagador, .gente__proxima)[data-n="4"] { --tono: var(--viaje-lila); }
-:is(.gastos__quien, .gastos__pagador, .gente__proxima)[data-n="5"] { --tono: var(--viaje-rosa); }
+:is(.gastos__quien, .gastos__pagador, .gente__proxima, .cuenta__plato-cara)[data-n="1"] { --tono: var(--viaje-azul); }
+:is(.gastos__quien, .gastos__pagador, .gente__proxima, .cuenta__plato-cara)[data-n="2"] { --tono: var(--viaje-coral); }
+:is(.gastos__quien, .gastos__pagador, .gente__proxima, .cuenta__plato-cara)[data-n="3"] { --tono: var(--viaje-jade); }
+:is(.gastos__quien, .gastos__pagador, .gente__proxima, .cuenta__plato-cara)[data-n="4"] { --tono: var(--viaje-lila); }
+:is(.gastos__quien, .gastos__pagador, .gente__proxima, .cuenta__plato-cara)[data-n="5"] { --tono: var(--viaje-rosa); }
 
 .gastos__quien {
   display: inline-grid;
@@ -15383,6 +15533,7 @@ kbd {
   .trend__hoy,
   .trend__hoy::after,
   .chuleta__fila.is-nueva,
+  .cuenta__plato.is-nueva,
   .rinde__fila.is-nueva,
   .presupuesto__cambio.is-tic,
   .presupuesto__de-mas.is-tic,

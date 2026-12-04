@@ -7,7 +7,7 @@
 const PROPINAS_RAPIDAS = [0, 5, 10, 15, 18, 20, 25];
 const PROPINA_MAX = 30;
 const PERSONAS_MAX = 20;
-const CUENTA_POR_DEFECTO = { propina: 10, personas: 2, redondear: false };
+const CUENTA_POR_DEFECTO = { propina: 10, personas: 2, redondear: false, porPlatos: false };
 
 // Lo que se suele dejar en un restaurante, por la divisa de la cuenta. Es a ojo:
 // en el euro cambia de un país a otro, y en Japón o Corea dejarla queda raro.
@@ -876,6 +876,7 @@ function leerCuenta(guardado) {
       ? personas : CUENTA_POR_DEFECTO.personas,
     // Los guardados de antes no lo traen: sin redondear, como estaban.
     redondear: guardado?.redondear === true,
+    porPlatos: guardado?.porPlatos === true,
   };
 }
 
@@ -917,6 +918,55 @@ function repartirCuenta(cantidad, rate, { propina, personas, redondear = false }
     totalTuyo: tuyo,
     cadaUnoTuyo: tuyo === null ? null : alCentimo(tuyo / personas),
   };
+}
+
+// Cada uno lo suyo: lo que pidió cada uno lo paga él y lo que queda (el pan, el
+// vino de todos) va a partes iguales. La propina, en proporción a lo de cada uno,
+// que el que pidió el chuletón deja más. El primero eres tú.
+function repartirPorPlatos(cantidad, rate, { propina, personas, redondear = false }, platos, comision = 0) {
+  if (!Number.isFinite(cantidad) || cantidad <= 0) return null;
+  const pedido = Array.from({ length: personas }, (_, i) => (Number.isFinite(platos?.[i]) && platos[i] > 0 ? platos[i] : 0));
+  const suyo = pedido.reduce((suma, n) => suma + n, 0);
+  // La holgura es para 12,10 + 3,20, que en el ordenador no suma justo 15,30.
+  if (suyo > cantidad + 1e-6) return { pasa: suyo - cantidad };
+  const comun = Math.max(0, cantidad - suyo);
+  const factor = 1 + propina / 100;
+  const total = cantidad * factor;
+  const conTasa = Number.isFinite(rate) && rate > 0;
+  const partes = pedido.map((p) => {
+    const exacto = (p + comun / personas) * factor;
+    const paga = exacto <= 0 ? 0 : redondear ? redondoHaciaArriba(exacto) : alCentimo(exacto);
+    return { pedido: p, paga, tuyo: conTasa ? alCentimo(conComision(paga * rate, comision)) : null };
+  });
+  return {
+    propina: total - cantidad,
+    total,
+    comun,
+    partes,
+    cadaUno: partes[0].paga,
+    cadaUnoTuyo: partes[0].tuyo,
+    totalTuyo: conTasa ? conComision(total * rate, comision) : null,
+    // Lo que se paga de más por redondear cada parte hacia arriba.
+    sobra: Math.max(0, partes.reduce((suma, p) => suma + p.paga, 0) - total),
+  };
+}
+
+// Por platos ya no hay un "cada uno": va una línea por persona, con su nombre si
+// el viaje lo tiene.
+function platosParaCompartir(r, from, { propina }, gente = []) {
+  if (!r?.partes) return "";
+  const dinero = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const texto = [`*🧾 ${tr("cuenta.compartir.total", { total: `${dinero.format(r.total)} ${from}` })}*`];
+  if (propina > 0) {
+    texto.push(tr("cuenta.compartir.propina", {
+      cuenta: dinero.format(r.total - r.propina),
+      propina: dinero.format(r.propina),
+      pct: tr("pct", { n: numeros({ maximumFractionDigits: 2 }).format(propina) }),
+    }));
+  }
+  if (r.comun >= 0.005) texto.push(tr("cuenta.compartir.comun", { comun: dinero.format(r.comun) }));
+  r.partes.forEach((p, i) => texto.push(`• ${nombrePersona(gente, i)}: *${dinero.format(p.paga)} ${from}*`));
+  return texto.join("\n");
 }
 
 // Para pegarlo en el grupo de la cena: lo que paga cada uno, en negrita, que es

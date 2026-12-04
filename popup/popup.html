@@ -892,6 +892,16 @@
         </div>
         <span class="cuenta__gente" id="cuenta-gente" aria-hidden="true"></span>
       </div>
+      <div class="cuenta__fila">
+        <span class="cuenta__nombre" data-t="cuenta.como">Cómo</span>
+        <span class="rangos cuenta__modos" id="cuenta-modos" role="group" aria-label="Cómo se reparte" data-t-aria-label="cuenta.modos">
+          <span class="rangos__pildora" aria-hidden="true"></span>
+          <button class="rango is-activo" type="button" data-modo="iguales" aria-pressed="true" data-t="cuenta.modo.iguales">A partes</button>
+          <button class="rango" type="button" data-modo="platos" aria-pressed="false" data-t="cuenta.modo.platos" title="Cada uno paga lo que pidió, y lo de todos a partes iguales" data-t-title="cuenta.modo.platosTitulo">Lo suyo</button>
+        </span>
+      </div>
+      <div class="cuenta__platos" id="cuenta-platos" hidden></div>
+      <p class="cuenta__comun" id="cuenta-comun" aria-live="polite" hidden></p>
       <div class="cuenta__fila" id="cuenta-justo" hidden>
         <span class="cuenta__nombre" data-t="cuenta.justo">Justo</span>
         <div class="cuenta__billetes" id="cuenta-justo-billetes" role="img"></div>
