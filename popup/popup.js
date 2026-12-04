@@ -291,6 +291,10 @@ const el = {
   tiqueArchivo: document.getElementById("tique-archivo"),
   cadaDiaChips: document.getElementById("cada-dia-chips"),
   cadaDiaCerrar: document.getElementById("cada-dia-cerrar"),
+  gemelos: document.getElementById("gemelos"),
+  gemelosTexto: document.getElementById("gemelos-texto"),
+  gemelosJuntar: document.getElementById("gemelos-juntar"),
+  gemelosNo: document.getElementById("gemelos-no"),
   gastosLista: document.getElementById("gastos-lista"),
   gastosVacio: document.getElementById("gastos-vacio"),
   gastosCerrar: document.getElementById("gastos-cerrar"),
@@ -7111,6 +7115,54 @@ function pintarGastos() {
   el.gastosCompartir.hidden = n === 0;
   el.elegirAbrir.hidden = n < 2 && gastosElegidos === null;
   marcarElegidos();
+  pintarGemelos();
+}
+
+// Conceptos que son lo mismo escrito distinto. Pregunto por uno cada vez, el que
+// más gastos junta, y si dices que no, no vuelve a salir.
+const SEPARADOS_KEY = "conceptosSeparados";
+const SEPARADOS_MAX = 60;
+let conceptosSeparados = [];
+let gemeloPuesto = null;
+
+function pintarGemelos() {
+  const [grupo] = gastosElegidos === null ? conceptosGemelos(gastos, conceptosSeparados) : [];
+  const antes = gemeloPuesto?.clave;
+  gemeloPuesto = grupo ?? null;
+  el.gemelos.hidden = !grupo;
+  if (!grupo) return;
+  const otros = grupo.otros.map((c) => `«${c}»`);
+  el.gemelosTexto.textContent = tr("gemelos.pregunta", {
+    otros: otros.length > 1 ? `${otros.slice(0, -1).join(", ")}${tr("gemelos.y")}${otros.at(-1)}` : otros[0],
+    principal: grupo.principal,
+  });
+  el.gemelosTexto.title = el.gemelosTexto.textContent;
+  el.gemelosJuntar.title = tr("gemelos.juntarTitulo", { n: grupo.veces, principal: grupo.principal });
+  if (antes !== grupo.clave) restartAnimation(el.gemelos, "is-nuevo");
+}
+
+function onJuntarGemelos() {
+  if (!gemeloPuesto) return;
+  const { principal, otros } = gemeloPuesto;
+  const { lista, antes } = juntarConceptos(gastos, principal, otros);
+  if (!antes.length) return;
+  gastos = lista;
+  guardarViajes();
+  pintarGastos();
+  for (const g of gastos) {
+    if (g.concepto !== principal) continue;
+    const fila = el.gastosLista.querySelector(`[data-id="${g.id}"]`);
+    if (fila) restartAnimation(fila, "is-juntada");
+  }
+  const n = antes.length === 1 ? tr("gastos.uno") : tr("gastos.n", { n: antes.length });
+  ofrecerDeshacer({ varios: { conceptos: antes, texto: tr("gemelos.hecho", { n, principal }) } });
+}
+
+function onGemelosNo() {
+  if (!gemeloPuesto) return;
+  conceptosSeparados = [...conceptosSeparados, gemeloPuesto.clave].slice(-SEPARADOS_MAX);
+  chrome.storage.local.set({ [SEPARADOS_KEY]: conceptosSeparados }).catch((error) => console.warn("No se pudo guardar", error));
+  pintarGemelos();
 }
 
 // Tus etiquetas debajo de la lupa: pulsando una, la buscas; otra vez, la sueltas.
@@ -10121,9 +10173,10 @@ function onDeshacer() {
     return;
   }
   if (quitado.varios) {
-    const { quitados, movidos, a: destino, categorias } = quitado.varios;
+    const { quitados, movidos, a: destino, categorias, conceptos } = quitado.varios;
     if (quitados) gastos = devolverVarios(gastos, quitados);
     if (categorias) gastos = deshacerCategorias(gastos, categorias);
+    if (conceptos) gastos = deshacerConceptos(gastos, conceptos);
     if (movidos) {
       viajes = cambiarViaje(viajes, viajes.activo, { gastos, presupuesto, cajero });
       // Al revés de como se fueron, para que cada uno caiga en su sitio.
@@ -12353,6 +12406,12 @@ function bindEvents() {
   el.cajeroSugerencia.addEventListener("click", onSugerencia);
   el.cajeroTraer.addEventListener("click", onTraer);
   el.cadaDiaCerrar.addEventListener("click", onCadaDiaNo);
+  el.gemelosJuntar.addEventListener("click", onJuntarGemelos);
+  el.gemelosNo.addEventListener("click", onGemelosNo);
+  el.gemelos.addEventListener("animationend", () => el.gemelos.classList.remove("is-nuevo"));
+  // Sin robar el foco: al salir del campo se pliegan los frecuentes de arriba,
+  // el botón sube y el clic caía en otro sitio.
+  el.gemelos.addEventListener("mousedown", (event) => event.target.closest("button") && event.preventDefault());
   el.cajeroGratisVer.addEventListener("click", abrirGratis);
   el.cajeroGratisForm.addEventListener("submit", onGuardarGratis);
   for (const campo of [el.cajeroGratisCampo, el.cajeroGratisDia]) {
@@ -12714,6 +12773,11 @@ async function init() {
   chrome.storage.local.get(CAJERO_GRATIS_KEY).then((guardado) => {
     cajeroGratis = leerCajeroGratis(guardado[CAJERO_GRATIS_KEY]);
   }).catch((error) => console.warn("No se pudo leer el límite del cajero", error));
+  chrome.storage.local.get(SEPARADOS_KEY).then((guardado) => {
+    const lista = guardado[SEPARADOS_KEY];
+    if (Array.isArray(lista)) conceptosSeparados = lista.filter((c) => typeof c === "string").slice(-SEPARADOS_MAX);
+    pintarGemelos();
+  }).catch((error) => console.warn("No se pudo leer los conceptos separados", error));
   chrome.storage.local.get(CADA_DIA_KEY).then((guardado) => {
     const { dia, claves } = guardado[CADA_DIA_KEY] ?? {};
     if (typeof dia === "string" && Array.isArray(claves)) cadaDiaHoyNo = { dia, claves: claves.filter((c) => typeof c === "string") };

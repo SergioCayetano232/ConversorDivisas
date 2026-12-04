@@ -10247,6 +10247,51 @@ body::after {
   background: var(--slate);
 }
 
+/* ¿Es lo mismo? Como la de cada día, pero en latón, que es una pregunta. */
+.gemelos {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: calc(var(--s-1) * -1) 0 var(--s-2);
+  padding: 4px 4px 4px 8px;
+  border: 1px dashed color-mix(in srgb, var(--brass) 45%, transparent);
+  border-radius: var(--r-sm);
+  corner-shape: var(--forma);
+  background: color-mix(in srgb, var(--brass) 6%, transparent);
+}
+
+.gemelos.is-nuevo {
+  animation: pop 420ms var(--ease-spring);
+}
+
+.gemelos__texto {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 10px;
+  color: var(--mist);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gemelos .gemelos__juntar:hover,
+.gemelos .gemelos__juntar:focus-visible {
+  border-color: var(--brass);
+  outline-color: var(--brass);
+}
+
+/* Al juntarlos, el concepto de cada uno brilla en latón a la vez. */
+.gastos__fila.is-juntada .gastos__que {
+  animation: concepto-junta 700ms var(--ease-out);
+}
+
+@keyframes concepto-junta {
+  30% {
+    color: var(--brass);
+    text-shadow: 0 0 10px color-mix(in srgb, var(--brass) 55%, transparent);
+  }
+}
+
 .gastos__raro {
   display: flex;
   align-items: center;

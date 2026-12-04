@@ -1005,6 +1005,76 @@ function recategorizarVarios(lista, elegidos, categoria) {
   return { lista: antes.length ? nueva : lista, antes };
 }
 
+// Conceptos que son lo mismo escrito de otra forma: "Taxi" y "taxis",
+// "7-Eleven" y "7eleven", "starbuks" y "starbucks". Las mayúsculas y las tildes
+// ya se juntan solas; esto pilla plurales, espacios, guiones y una errata.
+// La errata solo en palabras largas y sin tocar el principio: "hotel" y
+// "hostel" no son lo mismo.
+const sinSignos = (texto) => normalizar(texto).replace(/[^a-z0-9]+/g, " ").trim();
+
+function unaLetraDistinta(a, b) {
+  if (Math.abs(a.length - b.length) > 1 || a === b) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i += 1;
+  // Cambiada, sobra o falta, y el resto igual.
+  return a.slice(i + 1) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i) || a.slice(i) === b.slice(i + 1);
+}
+
+const mismaPalabra = (a, b) => a === b || `${a}s` === b || `${b}s` === a || `${a}es` === b || `${b}es` === a;
+
+function sonGemelos(a, b) {
+  const x = sinSignos(a);
+  const y = sinSignos(b);
+  if (!x || !y) return false;
+  if (x.replace(/ /g, "") === y.replace(/ /g, "")) return true;
+  const px = x.split(" ");
+  const py = y.split(" ");
+  if (px.length === py.length && px.every((p, i) => mismaPalabra(p, py[i]))) return true;
+  const jx = x.replace(/ /g, "");
+  const jy = y.replace(/ /g, "");
+  return Math.min(jx.length, jy.length) >= 7 && jx.slice(0, 2) === jy.slice(0, 2) && unaLetraDistinta(jx, jy);
+}
+
+const claveGemelos = (conceptos) => conceptos.map((c) => normalizar(c)).sort().join("|");
+
+// Los grupos de gemelos, cada uno con el que más has usado delante, que es el
+// que se queda. Los que dijiste que no son lo mismo no vuelven a salir.
+function conceptosGemelos(gastos, separados = []) {
+  const usados = contarConceptos(gastos.filter((g) => !/^\d+\/\d+(?: ·|$)/.test(g.concepto ?? "")));
+  const grupos = [];
+  for (const u of usados) {
+    const suyo = grupos.find((gr) => gr.some((o) => sonGemelos(o.concepto, u.concepto)));
+    if (suyo) suyo.push(u);
+    else grupos.push([u]);
+  }
+  return grupos
+    .filter((gr) => gr.length > 1)
+    .map((gr) => ({
+      principal: gr[0].concepto,
+      otros: gr.slice(1).map((o) => o.concepto),
+      veces: gr.reduce((s, o) => s + o.veces, 0),
+      clave: claveGemelos(gr.map((o) => o.concepto)),
+    }))
+    .filter((g) => !separados.includes(g.clave));
+}
+
+// Todos pasan a llamarse como el principal. Guarda cómo se llamaban para deshacer.
+function juntarConceptos(lista, principal, otros) {
+  const fuera = new Set(otros.map((c) => normalizar(limpiarConcepto(c))));
+  const antes = [];
+  const nueva = lista.map((g) => {
+    if (!fuera.has(normalizar(limpiarConcepto(g.concepto)))) return g;
+    antes.push({ id: g.id, concepto: g.concepto });
+    return { ...g, concepto: principal };
+  });
+  return { lista: antes.length ? nueva : lista, antes };
+}
+
+const deshacerConceptos = (lista, antes) => lista.map((g) => {
+  const era = antes.find((a) => a.id === g.id);
+  return era ? { ...g, concepto: era.concepto } : g;
+});
+
 const deshacerCategorias = (lista, antes) => lista.map((g) => {
   const era = antes.find((a) => a.id === g.id);
   return era ? { ...g, categoria: era.categoria } : g;

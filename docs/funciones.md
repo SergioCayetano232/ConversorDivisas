@@ -315,6 +315,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
 - Y si no sabes qué tope poner, en cada campo sale de pista lo que te tocaría repartiendo el presupuesto como en tus otros viajes ("≈ 420"), y con **💡 Topes como sueles repartir** se ponen en los que tengas vacíos
 - **🛂 Pasaporte**, en la lista de viajes: una página con un sello por cada país en el que has pagado algo, del color del viaje, que caen uno detrás de otro; pulsar uno abre la tarjeta de ese viaje
 - En la gráfica de la tasa, tus viajes con ese par salen como franjas del color de cada viaje y con su bandera; al pasar por encima, el globo dice de qué viaje es
+- Conceptos que son lo mismo escrito distinto ("Taxi" y "taxis", "7eleven" y "7-Eleven", una errata): encima de la lista pregunta **¿Es lo mismo?**, y con **Juntar** pasan todos a llamarse como el que más usas (se puede deshacer); con ✕ no vuelve a preguntar
 - Notas en los gastos: al pulsar el concepto, debajo de la tira de días hay
   un campo para lo que no cabe en él ("pedir factura", "pagó Ana"). Sale en
   pequeño debajo del gasto y la lupa también busca ahí. Al volver a apuntarlo
