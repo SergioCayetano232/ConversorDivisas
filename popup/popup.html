@@ -951,7 +951,7 @@
             <span class="mismo-dia__barras" aria-hidden="true"><span class="mismo-dia__barra mismo-dia__barra--antes"></span><span class="mismo-dia__barra mismo-dia__barra--ahora"></span></span>
             <span class="mismo-dia__texto" id="gastos-mismo-dia-texto"></span>
           </span>
-          <span class="gastos__comisiones" id="gastos-comisiones" title="Lo que se ha quedado el banco con la tarjeta. Los gastos que no guardaron su comisión no cuentan" data-t-title="gastos.comisionesTitulo" hidden></span>
+          <button class="gastos__comisiones" type="button" id="gastos-comisiones" aria-expanded="false" aria-controls="tarjetas-viaje" title="Lo que se ha quedado el banco con la tarjeta. Los gastos que no guardaron su comisión no cuentan" data-t-title="gastos.comisionesTitulo" hidden></button>
           <span class="gastos__ahorro" id="gastos-ahorro" hidden></span>
           <span class="gastos__taxfree" id="gastos-taxfree" hidden></span>
           <span class="gastos__cambio" id="gastos-cambio" hidden></span>
@@ -1156,6 +1156,12 @@
           <select class="tramos__desde tramos__divisa" id="tramos-divisa" aria-label="La divisa de allí" title="La divisa de allí: al llegar, la pongo arriba" data-t-aria-label="tramos.divisa" data-t-title="tramos.divisaTitulo"></select>
           <button class="gastos__apuntar" type="submit" aria-label="Añadir el tramo" data-t-aria-label="tramos.anadir">+</button>
         </form>
+      </div>
+      <div class="cajero tarjetas-viaje" id="tarjetas-viaje" role="group" aria-labelledby="tarjetas-viaje-titulo" hidden>
+        <p class="cajero__titulo" id="tarjetas-viaje-titulo" data-t="porTarjeta.titulo">Lo de cada tarjeta</p>
+        <div class="tarjetas-viaje__barra" id="tarjetas-viaje-barra" aria-hidden="true"></div>
+        <ul class="tarjetas-viaje__lista" id="tarjetas-viaje-lista"></ul>
+        <button class="tarjetas-viaje__barata" type="button" id="tarjetas-viaje-barata" hidden></button>
       </div>
       <div class="cajero gente" id="gente" role="group" aria-labelledby="gente-titulo" hidden>
         <p class="cajero__titulo" id="gente-titulo" data-t="gente.titulo">Quién ha pagado</p>

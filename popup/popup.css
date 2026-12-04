@@ -5445,13 +5445,34 @@ body::after {
 /* Lo del banco en rojo apagado: que escueza, pero sin gritar más que el total. */
 .gastos__comisiones {
   display: block;
+  max-width: 100%;
+  padding: 0;
   overflow: hidden;
+  background: none;
+  border: none;
+  text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font: inherit;
   font-size: 10px;
   color: color-mix(in srgb, var(--cinnabar) 70%, var(--muted));
   font-variant-numeric: tabular-nums;
-  cursor: default;
+  cursor: pointer;
+  transition: color var(--fast) var(--ease);
+}
+
+/* Se puede pulsar: al pasar, la cifra se subraya a puntos, como un enlace a más. */
+.gastos__comisiones:hover,
+.gastos__comisiones[aria-expanded="true"] {
+  color: var(--cinnabar);
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
+
+.gastos__comisiones:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 1px;
+  border-radius: 3px;
 }
 
 .gastos__comisiones::before {
@@ -6269,6 +6290,173 @@ body::after {
 
 .cajero[hidden] {
   display: none;
+}
+
+/* Lo de cada tarjeta. Cada una con su color, los de los viajes; el efectivo en
+   verde, como su puntito de la lista. */
+.tarjetas-viaje__trozo,
+.tarjetas-viaje__marca {
+  --tono: var(--viaje-oro);
+}
+
+:is(.tarjetas-viaje__trozo, .tarjetas-viaje__marca)[data-n="1"] { --tono: var(--viaje-azul); }
+:is(.tarjetas-viaje__trozo, .tarjetas-viaje__marca)[data-n="2"] { --tono: var(--viaje-coral); }
+:is(.tarjetas-viaje__trozo, .tarjetas-viaje__marca)[data-n="3"] { --tono: var(--viaje-lila); }
+:is(.tarjetas-viaje__trozo, .tarjetas-viaje__marca)[data-n="4"] { --tono: var(--viaje-rosa); }
+:is(.tarjetas-viaje__trozo, .tarjetas-viaje__marca)[data-n="efectivo"] { --tono: var(--jade); }
+
+/* La barra es la cartera partida: cada trozo, lo que pagaste con esa. Entran
+   creciendo de izquierda a derecha, uno detrás de otro. */
+.tarjetas-viaje__barra {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  margin: 6px 0 8px;
+  overflow: hidden;
+  border-radius: 999px;
+}
+
+.tarjetas-viaje__trozo {
+  min-width: 3px;
+  flex-basis: 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tono) 100%, white 18%), var(--tono));
+  box-shadow: 0 0 8px -2px var(--tono);
+  transition: flex-grow var(--slow) var(--ease-spring);
+}
+
+.tarjetas-viaje__trozo.is-nuevo {
+  transform-origin: left center;
+  animation: trozo-crece var(--slow) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+
+@keyframes trozo-crece {
+  from { transform: scaleX(0); }
+}
+
+.tarjetas-viaje__lista {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tarjetas-viaje__fila {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  background: var(--slate);
+  border: 1px solid var(--hairline);
+  border-radius: 7px;
+  animation: pop var(--mid) var(--ease-spring) backwards;
+  animation-delay: calc(var(--i, 0) * 50ms);
+}
+
+/* La inicial como el chip de una tarjeta de verdad: rectangulito con esquinas. */
+.tarjetas-viaje__marca {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 15px;
+  border-radius: 3px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--tono) 85%, white 15%), color-mix(in srgb, var(--tono) 70%, black 20%));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  color: var(--graphite);
+  font: 700 9px var(--font-mono);
+}
+
+.tarjetas-viaje__marca[data-n="efectivo"] {
+  background: none;
+  box-shadow: none;
+  font-size: 12px;
+}
+
+.tarjetas-viaje__que,
+.tarjetas-viaje__cifras {
+  display: grid;
+  min-width: 0;
+}
+
+.tarjetas-viaje__cifras {
+  justify-items: end;
+}
+
+.tarjetas-viaje__nombre {
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--mist);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tarjetas-viaje__n {
+  font-size: 9.5px;
+  color: var(--muted);
+}
+
+.tarjetas-viaje__total {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--mist);
+}
+
+.tarjetas-viaje__banco {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--cinnabar);
+}
+
+.tarjetas-viaje__banco.is-nada {
+  color: var(--jade);
+}
+
+.tarjetas-viaje__barata {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 5px 8px;
+  background: color-mix(in srgb, var(--jade) 12%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--jade) 55%, transparent);
+  border-radius: 7px;
+  color: var(--jade);
+  font: 600 10.5px var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--fast) var(--ease), transform var(--fast) var(--ease-spring);
+}
+
+.tarjetas-viaje__barata[hidden] {
+  display: none;
+}
+
+.tarjetas-viaje__barata:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--jade) 20%, transparent);
+}
+
+.tarjetas-viaje__barata:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.tarjetas-viaje__barata:disabled {
+  border-style: solid;
+  cursor: default;
+}
+
+.tarjetas-viaje__barata.is-hecho {
+  animation: beat var(--mid) var(--ease-spring);
+}
+
+.tarjetas-viaje__barata:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 1px;
 }
 
 /* El calendario del viaje: siete columnas, cada día teñido de dorado según lo
@@ -15984,6 +16172,8 @@ kbd {
   .trend__hoy::after,
   .chuleta__fila.is-nueva,
   .cuenta__plato.is-nueva,
+  .tarjetas-viaje__trozo.is-nuevo,
+  .tarjetas-viaje__fila,
   .recuerdo.is-entra,
   .recuerdo__foto,
   .elegir__opcion,

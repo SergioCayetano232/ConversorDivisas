@@ -124,6 +124,10 @@ const el = {
   cuentaN: document.getElementById("cuenta-n"),
   cuentaGente: document.getElementById("cuenta-gente"),
   cuentaModos: document.getElementById("cuenta-modos"),
+  tarjetasViaje: document.getElementById("tarjetas-viaje"),
+  tarjetasViajeBarra: document.getElementById("tarjetas-viaje-barra"),
+  tarjetasViajeLista: document.getElementById("tarjetas-viaje-lista"),
+  tarjetasViajeBarata: document.getElementById("tarjetas-viaje-barata"),
   recuerdo: document.getElementById("recuerdo"),
   recuerdoAbrir: document.getElementById("recuerdo-abrir"),
   recuerdoBandera: document.getElementById("recuerdo-bandera"),
@@ -5331,6 +5335,9 @@ function pintarComisiones() {
     ? `${tr("gastos.comisiones", { importe: `${nf.format(pagadas.total)} ${pagadas.to}` })}. ${tr("gastos.comisionesTitulo")}`
     : "";
   if (habia && texto && habia !== texto) restartAnimation(el.gastosComisiones, "is-tic");
+  el.gastosComisiones.setAttribute("aria-label", `${el.gastosComisiones.title}. ${tr("porTarjeta.abrir")}`);
+  if (!pagadas) cerrarTarjetasViaje();
+  else if (!el.tarjetasViaje.hidden) pintarTarjetasViaje();
   pintarAhorro();
   pintarCambioViaje();
 }
@@ -5905,6 +5912,99 @@ function onNombrePersona(i, nombre) {
   pintarCuentasGente();
   pintarPagador();
   pintarGastos();
+}
+
+// Lo de cada tarjeta, debajo de la línea roja: una barra partida con lo que
+// pagaste con cada una y, por fila, lo que se quedó el banco.
+function abrirTarjetasViaje() {
+  if (!deCadaTarjeta(gastos, tarjetas)) return;
+  cerrarViajes();
+  cerrarCajero();
+  cerrarGente();
+  cerrarCategorias();
+  const arriba = el.gastosComisiones.getBoundingClientRect().bottom - el.gastos.getBoundingClientRect().top;
+  el.tarjetasViaje.style.setProperty("--cajero-arriba", `${Math.round(arriba) + 4}px`);
+  el.tarjetasViajeLista.replaceChildren();
+  el.tarjetasViajeBarra.replaceChildren();
+  el.tarjetasViaje.hidden = false;
+  el.gastosComisiones.setAttribute("aria-expanded", "true");
+  pintarTarjetasViaje();
+}
+
+function cerrarTarjetasViaje() {
+  if (el.tarjetasViaje.hidden) return false;
+  el.tarjetasViaje.hidden = true;
+  el.gastosComisiones.setAttribute("aria-expanded", "false");
+  return true;
+}
+
+function pintarTarjetasViaje() {
+  const r = deCadaTarjeta(gastos, tarjetas);
+  if (!r) return cerrarTarjetasViaje();
+  const total = r.filas.reduce((suma, f) => suma + Math.max(f.total, 0), 0);
+  const nombreDe = (f) => (f.efectivo ? tr("porTarjeta.efectivo")
+    : f.nombre ?? tr("porTarjeta.sinNombre", { pct: tr("pct", { n: nfComision.format(f.pct) }) }));
+  // Los trozos crecen desde cero la primera vez; luego solo cambian de ancho.
+  const nuevos = el.tarjetasViajeBarra.children.length !== r.filas.length;
+  el.tarjetasViajeBarra.replaceChildren(...r.filas.map((f, i) => {
+    const trozo = document.createElement("span");
+    trozo.className = "tarjetas-viaje__trozo";
+    trozo.dataset.n = f.efectivo ? "efectivo" : i % 6;
+    trozo.style.setProperty("--i", i);
+    trozo.style.flexGrow = total > 0 ? Math.max(f.total, 0) / total : 0;
+    if (nuevos) trozo.classList.add("is-nuevo");
+    return trozo;
+  }));
+  el.tarjetasViajeLista.replaceChildren(...r.filas.map((f, i) => {
+    const fila = document.createElement("li");
+    fila.className = "tarjetas-viaje__fila";
+    fila.style.setProperty("--i", i);
+    const marca = document.createElement("span");
+    marca.className = "tarjetas-viaje__marca";
+    marca.dataset.n = f.efectivo ? "efectivo" : i % 6;
+    marca.textContent = f.efectivo ? "💵" : (f.nombre ? [...f.nombre][0].toLocaleUpperCase(localeActual()) : "%");
+    marca.setAttribute("aria-hidden", "true");
+    const que = document.createElement("span");
+    que.className = "tarjetas-viaje__que";
+    const nombre = document.createElement("span");
+    nombre.className = "tarjetas-viaje__nombre";
+    nombre.textContent = nombreDe(f);
+    const cuantos = document.createElement("span");
+    cuantos.className = "tarjetas-viaje__n";
+    cuantos.textContent = [
+      f.n === 1 ? tr("porTarjeta.unGasto") : tr("porTarjeta.gastos", { n: f.n }),
+      f.pct !== null && f.nombre ? tr("pct", { n: nfComision.format(f.pct) }) : null,
+    ].filter(Boolean).join(" · ");
+    que.append(nombre, cuantos);
+    const cifras = document.createElement("span");
+    cifras.className = "tarjetas-viaje__cifras";
+    const cuanto = document.createElement("span");
+    cuanto.className = "tarjetas-viaje__total";
+    cuanto.textContent = `${nf.format(f.total)} ${r.to}`;
+    const banco = document.createElement("span");
+    banco.className = "tarjetas-viaje__banco";
+    const hay = f.comision >= 0.005;
+    banco.classList.toggle("is-nada", !hay);
+    banco.textContent = !hay ? tr("porTarjeta.nada")
+      : tr(f.efectivo ? "porTarjeta.cajero" : "porTarjeta.banco", { importe: nf.format(f.comision) });
+    cifras.append(cuanto, banco);
+    fila.append(marca, que, cifras);
+    return fila;
+  }));
+  const barata = el.tarjetasViajeBarata;
+  barata.hidden = !r.barata;
+  if (r.barata) {
+    const tarjeta = tarjetas.find((t) => t.nombre === r.barata.nombre);
+    barata.textContent = tr("porTarjeta.barata", { nombre: r.barata.nombre, ahorro: `${nf.format(r.barata.ahorro)} ${r.to}` });
+    const puesta = tarjeta && pagoNuevo === "tarjeta" && comision === tarjeta.comision;
+    barata.disabled = Boolean(puesta);
+    barata.title = puesta ? "" : tr("porTarjeta.barataTitulo", { nombre: r.barata.nombre });
+    barata.onclick = tarjeta ? () => {
+      elegirTarjeta(tarjeta);
+      pintarTarjetasViaje();
+      restartAnimation(barata, "is-hecho");
+    } : null;
+  }
 }
 
 function abrirGente() {
@@ -8833,6 +8933,7 @@ function cerrarGastos() {
   cerrarMaleta();
   cerrarHoras();
   cerrarGente();
+  cerrarTarjetasViaje();
   dejarDeEditarPresupuesto();
   cerrarCategorias();
   cerrarBusqueda();
@@ -12278,6 +12379,7 @@ function bindEvents() {
   el.momento.addEventListener("animationend", () => el.momento.classList.remove("is-nuevo"));
   el.cambioDia.addEventListener("animationend", () => el.cambioDia.classList.remove("is-nuevo"));
   el.gastosComisiones.addEventListener("animationend", () => el.gastosComisiones.classList.remove("is-tic"));
+  el.gastosComisiones.addEventListener("click", () => (el.tarjetasViaje.hidden ? abrirTarjetasViaje() : cerrarTarjetasViaje()));
   el.fechaCampo.addEventListener("input", onCampoFecha);
   el.fechaCampo.addEventListener("blur", onSalirCampoFecha);
   el.fechaCampo.addEventListener("animationend", () => {
@@ -12391,6 +12493,7 @@ function bindEvents() {
       else if (cerrarMaleta()) el.maletaAbrir.focus();
       else if (cerrarHoras()) document.getElementById("horas-abrir")?.focus();
       else if (cerrarGente()) el.personasCabeza.focus();
+      else if (cerrarTarjetasViaje()) el.gastosComisiones.focus();
       else if (cerrarCategorias()) el.gastosCategoria.focus();
       else if (dejarDeEditarPresupuesto()) el.presupuestoVer.hidden ? el.presupuestoAnadir.focus() : el.presupuestoVer.focus();
       else viajeBandeja(el.abrirGastos, el.gastos, () => cerrarGastos()?.focus());
@@ -12450,6 +12553,9 @@ function bindEvents() {
     }
     if (!el.gente.hidden && !el.gente.contains(event.target) && !el.personasCabeza.contains(event.target)) {
       cerrarGente();
+    }
+    if (!el.tarjetasViaje.hidden && !el.tarjetasViaje.contains(event.target) && !el.gastosComisiones.contains(event.target)) {
+      cerrarTarjetasViaje();
     }
     if (!el.categorias.hidden && !el.categorias.contains(event.target) && !el.gastosCategoria.contains(event.target)) {
       cerrarCategorias();

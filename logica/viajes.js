@@ -1269,6 +1269,44 @@ function comisionesPagadas(gastos) {
   return total >= 0.005 ? { total, to: principal.to } : null;
 }
 
+// Lo de cada tarjeta. El gasto no guarda con cuál pagaste sino su comisión, así
+// que la reconozco por ella; si ya no está entre las tuyas, sale como "al 2 %".
+// Solo la divisa que más pesa, como las comisiones de arriba. El efectivo va
+// aparte, con lo que se quedó el cajero.
+function deCadaTarjeta(gastos, tarjetas = []) {
+  const principal = sumarPorDivisa(gastos)[0];
+  if (!principal) return null;
+  const grupos = new Map();
+  for (const g of gastos) {
+    if (g.to !== principal.to) continue;
+    const clave = g.pago === "efectivo" ? "efectivo" : Number.isFinite(g.comision) ? g.comision : 0;
+    const grupo = grupos.get(clave) ?? { clave, total: 0, comision: 0, base: 0, n: 0 };
+    grupo.total += g.valor;
+    grupo.comision += comisionDe(g);
+    grupo.base += g.valor - comisionDe(g);
+    grupo.n++;
+    grupos.set(clave, grupo);
+  }
+  const filas = [...grupos.values()].map(({ clave, ...resto }) => ({
+    ...resto,
+    efectivo: clave === "efectivo",
+    pct: clave === "efectivo" ? null : clave,
+    nombre: clave === "efectivo" ? null : tarjetaActual(tarjetas, clave)?.nombre ?? null,
+  })).sort((a, b) => b.total - a.total);
+  const conTarjeta = filas.filter((f) => !f.efectivo);
+  // Con la más barata de las tuyas en todo lo de tarjeta, cuánto se habría quedado el banco.
+  const barata = tarjetas.length ? tarjetas.reduce((x, t) => (t.comision < x.comision ? t : x)) : null;
+  const conLaBarata = barata ? conTarjeta.reduce((s, f) => s + f.base * barata.comision / 100, 0) : null;
+  const pagado = conTarjeta.reduce((s, f) => s + f.comision, 0);
+  const ahorro = conLaBarata === null ? 0 : pagado - conLaBarata;
+  return {
+    to: principal.to,
+    filas,
+    // Por debajo de un céntimo no hay nada que contar.
+    barata: ahorro >= 0.005 ? { nombre: barata.nombre, ahorro } : null,
+  };
+}
+
 // A cuánto te ha salido el cambio, comisión incluida: lo que pagaste allí entre
 // lo que te costó aquí. Solo el par que más pesa, que yenes y wones juntos no
 // dan ninguna tasa. Con un gasto solo es la tasa de ese día, y eso ya lo sabes.
