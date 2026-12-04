@@ -211,7 +211,13 @@
               <button class="historial__borrar" type="button" id="historial-borrar" data-t="historial.borrar">Borrar</button>
             </div>
           </div>
+          <label class="buscar historial__buscar" id="historial-buscar" hidden>
+            <svg class="buscar__icono" viewBox="0 0 12 12" aria-hidden="true"><circle cx="5.2" cy="5.2" r="3.3"/><path d="M7.7 7.7L10.3 10.3"/></svg>
+            <input class="buscar__campo" type="search" id="historial-buscar-campo" placeholder="yen, 500, dólar…" aria-label="Buscar en las conversiones" autocomplete="off" spellcheck="false" data-t-placeholder="historial.buscar" data-t-aria-label="historial.buscarAria">
+            <span class="historial__hallados" id="historial-hallados" aria-live="polite"></span>
+          </label>
           <ul class="historial__lista" id="historial-lista"></ul>
+          <p class="historial__vacio historial__nada" id="historial-nada" hidden></p>
           <svg class="vacio" viewBox="0 0 48 48" aria-hidden="true"><path class="vacio__trazo" pathLength="1" d="M24 10a14 14 0 1 1-14 14"/><path class="vacio__trazo" pathLength="1" style="--i: 1" d="M6.5 27.5L10 24l3.5 3.5"/><path class="vacio__aguja" d="M24 17v7l5 3"/></svg>
           <p class="historial__vacio" id="historial-vacio" data-t="historial.vacio">Aún no has convertido nada. Lo que conviertas irá saliendo aquí.</p>
         </div>

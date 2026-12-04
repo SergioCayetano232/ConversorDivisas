@@ -3222,6 +3222,39 @@ body::after {
   outline-offset: 1px;
 }
 
+/* El buscador del historial: el mismo de los gastos, sin la sombra dorada,
+   que aquí está siempre y no hace falta llamar la atención. */
+.historial__buscar {
+  flex-shrink: 0;
+  margin: 0 0 var(--s-2);
+  border-color: var(--hairline-strong);
+  box-shadow: none;
+  cursor: text;
+  transition: border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
+}
+
+.historial__buscar:focus-within {
+  border-color: var(--brass-dim);
+  box-shadow: 0 0 0 3px var(--brass-ghost);
+}
+
+.historial__buscar .buscar__campo::-webkit-search-cancel-button {
+  display: none;
+}
+
+.historial__hallados {
+  flex-shrink: 0;
+  padding-right: 6px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.historial__nada {
+  animation: fade 300ms var(--ease-out);
+}
+
 .historial__vacio {
   padding: var(--s-3) var(--s-2);
   font-size: 11px;

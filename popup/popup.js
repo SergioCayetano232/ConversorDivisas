@@ -342,6 +342,10 @@ const el = {
   historial: document.getElementById("historial"),
   historialLista: document.getElementById("historial-lista"),
   historialVacio: document.getElementById("historial-vacio"),
+  historialBuscar: document.getElementById("historial-buscar"),
+  historialBuscarCampo: document.getElementById("historial-buscar-campo"),
+  historialHallados: document.getElementById("historial-hallados"),
+  historialNada: document.getElementById("historial-nada"),
   historialBorrar: document.getElementById("historial-borrar"),
   historialCsv: document.getElementById("historial-csv"),
   gastosCsv: document.getElementById("gastos-csv"),
@@ -4178,7 +4182,15 @@ function pintarHistorial() {
   const hay = historial.length > 0;
   pintarCuentaHistorial();
   if (el.historial.hidden) return;
-  el.historialLista.replaceChildren(...historial.map(crearFilaHistorial));
+  const conBuscador = historial.length >= HISTORIAL_BUSCAR_DESDE;
+  if (!conBuscador) el.historialBuscarCampo.value = "";
+  el.historialBuscar.hidden = !conBuscador;
+  const q = el.historialBuscarCampo.value.trim();
+  const vistas = filtrarHistorial(historial, q);
+  el.historialLista.replaceChildren(...vistas.map(crearFilaHistorial));
+  el.historialHallados.textContent = q ? tr("historial.hallados", { n: vistas.length, total: historial.length }) : "";
+  el.historialNada.hidden = !q || vistas.length > 0;
+  if (!el.historialNada.hidden) el.historialNada.textContent = tr("historial.nada", { q, total: historial.length });
   el.historialVacio.hidden = hay;
   el.historialBorrar.hidden = !hay;
   el.historialCsv.hidden = !hay;
@@ -4225,6 +4237,7 @@ function abrirHistorial() {
 function cerrarHistorial() {
   if (el.historial.hidden) return;
   el.historial.hidden = true;
+  el.historialBuscarCampo.value = "";
   el.abrirHistorial.setAttribute("aria-expanded", "false");
   return el.abrirHistorial;
 }
@@ -12440,6 +12453,15 @@ function bindEvents() {
   el.cajeroTraer.addEventListener("click", onTraer);
   el.cadaDiaCerrar.addEventListener("click", onCadaDiaNo);
   el.gemelosJuntar.addEventListener("click", onJuntarGemelos);
+  el.historialBuscarCampo.addEventListener("input", pintarHistorial);
+  // Con algo escrito, Escape lo borra; vacío, cierra el panel como siempre.
+  el.historialBuscarCampo.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !el.historialBuscarCampo.value) return;
+    event.preventDefault();
+    event.stopPropagation();
+    el.historialBuscarCampo.value = "";
+    pintarHistorial();
+  });
   el.trendMovilBoton.addEventListener("click", onMediaMovil);
   el.gemelosNo.addEventListener("click", onGemelosNo);
   el.gemelos.addEventListener("animationend", () => el.gemelos.classList.remove("is-nuevo"));

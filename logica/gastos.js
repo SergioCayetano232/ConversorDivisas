@@ -1,7 +1,10 @@
 // El historial de conversiones y los gastos, uno a uno.
 
-// Diez: más y ya no es "lo último que convertí", es un registro que nadie mira.
-const HISTORIAL_MAX = 10;
+// Cincuenta, con buscador: "¿a cuánto me salió aquel hotel en yenes?" ya no
+// cabía en las diez últimas.
+const HISTORIAL_MAX = 50;
+// Con pocas se ven todas de un vistazo y el buscador sobra.
+const HISTORIAL_BUSCAR_DESDE = 6;
 
 const esEntradaBuena = (e) => Boolean(e) && isValidCode(e.from) && isValidCode(e.to)
   && Number.isFinite(e.cantidad) && Number.isFinite(e.resultado) && Number.isFinite(e.cuando);
@@ -18,6 +21,26 @@ function apuntarConversion(lista, entrada) {
   const { from, to, cantidad, resultado, cuando } = entrada;
   const otra = (e) => !(e.from === from && e.to === to && e.cantidad === cantidad);
   return [{ from, to, cantidad, resultado, cuando }, ...lista.filter(otra)].slice(0, HISTORIAL_MAX);
+}
+
+// Buscar en el historial: por código, por el nombre de la divisa en cualquiera
+// de los dos idiomas ("yen", "dolar") o por la cantidad sin separadores
+// ("1000" encuentra 1.000,00). Varias palabras tienen que estar todas.
+function coincideConversion(e, palabra) {
+  const cifras = palabra.replace(/[.,'\s]/g, "");
+  if (/^\d+$/.test(cifras)) {
+    return [e.cantidad, e.resultado].some((n) => String(Math.trunc(Math.abs(n))).includes(cifras));
+  }
+  return [e.from, e.to].some((code) => {
+    const divisa = CURRENCIES.find((d) => d.code === code);
+    return [code, divisa?.name, divisa?.en].some((t) => t && normalizar(t).includes(palabra));
+  });
+}
+
+function filtrarHistorial(lista, consulta) {
+  const palabras = normalizar(String(consulta ?? "").trim()).split(/\s+/).filter(Boolean);
+  if (!palabras.length) return lista;
+  return lista.filter((e) => palabras.every((p) => coincideConversion(e, p)));
 }
 
 // No llevan id: el par y la cantidad ya no se repiten, apuntarConversion se encarga.

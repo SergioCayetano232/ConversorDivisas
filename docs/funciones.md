@@ -50,7 +50,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   subido o bajado desde el día anterior, en verde o en rojo. Si llevabas días
   sin abrirlo, al entrar te dice cuánto se ha movido desde entonces ("▲ 1,01 %
   desde el 1 oct, la última vez que miraste")
-- Las últimas diez conversiones, en el reloj que hay al lado de **Copiar**. Pulsando
+- Las últimas cincuenta conversiones, en el reloj que hay al lado de **Copiar**. Pulsando
   una copias su resultado (con Shift, la frase entera; con Alt, con su símbolo,
   igual que en **Copiar**); con la flecha de al lado la vuelves a poner. Se
   apunta sola cuando dejas de escribir, al darle a Enter o al copiar
@@ -317,6 +317,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
 - En la gráfica de la tasa, tus viajes con ese par salen como franjas del color de cada viaje y con su bandera; al pasar por encima, el globo dice de qué viaje es
 - Conceptos que son lo mismo escrito distinto ("Taxi" y "taxis", "7eleven" y "7-Eleven", una errata): encima de la lista pregunta **¿Es lo mismo?**, y con **Juntar** pasan todos a llamarse como el que más usas (se puede deshacer); con ✕ no vuelve a preguntar
 - Media móvil en la gráfica de la tasa: una línea de puntos con la media de los últimos 5, 20, 50 o 200 días según el periodo; el botón **media N d** la enciende o la apaga, y su título dice cuánto va hoy la tasa por encima o por debajo
+- El historial de conversiones guarda las últimas 50 y, a partir de 6, lleva un buscador: por código, por el nombre de la divisa ("yen", "dólar") o por la cantidad ("1000" encuentra 1.000,00); Escape borra lo escrito
 - Notas en los gastos: al pulsar el concepto, debajo de la tira de días hay
   un campo para lo que no cabe en él ("pedir factura", "pagó Ana"). Sale en
   pequeño debajo del gasto y la lupa también busca ahí. Al volver a apuntarlo
