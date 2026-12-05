@@ -8427,6 +8427,108 @@ body::after {
   color: var(--viaje-azul);
 }
 
+/* La cifra de al día es también el botón del tope: subrayado de puntos, como
+   las demás cosas que se tocan en el panel. */
+button.tramos__dia {
+  padding: 0;
+  background: none;
+  border: 0;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+button.tramos__dia:hover,
+button.tramos__dia:focus-visible {
+  text-decoration-color: currentColor;
+}
+
+button.tramos__dia.is-sin {
+  color: var(--muted);
+  opacity: 0;
+  transition: opacity var(--fast) var(--ease);
+}
+
+.tramos__fila:hover button.tramos__dia.is-sin,
+button.tramos__dia.is-sin:focus-visible {
+  opacity: 1;
+}
+
+/* En móvil no hay ratón: el "+ tope" se ve siempre. */
+@media (hover: none) {
+  button.tramos__dia.is-sin {
+    opacity: 1;
+  }
+}
+
+.tramos__fila[data-tono="justo"] .tramos__dia {
+  color: var(--brass);
+}
+
+.tramos__fila[data-tono="pasado"] .tramos__dia {
+  color: var(--cinnabar);
+}
+
+/* Lo que llevas de su tope, en una raya abajo del todo: verde, dorada o roja. */
+.tramos__fila[data-tono]::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 4px;
+  bottom: 1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--jade);
+  transform: scaleX(var(--tope, 0));
+  transform-origin: left center;
+  transition: transform var(--slow) var(--ease-spring), background-color var(--mid) var(--ease);
+}
+
+.tramos__fila[data-tono="justo"]::after {
+  background: var(--brass);
+}
+
+.tramos__fila[data-tono="pasado"]::after {
+  background: var(--cinnabar);
+  box-shadow: 0 0 6px var(--cinnabar-glow);
+}
+
+/* Recién puesto, la raya se llena desde cero con un rebote. */
+.tramos__fila.is-con-tope::after {
+  animation: tope-llena 700ms var(--ease-spring) both;
+}
+
+@keyframes tope-llena {
+  from { transform: scaleX(0); }
+}
+
+.tramos__tope {
+  width: 9ch;
+  height: 18px;
+  padding: 0 4px;
+  background: var(--slate);
+  border: 1px solid var(--brass);
+  border-radius: 4px;
+  box-shadow: 0 0 0 3px var(--brass-ghost);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--mist);
+  outline: none;
+}
+
+.gastos__tramo[data-tono="justo"] {
+  --tono: var(--brass);
+}
+
+.gastos__tramo[data-tono="pasado"] {
+  --tono: var(--cinnabar);
+  color: var(--cinnabar);
+}
+
 .tramos__fila > :last-child {
   grid-area: quitar;
 }

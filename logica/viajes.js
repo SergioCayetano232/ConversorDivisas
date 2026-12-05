@@ -2267,6 +2267,10 @@ const TRAMOS_MAX = 12;
 const NOMBRE_TRAMO_MAX = 20;
 const limpiarNombreTramo = (nombre) => String(nombre ?? "").replace(/\s+/g, " ").trim().slice(0, NOMBRE_TRAMO_MAX);
 
+// Lo que quieres gastar al día en ese tramo, en tu divisa: en Kioto no se gasta
+// lo mismo que en el pueblo de al lado. Vacío o a cero es sin tope.
+const leerTopeTramo = (tope) => (Number.isFinite(tope) && tope > 0 ? Math.round(tope * 100) / 100 : null);
+
 // Dos el mismo día no tienen sentido: se queda el último que pusiste.
 function leerTramos(guardado) {
   if (!Array.isArray(guardado)) return [];
@@ -2275,7 +2279,8 @@ function leerTramos(guardado) {
     if (!t || typeof t.id !== "string" || !t.id || !esIso(t.desde) || !limpiarNombreTramo(t.nombre)) continue;
     // Los de antes no traen divisa: esos no te cambian nada al llegar.
     const divisa = isValidCode(t.divisa) ? { divisa: t.divisa } : {};
-    porDia.set(t.desde, { id: t.id, nombre: limpiarNombreTramo(t.nombre), desde: t.desde, ...divisa });
+    const tope = leerTopeTramo(t.tope) ? { tope: leerTopeTramo(t.tope) } : {};
+    porDia.set(t.desde, { id: t.id, nombre: limpiarNombreTramo(t.nombre), desde: t.desde, ...divisa, ...tope });
   }
   return [...porDia.values()].sort((a, b) => a.desde.localeCompare(b.desde)).slice(0, TRAMOS_MAX);
 }
@@ -2291,6 +2296,14 @@ function ponerTramo(tramos, { id, nombre, desde, divisa }) {
 }
 
 const quitarTramo = (tramos, id) => leerTramos(tramos).filter((t) => t.id !== id);
+
+function topeTramo(tramos, id, tope) {
+  return leerTramos(leerTramos(tramos).map((t) => {
+    if (t.id !== id) return t;
+    const { tope: _, ...resto } = t;
+    return leerTopeTramo(tope) ? { ...resto, tope: leerTopeTramo(tope) } : resto;
+  }));
+}
 
 function tramoDelDia(tramos, dia) {
   return leerTramos(tramos).filter((t) => t.desde <= dia).at(-1) ?? null;
@@ -2338,11 +2351,15 @@ function resumenTramos(gastos, tramos, { hoyIso = hoy(), hasta = null } = {}) {
       fin = siguiente ? antesDe(siguiente.desde) : [tope, g.ultimo].filter((d) => d && d >= g.desde).sort().at(-1) ?? null;
     }
     const dias = fin && fin >= g.desde ? diasHasta(fin, g.desde) : 0;
+    const alDia = dias > 0 && g.n > 0 ? g.total / dias : null;
+    // Con los mismos tonos que la barra del presupuesto. Sin gastar aún, va bien.
+    const fraccion = g.tope ? (alDia ?? 0) / g.tope : null;
     return {
       id: g.id, nombre: g.nombre, desde: g.desde, fin, dias, n: g.n, to,
       total: Math.round(g.total * 100) / 100,
-      alDia: dias > 0 && g.n > 0 ? g.total / dias : null,
+      alDia,
       actual: i > 0 && g.desde <= hoyIso && (!fin || hoyIso <= fin),
+      ...(g.tope ? { tope: g.tope, fraccion, tono: fraccion > 1 ? "pasado" : fraccion >= PRESUPUESTO_JUSTO ? "justo" : "bien" } : {}),
     };
   }).filter((g) => g.id !== null || g.n > 0);
   // El más caro al día lleva su marca, como en los viajes; con uno solo no.

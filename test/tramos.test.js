@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const {
-  crearGasto, leerViajes, duplicarViaje, TRAMOS_MAX, leerTramos, ponerTramo, quitarTramo, tramoDelDia, divisaDelTramo, resumenTramos,
+  crearGasto, leerViajes, duplicarViaje, TRAMOS_MAX, leerTramos, ponerTramo, quitarTramo, topeTramo, tramoDelDia, divisaDelTramo, resumenTramos,
 } = require("../logica.js");
 
 // A mediodía, que con la hora local de medianoche el día podría bailar.
@@ -117,4 +117,40 @@ test("sin tramo hoy o sin divisa, nada", () => {
   assert.equal(divisaDelTramo(viaje, { from: "EUR", to: "USD", hoyIso: "2026-11-05" }), null, "Kioto no tiene divisa");
   assert.equal(divisaDelTramo(null, { from: "EUR", to: "USD" }), null);
   assert.equal(divisaDelTramo({ id: "v" }, { from: "EUR", to: "USD" }), null);
+});
+
+test("cada tramo puede llevar su tope al día, y se quita igual", () => {
+  const con = topeTramo([tokio, kioto], "k", 60);
+  assert.equal(con.find((t) => t.id === "k").tope, 60);
+  assert.equal(con.find((t) => t.id === "t").tope, undefined, "los demás, sin tope");
+  assert.equal(topeTramo(con, "k", null).find((t) => t.id === "k").tope, undefined);
+  assert.equal(topeTramo(con, "k", 0).find((t) => t.id === "k").tope, undefined, "a cero es sin tope");
+  assert.equal(topeTramo([tokio], "t", 59.999).at(0).tope, 60);
+  assert.equal(leerTramos([{ ...tokio, tope: "60" }])[0].tope, undefined, "lo raro se ignora");
+});
+
+test("cambiarle el nombre o la divisa no le quita el tope", () => {
+  const con = topeTramo([tokio], "t", 60);
+  assert.equal(ponerTramo(con, { id: "z", nombre: "Tokio centro", desde: tokio.desde })[0].tope, 60);
+});
+
+test("en el resumen, lo de al día contra su tope y con el tono de la barra", () => {
+  const tramos = topeTramo(topeTramo([tokio, kioto], "t", 50), "k", 100);
+  // Tokio: 3 días con 180 → 60/día, se pasa. Kioto: 2 días con 170 → 85/día, cerca.
+  const gastos = [gasto("a", "2026-11-01", 100), gasto("b", "2026-11-03", 80), gasto("c", "2026-11-04", 120), gasto("d", "2026-11-05", 50)];
+  const r = resumenTramos(gastos, tramos, { hoyIso: "2026-11-05" });
+  const t = r.find((x) => x.id === "t");
+  const k = r.find((x) => x.id === "k");
+  assert.equal(t.tope, 50);
+  assert.equal(t.tono, "pasado");
+  assert.equal(k.tono, "justo");
+  assert.equal(k.fraccion, 0.85);
+});
+
+test("con tope y sin gastar aún, va bien; sin tope, nada", () => {
+  const r = resumenTramos([gasto("a", "2026-11-01", 30)], topeTramo([tokio, kioto], "k", 80), { hoyIso: "2026-11-04" });
+  const k = r.find((x) => x.id === "k");
+  assert.equal(k.tono, "bien");
+  assert.equal(k.fraccion, 0);
+  assert.equal(r.find((x) => x.id === "t").tono, undefined);
 });

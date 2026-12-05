@@ -6170,6 +6170,9 @@ function onSugerencia() {
 
 // Donde estás hoy, con lo que llevas al día allí. Sin tramos, una invitación
 // discreta, y solo cuando ya hay gastos: antes no hay nada que partir.
+// El tramo al que acabas de poner tope: su barra se llena desde cero.
+let tramoConTope = null;
+
 function pintarTramo() {
   const { tramos } = viajeActivo(viajes);
   const boton = el.gastosTramo;
@@ -6179,12 +6182,15 @@ function pintarTramo() {
   const resumen = resumenTramos(gastos, tramos, { hoyIso, hasta: presupuesto?.hasta });
   const ahora = resumen.find((t) => t.actual) ?? resumen.filter((t) => t.id).at(-1);
   boton.classList.toggle("is-vacio", !ahora);
+  if (ahora?.tono && ahora.alDia !== null) boton.dataset.tono = ahora.tono;
+  else delete boton.dataset.tono;
   if (!ahora) {
     boton.textContent = tr("tramos.invitar");
     boton.title = tr("tramos.invitarTitulo");
   } else {
     boton.textContent = ahora.alDia === null ? tr("tramos.boton", { nombre: ahora.nombre })
-      : tr("tramos.botonDia", { nombre: ahora.nombre, valor: nf.format(ahora.alDia) });
+      : ahora.tope ? tr("tramos.botonTope", { nombre: ahora.nombre, valor: nf.format(ahora.alDia), tope: nfEntero.format(ahora.tope) })
+        : tr("tramos.botonDia", { nombre: ahora.nombre, valor: nf.format(ahora.alDia) });
     boton.title = tr("tramos.botonTitulo", { nombre: ahora.nombre, desde: nombreDia(ahora.desde, hoyIso).toLocaleLowerCase(localeActual()) });
   }
   if (!el.tramos.hidden) pintarTramos();
@@ -6234,9 +6240,22 @@ function pintarTramos() {
     const total = document.createElement("span");
     total.className = "tramos__total";
     total.textContent = t.to ? `${nf.format(t.total)} ${t.to}` : "";
-    const dia = document.createElement("span");
+    const dia = document.createElement(t.id ? "button" : "span");
     dia.className = "tramos__dia";
-    dia.textContent = t.alDia === null ? "" : tr("tramos.alDia", { valor: nf.format(t.alDia) });
+    dia.textContent = t.tope && t.alDia !== null ? tr("tramos.alDiaTope", { valor: nf.format(t.alDia), tope: nfEntero.format(t.tope) })
+      : t.tope ? tr("tramos.soloTope", { tope: nfEntero.format(t.tope) })
+        : t.alDia !== null ? tr("tramos.alDia", { valor: nf.format(t.alDia) }) : t.id ? tr("tramos.ponerTope") : "";
+    if (t.id) {
+      dia.type = "button";
+      dia.classList.toggle("is-sin", !t.tope && t.alDia === null);
+      dia.title = t.tope && t.alDia !== null ? textoTopeTramo(t) : tr("tramos.topeTitulo", { nombre: t.nombre, to: divisaDeTramos(t) });
+      dia.addEventListener("click", () => editarTopeTramo(t, dia));
+    }
+    if (t.tono) {
+      fila.dataset.tono = t.tono;
+      fila.style.setProperty("--tope", Math.min(t.fraccion, 1));
+      if (tramoConTope === t.id) fila.classList.add("is-con-tope");
+    }
     cifras.append(total, dia);
     fila.append(nombre, cuando, cifras);
     if (t.id) {
@@ -6253,7 +6272,60 @@ function pintarTramos() {
     return fila;
   }));
   tramoNuevo = null;
+  tramoConTope = null;
   el.tramosForm.title = tr("tramos.pista");
+}
+
+const divisaDeTramos = (t) => t.to ?? presupuesto?.to ?? el.to.value;
+
+function textoTopeTramo(t) {
+  const resto = nf.format(Math.abs(t.tope - t.alDia));
+  return tr(t.alDia > t.tope ? "tramos.topePasas" : "tramos.topeSobra", { nombre: t.nombre, valor: nf.format(t.alDia), tope: nf.format(t.tope), resto, to: divisaDeTramos(t) });
+}
+
+// El tope se escribe ahí mismo, en el sitio de la cifra.
+function editarTopeTramo(t, boton) {
+  const campo = document.createElement("input");
+  campo.type = "text";
+  campo.inputMode = "decimal";
+  campo.className = "tramos__tope";
+  campo.value = t.tope ? nf.format(t.tope) : "";
+  campo.placeholder = tr("tramos.topePista", { to: divisaDeTramos(t) });
+  campo.setAttribute("aria-label", tr("tramos.topeAria", { nombre: t.nombre, to: divisaDeTramos(t) }));
+  let hecho = false;
+  const acabar = (guardar) => {
+    if (hecho) return;
+    hecho = true;
+    const n = campo.value.trim() === "" ? null : evaluar(campo.value);
+    if (guardar && (n === null || (Number.isFinite(n) && n >= 0))) onTopeTramo(t.id, n);
+    else pintarTramos();
+  };
+  campo.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      acabar(true);
+    }
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      acabar(false);
+    }
+  });
+  campo.addEventListener("blur", () => acabar(true));
+  boton.replaceWith(campo);
+  campo.focus();
+  campo.select();
+}
+
+function onTopeTramo(id, tope) {
+  const { tramos } = viajeActivo(viajes);
+  const nuevos = topeTramo(tramos, id, tope);
+  if (JSON.stringify(nuevos) === JSON.stringify(leerTramos(tramos))) return pintarTramos();
+  viajes = cambiarViaje(viajes, viajes.activo, { tramos: nuevos });
+  tramoConTope = id;
+  guardarViajes();
+  pintarGastos();
+  el.tramosLista.querySelector(".is-con-tope .tramos__dia")?.focus();
 }
 
 // Con algo pendiente, cuánto suma. Si no hay nada, la invitación solo con
