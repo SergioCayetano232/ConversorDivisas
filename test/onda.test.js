@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { radioOnda, sitioRotulo } = require("../logica.js");
+const { radioOnda, sitioRotulo, sitioLista } = require("../logica.js");
 
 test("desde el centro llega a las cuatro esquinas", () => {
   assert.equal(radioOnda(80, 60, 40, 30), 50);
@@ -51,4 +51,26 @@ test("en una ventana diminuta, ni arriba ni abajo: se queda arriba sin salirse",
   assert.equal(r.y, 6);
   assert.equal(sitioRotulo(null, rotulo, ventana), null);
   assert.equal(sitioRotulo({ left: 1, top: 1, width: 1, height: 1 }, { ancho: NaN, alto: 1 }, ventana), null);
+});
+
+test("la lista va debajo del botón, alineada y al menos tan ancha como él", () => {
+  const r = sitioLista({ left: 40, top: 100, width: 70, height: 26 }, { ancho: 120, alto: 200 }, ventana);
+  assert.deepEqual(r, { x: 40, y: 130, ancho: 120, alto: 200, arriba: false });
+  assert.equal(sitioLista({ left: 40, top: 100, width: 150, height: 26 }, { ancho: 120, alto: 200 }, ventana).ancho, 150);
+});
+
+test("sin sitio abajo y con más arriba, encima; y si no cabe entera, más baja", () => {
+  const r = sitioLista({ left: 40, top: 540, width: 70, height: 26 }, { ancho: 120, alto: 300 }, ventana);
+  assert.equal(r.arriba, true);
+  assert.equal(r.alto, 300);
+  assert.equal(r.y, 236);
+  const corta = sitioLista({ left: 40, top: 300, width: 70, height: 26 }, { ancho: 120, alto: 500 }, ventana);
+  assert.equal(corta.arriba, false);
+  assert.equal(corta.alto, 264, "lo que queda hasta abajo");
+});
+
+test("pegada a la derecha no se sale", () => {
+  const r = sitioLista({ left: 300, top: 100, width: 30, height: 20 }, { ancho: 120, alto: 100 }, ventana);
+  assert.equal(r.x, 214);
+  assert.equal(sitioLista(null, { ancho: 1, alto: 1 }, ventana), null);
 });

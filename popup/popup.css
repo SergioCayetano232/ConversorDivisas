@@ -16711,6 +16711,213 @@ kbd {
   100% { opacity: 0; transform: scale(1); }
 }
 
+/* Los select pequeños: el de verdad escondido y un botón que ocupa su sitio,
+   con sus mismas clases, así que mide lo mismo que antes. */
+select.is-cristal {
+  display: none;
+}
+
+.desplegable__boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  min-width: 0;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--fast) var(--ease), background-color var(--fast) var(--ease);
+}
+
+.desplegable__boton:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.desplegable__texto {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.desplegable__texto.is-cambia {
+  animation: desplegable-cambia var(--mid) var(--ease-spring);
+}
+
+@keyframes desplegable-cambia {
+  from { opacity: 0; transform: translateY(-4px); }
+}
+
+.desplegable__flecha {
+  flex-shrink: 0;
+  width: 5px;
+  height: 5px;
+  margin: -2px 1px 0;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  opacity: 0.55;
+  transform: rotate(45deg);
+  transition: transform var(--mid) var(--ease-spring), opacity var(--fast) var(--ease);
+}
+
+.desplegable__boton.is-abierto .desplegable__flecha {
+  margin-top: 2px;
+  opacity: 1;
+  transform: rotate(225deg);
+}
+
+.desplegable__boton.is-abierto {
+  border-color: color-mix(in srgb, var(--brass) 55%, transparent);
+}
+
+/* En el botón de mover solo cabe el ⇄. */
+.gastos__mover.desplegable__boton {
+  justify-content: center;
+}
+
+.gastos__mover .desplegable__flecha {
+  display: none;
+}
+
+.comparar__elegir .desplegable__boton {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+}
+
+.comparar__elegir .desplegable__boton:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* La lista: una para todos, cristal como el buscador de divisas y por encima de todo. */
+.desplegable {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 999;
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100vw - 12px);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--graphite) 82%, transparent);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: inset 0 1px 0 var(--sheen), var(--shadow-lg);
+  overflow: hidden;
+  font-family: var(--font-ui);
+  color: var(--mist);
+}
+
+.desplegable[hidden] {
+  display: none;
+}
+
+.desplegable.is-entra {
+  transform-origin: 50% 0;
+  animation: desplegable-abre var(--mid) var(--ease-spring);
+}
+
+.desplegable.is-arriba.is-entra {
+  transform-origin: 50% 100%;
+  animation-name: desplegable-abre-arriba;
+}
+
+@keyframes desplegable-abre {
+  from { opacity: 0; transform: translateY(-6px) scale(0.96); }
+}
+
+@keyframes desplegable-abre-arriba {
+  from { opacity: 0; transform: translateY(6px) scale(0.96); }
+}
+
+.desplegable__filtro {
+  flex-shrink: 0;
+  margin: 6px 6px 2px;
+  padding: 5px 8px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-sm);
+  background: var(--slate);
+  color: var(--mist);
+  font: inherit;
+  font-size: 11px;
+}
+
+.desplegable__filtro:focus {
+  outline: none;
+  border-color: color-mix(in srgb, var(--brass) 55%, transparent);
+}
+
+.desplegable__filtro[hidden] {
+  display: none;
+}
+
+.desplegable__lista {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 220px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  outline: none;
+}
+
+.desplegable__opcion,
+.desplegable__vacio {
+  padding: 5px 9px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.desplegable__opcion {
+  position: relative;
+  cursor: pointer;
+  transition: background-color 120ms var(--ease);
+}
+
+.desplegable__opcion.is-nueva {
+  animation: opcion-cae 240ms var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 18ms);
+}
+
+.desplegable__opcion.is-marcada {
+  background: var(--brass-ghost);
+}
+
+/* La elegida, en latón y con su marca a la derecha. */
+.desplegable__opcion.is-elegida {
+  padding-right: 22px;
+  color: var(--brass);
+  font-weight: 600;
+}
+
+.desplegable__opcion.is-elegida::after {
+  content: "";
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  width: 3px;
+  height: 7px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-65%) rotate(45deg);
+}
+
+.desplegable__opcion.is-apagada {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.desplegable__vacio {
+  color: var(--muted);
+}
+
 /* El rótulo de los title: cristal como las tarjetas, con su línea de luz arriba
    y una flecha que apunta al botón. Va por encima de todo y no se deja tocar. */
 .rotulo {

@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { filtrarDivisas, normalizar, CURRENCIES, DIVISAS_BCE, nombreDe } = require("../logica.js");
+const { filtrarDivisas, filtrarOpciones, normalizar, CURRENCIES, DIVISAS_BCE, nombreDe } = require("../logica.js");
 
 const codigos = (q) => filtrarDivisas(q).map((c) => c.code);
 
@@ -68,4 +68,23 @@ test("son justo las que publica el BCE, sin repetir", () => {
 
 test("las de siempre siguen arriba del todo", () => {
   assert.deepEqual(CURRENCIES.slice(0, 3).map((c) => c.code), ["EUR", "USD", "GBP"]);
+});
+
+const opcionesDivisa = ["JPY", "USD", "GBP", "MXN"].map((c) => ({ valor: c, texto: `${c}` }));
+const valores = (lista) => lista.map((o) => o.valor);
+
+test("en los desplegables pequeños, la divisa también se busca por su nombre", () => {
+  assert.deepEqual(valores(filtrarOpciones(opcionesDivisa, "yen")), ["JPY"]);
+  assert.deepEqual(valores(filtrarOpciones(opcionesDivisa, "dolar")), ["USD"]);
+  assert.deepEqual(valores(filtrarOpciones(opcionesDivisa, "pound")), ["GBP"], "en inglés también");
+  assert.deepEqual(valores(filtrarOpciones(opcionesDivisa, "gb")), ["GBP"]);
+});
+
+test("primero lo que empieza por lo escrito, luego lo que lo lleva dentro", () => {
+  const viajes = [{ valor: "a", texto: "🇵🇹 Lisboa" }, { valor: "b", texto: "Boda en Lisboa" }, { valor: "c", texto: "Islandia" }];
+  assert.deepEqual(valores(filtrarOpciones(viajes, "lis")), ["a", "b"]);
+  assert.deepEqual(valores(filtrarOpciones(viajes, "and")), ["c"], "dentro de la palabra, después");
+  assert.deepEqual(valores(filtrarOpciones(viajes, "ISLÁ")), ["c"], "sin tildes ni mayúsculas");
+  assert.equal(filtrarOpciones(viajes, "  "), viajes);
+  assert.deepEqual(filtrarOpciones(viajes, "zzz"), []);
 });

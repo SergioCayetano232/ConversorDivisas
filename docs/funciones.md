@@ -327,6 +327,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
 - Un tope al día para cada tramo, que en Kioto no se gasta lo mismo que en el pueblo: en **📍 Tramos**, pulsando el "/día" de uno pones lo que quieres gastar allí. Sale "65,00 de 60/día" con una raya debajo, verde, dorada pasado el 80 % y roja si te pasas, y arriba el del tramo de ahora con el mismo color
 - Arrastrar un precio de una web al panel lateral: seleccionas "£1,299.00" y lo sueltas encima, y sale convertido, con la divisa cambiada. Varios precios a la vez se suman, como en la tarjeta. En el popup no, que al pulsar en la página Chrome lo cierra
 - Las pistas de los botones, en un rótulo de cristal a juego en vez del recuadro gris de Chrome: sale encima (o debajo, si arriba no cabe) con una flecha al botón, y pasando de uno a otro ya no hay que esperar. Con `Tab` también salen
+- Los desplegables pequeños (comparar con, la divisa del tramo y de la suscripción, mover un gasto a otro viaje) con su lista de cristal en vez de la gris de Chrome. En las de divisas puedes escribir para filtrar, también por el nombre ("yen"), y van con flechas, `Enter` y `Esc`
 - Notas en los gastos: al pulsar el concepto, debajo de la tira de días hay
   un campo para lo que no cabe en él ("pedir factura", "pagó Ana"). Sale en
   pequeño debajo del gasto y la lupa también busca ahí. Al volver a apuntarlo

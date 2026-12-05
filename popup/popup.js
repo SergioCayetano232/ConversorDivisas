@@ -1268,6 +1268,257 @@ function crearBuscador(lado) {
   return { poner, cerrar };
 }
 
+// Los <select> pequeños con la lista de cristal en vez de la gris de Chrome. El
+// select se queda, escondido: sigue siendo el que manda, y el resto del código
+// le lee el .value, le cambia las opciones y escucha su change como siempre.
+// Encima va un botón que lo imita y una sola lista para todos, flotando en el body.
+const LISTA_CON_FILTRO = 8;
+const valorDeSelect = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value");
+let desplegable = null;
+
+function crearDesplegable() {
+  const panel = document.createElement("div");
+  panel.className = "desplegable";
+  panel.hidden = true;
+  const filtro = document.createElement("input");
+  filtro.className = "desplegable__filtro";
+  filtro.type = "text";
+  filtro.autocomplete = "off";
+  filtro.spellcheck = false;
+  const lista = document.createElement("ul");
+  lista.className = "desplegable__lista";
+  lista.id = "desplegable-lista";
+  lista.setAttribute("role", "listbox");
+  lista.tabIndex = -1;
+  panel.append(filtro, lista);
+  document.body.append(panel);
+  desplegable = { panel, filtro, lista, de: null, opciones: [], visibles: [], marcado: 0 };
+
+  // Lo que se toca dentro no es "tocar fuera" para las bandejas de debajo, que
+  // si no se cerraría la de gastos al mover un gasto a otro viaje.
+  panel.addEventListener("mousedown", (event) => {
+    event.stopPropagation();
+    if (event.target !== filtro) event.preventDefault();
+  });
+  lista.addEventListener("mousedown", (event) => {
+    const fila = event.target.closest(".desplegable__opcion");
+    if (fila && !fila.classList.contains("is-apagada")) elegirDesplegable(desplegable.visibles[Number(fila.dataset.i)]);
+  });
+  lista.addEventListener("mousemove", (event) => {
+    const fila = event.target.closest(".desplegable__opcion");
+    if (fila && Number(fila.dataset.i) !== desplegable.marcado) marcarDesplegable(Number(fila.dataset.i));
+  });
+  filtro.addEventListener("input", () => {
+    desplegable.marcado = 0;
+    pintarDesplegable();
+  });
+  // Las teclas se quedan aquí: Escape cierra la lista y no la bandeja, y una
+  // letra filtra en vez de lanzar un atajo.
+  panel.addEventListener("keydown", (event) => {
+    if (event.key === "Tab") return cerrarDesplegable();
+    event.stopPropagation();
+    const { visibles } = desplegable;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      if (visibles.length) marcarDesplegable((desplegable.marcado + (event.key === "ArrowDown" ? 1 : -1) + visibles.length) % visibles.length);
+    } else if (event.key === "Enter" || (event.key === " " && event.target === lista)) {
+      event.preventDefault();
+      const opcion = visibles[desplegable.marcado];
+      if (opcion && !opcion.apagada) elegirDesplegable(opcion);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      cerrarDesplegable({ volver: true });
+    }
+  });
+  document.addEventListener("mousedown", (event) => {
+    if (desplegable.de && !desplegable.de.boton.contains(event.target)) cerrarDesplegable();
+  });
+  // Si lo de debajo se desplaza, la lista se quedaría flotando lejos de su botón.
+  // Miro que el botón se haya movido de verdad: el scroll llega un fotograma
+  // tarde y a veces es de antes de abrir.
+  addEventListener("scroll", (event) => {
+    const de = desplegable.de;
+    if (!de || panel.contains(event.target)) return;
+    const { top, left } = de.boton.getBoundingClientRect();
+    if (Math.abs(top - de.top) > 2 || Math.abs(left - de.left) > 2) cerrarDesplegable();
+  }, { capture: true, passive: true });
+  addEventListener("resize", () => cerrarDesplegable());
+  addEventListener("blur", () => cerrarDesplegable());
+}
+
+function pintarDesplegable() {
+  const { lista, filtro, de } = desplegable;
+  desplegable.visibles = filtrarOpciones(desplegable.opciones, filtro.value);
+  const { visibles } = desplegable;
+  if (desplegable.marcado >= visibles.length) desplegable.marcado = Math.max(visibles.length - 1, 0);
+  lista.replaceChildren();
+  if (!visibles.length) {
+    const vacio = document.createElement("li");
+    vacio.className = "desplegable__vacio";
+    vacio.textContent = tr("buscar.nada");
+    lista.append(vacio);
+    return;
+  }
+  const actual = valorDeSelect.get.call(de.select);
+  lista.append(...visibles.map((opcion, i) => {
+    const fila = document.createElement("li");
+    fila.className = "desplegable__opcion";
+    fila.id = `desplegable-${i}`;
+    fila.dataset.i = i;
+    fila.setAttribute("role", "option");
+    fila.setAttribute("aria-selected", String(opcion.valor === actual));
+    fila.classList.toggle("is-elegida", opcion.valor === actual);
+    fila.classList.toggle("is-apagada", opcion.apagada);
+    if (opcion.apagada) fila.setAttribute("aria-disabled", "true");
+    fila.textContent = opcion.texto;
+    return fila;
+  }));
+  marcarDesplegable(desplegable.marcado);
+}
+
+function marcarDesplegable(i) {
+  const { lista, filtro } = desplegable;
+  desplegable.marcado = i;
+  lista.querySelector(".is-marcada")?.classList.remove("is-marcada");
+  const fila = lista.children[i];
+  if (!fila?.classList.contains("desplegable__opcion")) return;
+  fila.classList.add("is-marcada");
+  // A mano y no con scrollIntoView, que movería también la página de debajo.
+  if (fila.offsetTop < lista.scrollTop) lista.scrollTop = fila.offsetTop - 4;
+  else if (fila.offsetTop + fila.offsetHeight > lista.scrollTop + lista.clientHeight) lista.scrollTop = fila.offsetTop + fila.offsetHeight - lista.clientHeight + 4;
+  (filtro.hidden ? lista : filtro).setAttribute("aria-activedescendant", fila.id);
+}
+
+function abrirDesplegable(de) {
+  if (!desplegable) crearDesplegable();
+  if (desplegable.de === de) return cerrarDesplegable({ volver: true });
+  cerrarDesplegable();
+  soltarRotulo();
+  const { panel, filtro, lista } = desplegable;
+  desplegable.de = de;
+  // La pista deshabilitada sin valor (el "⇄" de mover) es el rótulo del botón, no una opción.
+  desplegable.opciones = [...de.select.options]
+    .filter((o) => !(o.disabled && o.value === ""))
+    .map((o) => ({ valor: o.value, texto: o.textContent, apagada: o.disabled }));
+  const actual = valorDeSelect.get.call(de.select);
+  desplegable.marcado = Math.max(desplegable.opciones.findIndex((o) => o.valor === actual), 0);
+  filtro.value = "";
+  filtro.placeholder = tr("desplegable.buscar");
+  filtro.setAttribute("aria-label", tr("desplegable.buscar"));
+  filtro.hidden = desplegable.opciones.length <= LISTA_CON_FILTRO;
+  for (const nodo of [filtro, lista]) nodo.removeAttribute("aria-activedescendant");
+  lista.setAttribute("aria-label", de.select.getAttribute("aria-label") ?? "");
+  panel.hidden = false;
+  panel.style.maxHeight = "";
+  pintarDesplegable();
+  const rect = de.boton.getBoundingClientRect();
+  Object.assign(de, { top: rect.top, left: rect.left });
+  const sitio = sitioLista(rect, { ancho: panel.offsetWidth, alto: panel.offsetHeight }, { ancho: innerWidth, alto: innerHeight });
+  if (sitio) {
+    panel.style.translate = `${sitio.x}px ${sitio.y}px`;
+    panel.style.minWidth = `${sitio.ancho}px`;
+    panel.style.maxHeight = `${sitio.alto}px`;
+    panel.classList.toggle("is-arriba", sitio.arriba);
+  }
+  marcarDesplegable(desplegable.marcado);
+  // Cascada solo con las que se ven, como en el buscador de arriba.
+  let n = 0;
+  for (const fila of lista.children) {
+    if (fila.offsetTop - lista.scrollTop > lista.clientHeight) break;
+    if (fila.offsetTop + fila.offsetHeight < lista.scrollTop) continue;
+    fila.style.setProperty("--i", n++);
+    fila.classList.add("is-nueva");
+  }
+  restartAnimation(panel, "is-entra");
+  de.boton.setAttribute("aria-expanded", "true");
+  de.boton.classList.add("is-abierto");
+  (filtro.hidden ? lista : filtro).focus({ preventScroll: true });
+}
+
+function cerrarDesplegable({ volver = false } = {}) {
+  const de = desplegable?.de;
+  if (!de) return;
+  desplegable.de = null;
+  desplegable.panel.hidden = true;
+  de.boton.setAttribute("aria-expanded", "false");
+  de.boton.classList.remove("is-abierto");
+  if (volver && de.boton.isConnected) de.boton.focus({ preventScroll: true });
+}
+
+function elegirDesplegable(opcion) {
+  const { select } = desplegable.de;
+  const cambia = valorDeSelect.get.call(select) !== opcion.valor;
+  cerrarDesplegable({ volver: true });
+  if (!cambia) return;
+  select.value = opcion.valor;
+  select.dispatchEvent(new Event("input", { bubbles: true }));
+  select.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+function cristalizar(select) {
+  if (select.dataset.cristal) return;
+  select.dataset.cristal = "1";
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.setAttribute("aria-haspopup", "listbox");
+  boton.setAttribute("aria-expanded", "false");
+  boton.setAttribute("aria-controls", "desplegable-lista");
+  const texto = document.createElement("span");
+  texto.className = "desplegable__texto";
+  const flecha = document.createElement("span");
+  flecha.className = "desplegable__flecha";
+  flecha.setAttribute("aria-hidden", "true");
+  boton.append(texto, flecha);
+  const de = { select, boton };
+
+  const pintarBoton = () => {
+    const elegida = select.selectedOptions[0];
+    const nuevo = elegida?.textContent ?? "";
+    if (texto.textContent && texto.textContent !== nuevo && !sinMovimiento.matches) restartAnimation(texto, "is-cambia");
+    texto.textContent = nuevo;
+    boton.disabled = select.disabled;
+    boton.hidden = select.hidden;
+  };
+  // Copio sus clases (el tamaño y el is-mal de la validación) y sus rótulos.
+  const copiar = () => {
+    boton.className = `${select.className.replace("is-cristal", "")} desplegable__boton`;
+    for (const atributo of ["aria-label", "title"]) {
+      if (select.hasAttribute(atributo)) boton.setAttribute(atributo, select.getAttribute(atributo));
+    }
+    if (select.classList.contains("is-mal")) restartAnimation(boton);
+  };
+  copiar();
+  pintarBoton();
+
+  // El código le pone el valor a mano (select.value = "USD") y eso no avisa: lo intercepto.
+  Object.defineProperty(select, "value", {
+    configurable: true,
+    get() { return valorDeSelect.get.call(this); },
+    set(valor) {
+      valorDeSelect.set.call(this, valor);
+      pintarBoton();
+    },
+  });
+  select.addEventListener("change", pintarBoton);
+  select.focus = (opciones) => boton.focus(opciones);
+  new MutationObserver((cambios) => {
+    if (cambios.some((c) => c.type === "attributes")) copiar();
+    pintarBoton();
+  }).observe(select, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class", "aria-label", "title", "disabled", "hidden"] });
+
+  boton.addEventListener("click", () => abrirDesplegable(de));
+  boton.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    abrirDesplegable(de);
+  });
+  select.classList.add("is-cristal");
+  select.tabIndex = -1;
+  select.setAttribute("aria-hidden", "true");
+  select.after(boton);
+  return boton;
+}
+
 // Cada letra va en su pieza para poder girarla sola. Si cambias otra vez a
 // medias, las piezas viejas ya no están en el botón y sus vueltas no pintan nada.
 const PANEL_PASO = 55;
@@ -9763,6 +10014,7 @@ function editarConcepto(gasto, que) {
       onMoverGasto(gasto.id, destino);
     });
     notaFila.append(mover);
+    cristalizar(mover);
   }
   // Siendo varios, quién entra. Al menos uno: un gasto de nadie no cuadra.
   const { personas, gente } = viajeActivo(viajes);
@@ -9853,8 +10105,9 @@ function editarConcepto(gasto, que) {
     });
   }
   // Pasar del concepto a los días o a la nota no es acabar; irse a otro sitio, sí.
+  // La lista de mover flota en el body, pero es de esta fila.
   const fuera = (event) => {
-    if (![fila, tira, notaFila, entreFila].some((parte) => parte?.contains(event.relatedTarget))) acabar(true);
+    if (![fila, tira, notaFila, entreFila, desplegable?.panel].some((parte) => parte?.contains(event.relatedTarget))) acabar(true);
   };
   for (const parte of [campo, importe, tira, notaFila, entreFila].filter(Boolean)) {
     parte.addEventListener("focusout", fuera);
@@ -12574,6 +12827,7 @@ function bindEvents() {
   document.addEventListener("paste", onPegarFuera);
   document.addEventListener("dragover", sobreSoltar);
   crearRotulo();
+  for (const select of [el.compararCon, el.suscripcionesDivisa, el.tramosDivisa]) cristalizar(select);
   document.addEventListener("pointerover", onRotuloEncima);
   document.addEventListener("pointerout", onRotuloFuera);
   document.addEventListener("focusin", onRotuloFoco);

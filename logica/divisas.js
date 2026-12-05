@@ -476,6 +476,24 @@ function filtrarDivisas(consulta) {
   return [...porCodigo, ...porNombre];
 }
 
+// Los desplegables pequeños (comparar con, la divisa del tramo, mover a otro
+// viaje) mientras escribes encima. Primero lo que empieza por lo escrito, luego
+// lo que lo lleva dentro. Con una divisa busco también por su nombre en los dos
+// idiomas, como en el de arriba: "yen" encuentra "🇯🇵 JPY".
+function filtrarOpciones(opciones, consulta) {
+  const q = normalizar(String(consulta ?? "").trim());
+  if (!q) return opciones;
+  const empiezan = [];
+  const llevan = [];
+  for (const opcion of opciones) {
+    const divisa = CURRENCIES.find((c) => c.code === opcion.valor);
+    const textos = [opcion.valor, opcion.texto, divisa?.name, divisa?.en].filter(Boolean).map((t) => normalizar(String(t)));
+    if (textos.some((t) => t.split(/[\s·,()-]+/).some((p) => p.startsWith(q)))) empiezan.push(opcion);
+    else if (textos.some((t) => t.includes(q))) llevan.push(opcion);
+  }
+  return [...empiezan, ...llevan];
+}
+
 // Dejo un margen a los lados y arriba: el trazo se pinta centrado sobre la
 // línea, así que pegado al borde se le come la mitad.
 const PAD_X = 1.5;

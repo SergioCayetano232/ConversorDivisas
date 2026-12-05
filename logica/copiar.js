@@ -355,6 +355,24 @@ function sitioRotulo(objetivo, rotulo, ventana) {
   return { x: Math.round(x), y: Math.round(y), abajo, flecha: Math.round(flecha) };
 }
 
+// La lista de un desplegable pequeño: debajo del botón y alineada con él, o
+// encima si abajo no cabe y arriba hay más sitio. Si no cabe entera, se queda
+// con el alto que haya y se desplaza por dentro.
+const LISTA_MIN = 90;
+
+function sitioLista(boton, lista, ventana) {
+  const { left, top, width, height } = boton ?? {};
+  if (![left, top, width, height, lista?.ancho, lista?.alto, ventana?.ancho, ventana?.alto].every(Number.isFinite)) return null;
+  const ancho = Math.min(Math.max(lista.ancho, width), ventana.ancho - 2 * ROTULO_MARGEN);
+  const x = Math.min(Math.max(left, ROTULO_MARGEN), ventana.ancho - ancho - ROTULO_MARGEN);
+  const debajo = ventana.alto - (top + height) - ROTULO_MARGEN - 4;
+  const encima = top - ROTULO_MARGEN - 4;
+  const arriba = debajo < Math.min(lista.alto, LISTA_MIN) && encima > debajo;
+  const alto = Math.max(Math.min(lista.alto, arriba ? encima : debajo), 0);
+  const y = arriba ? top - 4 - alto : top + height + 4;
+  return { x: Math.round(x), y: Math.round(y), ancho: Math.round(ancho), alto: Math.round(alto), arriba };
+}
+
 // La onda de un botón sale de donde has pulsado y tiene que llegar a la
 // esquina más lejana, o en los botones anchos se quedaría a medias.
 function radioOnda(ancho, alto, x, y) {
