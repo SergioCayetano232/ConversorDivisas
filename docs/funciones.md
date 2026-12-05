@@ -322,6 +322,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
 - Al cambiar de pestaña debajo del resultado, la píldora va como una gota: se estira hasta la nueva, adelgaza por el camino y se encoge al llegar (con "reducir movimiento", el salto de siempre)
 - Deshacer desde la notificación: al apuntar con `cd +`, la notificación trae **↩ Deshacer** (en Mac, en "Opciones"), por si se coló un cero. Si ya lo quitaste desde el popup, te lo dice y no toca nada
 - Deshacer también lo que cambias al pulsar el concepto (el importe, el nombre, el día, la nota o quién entra): abajo sale lo que cambió ("Cena: 4.500,00 → 450,00 JPY") con **Deshacer**, o `Cmd+Z`
+- Copiar los gastos como tabla, con el botón de la cuadrícula al lado de **CSV**: se pegan directamente en Excel o en Google Sheets, cada cosa en su columna y con las mismas que el CSV. Copia lo que ves, así que buscando "taxi" van solo los taxis
 - Notas en los gastos: al pulsar el concepto, debajo de la tira de días hay
   un campo para lo que no cabe en él ("pedir factura", "pagó Ana"). Sale en
   pequeño debajo del gasto y la lupa también busca ahí. Al volver a apuntarlo

@@ -1,7 +1,7 @@
 const { test, afterEach } = require("node:test");
 const assert = require("node:assert");
 const { ponerIdioma } = require("../comun/textos.js");
-const { celdaCsv, csvHistorial, csvGastos, csvViajes } = require("../logica.js");
+const { celdaCsv, csvHistorial, csvGastos, csvViajes, tablaGastos } = require("../logica.js");
 
 afterEach(() => ponerIdioma("es"));
 
@@ -81,4 +81,35 @@ test("todos los viajes en uno, con el viaje delante y cada uno en orden", () => 
 test("en inglés, la cabecera también", () => {
   ponerIdioma("en");
   assert.match(csvViajes([]), /^Trip,Date,Time,/);
+});
+
+test("la tabla para pegar va con tabuladores y lo mismo que el CSV", () => {
+  const tabla = tablaGastos(gastos);
+  const lineas = tabla.texto.split("\n");
+  assert.equal(lineas[0], "Fecha\tHora\tConcepto\tCategoría\tCantidad\tDivisa\tImporte\tEn\tPago\tComisión");
+  assert.equal(lineas[1], "2026-10-01\t14:00\tCena; con vino\tComida\t45,00\tUSD\t39,83\tEUR\tTarjeta\t0,00", "sin comillas: el ; ya no separa");
+  assert.equal(lineas.length, 3);
+  assert.equal(tabla.n, 2);
+});
+
+test("en HTML, con la cabecera y las cifras a la derecha", () => {
+  const { html } = tablaGastos(gastos);
+  assert.match(html, /^<table><thead><tr><th>Fecha<\/th>/);
+  assert.match(html, /<td style="text-align:right">45,00<\/td>/);
+  assert.equal((html.match(/<tr>/g) ?? []).length, 3);
+});
+
+test("un concepto raro no rompe la tabla ni se cuela como fórmula", () => {
+  const raro = [{ ...gastos[0], concepto: "Cena\tcon <b>vino</b>\n2" }, { ...gastos[1], concepto: "=1+1" }];
+  const { texto, html } = tablaGastos(raro);
+  assert.equal(texto.split("\n").length, 3, "el salto no parte la fila");
+  assert.ok(texto.includes("Cena con <b>vino</b> 2"));
+  assert.ok(texto.includes("\t'=1+1\t"));
+  assert.ok(html.includes("Cena con &lt;b&gt;vino&lt;/b&gt; 2"));
+});
+
+test("en inglés, punto decimal; y sin gastos no hay tabla", () => {
+  ponerIdioma("en");
+  assert.ok(tablaGastos(gastos).texto.includes("\t45.00\tUSD\t39.83\t"));
+  assert.equal(tablaGastos([]), null);
 });

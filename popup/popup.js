@@ -353,6 +353,7 @@ const el = {
   historialBorrar: document.getElementById("historial-borrar"),
   historialCsv: document.getElementById("historial-csv"),
   gastosCsv: document.getElementById("gastos-csv"),
+  gastosTabla: document.getElementById("gastos-tabla"),
   gastosCompartir: document.getElementById("gastos-compartir"),
   gastosQr: document.getElementById("gastos-qr"),
   qr: document.getElementById("qr"),
@@ -7192,6 +7193,7 @@ function pintarGastos() {
   else if (!el.calor.hidden) pintarCalor();
   el.gastosVaciar.hidden = n === 0;
   el.gastosCsv.hidden = n === 0;
+  el.gastosTabla.hidden = n === 0;
   el.gastosCompartir.hidden = n === 0;
   el.elegirAbrir.hidden = n < 2 && gastosElegidos === null;
   marcarElegidos();
@@ -9015,6 +9017,39 @@ async function onCompartir() {
   mostrarFlash([tr(bien ? "compartir.flash" : "compartir.fallo")], 2200);
 }
 
+// Lo que ves en la lista: si estás buscando "taxi", solo los taxis.
+async function onCopiarTabla() {
+  const lista = buscarGastos(filtroCategoria ? gastos.filter((g) => g.categoria === filtroCategoria) : gastos, busqueda);
+  const tabla = tablaGastos(lista);
+  if (!tabla) return;
+  let bien = false;
+  try {
+    await navigator.clipboard.write([new ClipboardItem({
+      "text/plain": new Blob([tabla.texto], { type: "text/plain" }),
+      "text/html": new Blob([tabla.html], { type: "text/html" }),
+    })]);
+    sonar("copiar");
+    bien = true;
+  } catch (error) {
+    // Sin el HTML, que el truco viejo solo sabe de texto; Excel lo pega igual.
+    bien = await copiar(tabla.texto);
+  }
+  const boton = el.gastosTabla;
+  boton.classList.toggle("is-fallo", !bien);
+  restartAnimation(boton, "is-hecho");
+  clearTimeout(boton.vuelta);
+  boton.vuelta = setTimeout(() => boton.classList.remove("is-hecho", "is-fallo"), 1600);
+  if (bien && !sinMovimiento.matches) {
+    // Las filas se van una detrás de otra, como si se las llevara el portapapeles.
+    [...el.gastosLista.querySelectorAll(".gastos__fila")].slice(0, 12).forEach((fila, i) => {
+      fila.style.setProperty("--i", i);
+      restartAnimation(fila, "is-a-tabla");
+      setTimeout(() => fila.classList.remove("is-a-tabla"), 700 + i * 40);
+    });
+  }
+  mostrarFlash([bien ? tr(tabla.n === 1 ? "tabla.copiadaUno" : "tabla.copiada", { n: tabla.n }) : tr("compartir.fallo")], 2400);
+}
+
 // Lo mismo que se copia para WhatsApp, pero para la cámara del móvil.
 function abrirQr() {
   const viaje = viajeActivo(cambiarViaje(viajes, viajes.activo, { gastos, presupuesto, cajero }));
@@ -10815,6 +10850,7 @@ function hacerAtajo(accion) {
   else if (accion === "rango") rangoDesdeAtajo();
   else if (accion === "discreto") discretoDesdeAtajo();
   else if (accion === "csv") el.gastosCsv.click();
+  else if (accion === "tabla") onCopiarTabla();
   else if (accion === "csvViajes") el.viajesCsv.click();
   else if (accion === "compartir") onCompartir();
   else if (accion === "copiarTotal") copiarTotalDesdeAtajo();
@@ -10850,7 +10886,7 @@ function teclaDeFuncion(accion) {
 
 // Lo que no se puede hacer ahora no sale: sin gastos no hay CSV que bajar.
 function funcionPosible(accion) {
-  const conGastos = ["csv", "compartir", "copiarTotal", "copiarGasto", "tarjetaViaje", "curva"];
+  const conGastos = ["csv", "tabla", "compartir", "copiarTotal", "copiarGasto", "tarjetaViaje", "curva"];
   if (conGastos.includes(accion)) return gastos.length > 0;
   if (accion === "deshacer") return Boolean(quitado);
   if (accion === "ensenar") return precioDeAlli()?.cantidad > 0;
@@ -12422,6 +12458,7 @@ function bindEvents() {
     entrenarOjo(false);
     el.chuletaTruco.focus();
   });
+  el.gastosTabla.addEventListener("click", onCopiarTabla);
   el.gastosCsv.addEventListener("click", () => descargarCsv(csvGastos(gastos), archivoGastos(viajeActivo(viajes).nombre), el.gastosCsv));
   el.viajesCsv.addEventListener("click", () => descargarCsv(csvViajes(todosLosViajes(viajes)), tr("csv.archivoViajes"), el.viajesCsv));
   el.viajesCalendario.addEventListener("click", descargarCalendario);

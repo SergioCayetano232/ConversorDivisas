@@ -43,6 +43,30 @@ function csvGastos(lista) {
   return filasCsv(cabeceraGastosCsv(), [...lista].reverse().map(filaGastoCsv));
 }
 
+// Para pegar en la hoja sin bajar nada. Con tabuladores, que es lo que lee Excel
+// al pegar, y además en HTML: Sheets y Docs lo pegan así con la cabecera en negrita.
+// Las mismas columnas y números que el CSV, para que dé igual uno que otro.
+const COLUMNAS_NUMERO = new Set([4, 6, 9]);
+
+function tablaGastos(lista) {
+  if (!lista?.length) return null;
+  const cabecera = cabeceraGastosCsv();
+  const filas = [...lista].reverse().map(filaGastoCsv);
+  // Un tabulador o un salto dentro de un concepto partiría la fila en la hoja.
+  const limpia = (c) => {
+    const texto = String(c ?? "").replace(/[\t\r\n]+/g, " ");
+    return /^[=+\-@]/.test(texto) ? `'${texto}` : texto;
+  };
+  const escapar = (c) => limpia(c).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const celda = (etiqueta) => (c, i) => `<${etiqueta}${COLUMNAS_NUMERO.has(i) ? ' style="text-align:right"' : ""}>${escapar(c)}</${etiqueta}>`;
+  return {
+    texto: [cabecera, ...filas].map((f) => f.map(limpia).join("\t")).join("\n"),
+    html: `<table><thead><tr>${cabecera.map(celda("th")).join("")}</tr></thead>`
+      + `<tbody>${filas.map((f) => `<tr>${f.map(celda("td")).join("")}</tr>`).join("")}</tbody></table>`,
+    n: filas.length,
+  };
+}
+
 // Todos en uno, con el viaje delante para poder filtrar o hacer una tabla
 // dinámica. Por viajes y no mezclados por fecha: dos viajes a la vez se liaban.
 function csvViajes(lista) {

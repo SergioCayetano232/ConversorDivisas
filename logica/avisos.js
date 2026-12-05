@@ -962,6 +962,7 @@ const FUNCIONES = [
   { accion: "calendario", claves: "calendario ics google agenda fechas recordatorio calendar dates reminder" },
   { accion: "compartir", claves: "whatsapp resumen mandar enviar share summary send" },
   { accion: "csv", claves: "excel hoja exportar descargar export download spreadsheet" },
+  { accion: "tabla", claves: "copiar tabla excel sheets pegar hoja copy table paste spreadsheet" },
   { accion: "csvViajes", claves: "excel todos exportar export all" },
   { accion: "copiarTotal", claves: "total copiar copy" },
   { accion: "copiarGasto", claves: "ultimo copiar last copy" },

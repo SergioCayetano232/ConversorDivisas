@@ -2909,6 +2909,28 @@ body::after {
   gap: 2px;
 }
 
+/* Con muchos gastos salen hasta nueve botones: en dos filas, que en una se
+   comían el total de la izquierda ("65,70 …"). */
+.gastos .historial__botones {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  row-gap: 3px;
+}
+
+/* En el panel lateral ancho caben en una. */
+@media (max-width: 400px) {
+  .gastos .historial__botones {
+    max-width: 150px;
+  }
+}
+
+/* CSV y Vaciar van juntos: si bajan, bajan los dos, no Vaciar suelto con su raya. */
+.gastos__bajar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
 /* El de descargar, dorado al pasar por encima; el de borrar, rojo. */
 .csv {
   padding: 1px 6px;
@@ -2979,6 +3001,23 @@ body::after {
 
 .compartir.is-hecho.is-fallo .compartir__ok {
   opacity: 0;
+}
+
+/* La tabla: al pasar el ratón las filas se ordenan, como al pegarlas en la hoja. */
+.tabla__raya {
+  transition: transform var(--mid) var(--ease-spring);
+}
+
+.tabla:hover .compartir__icono {
+  transform: none;
+}
+
+.tabla:hover .tabla__raya:first-of-type {
+  transform: translateY(-0.6px);
+}
+
+.tabla:hover .tabla__raya:last-of-type {
+  transform: translateY(0.6px);
 }
 
 .csv:hover {
@@ -7597,6 +7636,20 @@ body::after {
   transition: translate 240ms var(--ease), opacity 240ms var(--ease);
 }
 
+/* Al copiar la tabla, un brillo dorado recorre las filas de arriba abajo. */
+.gastos__fila.is-a-tabla {
+  background-image: linear-gradient(100deg, transparent 30%, var(--brass-ghost) 45%, var(--brass-glow) 50%, var(--brass-ghost) 55%, transparent 70%);
+  background-size: 260% 100%;
+  background-repeat: no-repeat;
+  animation: a-tabla 620ms var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+
+@keyframes a-tabla {
+  from { background-position: 120% 0; }
+  to { background-position: -20% 0; }
+}
+
 .gastos__fila.is-saliendo {
   animation: fuera 220ms var(--ease) forwards;
   animation-delay: calc(var(--i, 0) * 25ms);
@@ -11029,7 +11082,8 @@ body::after {
   box-shadow: inset 0 1px 0 var(--sheen);
 }
 
-.gastos .historial__botones > button {
+.gastos .historial__botones > button,
+.gastos__bajar > button {
   height: 18px;
   border-radius: 999px;
 }
