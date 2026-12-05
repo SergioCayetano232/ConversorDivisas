@@ -12050,6 +12050,103 @@ function onSoltar(event) {
   el.amount.focus();
 }
 
+// Los title, en un rótulo de cristal y no en el recuadro gris de Chrome, que era
+// lo único del popup que aún parecía del sistema. Al entrar le quito el title
+// (si no, Chrome saca el suyo encima) y al salir se lo devuelvo, salvo que
+// mientras tanto alguien le haya puesto otro.
+const ROTULO_ESPERA = 450;
+const ROTULO_SEGUIDO = 300;
+let rotulo = null;
+let rotuloDe = null;
+let rotuloTexto = "";
+let rotuloId = 0;
+let rotuloFuera = -Infinity;
+let rotuloVigia = null;
+
+function crearRotulo() {
+  rotulo = document.createElement("div");
+  rotulo.className = "rotulo";
+  rotulo.id = "rotulo";
+  rotulo.setAttribute("role", "tooltip");
+  rotulo.hidden = true;
+  document.body.append(rotulo);
+  // Si el código le cambia el title mientras se ve (una cifra que se actualiza),
+  // el rótulo lo coge y Chrome no saca el suyo.
+  rotuloVigia = new MutationObserver(() => {
+    if (!rotuloDe?.hasAttribute("title")) return;
+    rotuloTexto = rotuloDe.title;
+    rotuloDe.removeAttribute("title");
+    if (!rotulo.hidden) rotulo.textContent = rotuloTexto;
+  });
+}
+
+function cogerRotulo(nodo) {
+  if (!nodo || nodo === rotuloDe || !nodo.title.trim()) return;
+  soltarRotulo();
+  rotuloDe = nodo;
+  rotuloTexto = nodo.title;
+  nodo.removeAttribute("title");
+  rotuloVigia.observe(nodo, { attributes: true, attributeFilter: ["title"] });
+  const seguido = performance.now() - rotuloFuera < ROTULO_SEGUIDO;
+  rotuloId = setTimeout(() => ensenarRotulo(seguido), seguido ? 0 : ROTULO_ESPERA);
+}
+
+function ensenarRotulo(seguido) {
+  if (!rotuloDe?.isConnected) return soltarRotulo();
+  rotulo.textContent = rotuloTexto;
+  rotulo.classList.toggle("is-seguido", seguido);
+  rotulo.hidden = false;
+  const sitio = sitioRotulo(rotuloDe.getBoundingClientRect(), { ancho: rotulo.offsetWidth, alto: rotulo.offsetHeight }, { ancho: innerWidth, alto: innerHeight });
+  if (!sitio) return soltarRotulo();
+  rotulo.style.translate = `${sitio.x}px ${sitio.y}px`;
+  rotulo.style.setProperty("--flecha", `${sitio.flecha}px`);
+  rotulo.classList.toggle("is-abajo", sitio.abajo);
+  restartAnimation(rotulo, "is-entra");
+  if (!rotuloDe.hasAttribute("aria-describedby") && rotuloDe.getAttribute("aria-label") !== rotuloTexto) {
+    rotuloDe.setAttribute("aria-describedby", "rotulo");
+  }
+  // Si lo que tiene el ratón encima desaparece (la lista se repinta), el rótulo se va con él.
+  const mirar = () => {
+    if (!rotuloDe || rotulo.hidden) return;
+    if (!rotuloDe.isConnected) return soltarRotulo();
+    requestAnimationFrame(mirar);
+  };
+  requestAnimationFrame(mirar);
+}
+
+function soltarRotulo() {
+  clearTimeout(rotuloId);
+  rotuloVigia?.disconnect();
+  if (rotulo && !rotulo.hidden) {
+    rotulo.hidden = true;
+    rotuloFuera = performance.now();
+  }
+  if (rotuloDe) {
+    if (!rotuloDe.hasAttribute("title")) rotuloDe.title = rotuloTexto;
+    if (rotuloDe.getAttribute("aria-describedby") === "rotulo") rotuloDe.removeAttribute("aria-describedby");
+  }
+  rotuloDe = null;
+}
+
+function onRotuloEncima(event) {
+  if (event.pointerType === "touch") return;
+  // El que ya tiene el rótulo no tiene title ahora: si el ratón está dentro, me quedo.
+  if (rotuloDe?.contains(event.target)) return;
+  const nodo = event.target.closest?.("[title]");
+  if (nodo) cogerRotulo(nodo);
+  else soltarRotulo();
+}
+
+function onRotuloFuera(event) {
+  if (rotuloDe && !rotuloDe.contains(event.relatedTarget)) soltarRotulo();
+}
+
+// Con el teclado también, que el title de Chrome con el foco no sale nunca.
+function onRotuloFoco(event) {
+  const nodo = event.target.closest?.("[title]");
+  if (nodo === event.target && nodo.matches(":focus-visible")) cogerRotulo(nodo);
+}
+
 // Varias líneas con precios: la cantidad se queda con la suma escrita como cuenta.
 function pegadoDeColumna(texto, par) {
   const columna = leerColumna(texto, par);
@@ -12476,6 +12573,15 @@ function bindEvents() {
   el.amount.addEventListener("wheel", onRuedaCantidad, { passive: false });
   document.addEventListener("paste", onPegarFuera);
   document.addEventListener("dragover", sobreSoltar);
+  crearRotulo();
+  document.addEventListener("pointerover", onRotuloEncima);
+  document.addEventListener("pointerout", onRotuloFuera);
+  document.addEventListener("focusin", onRotuloFoco);
+  document.addEventListener("focusout", (event) => event.target === rotuloDe && soltarRotulo());
+  // Pulsar o mover la página casi siempre cambia lo que hay debajo.
+  for (const tipo of ["pointerdown", "wheel", "keydown"]) document.addEventListener(tipo, soltarRotulo, { capture: true, passive: true });
+  addEventListener("scroll", soltarRotulo, { capture: true, passive: true });
+  addEventListener("blur", soltarRotulo);
   document.addEventListener("drop", onSoltar);
   el.amount.addEventListener("animationend", () => el.amount.classList.remove("is-sube", "is-baja", "is-recuperada"));
   el.result.addEventListener("paste", onPegar);

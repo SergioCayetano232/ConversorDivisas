@@ -335,6 +335,26 @@ function cuentaDeColumna(cantidades) {
   return cantidades.map((n, i) => (i === 0 ? dinero.format(n) : `${n < 0 ? "-" : "+"} ${dinero.format(Math.abs(n))}`)).join(" ");
 }
 
+// Dónde va el rótulo de cristal que sustituye al recuadro gris del title: encima
+// del botón y centrado, salvo que arriba no quepa, que entonces va debajo. Sin
+// salirse por los lados, y la flecha sigue apuntando al botón aunque se mueva.
+const ROTULO_MARGEN = 6;
+const ROTULO_SEPARACION = 7;
+
+function sitioRotulo(objetivo, rotulo, ventana) {
+  const { left, top, width, height } = objetivo ?? {};
+  if (![left, top, width, height, rotulo?.ancho, rotulo?.alto, ventana?.ancho, ventana?.alto].every(Number.isFinite)) return null;
+  const centro = left + width / 2;
+  const maxX = Math.max(ROTULO_MARGEN, ventana.ancho - rotulo.ancho - ROTULO_MARGEN);
+  const x = Math.min(Math.max(centro - rotulo.ancho / 2, ROTULO_MARGEN), maxX);
+  const arriba = top - ROTULO_SEPARACION - rotulo.alto;
+  const abajo = arriba < ROTULO_MARGEN && top + height + ROTULO_SEPARACION + rotulo.alto <= ventana.alto - ROTULO_MARGEN;
+  const y = abajo ? top + height + ROTULO_SEPARACION : Math.max(arriba, ROTULO_MARGEN);
+  // La flecha, a 8 px de los bordes como mucho, que en la esquina redondeada no se ve.
+  const flecha = Math.min(Math.max(centro - x, 8), rotulo.ancho - 8);
+  return { x: Math.round(x), y: Math.round(y), abajo, flecha: Math.round(flecha) };
+}
+
 // La onda de un botón sale de donde has pulsado y tiene que llegar a la
 // esquina más lejana, o en los botones anchos se quedaría a medias.
 function radioOnda(ancho, alto, x, y) {
