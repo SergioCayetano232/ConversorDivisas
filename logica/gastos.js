@@ -385,7 +385,7 @@ function leerGastos(guardado) {
   if (!Array.isArray(guardado)) return [];
   // Los de antes de las categorías no traen ninguna: la saco del concepto, como
   // al apuntarlos, y si no dice nada van a "otros".
-  return guardado.filter(esGastoBueno).slice(0, GASTOS_MAX).map(({ pagador, fijo, nota, entre, partes, alBce, mixto, vale, ...g }) => ({
+  return guardado.filter(esGastoBueno).slice(0, GASTOS_MAX).map(({ pagador, fijo, nota, entre, partes, alBce, mixto, vale, cobrado, ...g }) => ({
     ...g,
     categoria: esCategoria(g.categoria) ? g.categoria : adivinarCategoria(g.concepto) ?? CATEGORIA_POR_DEFECTO,
     pago: leerPago(g.pago),
@@ -399,6 +399,7 @@ function leerGastos(guardado) {
     ...(Number.isFinite(alBce) && Math.sign(alBce) === Math.sign(g.valor) ? { alBce } : {}),
     ...(typeof mixto === "string" && mixto ? { mixto } : {}),
     ...(VALES.includes(vale) ? { vale } : {}),
+    ...(cobrado === true && g.pago === "tarjeta" ? { cobrado: true } : {}),
   }));
 }
 
@@ -739,10 +740,41 @@ function cambiarImporte(lista, id, cantidad) {
   const alCentimo = (n) => Math.round(n * 100) / 100;
   return lista.map((g) => {
     if (g.id !== id) return g;
-    const cambiado = { ...g, cantidad: signo * nueva, valor: alCentimo(g.valor * factor) };
+    // Lo que te cargó el banco era por el importe de antes: ya no vale.
+    const { cobrado: _, ...resto } = g;
+    const cambiado = { ...resto, cantidad: signo * nueva, valor: alCentimo(g.valor * factor) };
     if (Number.isFinite(g.alBce)) cambiado.alBce = alCentimo(g.alBce * factor);
     return cambiado;
   });
+}
+
+// Lo que de verdad te cargó el banco, mirado en su app. Ese pasa a ser el valor y
+// lo que se aparta del BCE, la comisión de ese gasto. Solo con tarjeta: en
+// efectivo lo que manda es el cajero.
+const puedeCobrado = (g) => g?.pago === "tarjeta" && g.cantidad > 0;
+const alCambioBce = (g) => (Number.isFinite(g.alBce) ? g.alBce : g.valor / (1 + leerComision(g.comision) / 100));
+
+// Fuera de un −3 % a un +15 % sobre el BCE será una errata (un cero de más o la
+// cifra de otro cargo), así que no lo doy por bueno. Los mismos topes que el CSV del banco.
+function margenCobrado(gasto, cobrado) {
+  const bce = puedeCobrado(gasto) ? alCambioBce(gasto) : NaN;
+  if (!(bce > 0) || !(cobrado > 0)) return null;
+  const margen = cobrado / bce - 1;
+  return margen >= COMISION_RARA.min && margen <= COMISION_RARA.max ? margen : null;
+}
+
+// Guardo el BCE aparte: si luego lo vuelves a corregir, comparo con él y no con
+// lo que pusiste la primera vez.
+function cobradoDeVerdad(lista, id, cobrado) {
+  const gasto = lista.find((g) => g.id === id);
+  const real = Math.round(cobrado * 100) / 100;
+  const margen = margenCobrado(gasto, real);
+  if (margen === null) return lista;
+  const bce = Math.round(alCambioBce(gasto) * 100) / 100;
+  if (gasto.cobrado && gasto.valor === real) return lista;
+  return lista.map((g) => (g.id === id
+    ? { ...g, valor: real, comision: Math.max(0, redondearComision(margen * 100)), alBce: bce, cobrado: true }
+    : g));
 }
 
 // La cena que pagas con lo que te queda en la cartera y el resto con tarjeta.
@@ -1008,6 +1040,9 @@ function fraseEdicion(antes, despues) {
   }
   if (antes.concepto !== despues.concepto) {
     return tr("editado.concepto", { antes: antes.concepto || tr("gastos.sinConcepto"), despues: concepto });
+  }
+  if (despues.cobrado && antes.valor !== despues.valor) {
+    return tr("editado.cobrado", { concepto, valor: `${dinero(despues.valor)} ${despues.to}`, pct: numeros({ maximumFractionDigits: 2 }).format(despues.comision) });
   }
   if (antes.cuando !== despues.cuando) return tr("editado.dia", { concepto, dia: fechaCorta(isoLocal(new Date(despues.cuando))) });
   return tr("editado.otro", { concepto });

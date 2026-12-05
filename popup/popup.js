@@ -5254,6 +5254,11 @@ function crearFilaGasto(gasto, i, peso, rey = false) {
   cuanto.className = "gastos__valor";
   cuanto.textContent = valor;
   cuanto.title = tr("gastos.copiar");
+  // Lo que puso el banco y no la cuenta con la tasa: un sello pequeño al lado.
+  if (gasto.cobrado) {
+    cuanto.classList.add("is-cobrado");
+    cuanto.title = `${tr("cobrado.fila", { pct: numeros({ maximumFractionDigits: 2 }).format(gasto.comision) })} · ${cuanto.title}`;
+  }
   cuanto.addEventListener("dblclick", () => onCopiarGasto(gasto, cuanto));
   // Buscando por importe, la cifra que lo cumple se marca como las palabras.
   const filtroImporte = busqueda ? leerImporteBusqueda(busqueda).importe : null;
@@ -9595,6 +9600,52 @@ function editarConcepto(gasto, que) {
     });
     notaFila.append(mixto);
   }
+  // Lo que pone la app del banco, para que la comisión deje de ser a ojo.
+  if (puedeCobrado(gasto)) {
+    const banco = document.createElement("button");
+    banco.type = "button";
+    banco.className = "gastos__devolver gastos__mixto gastos__banco";
+    banco.textContent = "🏦";
+    banco.title = tr("cobrado.boton", { divisa: gasto.to });
+    banco.setAttribute("aria-label", banco.title);
+    banco.addEventListener("click", () => {
+      const cifra = document.createElement("input");
+      cifra.type = "text";
+      cifra.inputMode = "decimal";
+      cifra.className = "gastos__nota-campo gastos__parte gastos__cobrado";
+      cifra.placeholder = `🏦 ${gasto.to}`;
+      cifra.setAttribute("aria-label", tr("cobrado.pista", { divisa: gasto.to }));
+      cifra.title = cifra.getAttribute("aria-label");
+      if (gasto.cobrado) cifra.value = nf.format(gasto.valor);
+      const margen = document.createElement("span");
+      margen.className = "gastos__con-tarjeta";
+      const pintarMargen = () => {
+        const n = evaluar(cifra.value);
+        const m = Number.isFinite(n) ? margenCobrado(gasto, n) : null;
+        margen.textContent = m === null ? "" : tr(m > 0.0005 ? "cobrado.mas" : m < -0.0005 ? "cobrado.menos" : "cobrado.igual", {
+          pct: numeros({ minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Math.abs(m) * 100),
+        });
+        margen.classList.toggle("is-caro", m !== null && m > 0.02);
+        cifra.classList.toggle("is-mal", m === null && cifra.value.trim() !== "");
+      };
+      cifra.addEventListener("input", pintarMargen);
+      cifra.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        event.stopPropagation();
+        const n = evaluar(cifra.value);
+        if (!Number.isFinite(n) || margenCobrado(gasto, n) === null) return restartAnimation(cifra, "is-mal");
+        acabar(true);
+        onCobradoDeVerdad(gasto.id, n);
+      });
+      notaCampo.replaceWith(cifra, margen);
+      pintarMargen();
+      cifra.focus();
+      cifra.select();
+      for (const otro of notaFila.querySelectorAll("button, select")) otro.hidden = true;
+    });
+    notaFila.append(banco);
+  }
   if (puedeSerDeEmpresa(gasto)) {
     const trabajo = document.createElement("button");
     trabajo.type = "button";
@@ -9751,6 +9802,20 @@ function editarConcepto(gasto, que) {
   fila.after(tira, notaFila, ...(entreFila ? [entreFila] : []));
   campo.focus();
   campo.select();
+}
+
+function onCobradoDeVerdad(id, cobrado) {
+  const antes = gastos.find((g) => g.id === id);
+  const nuevos = cobradoDeVerdad(gastos, id, cobrado);
+  if (!antes || nuevos === gastos) return;
+  gastos = nuevos;
+  guardarViajes();
+  pintarGastos();
+  const despues = gastos.find((g) => g.id === id);
+  ofrecerDeshacer({ editado: { antes, despues } });
+  const valor = el.gastosLista.querySelector(`[data-id="${id}"] .gastos__valor`);
+  if (valor) restartAnimation(valor, "is-sellado");
+  valor?.closest(".gastos__fila").querySelector(".gastos__que")?.focus();
 }
 
 // El pulgar sube desde el botón y se desvanece, como un "me gusta".

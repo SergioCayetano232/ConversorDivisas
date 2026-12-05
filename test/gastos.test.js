@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const {
-  GASTOS_MAX, CONCEPTO_MAX, crearGasto, leerGastos, efectivoQueda, apuntarGasto, quitarGasto, cambiarConcepto, cambiarImporte, deshacerEdicion, fraseEdicion, cambiarDia, cambiarNota, partirPago, apuntarPartido, valorarGasto, loQueValio, resumenParaCompartir, buscarGastos, etiquetasDe, etiquetasDelViaje, trozosEtiquetas, repetirGasto, devolverGasto, devolverTodos, sumarPorDivisa, gastosPorDia, mediaPorDia, nombreDia, comisionesPagadas, pagadoEnEfectivo, gastadoHoy,
+  GASTOS_MAX, CONCEPTO_MAX, crearGasto, leerGastos, efectivoQueda, apuntarGasto, quitarGasto, cambiarConcepto, cambiarImporte, puedeCobrado, margenCobrado, cobradoDeVerdad,deshacerEdicion, fraseEdicion, cambiarDia, cambiarNota, partirPago, apuntarPartido, valorarGasto, loQueValio, resumenParaCompartir, buscarGastos, etiquetasDe, etiquetasDelViaje, trozosEtiquetas, repetirGasto, devolverGasto, devolverTodos, sumarPorDivisa, gastosPorDia, mediaPorDia, nombreDia, comisionesPagadas, pagadoEnEfectivo, gastadoHoy,
 } = require("../logica.js");
 
 const hora = (dia, h = 12) => new Date(...dia.split("-").map((n, i) => (i === 1 ? n - 1 : Number(n))), h).getTime();
@@ -475,4 +475,51 @@ test("el aviso dice lo que más se nota", () => {
   assert.match(fraseEdicion(cena, otroDia), /^Cena pasa al 1 oct/);
   assert.equal(fraseEdicion(cena, cambiarNota([cena], "c", "pedir factura")[0]), "Cambiado: Cena");
   assert.equal(fraseEdicion(gasto({ concepto: "" }), gasto({ concepto: "" , nota: "x" })), "Cambiado: Gasto", "sin concepto, como en la lista");
+});
+
+// 4.500 JPY a 0,006 con un 2 %: al BCE eran 27,00 y apuntado, 27,54.
+const conTarjeta = () => gasto({ id: "c", from: "JPY", cantidad: 4500, valor: 27.54, comision: 2, pago: "tarjeta" });
+
+test("lo que te cargó el banco pasa a ser el valor y su comisión, la real", () => {
+  const [g] = cobradoDeVerdad([conTarjeta()], "c", 27.81);
+  assert.equal(g.valor, 27.81);
+  assert.equal(g.comision, 3, "27,81 sobre 27,00 es un 3 %");
+  assert.equal(g.alBce, 27);
+  assert.equal(g.cobrado, true);
+  assert.equal(g.cantidad, 4500, "lo de allí no se toca");
+});
+
+test("corregirlo otra vez compara con el BCE, no con lo de la primera vez", () => {
+  const una = cobradoDeVerdad([conTarjeta()], "c", 27.81);
+  const [dos] = cobradoDeVerdad(una, "c", 27.27);
+  assert.equal(dos.comision, 1);
+  assert.equal(dos.alBce, 27);
+});
+
+test("si el banco te dio mejor que el BCE, sin comisión", () => {
+  const [g] = cobradoDeVerdad([conTarjeta()], "c", 26.8);
+  assert.equal(g.comision, 0);
+  assert.equal(g.valor, 26.8);
+});
+
+test("una errata, en efectivo o una devolución no se tocan", () => {
+  const lista = [conTarjeta()];
+  assert.equal(cobradoDeVerdad(lista, "c", 278.1), lista, "un cero de más");
+  assert.equal(cobradoDeVerdad(lista, "c", 20), lista, "un 26 % por debajo");
+  assert.equal(cobradoDeVerdad(lista, "c", 0), lista);
+  assert.equal(cobradoDeVerdad(lista, "nada", 27.8), lista);
+  const efectivo = [gasto({ id: "e", pago: "efectivo", comision: 0 })];
+  assert.equal(cobradoDeVerdad(efectivo, "e", 40), efectivo);
+  assert.equal(puedeCobrado(efectivo[0]), false);
+  assert.equal(puedeCobrado({ ...conTarjeta(), cantidad: -4500 }), false);
+  assert.equal(margenCobrado(conTarjeta(), 27.81).toFixed(4), "0.0300");
+  assert.equal(margenCobrado(conTarjeta(), 278), null);
+});
+
+test("al cambiarle el importe deja de ser lo cobrado; y se guarda y se lee", () => {
+  const cobrado = cobradoDeVerdad([conTarjeta()], "c", 27.81);
+  const [cambiado] = cambiarImporte(cobrado, "c", 450);
+  assert.equal(cambiado.cobrado, undefined);
+  assert.equal(leerGastos(JSON.parse(JSON.stringify(cobrado)))[0].cobrado, true);
+  assert.equal(leerGastos([{ ...conTarjeta(), cobrado: "sí" }])[0].cobrado, undefined);
 });

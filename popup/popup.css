@@ -7775,6 +7775,55 @@ body::after {
   white-space: nowrap;
 }
 
+/* El campo de la nota crece (flex: 1); este no, que la cifra cabe en 8 y al lado va el %. */
+.gastos__parte.gastos__cobrado {
+  flex: 0 0 9ch;
+}
+
+.gastos__con-tarjeta.is-caro {
+  color: var(--cinnabar);
+}
+
+/* Lo que puso el banco: un sello redondo sobre la esquina de la cifra, como el
+   de "pagado". Flotando, que en la fila no queda ni un píxel para el concepto. */
+.gastos__valor.is-cobrado {
+  position: relative;
+}
+
+.gastos__valor.is-cobrado::after {
+  content: "✓";
+  position: absolute;
+  top: -5px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--brass);
+  box-shadow: 0 1px 3px var(--brass-glow);
+  font-size: 7px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--graphite);
+  pointer-events: none;
+}
+
+/* Al ponerlo, el sello cae con un golpe y la cifra tiembla un poco. */
+.gastos__valor.is-sellado {
+  animation: secar 1200ms var(--ease-out);
+}
+
+.gastos__valor.is-sellado::after {
+  animation: sello-cae 520ms var(--ease-spring) both;
+}
+
+@keyframes sello-cae {
+  0% { opacity: 0; transform: scale(2.4) rotate(-25deg); }
+  60% { opacity: 1; transform: scale(0.85) rotate(4deg); }
+  100% { transform: none; }
+}
+
 /* Con nota, la pastilla crece una línea por abajo. */
 .gastos__texto.con-nota {
   flex-wrap: wrap;
