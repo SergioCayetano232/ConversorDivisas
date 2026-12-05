@@ -33,6 +33,23 @@ test("sin nada hoy y sin estar de viaje, no sale", () => {
   assert.equal(tituloHoy(null), "");
 });
 
+test("antes de salir, lo que falta", () => {
+  const p = { importe: 700, to: "EUR", desde: "2026-10-29", hasta: "2026-11-04" };
+  assert.equal(tituloHoy(viaje([], p), "2026-10-17"), "✈ Japón en 12 días");
+  assert.equal(tituloHoy(viaje([], p), "2026-10-28"), "✈ Japón es mañana");
+  assert.equal(tituloHoy(viaje([], p), "2026-10-29"), "Hoy llevas 0,00 de 100,00 EUR en Japón", "el día que sales ya es el viaje");
+});
+
+test("antes de salir y con el vuelo pagado hoy, las dos cosas", () => {
+  const p = { importe: 700, to: "EUR", desde: "2026-10-29", hasta: "2026-11-04" };
+  assert.equal(tituloHoy(viaje([gasto(450, 17)], p), "2026-10-17"), "✈ Japón en 12 días\nHoy llevas 450,00 EUR en Japón");
+});
+
+test("sin día de salida no hay cuenta atrás", () => {
+  const p = { importe: 700, to: "EUR", desde: null, hasta: "2026-11-04" };
+  assert.ok(!tituloHoy(viaje([], p), "2026-10-17").includes("✈"));
+});
+
 test("sin nombre, el de siempre", () => {
   assert.equal(tituloHoy(viaje([gasto(5, 17)], null, ""), "2026-10-17"), "Hoy llevas 5,00 EUR en Mi viaje");
 });
@@ -41,6 +58,8 @@ test("en inglés", () => {
   ponerIdioma("en");
   try {
     assert.equal(tituloHoy(viaje([gasto(42, 17)], null, "Japan"), "2026-10-17"), "Today: 42.00 EUR on Japan");
+    const p = { importe: 700, to: "EUR", desde: "2026-10-29", hasta: "2026-11-04" };
+    assert.equal(tituloHoy(viaje([], p, "Japan"), "2026-10-17"), "✈ Japan in 12 days");
   } finally {
     ponerIdioma("es");
   }

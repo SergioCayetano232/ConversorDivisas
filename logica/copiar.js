@@ -619,7 +619,12 @@ function tituloHoy(viaje, hoyIso = hoy()) {
     return tr("insignia.hoyDe", { gastado: dinero(deHoy.gastado), toca: dinero(deHoy.toca), to: viaje.presupuesto.to, viaje: nombre });
   }
   const gastado = gastadoHoy(viaje.gastos, hoyIso);
-  return gastado ? tr("insignia.hoy", { gastado: `${dinero(gastado.total)} ${gastado.to}`, viaje: nombre }) : "";
+  const deHoyTexto = gastado ? tr("insignia.hoy", { gastado: `${dinero(gastado.total)} ${gastado.to}`, viaje: nombre }) : "";
+  // Antes de salir, lo que falta. Si hoy pagaste algo (el vuelo, el seguro), debajo.
+  const faltan = cuentaAtras(viaje.presupuesto, hoyIso);
+  if (faltan === null) return deHoyTexto;
+  const salida = faltan === 1 ? tr("insignia.salidaManana", { viaje: nombre }) : tr("insignia.salida", { viaje: nombre, n: faltan });
+  return [salida, deHoyTexto].filter(Boolean).join("\n");
 }
 
 // Lo que va en la foto del gráfico. La curva va de 0 a 1 en los dos ejes (el 0
