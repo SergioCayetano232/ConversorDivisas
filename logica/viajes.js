@@ -500,6 +500,15 @@ function moverVarios(viajes, ids, desdeId, aId) {
 
 const viajeConId = (viajes, id) => viajes.lista.find((v) => v.id === id);
 
+// El "Deshacer" de la notificación de "cd +". Puede pulsarse una hora después,
+// así que si ya lo quitaste desde el popup devuelvo null y no toco nada.
+function deshacerDeBarra(viajes, viajeId, gastoId) {
+  const viaje = viajes?.lista?.find((v) => v.id === viajeId);
+  const gasto = viaje?.gastos.find((g) => g.id === gastoId);
+  if (!gasto) return null;
+  return { viajes: cambiarViaje(viajes, viajeId, { gastos: quitarGasto(viaje.gastos, gastoId) }), gasto, viaje };
+}
+
 function cambiarViaje(viajes, id, cambios) {
   return { ...viajes, lista: viajes.lista.map((v) => (v.id === id ? { ...v, ...cambios } : v)) };
 }

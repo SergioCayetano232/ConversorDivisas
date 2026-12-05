@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { leerGastoBarra, gastoDeBarra } = require("../logica.js");
+const { leerGastoBarra, gastoDeBarra, deshacerDeBarra } = require("../logica.js");
 
 const par = { from: "JPY", to: "EUR" };
 const base = { id: "x", cuando: 0, tasa: 0.006, comision: 2, pago: "tarjeta" };
@@ -62,4 +62,29 @@ test("el mil va con la cantidad solo si va detrás del número", () => {
   assert.equal(hojas.cantidad, 20);
   assert.equal(hojas.concepto, "mil hojas");
   assert.equal(leerGastoBarra("+ 20 millas", yen).concepto, "millas");
+});
+
+const viajesBarra = () => ({
+  activo: "japon",
+  lista: [
+    { id: "japon", nombre: "Japón", gastos: [gastoDeBarra(leerGastoBarra("+ 1500 taxi", par), { ...base, id: "t" }), gastoDeBarra(leerGastoBarra("+ 800 cafe", par), { ...base, id: "c" })] },
+    { id: "lisboa", nombre: "Lisboa", gastos: [] },
+  ],
+});
+
+test("deshacer desde la notificación quita solo ese gasto", () => {
+  const r = deshacerDeBarra(viajesBarra(), "japon", "t");
+  assert.deepEqual(r.viajes.lista[0].gastos.map((g) => g.id), ["c"]);
+  assert.equal(r.gasto.cantidad, 1500, "devuelve el que quita, para decir cuál");
+  assert.equal(r.viaje.nombre, "Japón");
+  assert.equal(r.viajes.activo, "japon");
+  assert.deepEqual(r.viajes.lista[1], viajesBarra().lista[1], "los otros viajes ni se tocan");
+});
+
+test("si ya no está, no toca nada", () => {
+  const antes = viajesBarra();
+  assert.equal(deshacerDeBarra(antes, "japon", "nada"), null);
+  assert.equal(deshacerDeBarra(antes, "borrado", "t"), null, "ni con el viaje borrado");
+  assert.equal(deshacerDeBarra(undefined, "japon", "t"), null);
+  assert.deepEqual(antes, viajesBarra());
 });

@@ -9810,6 +9810,11 @@ function onMoverGasto(id, destino) {
   fila.addEventListener("animationend", mover, { once: true });
 }
 
+function filasQueSeVan(quedan) {
+  const ids = new Set(quedan.map((g) => g.id));
+  return [...el.gastosLista.querySelectorAll(".gastos__fila[data-id]")].filter((f) => !ids.has(f.dataset.id));
+}
+
 function onDevolverGasto(original) {
   const gasto = devolucionDe(original, {
     id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
@@ -12697,9 +12702,15 @@ function bindEvents() {
       pintarAvisos();
     }
     if (cambios[VIAJES_KEY] && cambioDeFuera(cambios[VIAJES_KEY].newValue, viajes)) {
+      const antes = viajes.activo;
       viajes = leerViajes(cambios[VIAJES_KEY].newValue);
       ({ gastos, presupuesto, cajero } = viajeActivo(viajes));
-      pintarGastos();
+      // El "Deshacer" de la notificación de cd +: con el panel lateral abierto,
+      // que se vea irse la fila y no un salto.
+      const seVan = viajes.activo === antes ? filasQueSeVan(gastos) : [];
+      if (!seVan.length || sinMovimiento.matches) return pintarGastos();
+      seVan.forEach((fila) => fila.classList.replace("is-nueva", "is-saliendo") || fila.classList.add("is-saliendo"));
+      setTimeout(pintarGastos, 260);
     }
   });
   document.addEventListener("keydown", (event) => {

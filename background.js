@@ -821,6 +821,7 @@ async function apuntarDesdeBarra(texto) {
         : tr("barra.apuntado", { importe: cifraGasto(gasto.cantidad, gasto.from) }),
       message: cuerpo,
       priority: 0,
+      buttons: [{ title: tr("barra.deshacer") }],
     });
   } catch (error) {
     console.warn("No se pudo apuntar el gasto", error);
@@ -2177,6 +2178,36 @@ chrome.notifications.onClicked.addListener(async (id) => {
   } catch (error) {
     console.warn("No se pudo abrir el popup", error);
   }
+});
+
+// En Mac el botón no se ve hasta pasar el ratón por la notificación, en "Opciones".
+async function deshacerGastoBarra(notificacion) {
+  const [, viajeId, gastoId] = notificacion.split(":");
+  try {
+    await idiomaListo;
+    const guardado = await chrome.storage.local.get(["viajes", "gastosViaje", "presupuestoViaje"]);
+    const hecho = deshacerDeBarra(leerViajes(guardado.viajes, guardado.gastosViaje, guardado.presupuestoViaje), viajeId, gastoId);
+    if (hecho) {
+      await chrome.storage.local.set({ viajes: hecho.viajes });
+      await chrome.storage.local.remove(["gastosViaje", "presupuestoViaje"]);
+    }
+    const importe = hecho && cifraGasto(hecho.gasto.cantidad, hecho.gasto.from);
+    await chrome.notifications.create(`deshecho:${gastoId}`, {
+      type: "basic",
+      iconUrl: "icons/icon128.png",
+      title: !hecho ? tr("barra.yaNoEsta")
+        : hecho.viaje.nombre ? tr("barra.deshechoEn", { importe, viaje: hecho.viaje.nombre }) : tr("barra.deshecho", { importe }),
+      message: hecho ? hecho.gasto.concepto || nombreCategoria(hecho.gasto.categoria) : tr("barra.yaNoEstaCuerpo"),
+      priority: 0,
+    });
+  } catch (error) {
+    console.warn("No se pudo deshacer el gasto", error);
+  }
+}
+
+chrome.notifications.onButtonClicked.addListener((id) => {
+  chrome.notifications.clear(id);
+  if (id.startsWith("gasto:")) deshacerGastoBarra(id);
 });
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
