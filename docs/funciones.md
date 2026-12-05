@@ -654,7 +654,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   poner ninguna cifra, te avisa el día que tu par marque su mejor tasa de los
   últimos 3 meses
 - Se abre con `Ctrl+Shift+U` (en Mac, `Cmd+Shift+U`). Con clic derecho en el
-  icono → **Gastos del viaje**, se abre directamente en los gastos
+  icono → **Gastos del viaje**, se abre directamente en los gastos, y desde cualquier pestaña, con `Alt+Shift+G` (`⌥⇧G`)
 - Desde la barra de direcciones, sin abrir nada: escribes `cd`, espacio, y
   luego `20 usd`, `50 eur a gbp` o `100-15% jpy`. El resultado sale en las
   sugerencias de Chrome, con tus otras divisas debajo, y con Enter se abre el

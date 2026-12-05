@@ -10,7 +10,7 @@ del icono de la pieza de puzzle.
 ## La bienvenida
 
 Nada más cargarla se abre una pestaña de bienvenida: eliges tu divisa y el
-idioma (se guardan al cambiarlos) y te enseña los tres atajos con las teclas que
+idioma (se guardan al cambiarlos) y te enseña los cuatro atajos con las teclas que
 Chrome ha puesto de verdad. Sola solo sale al instalar; para volver a ella,
 `Ctrl+K` en el popup y escribes "mi divisa". Con tu divisa elegida, lo que
 selecciones en una web o escribas en la barra (`cd 20 gbp`) se convierte a ella,

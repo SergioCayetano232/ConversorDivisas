@@ -11196,9 +11196,11 @@ function pintarAyuda() {
 // vez de escribirlo a mano, que si no la ayuda diría uno que ya no vale.
 async function pintarAtajoSeleccion() {
   let tecla = "";
+  let deGastos = "";
   try {
     const comandos = await chrome.commands.getAll();
     tecla = comandos.find((c) => c.name === "convertir-seleccion")?.shortcut ?? "";
+    deGastos = comandos.find((c) => c.name === "abrir-gastos")?.shortcut ?? "";
   } catch (error) {
     console.warn("No se pudieron leer los atajos de Chrome", error);
     return;
@@ -11207,6 +11209,11 @@ async function pintarAtajoSeleccion() {
   kbd.textContent = tecla;
   const [antes, despues] = tr("ayuda.seleccion").split("{tecla}");
   el.ayudaNota.append(document.createElement("br"), ...(tecla ? [antes, kbd, despues] : [tr("ayuda.sinTecla")]));
+  if (!deGastos) return;
+  const otra = document.createElement("kbd");
+  otra.textContent = deGastos;
+  const [y, luego] = tr("ayuda.gastosTecla").split("{tecla}");
+  el.ayudaNota.append(" ", y, otra, luego);
 }
 
 function abrirAyuda() {

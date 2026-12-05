@@ -1804,6 +1804,7 @@ async function convertirConAtajo(tab) {
 
 chrome.commands.onCommand.addListener((comando, tab) => {
   if (comando === "convertir-seleccion" && tab) convertirConAtajo(tab);
+  if (comando === "abrir-gastos") abrirConGastos();
 });
 
 // Alt + ratón sobre un precio. Necesita leer todas las webs, así que el permiso

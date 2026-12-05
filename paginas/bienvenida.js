@@ -8,6 +8,7 @@ const el = {
   guardado: document.getElementById("guardado"),
   teclaAbrir: document.getElementById("tecla-abrir"),
   teclaSeleccion: document.getElementById("tecla-seleccion"),
+  teclaGastos: document.getElementById("tecla-gastos"),
   notaBarra: document.getElementById("nota-barra"),
   demo: document.getElementById("demo"),
   demoPrecio: document.getElementById("demo-precio"),
@@ -18,7 +19,7 @@ const el = {
 let idiomaGuardado = "auto";
 // Si el par ya lo habías tocado tú (una copia restaurada, por ejemplo), no lo piso.
 let parTuyo = false;
-let teclas = { abrir: "", seleccion: "" };
+let teclas = { abrir: "", seleccion: "", gastos: "" };
 
 // Solo se descifra al cambiar tú el idioma; al abrir la pestaña ya sale escrito.
 function pintarTextos(descifrar = false) {
@@ -50,6 +51,7 @@ function pintarTecla(nodo, tecla) {
 function pintarAtajos() {
   pintarTecla(el.teclaAbrir, teclas.abrir);
   pintarTecla(el.teclaSeleccion, teclas.seleccion);
+  pintarTecla(el.teclaGastos, teclas.gastos);
   const casa = el.divisa.value;
   el.notaBarra.textContent = tr("bienvenida.barraNota", { ejemplo: `cd ${DEMO_CANTIDAD} ${divisaDeEjemplo(casa).toLowerCase()}` });
 }

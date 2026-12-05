@@ -39,9 +39,10 @@ test("si no está, va abajo y arriba la que más se cruza con ella", () => {
 });
 
 test("las teclas son las que Chrome ha puesto de verdad", () => {
-  const comandos = [{ name: "_execute_action", shortcut: "⇧⌘U" }, { name: "convertir-seleccion", shortcut: "" }];
-  assert.deepEqual(atajosDeBienvenida(comandos), { abrir: "⇧⌘U", seleccion: "" });
-  assert.deepEqual(atajosDeBienvenida(undefined), { abrir: "", seleccion: "" });
+  const comandos = [{ name: "_execute_action", shortcut: "⇧⌘U" }, { name: "convertir-seleccion", shortcut: "" }, { name: "abrir-gastos", shortcut: "⌥⇧G" }];
+  assert.deepEqual(atajosDeBienvenida(comandos), { abrir: "⇧⌘U", seleccion: "", gastos: "⌥⇧G" });
+  assert.deepEqual(atajosDeBienvenida(undefined), { abrir: "", seleccion: "", gastos: "" });
+  assert.equal(atajosDeBienvenida(comandos.slice(0, 2)).gastos, "", "con un manifest viejo, sin tecla");
 });
 
 test("tu divisa va en la copia y a tus otros ordenadores", () => {

@@ -337,7 +337,7 @@ function versionVistaAlInstalar({ reason, previousVersion } = {}, guardada, actu
 // Chrome deja la tecla vacía si otra extensión ya la tenía cogida.
 function atajosDeBienvenida(comandos) {
   const tecla = (nombre) => (Array.isArray(comandos) ? comandos : []).find((c) => c?.name === nombre)?.shortcut || "";
-  return { abrir: tecla("_execute_action"), seleccion: tecla("convertir-seleccion") };
+  return { abrir: tecla("_execute_action"), seleccion: tecla("convertir-seleccion"), gastos: tecla("abrir-gastos") };
 }
 
 // Las zonas horarias que pone el sistema al aterrizar, con su país. Las de

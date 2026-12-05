@@ -46,6 +46,13 @@
         "mac": "Alt+Shift+C"
       },
       "description": "__MSG_convertirSeleccion__"
+    },
+    "abrir-gastos": {
+      "suggested_key": {
+        "default": "Alt+Shift+G",
+        "mac": "Alt+Shift+G"
+      },
+      "description": "__MSG_abrirGastos__"
     }
   }
 }
