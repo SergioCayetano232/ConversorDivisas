@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const {
-  GASTOS_MAX, CONCEPTO_MAX, crearGasto, leerGastos, efectivoQueda, apuntarGasto, quitarGasto, cambiarConcepto, cambiarImporte, partirPago, apuntarPartido, valorarGasto, loQueValio, resumenParaCompartir, buscarGastos, etiquetasDe, etiquetasDelViaje, trozosEtiquetas, repetirGasto, devolverGasto, devolverTodos, sumarPorDivisa, gastosPorDia, mediaPorDia, nombreDia, comisionesPagadas, pagadoEnEfectivo, gastadoHoy,
+  GASTOS_MAX, CONCEPTO_MAX, crearGasto, leerGastos, efectivoQueda, apuntarGasto, quitarGasto, cambiarConcepto, cambiarImporte, deshacerEdicion, fraseEdicion, cambiarDia, cambiarNota, partirPago, apuntarPartido, valorarGasto, loQueValio, resumenParaCompartir, buscarGastos, etiquetasDe, etiquetasDelViaje, trozosEtiquetas, repetirGasto, devolverGasto, devolverTodos, sumarPorDivisa, gastosPorDia, mediaPorDia, nombreDia, comisionesPagadas, pagadoEnEfectivo, gastadoHoy,
 } = require("../logica.js");
 
 const hora = (dia, h = 12) => new Date(...dia.split("-").map((n, i) => (i === 1 ? n - 1 : Number(n))), h).getTime();
@@ -438,4 +438,41 @@ test("el concepto en trozos, con las etiquetas aparte", () => {
     { texto: "Cena ", etiqueta: false }, { texto: "#cumpleAna", etiqueta: true }, { texto: " ya", etiqueta: false },
   ]);
   assert.deepEqual(trozosEtiquetas("Cena"), [{ texto: "Cena", etiqueta: false }]);
+});
+
+test("deshacer la edición deja el gasto como estaba", () => {
+  const cena = gasto({ id: "c", cantidad: 4500, from: "JPY", valor: 27.6 });
+  const taxi = gasto({ id: "t", concepto: "Taxi", cuando: hora("2026-10-01") });
+  const antes = [cena, taxi];
+  const editado = cambiarConcepto(cambiarImporte(antes, "c", 450), "c", "Comida");
+  const vuelto = deshacerEdicion(editado, cena);
+  assert.deepEqual(vuelto, antes);
+  assert.equal(vuelto[1], taxi, "los demás ni se tocan");
+});
+
+test("deshacer un cambio de día lo devuelve a su sitio en la lista", () => {
+  const hoy = gasto({ id: "h", cuando: hora("2026-10-03") });
+  const ayer = gasto({ id: "y", cuando: hora("2026-10-02") });
+  const otro = gasto({ id: "o", cuando: hora("2026-10-01") });
+  const movido = cambiarDia([hoy, ayer, otro], "h", "2026-09-30", "2026-10-03");
+  assert.deepEqual(movido.map((g) => g.id), ["y", "o", "h"]);
+  assert.deepEqual(deshacerEdicion(movido, hoy).map((g) => g.id), ["h", "y", "o"]);
+});
+
+test("si ya no está o no cambió nada, la lista se queda igual", () => {
+  const cena = gasto({ id: "c" });
+  const lista = [cena];
+  assert.equal(deshacerEdicion(lista, cena), lista);
+  assert.equal(deshacerEdicion(lista, gasto({ id: "borrado" })), lista);
+  assert.equal(deshacerEdicion(lista, undefined), lista);
+});
+
+test("el aviso dice lo que más se nota", () => {
+  const cena = gasto({ id: "c", cantidad: 4500, from: "JPY" });
+  assert.equal(fraseEdicion(cena, cambiarImporte([cena], "c", 450)[0]), "Cena: 4.500,00 → 450,00 JPY");
+  assert.equal(fraseEdicion(cena, cambiarConcepto([cena], "c", "Ramen")[0]), "«Cena» ahora es «Ramen»");
+  const otroDia = cambiarDia([cena], "c", "2026-10-01", "2026-10-03")[0];
+  assert.match(fraseEdicion(cena, otroDia), /^Cena pasa al 1 oct/);
+  assert.equal(fraseEdicion(cena, cambiarNota([cena], "c", "pedir factura")[0]), "Cambiado: Cena");
+  assert.equal(fraseEdicion(gasto({ concepto: "" }), gasto({ concepto: "" , nota: "x" })), "Cambiado: Gasto", "sin concepto, como en la lista");
 });

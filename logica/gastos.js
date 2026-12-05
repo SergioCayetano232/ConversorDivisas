@@ -989,6 +989,30 @@ function devolverGasto(lista, gasto, indice) {
   return copia.slice(0, GASTOS_MAX);
 }
 
+// Deshacer lo que cambiaste al pulsar el concepto: vuelve el gasto como era al
+// abrirlo. Si entretanto lo quitaste, no lo resucito.
+function deshacerEdicion(lista, antes) {
+  const ahora = lista.find((g) => g.id === antes?.id);
+  if (!ahora || ahora === antes) return lista;
+  const vuelto = lista.map((g) => (g.id === antes.id ? antes : g));
+  // Si le cambiaste el día, cambiarDia lo movió de sitio; lo devuelvo al suyo.
+  return ahora.cuando === antes.cuando ? vuelto : vuelto.sort((x, y) => y.cuando - x.cuando);
+}
+
+// Lo que dice el aviso de deshacer: lo que más se nota de lo que cambió.
+function fraseEdicion(antes, despues) {
+  const concepto = despues.concepto || antes.concepto || tr("gastos.sinConcepto");
+  const dinero = (n) => numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(n));
+  if (antes.cantidad !== despues.cantidad) {
+    return tr("editado.importe", { concepto, antes: dinero(antes.cantidad), despues: `${dinero(despues.cantidad)} ${despues.from}` });
+  }
+  if (antes.concepto !== despues.concepto) {
+    return tr("editado.concepto", { antes: antes.concepto || tr("gastos.sinConcepto"), despues: concepto });
+  }
+  if (antes.cuando !== despues.cuando) return tr("editado.dia", { concepto, dia: fechaCorta(isoLocal(new Date(despues.cuando))) });
+  return tr("editado.otro", { concepto });
+}
+
 // Varios a la vez: los eliges en la lista y les cambias la categoría, los
 // mueves o los quitas de golpe. Lo elegido es una lista de ids, en el orden en
 // que los marcaste.

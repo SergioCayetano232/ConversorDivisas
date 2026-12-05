@@ -9455,6 +9455,8 @@ function editarConcepto(gasto, que) {
     if (nuevos !== gastos) {
       gastos = nuevos;
       guardarViajes();
+      const ahora = gastos.find((g) => g.id === gasto.id);
+      if (ahora) ofrecerDeshacer({ editado: { antes: gasto, despues: ahora } });
     }
     // Como uno recién apuntado: rebota en su día y la barra del día crece.
     if (movido) gastoNuevo = gasto.id;
@@ -10221,6 +10223,8 @@ function ofrecerDeshacer(nuevo) {
     const { gasto, a } = nuevo.movido;
     const destino = viajes.lista.find((v) => v.id === a);
     el.deshacerTexto.textContent = tr("mover.hecho", { concepto: gasto.concepto || tr("gastos.sinConcepto"), viaje: destino ? nombreViaje(destino) : "" });
+  } else if (nuevo.editado) {
+    el.deshacerTexto.textContent = fraseEdicion(nuevo.editado.antes, nuevo.editado.despues);
   } else if (nuevo.varios) {
     el.deshacerTexto.textContent = nuevo.varios.texto;
   } else if (nuevo.todos) {
@@ -10274,6 +10278,21 @@ function onDeshacer() {
     guardarViajes();
     pintarGastos();
     (el.gastosLista.querySelector(`[data-id="${gasto.id}"] .gastos__que`) ?? el.gastosConcepto).focus();
+    return;
+  }
+  if (quitado.editado) {
+    const { antes, despues } = quitado.editado;
+    gastos = deshacerEdicion(gastos, antes);
+    olvidarDeshacer();
+    guardarViajes();
+    pintarGastos();
+    const fila = el.gastosLista.querySelector(`[data-id="${antes.id}"]`);
+    const que = fila?.querySelector(".gastos__que");
+    const valor = fila?.querySelector(".gastos__valor");
+    if (que && antes.concepto !== despues.concepto) restartAnimation(que, "is-cambiado");
+    if (valor && antes.cantidad !== despues.cantidad) restartAnimation(valor, "is-corregido");
+    if (antes.cuando !== despues.cuando) fila?.scrollIntoView({ block: "nearest", behavior: sinMovimiento.matches ? "auto" : "smooth" });
+    (que ?? el.gastosConcepto).focus();
     return;
   }
   if (quitado.varios) {
