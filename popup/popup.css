@@ -1277,6 +1277,48 @@ body::after {
   position: relative;
 }
 
+/* Arrastrando un precio de la web: la cantidad se abre como una bandeja, con el
+   borde a rayas que respira y el aviso dentro. */
+.is-soltando .field__caja::after {
+  content: attr(data-soltar);
+  position: absolute;
+  inset: -3px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  border: 1.5px dashed var(--brass);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--brass) 14%, transparent);
+  backdrop-filter: blur(6px) saturate(160%);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--brass);
+  pointer-events: none;
+  animation: bandeja-abre 260ms var(--ease-spring) both, bandeja-respira 1.4s var(--ease) 260ms infinite;
+}
+
+@keyframes bandeja-abre {
+  from { opacity: 0; transform: scale(0.94); }
+}
+
+@keyframes bandeja-respira {
+  50% { box-shadow: 0 0 0 4px var(--brass-ghost), 0 0 18px var(--brass-glow); }
+}
+
+/* Al soltarlo, la cifra cae dentro y la caja se hunde un poco, como al recibir algo. */
+.field__caja.is-soltado {
+  animation: caja-recibe 460ms var(--ease-spring);
+}
+
+@keyframes caja-recibe {
+  30% { transform: translateY(3px) scale(0.985); }
+}
+
+.field__caja.is-mal-soltado {
+  animation: shake 320ms var(--ease);
+}
+
 /* Al entrar en el campo, una chispa da una vuelta al borde y se queda en el
    dorado de siempre. Solo una vuelta: dando vueltas mientras escribes cansa. */
 @property --giro {

@@ -151,6 +151,22 @@ function sumarSeleccion(texto, web = null) {
   return { cantidades, cantidad, divisa: precios[0].divisa };
 }
 
+// Lo que arrastras de una web y sueltas en el panel lateral. Lo leo como la
+// tarjeta del clic derecho: varios precios se suman y, sin divisa, va la de
+// arriba. Un enlace no trae precio, y un párrafo largo sin divisa tampoco: el
+// primer número de un texto cualquiera sería un teléfono o una fecha.
+const SOLTADO_SIN_DIVISA_MAX = 40;
+
+function leerSoltado(texto, par) {
+  const limpio = String(texto ?? "").trim();
+  if (!limpio || limpio.length > 2000 || /^(https?|file|chrome):/i.test(limpio)) return null;
+  const suma = sumarSeleccion(limpio);
+  const leido = suma ?? leerSeleccion(limpio);
+  if (!leido || !(leido.cantidad >= 0)) return null;
+  if (!leido.divisa && limpio.length > SOLTADO_SIN_DIVISA_MAX) return null;
+  return { cantidad: leido.cantidad, ...destinoPara(leido.divisa, par), ...(suma ? { texto: cuentaDeColumna(suma.cantidades) } : {}) };
+}
+
 // Las partes solo si caben; con muchas, cuántas son.
 const PARTES_A_LA_VISTA = 5;
 

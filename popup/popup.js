@@ -12007,6 +12007,49 @@ function onPegarFuera(event) {
   el.amount.focus();
 }
 
+// Arrastrar un precio de una web y soltarlo en el panel lateral, sin copiar ni
+// pegar. En el popup no se da: al pulsar en la página, Chrome lo cierra.
+// Soltado en otro campo (el concepto, una nota), que el navegador meta el texto.
+let soltandoId = 0;
+
+const esSoltable = (event) => event.dataTransfer?.types.includes("text/plain")
+  && !((event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) && event.target !== el.amount && event.target !== el.result);
+
+function sobreSoltar(event) {
+  if (!esSoltable(event)) return dejarDeSoltar();
+  event.preventDefault();
+  event.dataTransfer.dropEffect = "copy";
+  const caja = el.amount.closest(".field__caja");
+  if (!document.body.classList.contains("is-soltando")) caja.dataset.soltar = tr("soltar.aqui");
+  document.body.classList.add("is-soltando");
+  // dragover llega sin parar mientras está encima; si deja de llegar, se ha ido
+  // por fuera de la ventana sin soltar, y dragleave no es de fiar con los hijos.
+  clearTimeout(soltandoId);
+  soltandoId = setTimeout(dejarDeSoltar, 180);
+}
+
+function dejarDeSoltar() {
+  clearTimeout(soltandoId);
+  document.body.classList.remove("is-soltando");
+}
+
+function onSoltar(event) {
+  if (!esSoltable(event)) return;
+  event.preventDefault();
+  dejarDeSoltar();
+  const caja = el.amount.closest(".field__caja");
+  const leido = leerSoltado(event.dataTransfer.getData("text/plain"), { from: el.from.value, to: el.to.value });
+  if (!leido) {
+    restartAnimation(caja, "is-mal-soltado");
+    mostrarFlash([tr("soltar.nada")], 2200);
+    return;
+  }
+  ponerPegado(el.amount, leido);
+  restartAnimation(caja, "is-soltado");
+  sonar("moneda");
+  el.amount.focus();
+}
+
 // Varias líneas con precios: la cantidad se queda con la suma escrita como cuenta.
 function pegadoDeColumna(texto, par) {
   const columna = leerColumna(texto, par);
@@ -12432,6 +12475,8 @@ function bindEvents() {
   el.amount.addEventListener("keydown", onEscapeCantidad);
   el.amount.addEventListener("wheel", onRuedaCantidad, { passive: false });
   document.addEventListener("paste", onPegarFuera);
+  document.addEventListener("dragover", sobreSoltar);
+  document.addEventListener("drop", onSoltar);
   el.amount.addEventListener("animationend", () => el.amount.classList.remove("is-sube", "is-baja", "is-recuperada"));
   el.result.addEventListener("paste", onPegar);
   el.result.addEventListener("focus", () => el.result.select());
