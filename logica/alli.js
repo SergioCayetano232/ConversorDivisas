@@ -820,6 +820,51 @@ function textoBilletes(code, tuya = null, tasa = null) {
   return `${banderaDivisa(code)} ${tr("billetes.titulo")}: ${lista.join(" · ")} ${conTasa ? tuya : code}`;
 }
 
+// Las monedas que te dan de vuelta, igual que los billetes: las que se ven,
+// no las de coleccionista. Sin la lira turca, que con la inflación no sé cuáles
+// siguen corriendo.
+const MONEDAS = {
+  EUR: [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2], USD: [0.01, 0.05, 0.1, 0.25], GBP: [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2],
+  JPY: [1, 5, 10, 50, 100, 500], CHF: [0.05, 0.1, 0.2, 0.5, 1, 2, 5], CAD: [0.05, 0.1, 0.25, 1, 2],
+  AUD: [0.05, 0.1, 0.2, 0.5, 1, 2], CNY: [0.1, 0.5, 1], MXN: [0.5, 1, 2, 5, 10, 20],
+  BRL: [0.05, 0.1, 0.25, 0.5, 1], SEK: [1, 2, 5, 10], NOK: [1, 5, 10, 20],
+  DKK: [0.5, 1, 2, 5, 10, 20], PLN: [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5], CZK: [1, 2, 5, 10, 20, 50],
+  HKD: [0.1, 0.2, 0.5, 1, 2, 5, 10], HUF: [5, 10, 20, 50, 100, 200], IDR: [100, 200, 500, 1000],
+  ILS: [0.1, 0.5, 1, 2, 5, 10], INR: [1, 2, 5, 10, 20], ISK: [1, 5, 10, 50, 100],
+  KRW: [10, 50, 100, 500], MYR: [0.05, 0.1, 0.2, 0.5], NZD: [0.1, 0.2, 0.5, 1, 2],
+  PHP: [0.01, 0.05, 0.25, 1, 5, 10, 20], RON: [0.01, 0.05, 0.1, 0.5], SGD: [0.05, 0.1, 0.2, 0.5, 1],
+  THB: [0.25, 0.5, 1, 2, 5, 10], ZAR: [0.1, 0.2, 0.5, 1, 2, 5],
+};
+
+// Donde quitaron las pequeñas, en efectivo se redondea el total: pagas 3,95 €
+// con tarjeta y 3,95 en Suiza también, pero 3,97 CHF en mano son 3,95.
+const REDONDEO_EFECTIVO = { CHF: 0.05, CAD: 0.05, AUD: 0.05, NZD: 0.1, SGD: 0.05, MYR: 0.05, DKK: 0.5, SEK: 1, NOK: 1, CZK: 1, HUF: 5 };
+
+// "cd monedas jpy": las de allí, y lo que vale la más grande en la tuya, que
+// las de 1 yen pasadas a euros son ceros.
+const HAY_MONEDAS = /^\s*(?:monedas?|coins?)(?:\s+([a-z]{3}))?\s*$/i;
+
+function leerMonedas(texto) {
+  const m = String(texto ?? "").match(HAY_MONEDAS);
+  if (!m) return null;
+  const code = m[1]?.toUpperCase() ?? null;
+  return code && !isValidCode(code) ? null : { code };
+}
+
+function textoMonedas(code, tuya = null, tasa = null) {
+  const monedas = MONEDAS[code];
+  if (!monedas) return "";
+  const valor = (n) => numeros(Number.isInteger(n) ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+  const partes = [`${banderaDivisa(code)} ${tr("monedas.titulo")}: ${monedas.map(valor).join(" · ")} ${code}`];
+  const mayor = monedas.at(-1);
+  if (tuya && tuya !== code && Number.isFinite(tasa) && tasa > 0) {
+    const dinero = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    partes.push(tr("monedas.mayor", { moneda: valor(mayor), valor: `${dinero.format(mayor * tasa)} ${tuya}` }));
+  }
+  if (REDONDEO_EFECTIVO[code]) partes.push(tr("monedas.redondeo", { a: valor(REDONDEO_EFECTIVO[code]) }));
+  return partes.join(" · ");
+}
+
 const PAGOS_MAX = 3;
 
 // Con qué puedes pagar: lo justo hacia arriba con cada billete (37,20 € son
