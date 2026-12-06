@@ -459,6 +459,29 @@ function borrarArchivado(viajes, id) {
   return conArchivados(viajes, archivados.filter((v) => v.id !== id));
 }
 
+// Deshacer el borrado: a su sitio, y abierto otra vez si lo era. Si en esos
+// segundos has llenado la lista con otro, no cabe y se queda como está.
+function devolverViaje(viajes, viaje, indice, eraActivo) {
+  if (!viaje || viajes.lista.length >= VIAJES_MAX || idUsado(viajes, viaje.id)) return viajes;
+  const lista = [...viajes.lista];
+  lista.splice(Math.max(0, Math.min(indice, lista.length)), 0, viaje);
+  return { ...viajes, activo: eraActivo ? viaje.id : viajes.activo, lista };
+}
+
+function devolverArchivado(viajes, viaje, indice) {
+  const archivados = [...(viajes.archivados ?? [])];
+  if (!viaje || archivados.length >= ARCHIVADOS_MAX || idUsado(viajes, viaje.id)) return viajes;
+  archivados.splice(Math.max(0, Math.min(indice, archivados.length)), 0, viaje);
+  return conArchivados(viajes, archivados);
+}
+
+// Lo que dice el aviso: el nombre y lo que se ha llevado, que es lo que da miedo perder.
+function fraseViajeBorrado(viaje, nombre) {
+  const n = viaje.gastos?.length ?? 0;
+  if (!n) return tr("viajes.borrado", { nombre });
+  return tr("viajes.borradoCon", { nombre, gastos: n === 1 ? tr("gastos.uno") : tr("gastos.n", { n }) });
+}
+
 const todosLosViajes = (viajes) => [...viajes.lista, ...(viajes.archivados ?? [])];
 
 // Para el gasto que apuntaste con el viaje equivocado abierto. Va con su tasa

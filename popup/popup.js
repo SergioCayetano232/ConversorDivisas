@@ -240,6 +240,10 @@ const el = {
   comoPagar: document.getElementById("como-pagar"),
   cajeroLista: document.getElementById("cajero-lista"),
   viajesLista: document.getElementById("viajes-lista"),
+  viajesDeshacer: document.getElementById("viajes-deshacer"),
+  viajesDeshacerTexto: document.getElementById("viajes-deshacer-texto"),
+  viajesDeshacerBoton: document.getElementById("viajes-deshacer-boton"),
+  viajesDeshacerTiempo: document.getElementById("viajes-deshacer-tiempo"),
   viajesNuevo: document.getElementById("viajes-nuevo"),
   viajesNombre: document.getElementById("viajes-nombre"),
   viajesDuplicar: document.getElementById("viajes-duplicar"),
@@ -551,6 +555,9 @@ let vaciarId = null;
 // Lo último que has quitado, mientras se puede deshacer: un gasto y dónde
 // estaba, o la lista entera si has vaciado.
 let quitado = null;
+// El viaje que acabas de borrar, mientras se puede deshacer. Va aparte de
+// quitado porque al borrar el abierto ponerViaje lo vacía.
+let viajeQuitado = null;
 // Eligiendo varios gastos: la lista de ids, o null si no estás eligiendo.
 let gastosElegidos = null;
 let ultimoElegido = null;
@@ -9037,6 +9044,7 @@ function cerrarViajes() {
   el.viajes.hidden = true;
   el.viaje.setAttribute("aria-expanded", "false");
   noBorrarViaje();
+  olvidarViajeQuitado();
   return true;
 }
 
@@ -9239,7 +9247,15 @@ function onBorrarViaje(viaje, boton) {
     return;
   }
   noBorrarViaje();
+  // Con lo de la pantalla dentro: si es el abierto, lo último apuntado aún no está en viajes.
+  const conTodo = conPantalla(viajes);
+  const guardado = {
+    viaje: conTodo.lista.find((v) => v.id === viaje.id),
+    indice: conTodo.lista.findIndex((v) => v.id === viaje.id),
+    eraActivo: viaje.id === viajes.activo,
+  };
   const nuevos = borrarViaje(viajes, viaje.id);
+  const borrado = nuevos !== viajes;
   const fila = boton.closest(".viajes__fila");
   const acabar = () => {
     if (nuevos.activo !== viajes.activo) ponerViaje(nuevos);
@@ -9249,6 +9265,7 @@ function onBorrarViaje(viaje, boton) {
       guardarViajes();
     }
     pintarViajes();
+    if (borrado && guardado.viaje) ofrecerDeshacerViaje(guardado);
     el.viajesLista.querySelector(".is-activo .viajes__elegir")?.focus();
   };
   if (sinMovimiento.matches) return acabar();
@@ -9310,6 +9327,60 @@ function onSacarArchivado(viaje, boton) {
   el.gastosConcepto.focus();
 }
 
+// Se borra en el momento, como un gasto: si cierras con el aviso puesto, se
+// queda borrado. El aviso va debajo de la lista de la que salió.
+function ofrecerDeshacerViaje(guardado) {
+  viajeQuitado = guardado;
+  const caja = el.viajesDeshacer;
+  (guardado.archivado && !el.viajesArchivados.hidden ? el.viajesArchivados : el.viajesLista).after(caja);
+  el.viajesDeshacerTexto.textContent = fraseViajeBorrado(guardado.viaje, nombreViaje(guardado.viaje));
+  caja.classList.remove("is-saliendo");
+  const yaEstaba = !caja.hidden;
+  caja.hidden = false;
+  restartAnimation(caja, yaEstaba ? "is-otra" : "is-nuevo");
+  restartAnimation(el.viajesDeshacerTiempo);
+}
+
+function olvidarViajeQuitado() {
+  viajeQuitado = null;
+  const caja = el.viajesDeshacer;
+  if (caja.hidden || caja.classList.contains("is-saliendo")) return;
+  if (sinMovimiento.matches || el.viajes.hidden) {
+    caja.hidden = true;
+    return;
+  }
+  caja.classList.add("is-saliendo");
+}
+
+function onDeshacerViaje() {
+  if (!viajeQuitado) return;
+  const { viaje, indice, eraActivo, archivado } = viajeQuitado;
+  const conTodo = conPantalla(viajes);
+  const nuevos = archivado ? devolverArchivado(conTodo, viaje, indice) : devolverViaje(conTodo, viaje, indice, eraActivo);
+  olvidarViajeQuitado();
+  // No cabe: has llenado la lista en esos segundos. Que tiemble el botón y ya.
+  if (nuevos === conTodo) {
+    restartAnimation(el.viajesDeshacer, "is-mal");
+    return;
+  }
+  if (archivado) archivoAbierto = true;
+  if (eraActivo) {
+    ponerViaje(nuevos);
+    mostrarFlash([tr("viajes.vuelto", { nombre: nombreViaje(viaje) })], 2200);
+  } else {
+    viajes = nuevos;
+    guardarViajes();
+  }
+  pintarViajes();
+  const lista = archivado ? el.viajesArchivados : el.viajesLista;
+  const fila = lista.querySelector(`.viajes__fila[data-id="${CSS.escape(viaje.id)}"]`);
+  if (fila) {
+    restartAnimation(fila, "is-vuelve");
+    fila.scrollIntoView({ block: "nearest", behavior: sinMovimiento.matches ? "auto" : "smooth" });
+  }
+  (fila?.querySelector(".viajes__elegir") ?? el.viajesLista.querySelector(".is-activo .viajes__elegir"))?.focus();
+}
+
 function onBorrarArchivado(viaje, boton) {
   if (!boton.classList.contains("is-seguro")) {
     noBorrarViaje();
@@ -9322,9 +9393,11 @@ function onBorrarArchivado(viaje, boton) {
   noBorrarViaje();
   const fila = boton.closest(".viajes__fila");
   const acabar = () => {
+    const indice = (viajes.archivados ?? []).findIndex((v) => v.id === viaje.id);
     viajes = borrarArchivado(viajes, viaje.id);
     guardarViajes();
     pintarViajes();
+    if (indice !== -1) ofrecerDeshacerViaje({ viaje, indice, archivado: true });
     (el.viajesArchivados.querySelector(".viajes__elegir") ?? el.viajesLista.querySelector(".is-activo .viajes__elegir"))?.focus();
   };
   if (sinMovimiento.matches) return acabar();
@@ -11252,7 +11325,7 @@ function hacerAtajo(accion) {
   else if (accion === "extras") extrasDesdeAtajo();
   else if (accion === "fijar") fijarDice = fijarActual();
   else if (accion === "cantidadUno") cantidadAUno();
-  else if (accion === "deshacer") onDeshacer();
+  else if (accion === "deshacer") viajeQuitado ? onDeshacerViaje() : onDeshacer();
   else if (accion.startsWith("vista:")) cambiarVista(accion.slice(6));
   else if (accion === "funciones") abrirFunciones();
 }
@@ -11278,7 +11351,7 @@ function teclaDeFuncion(accion) {
 function funcionPosible(accion) {
   const conGastos = ["csv", "tabla", "compartir", "copiarTotal", "copiarGasto", "tarjetaViaje", "curva"];
   if (conGastos.includes(accion)) return gastos.length > 0;
-  if (accion === "deshacer") return Boolean(quitado);
+  if (accion === "deshacer") return Boolean(quitado || viajeQuitado);
   if (accion === "ensenar") return precioDeAlli()?.cantidad > 0;
   if (accion === "panel") return puedePanel;
   if (accion === "empresa") return deEmpresa().length > 0;
@@ -11530,7 +11603,7 @@ function onAtajo(event) {
     ctrlKey: event.ctrlKey, metaKey: event.metaKey, shiftKey: event.shiftKey, enCampo,
   });
   // Sin nada que deshacer la Z no hace nada, ni siquiera el aviso de abajo. Sin gastos, la X igual.
-  if (!accion || (accion === "deshacer" && !quitado) || ((accion === "csv" || accion === "compartir" || accion === "copiarTotal") && !gastos.length)
+  if (!accion || (accion === "deshacer" && !quitado && !viajeQuitado) || ((accion === "csv" || accion === "compartir" || accion === "copiarTotal") && !gastos.length)
     || (accion === "copiarGasto" && !ultimoGasto(gastos))
     || (accion === "copiarMasCaro" && !gastos.length)
     || (accion === "copiarHoy" && !hoyParaCopiar(viajeActivo(viajes)))
@@ -13047,6 +13120,14 @@ function bindEvents() {
   el.gastosCategoria.addEventListener("animationend", () => el.gastosCategoria.classList.remove("is-cambiada"));
   el.gastosVaciar.addEventListener("click", onVaciarGastos);
   el.deshacerBoton.addEventListener("click", onDeshacer);
+  el.viajesDeshacerBoton.addEventListener("click", onDeshacerViaje);
+  el.viajesDeshacerTiempo.addEventListener("animationend", olvidarViajeQuitado);
+  el.viajesDeshacer.addEventListener("animationend", (event) => {
+    if (event.target === el.viajesDeshacer && el.viajesDeshacer.classList.contains("is-saliendo")) {
+      el.viajesDeshacer.classList.remove("is-saliendo");
+      el.viajesDeshacer.hidden = true;
+    }
+  });
   el.deshacerTiempo.addEventListener("animationend", olvidarDeshacer);
   el.deshacer.addEventListener("animationend", (event) => {
     if (event.target === el.deshacer && el.deshacer.classList.contains("is-saliendo")) {

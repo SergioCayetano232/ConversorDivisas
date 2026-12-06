@@ -3,6 +3,7 @@ const assert = require("node:assert");
 const {
   VIAJES_MAX, NOMBRE_VIAJE_MAX, leerViajes, viajeActivo, crearViaje, renombrarViaje, elegirViaje, borrarViaje, cambiarViaje,
   resumenViaje, archivoGastos, calendarioCalor, leerNotasDia, ponerNotaDia, NOTA_DIA_MAX, resumenParaCompartir, datosTarjeta,
+  devolverViaje, devolverArchivado, fraseViajeBorrado, archivarViaje, borrarArchivado,
 } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
@@ -93,6 +94,68 @@ test("al borrar el abierto pasas al de al lado, y el último no se borra", () =>
   assert.equal(borrarViaje(viajes, "primero").activo, "b", "borrar otro no te mueve");
   const uno = leerViajes(undefined);
   assert.equal(borrarViaje(uno, "primero"), uno);
+});
+
+test("deshacer el borrado lo deja donde estaba", () => {
+  let viajes = crearViaje(leerViajes(undefined), "b", "B");
+  viajes = crearViaje(viajes, "c", "C");
+  const b = viajes.lista[1];
+  const otraVez = devolverViaje(borrarViaje(viajes, "b"), b, 1, false);
+  assert.deepEqual(ids(otraVez), ["primero", "b", "c"]);
+  assert.equal(otraVez.activo, viajes.activo, "si no era el abierto, sigues en el que estabas");
+  assert.deepEqual(otraVez.lista[1], b);
+});
+
+test("si era el abierto, vuelve abierto", () => {
+  let viajes = crearViaje(leerViajes(undefined), "b", "B");
+  viajes = elegirViaje(crearViaje(viajes, "c", "C"), "c");
+  const sinC = borrarViaje(viajes, "c");
+  assert.equal(sinC.activo, "b");
+  const otraVez = devolverViaje(sinC, viajes.lista[2], 2, true);
+  assert.equal(otraVez.activo, "c");
+  assert.deepEqual(ids(otraVez), ["primero", "b", "c"]);
+});
+
+test("deshacer no entra si ya no cabe o si ya está", () => {
+  let viajes = leerViajes(undefined);
+  for (let i = 1; i < VIAJES_MAX; i++) viajes = crearViaje(viajes, `v${i}`, `V${i}`);
+  const borrado = viajes.lista[3];
+  const lleno = crearViaje(borrarViaje(viajes, borrado.id), "otro", "Otro");
+  assert.equal(devolverViaje(lleno, borrado, 3, false), lleno, "con la lista llena se queda como está");
+  assert.equal(devolverViaje(viajes, borrado, 3, false), viajes, "dos veces el mismo, no");
+  assert.equal(devolverViaje(viajes, null, 0, false), viajes);
+});
+
+test("el sitio de antes, aunque la lista haya encogido", () => {
+  const viajes = crearViaje(leerViajes(undefined), "b", "B");
+  const fuera = { id: "z", nombre: "Z", gastos: [], presupuesto: null, cajero: [], personas: 1, color: "azul" };
+  assert.deepEqual(ids(devolverViaje(viajes, fuera, 7, false)), ["primero", "b", "z"]);
+  assert.deepEqual(ids(devolverViaje(viajes, fuera, -2, false)), ["z", "primero", "b"]);
+});
+
+test("un archivado borrado vuelve a los archivados, a su sitio", () => {
+  let viajes = crearViaje(crearViaje(crearViaje(leerViajes(undefined), "b", "B"), "c", "C"), "d", "D");
+  viajes = archivarViaje(archivarViaje(viajes, "b"), "c");
+  const b = viajes.archivados[1];
+  const sinB = borrarArchivado(viajes, "b");
+  const otraVez = devolverArchivado(sinB, b, 1);
+  assert.deepEqual(otraVez.archivados.map((v) => v.id), ["c", "b"]);
+  assert.deepEqual(otraVez.lista, viajes.lista, "la lista de arriba ni se toca");
+  assert.equal(devolverArchivado(viajes, b, 1), viajes);
+  const soloUno = borrarArchivado(borrarArchivado(viajes, "b"), "c");
+  assert.equal("archivados" in soloUno, false);
+  assert.deepEqual(devolverArchivado(soloUno, b, 0).archivados.map((v) => v.id), ["b"]);
+});
+
+test("el aviso dice qué viaje y cuántos gastos se ha llevado", () => {
+  ponerIdioma("es");
+  assert.equal(fraseViajeBorrado({ gastos: [] }, "🇯🇵 Japón"), "Borrado: 🇯🇵 Japón");
+  assert.equal(fraseViajeBorrado({ gastos: [gasto("a")] }, "Lisboa"), "Borrado: Lisboa, con 1 gasto");
+  assert.equal(fraseViajeBorrado({ gastos: [gasto("a"), gasto("b")] }, "Lisboa"), "Borrado: Lisboa, con 2 gastos");
+  assert.equal(fraseViajeBorrado({}, "Viejo"), "Borrado: Viejo", "los de antes sin gastos guardados");
+  ponerIdioma("en");
+  assert.equal(fraseViajeBorrado({ gastos: [gasto("a"), gasto("b")] }, "Lisbon"), "Deleted: Lisbon, with 2 expenses");
+  ponerIdioma("es");
 });
 
 test("cambiar los gastos de uno no toca los otros", () => {

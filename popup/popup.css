@@ -4606,6 +4606,41 @@ body::after {
   animation: fuera 220ms var(--ease) forwards;
 }
 
+/* Al deshacer, cae desde arriba a su hueco y se enciende con su color, para
+   que se vea cuál ha vuelto. */
+.viajes__fila.is-vuelve {
+  animation: viaje-vuelve var(--slow) var(--ease-spring);
+}
+
+.viajes__fila.is-vuelve .viajes__elegir {
+  animation: viaje-vuelve-luz 1.2s var(--ease);
+}
+
+@keyframes viaje-vuelve {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.92);
+  }
+}
+
+@keyframes viaje-vuelve-luz {
+  0%,
+  20% {
+    border-color: var(--acento-fila);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--acento-fila) 30%, transparent),
+      0 0 16px color-mix(in srgb, var(--acento-fila) 45%, transparent);
+  }
+}
+
+/* Debajo de la lista de la que salió el viaje, no abajo del panel. */
+.viajes__deshacer {
+  margin-top: 4px;
+}
+
+.deshacer.is-mal {
+  animation: shake 360ms var(--ease);
+}
+
 /* Archivar: el sello cae con un golpe (la fila se hunde un pelo), luego se
    dobla por la mitad hacia atrás y baja hasta Archivados. Una sola animación
    en la fila y otra en el sello, para que vayan siempre a la par. */

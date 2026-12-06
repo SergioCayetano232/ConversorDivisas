@@ -1027,6 +1027,11 @@
       </div>
       <div class="viajes" id="viajes" role="group" aria-label="Tus viajes" data-t-aria-label="viajes" hidden>
         <ul class="viajes__lista" id="viajes-lista"></ul>
+        <div class="deshacer viajes__deshacer" id="viajes-deshacer" role="status" hidden>
+          <span class="deshacer__texto" id="viajes-deshacer-texto"></span>
+          <button class="deshacer__boton" type="button" id="viajes-deshacer-boton" data-t="gastos.deshacer">Deshacer</button>
+          <span class="deshacer__tiempo" id="viajes-deshacer-tiempo" aria-hidden="true"></span>
+        </div>
         <form class="viajes__nuevo" id="viajes-nuevo" novalidate>
           <input
             class="gastos__concepto"
