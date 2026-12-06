@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { CATEGORIAS, adivinarCategoria, desglose, categoriaDelDia } = require("../logica.js");
+const { CATEGORIAS, adivinarCategoria, desglose, categoriaDelDia, trozosBarraDia } = require("../logica.js");
 
 test("adivina por el concepto, con tildes o sin ellas", () => {
   assert.equal(adivinarCategoria("Cena en el puerto"), "comida");
@@ -58,4 +58,22 @@ test("la categoría que manda en el día", () => {
   assert.equal(categoriaDelDia([g(20, "comida"), g(20, "ocio")]), null, "empate, ninguna");
   // Los dólares no cuentan: la del día es la de la divisa que más suma.
   assert.equal(categoriaDelDia([g(50, "ocio", "USD"), g(30, "comida"), g(80, "transporte")]).categoria, "transporte");
+});
+
+test("la barrita del día va en trozos por categoría, el más grande primero", () => {
+  const trozos = trozosBarraDia([g(10, "transporte"), g(30, "comida"), g(10, "comida")]);
+  assert.deepEqual(trozos.map((t) => t.categoria), ["comida", "transporte"]);
+  assert.equal(trozos[0].parte, 0.8);
+  assert.equal(trozos[1].parte, 0.2);
+});
+
+test("las devoluciones no descuadran los trozos", () => {
+  const trozos = trozosBarraDia([g(30, "comida"), g(10, "compras"), g(-10, "compras")]);
+  assert.equal(trozos.reduce((s, t) => s + t.parte, 0), 1);
+  assert.deepEqual(trozos.map((t) => t.categoria), ["comida", "compras"]);
+});
+
+test("un día con solo devoluciones no tiene trozos", () => {
+  assert.deepEqual(trozosBarraDia([g(-10, "compras")]), []);
+  assert.deepEqual(trozosBarraDia([]), []);
 });

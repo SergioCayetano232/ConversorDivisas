@@ -65,7 +65,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   aún no, arriba de la lista te pregunta "¿Hoy también?" con el metro o el
   desayuno ("🚕 Metro 300 JPY"), y pulsándolo se apunta. Con la ✕, hoy no
   vuelve a preguntar. Arriba sale el total en tu divisa y lo que llevas de media
-  al día, y debajo los gastos por días con lo de cada día, cuántos son y una barrita que dice cuánto pesa al lado del día que más. Al bajar por la lista, el día en el que estás se queda arriba, en cristal, hasta que llega el siguiente. Entre
+  al día, y debajo los gastos por días con lo de cada día, cuántos son y una barrita que dice cuánto pesa al lado del día que más. La barrita va partida por categorías, cada trozo con su color (coral la comida, azul el transporte…). Al bajar por la lista, el día en el que estás se queda arriba, en cristal, hasta que llega el siguiente. Entre
   dos días con gastos, los que no apuntaste nada salen a rayas ("🧘 2 días sin
   gastos"), por si se te olvidó algo. Cada uno se guarda con la tasa y la comisión de
   ese momento, así que lo que gastaste el lunes no cambia aunque el euro suba

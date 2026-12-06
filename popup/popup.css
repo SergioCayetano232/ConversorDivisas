@@ -7605,6 +7605,46 @@ body::after {
   animation-delay: calc(var(--d, 0) * 60ms + 120ms);
 }
 
+/* Los trozos de cada categoría. Con un pelo de hueco entre ellos, que si no
+   dos colores parecidos se funden. El dorado de debajo solo asoma en los huecos. */
+.gastos__barra:has(.gastos__barra-trozo) {
+  display: flex;
+  gap: 1px;
+  overflow: hidden;
+  background: none;
+}
+
+.gastos__barra-trozo {
+  --cat: var(--brass);
+  flex: var(--parte) 1 0;
+  min-width: 2px;
+  background: var(--cat);
+  opacity: 0.8;
+}
+
+.gastos__barra.is-maximo .gastos__barra-trozo {
+  opacity: 1;
+}
+
+.gastos__barra-trozo[data-categoria="comida"] { --cat: var(--viaje-coral); }
+.gastos__barra-trozo[data-categoria="transporte"] { --cat: var(--viaje-azul); }
+.gastos__barra-trozo[data-categoria="alojamiento"] { --cat: var(--viaje-lila); }
+.gastos__barra-trozo[data-categoria="ocio"] { --cat: var(--viaje-rosa); }
+.gastos__barra-trozo[data-categoria="compras"] { --cat: var(--viaje-jade); }
+
+/* Al crecer, cada color se enciende detrás del anterior. */
+.gastos__barra.is-creciendo .gastos__barra-trozo {
+  animation: trozo-enciende 500ms var(--ease-out) backwards;
+  animation-delay: calc(var(--d, 0) * 60ms + 320ms + var(--t, 0) * 90ms);
+}
+
+@keyframes trozo-enciende {
+  from {
+    filter: saturate(0) brightness(1.6);
+    opacity: 0.3;
+  }
+}
+
 @keyframes crecer {
   from {
     transform: scaleX(0);
@@ -17190,7 +17230,8 @@ select.is-cristal {
   .trend__media-texto,
   .trend__pie,
   .buscador__opcion.is-nueva,
-  .gastos__barra.is-creciendo {
+  .gastos__barra.is-creciendo,
+  .gastos__barra.is-creciendo .gastos__barra-trozo {
     animation-delay: 0s;
   }
 

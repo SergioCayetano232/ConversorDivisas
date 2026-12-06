@@ -5485,6 +5485,15 @@ function crearDiaGastos({ dia, gastos: suyos, totales }, peso, d) {
     barra.setAttribute("aria-hidden", "true");
     barra.style.setProperty("--peso", peso);
     barra.classList.toggle("is-maximo", peso === 1);
+    // Partida por categorías, con el color de cada una, como las pastillas de arriba.
+    barra.append(...trozosBarraDia(suyos).map(({ categoria, parte }, i) => {
+      const trozo = document.createElement("span");
+      trozo.className = "gastos__barra-trozo";
+      trozo.dataset.categoria = categoria;
+      trozo.style.setProperty("--parte", parte);
+      trozo.style.setProperty("--t", i);
+      return trozo;
+    }));
     // Crece al abrir el panel o si el gasto nuevo es de ese día, no cada vez
     // que se pinta la lista: con cada borrado bailarían todas.
     if (cascadaGastos || suyos.some((g) => g.id === gastoNuevo)) {

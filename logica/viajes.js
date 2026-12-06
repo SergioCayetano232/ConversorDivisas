@@ -1053,6 +1053,14 @@ function categoriaDelDia(delDia) {
   return primera;
 }
 
+// Los trozos de la barrita del día, uno por categoría y el que más primero.
+// Las devoluciones no restan aquí: la barra ya mide el total, esto solo lo reparte.
+function trozosBarraDia(delDia) {
+  const trozos = desglose(delDia.filter((g) => g.valor > 0));
+  const suma = trozos.reduce((s, t) => s + t.total, 0);
+  return suma > 0 ? trozos.map(({ categoria, total }) => ({ categoria, parte: total / suma })) : [];
+}
+
 // Si a mitad de viaje cambias de divisa no las mezclo: un total por cada una,
 // la que más suma primero.
 // El pasaporte: un sello por cada sitio en el que has estado, sacado de la
