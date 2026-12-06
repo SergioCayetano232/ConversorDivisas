@@ -5867,6 +5867,22 @@ body::after {
   display: none;
 }
 
+.gastos__planeadas {
+  --tono: var(--viaje-rosa);
+}
+
+.gastos__planeadas.is-vacio {
+  color: var(--muted);
+}
+
+.gastos__planeadas::before {
+  display: none;
+}
+
+.gastos__planeadas.is-tic {
+  animation: pop var(--mid) var(--ease-spring);
+}
+
 .gastos__empresa {
   --tono: var(--viaje-azul);
 }
@@ -8480,6 +8496,61 @@ body::after {
 .pendientes__nuevo .gastos__concepto.is-mal {
   border-color: var(--cinnabar);
   animation: shake 400ms var(--ease);
+}
+
+/* Para comprar: rosa, como las bolsas de las tiendas. El tax free va debajo
+   en una pastilla, verde si llega y dorada si se queda cerca. */
+.planeadas__fila {
+  grid-template-areas: "que pagar quitar" "cuanto pagar quitar" "tax pagar quitar";
+  background: color-mix(in srgb, var(--viaje-rosa) 8%, transparent);
+}
+
+.planeadas__tax {
+  grid-area: tax;
+  justify-self: start;
+  margin-top: 2px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--jade) 14%, transparent);
+  color: var(--jade);
+  font-size: 9.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.planeadas__tax.is-cerca {
+  background: var(--brass-ghost);
+  color: var(--brass);
+}
+
+/* Al comprarla, la fila sube y se encoge camino de la lista de gastos. */
+.planeadas__fila.is-comprada {
+  animation: planeada-comprada 420ms var(--ease-out) forwards;
+  pointer-events: none;
+}
+
+@keyframes planeada-comprada {
+  30% {
+    transform: scale(1.03);
+    background: color-mix(in srgb, var(--jade) 22%, transparent);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-18px) scale(0.9);
+  }
+}
+
+.planeadas__total {
+  margin: -4px 0 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  text-align: right;
+}
+
+.planeadas__total[hidden] {
+  display: none;
 }
 
 .tramos__lista {

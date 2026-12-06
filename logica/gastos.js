@@ -557,6 +557,52 @@ function cambiarVence(lista, id, vence) {
   });
 }
 
+// Lo que quieres comprar allí: el kimono, la cámara. Se guarda solo el precio
+// en su divisa; lo que te cuesta a ti sale con la tasa de cada momento, que
+// hasta que lo compras no hay nada fijo. Al comprarlo pasa a gasto de compras.
+const PLANEADAS_MAX = 30;
+
+const esPlaneadaBuena = (c) => Boolean(c) && typeof c.id === "string" && isValidCode(c.from) && isValidCode(c.to)
+  && Number.isFinite(c.cantidad) && c.cantidad > 0 && typeof c.concepto === "string" && Number.isFinite(c.cuando);
+
+function leerPlaneadas(guardado) {
+  if (!Array.isArray(guardado)) return [];
+  return guardado.filter(esPlaneadaBuena).slice(0, PLANEADAS_MAX)
+    .map(({ id, from, to, cantidad, concepto, cuando }) => ({ id, from, to, cantidad, concepto: limpiarConcepto(concepto), cuando }));
+}
+
+function crearPlaneada({ id, from, to, cantidad, concepto = "", cuando }) {
+  const planeada = { id, from, to, cantidad, concepto: limpiarConcepto(concepto), cuando };
+  return esPlaneadaBuena(planeada) ? planeada : null;
+}
+
+function apuntarPlaneada(lista, planeada) {
+  const buenas = leerPlaneadas(lista);
+  if (!esPlaneadaBuena(planeada) || buenas.length >= PLANEADAS_MAX || buenas.some((c) => c.id === planeada.id)) return buenas;
+  return [...buenas, planeada];
+}
+
+const quitarPlaneada = (lista, id) => leerPlaneadas(lista).filter((c) => c.id !== id);
+
+// Sin tasa no la paso: un gasto a cero descuadraría el presupuesto.
+function comprarPlaneada(planeada, { id, cuando, tasa, comision = 0 }) {
+  if (!planeada || !(tasa > 0)) return null;
+  return repetirGasto({ ...planeada, valor: 0, categoria: "compras" }, { id, cuando, tasa, comision });
+}
+
+// Lo que te costaría todo hoy, en la divisa de cada una. Las que no tienen
+// tasa no suman, y se dice cuántas son para no dar un total que engañe.
+function valorPlaneadas(lista, tasaDe) {
+  let total = 0;
+  let sinTasa = 0;
+  for (const c of leerPlaneadas(lista)) {
+    const tasa = c.from === c.to ? 1 : tasaDe(c.from, c.to);
+    if (tasa > 0) total += c.cantidad * tasa;
+    else sinTasa += 1;
+  }
+  return { total: Math.round(total * 100) / 100, sinTasa };
+}
+
 // Lo que corre más prisa arriba, y los que no tienen día al final.
 const pendientesPorFecha = (lista) => [...leerPendientes(lista)].sort((a, b) => (a.vence ?? "9999").localeCompare(b.vence ?? "9999"));
 

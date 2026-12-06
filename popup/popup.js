@@ -191,6 +191,14 @@ const el = {
   genteProximaTexto: document.getElementById("gente-proxima-texto"),
   gastosTramo: document.getElementById("gastos-tramo"),
   gastosPendiente: document.getElementById("gastos-pendiente"),
+  gastosPlaneadas: document.getElementById("gastos-planeadas"),
+  planeadas: document.getElementById("planeadas"),
+  planeadasLista: document.getElementById("planeadas-lista"),
+  planeadasTotal: document.getElementById("planeadas-total"),
+  planeadasForm: document.getElementById("planeadas-form"),
+  planeadasConcepto: document.getElementById("planeadas-concepto"),
+  planeadasCantidad: document.getElementById("planeadas-cantidad"),
+  planeadasDivisa: document.getElementById("planeadas-divisa"),
   gastosEmpresa: document.getElementById("gastos-empresa"),
   empresa: document.getElementById("empresa"),
   empresaLista: document.getElementById("empresa-lista"),
@@ -602,6 +610,7 @@ let retiradaNueva = null;
 let saldadoNuevo = null;
 let tramoNuevo = null;
 let pendienteNuevo = null;
+let planeadaNueva = null;
 let curvaMirando = null;
 
 // Con el mismo trazo que los iconos de las pestañas.
@@ -5374,6 +5383,7 @@ function abrirHoras() {
   cerrarCajero();
   cerrarTramos();
   cerrarPendientes();
+  cerrarPlaneadas();
   cerrarEmpresa();
   cerrarCurva();
   cerrarCalor();
@@ -6789,6 +6799,7 @@ function abrirEmpresa() {
   cerrarCajero();
   cerrarTramos();
   cerrarPendientes();
+  cerrarPlaneadas();
   cerrarCurva();
   cerrarCalor();
   cerrarMaleta();
@@ -6937,6 +6948,7 @@ function pintarRiesgoPendientes() {
 
 function abrirPendientes() {
   cerrarViajes();
+  cerrarPlaneadas();
   cerrarCajero();
   cerrarTramos();
   cerrarCurva();
@@ -7041,6 +7053,199 @@ function onPagarPendiente(id) {
   restartAnimation(el.abrirGastos, "is-apuntado");
   el.gastosLista.scrollTop = 0;
   (el.pendientesLista.querySelector(".gente__saldar") ?? el.pendientesConcepto).focus();
+}
+
+// La lista de lo que quieres comprar. Lo de tu divisa sale con la tasa de
+// cada momento: hasta que lo compras no hay nada fijo. Si arriba tienes otro
+// par, tiro de las tasas de todas hacia tu divisa, una petición al día.
+const tasasPlaneadas = new Map();
+const tasaParaPlaneada = (from, to) => (from === to ? 1 : tasaDeHoy(from, to) ?? tasasPlaneadas.get(to)?.[from] ?? null);
+const tasaPlaneada = (c) => tasaParaPlaneada(c.from, c.to);
+const divisaPlaneadas = (lista) => presupuesto?.to ?? lista[0]?.to ?? el.to.value;
+
+async function cargarTasasPlaneadas(lista) {
+  const faltan = new Set([...lista.map((c) => c.to), divisaPlaneadas(lista)].filter((to) => !tasasPlaneadas.has(to)));
+  if (faltan.size === 0) return;
+  for (const to of faltan) tasasPlaneadas.set(to, null);
+  for (const to of faltan) tasasPlaneadas.set(to, await tasasHacia(to));
+  pintarPlaneada();
+}
+
+function pintarBotonPlaneadas() {
+  const lista = leerPlaneadas(viajeActivo(viajes).planeadas);
+  const boton = el.gastosPlaneadas;
+  boton.hidden = lista.length === 0 && !presupuesto;
+  if (boton.hidden) return;
+  if (lista.length) cargarTasasPlaneadas(lista);
+  boton.classList.toggle("is-vacio", lista.length === 0);
+  if (lista.length === 0) {
+    boton.textContent = tr("planeadas.invitar");
+    boton.title = tr("planeadas.invitarTitulo");
+    return;
+  }
+  const to = divisaPlaneadas(lista);
+  const { total } = valorPlaneadas(lista.map((c) => ({ ...c, to })), tasaParaPlaneada);
+  const valor = `${nfEntero.format(total)} ${to}`;
+  boton.textContent = tr("planeadas.boton", { n: lista.length, valor });
+  boton.title = tr("planeadas.botonTitulo", { n: lista.length, valor });
+}
+
+function pintarPlaneada() {
+  pintarBotonPlaneadas();
+  if (!el.gastosPlaneadas.hidden && !el.planeadas.hidden) pintarPlaneadas();
+}
+
+function crearFilaPlaneada(c, i) {
+  const concepto = c.concepto || tr("gastos.sinConcepto");
+  const fila = document.createElement("li");
+  fila.className = "pendientes__fila planeadas__fila";
+  fila.style.setProperty("--i", i);
+  if (c.id === planeadaNueva) fila.classList.add("is-nueva");
+  const que = document.createElement("span");
+  que.className = "pendientes__que";
+  que.textContent = `🛍️ ${concepto}`;
+  const cuanto = document.createElement("span");
+  cuanto.className = "pendientes__cuanto";
+  const tasa = tasaPlaneada(c);
+  const valor = tasa ? c.cantidad * tasa : null;
+  cuanto.textContent = c.from === c.to || !valor
+    ? `${nf.format(c.cantidad)} ${c.from}`
+    : `${nf.format(c.cantidad)} ${c.from} ≈ ${nf.format(valor)} ${c.to}`;
+  if (valor && c.from !== c.to) cuanto.title = tr("planeadas.hoy", { valor: `${nf.format(valor)} ${c.to}` });
+  fila.append(que, cuanto);
+  const tax = valor ? taxFreePlaneada(c, valor) : null;
+  if (tax) {
+    const chip = document.createElement("span");
+    chip.className = "planeadas__tax";
+    chip.classList.toggle("is-cerca", !tax.pasa);
+    if (tax.pasa) chip.title = tr("planeadas.taxTitulo");
+    chip.textContent = tax.pasa
+      ? tr("planeadas.tax", { valor: `${nf.format(tax.devolucion)} ${tax.to}` })
+      : tr("planeadas.taxFalta", { falta: `${nfEntero.format(Math.ceil(tax.falta))} ${tax.from}` });
+    fila.append(chip);
+  }
+  const comprar = document.createElement("button");
+  comprar.type = "button";
+  comprar.className = "gente__saldar";
+  comprar.textContent = tr("planeadas.comprar");
+  comprar.title = tr("planeadas.comprarTitulo");
+  comprar.addEventListener("click", () => onComprarPlaneada(c.id, fila));
+  const quitar = document.createElement("button");
+  quitar.type = "button";
+  quitar.className = "gastos__quitar historial__quitar";
+  quitar.textContent = "✕";
+  quitar.setAttribute("aria-label", tr("planeadas.quitar", { concepto }));
+  quitar.addEventListener("click", () => onQuitarPlaneada(c.id));
+  fila.append(comprar, quitar);
+  return fila;
+}
+
+function pintarPlaneadas() {
+  const lista = leerPlaneadas(viajeActivo(viajes).planeadas);
+  el.planeadasDivisa.textContent = el.from.value;
+  el.planeadasLista.replaceChildren(...lista.map(crearFilaPlaneada));
+  planeadaNueva = null;
+  el.planeadasTotal.hidden = lista.length < 2;
+  if (lista.length < 2) return;
+  const to = divisaPlaneadas(lista);
+  const { total, sinTasa } = valorPlaneadas(lista.map((c) => ({ ...c, to })), tasaParaPlaneada);
+  const valor = `${nf.format(total)} ${to}`;
+  el.planeadasTotal.textContent = sinTasa ? tr("planeadas.totalSinTasa", { valor, n: sinTasa }) : tr("planeadas.total", { valor });
+}
+
+function abrirPlaneadas() {
+  cerrarViajes();
+  cerrarCajero();
+  cerrarTramos();
+  cerrarPendientes();
+  cerrarEmpresa();
+  cerrarCurva();
+  cerrarCalor();
+  cerrarMaleta();
+  cerrarHoras();
+  cerrarGente();
+  cerrarCategorias();
+  dejarDeEditarPresupuesto();
+  const arriba = el.gastosSuma.getBoundingClientRect().bottom - el.gastos.getBoundingClientRect().top;
+  el.planeadas.style.setProperty("--cajero-arriba", `${Math.round(arriba) + 4}px`);
+  el.planeadasConcepto.value = "";
+  el.planeadasCantidad.value = "";
+  el.planeadas.hidden = false;
+  el.gastosPlaneadas.setAttribute("aria-expanded", "true");
+  pintarPlaneadas();
+  el.planeadasConcepto.focus();
+}
+
+function cerrarPlaneadas() {
+  if (el.planeadas.hidden) return false;
+  el.planeadas.hidden = true;
+  el.gastosPlaneadas.setAttribute("aria-expanded", "false");
+  return true;
+}
+
+// En la divisa de arriba, que es la de las tiendas de allí; lo tuyo, en la del
+// presupuesto o en la de abajo.
+function onApuntarPlaneada(event) {
+  event.preventDefault();
+  const cantidad = leerImporte(el.planeadasCantidad.value);
+  if (!(cantidad > 0)) {
+    restartAnimation(el.planeadasCantidad, "is-mal");
+    el.planeadasCantidad.focus();
+    return;
+  }
+  const planeada = crearPlaneada({
+    id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    from: el.from.value, to: presupuesto?.to ?? el.to.value, cantidad, concepto: el.planeadasConcepto.value, cuando: Date.now(),
+  });
+  if (!planeada) return;
+  viajes = cambiarViaje(viajes, viajes.activo, { planeadas: apuntarPlaneada(viajeActivo(viajes).planeadas, planeada) });
+  planeadaNueva = planeada.id;
+  el.planeadasConcepto.value = "";
+  el.planeadasCantidad.value = "";
+  guardarViajes();
+  pintarPlaneada();
+  restartAnimation(el.gastosPlaneadas, "is-tic");
+  el.planeadasConcepto.focus();
+}
+
+function onQuitarPlaneada(id) {
+  viajes = cambiarViaje(viajes, viajes.activo, { planeadas: quitarPlaneada(viajeActivo(viajes).planeadas, id) });
+  guardarViajes();
+  pintarPlaneada();
+  (el.planeadasLista.querySelector(".gente__saldar") ?? el.planeadasConcepto).focus();
+}
+
+// La fila se va hacia arriba, a la lista de gastos, antes de quitarse.
+function onComprarPlaneada(id, fila) {
+  const planeada = leerPlaneadas(viajeActivo(viajes).planeadas).find((c) => c.id === id);
+  if (!planeada || fila.classList.contains("is-comprada")) return;
+  const gasto = comprarPlaneada(planeada, {
+    id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    cuando: Date.now(),
+    tasa: tasaPlaneada(planeada),
+    comision,
+  });
+  if (!gasto) {
+    mostrarFlash([tr("planeadas.sinTasa", { from: planeada.from, to: planeada.to })], 2600);
+    return;
+  }
+  const apuntar = () => {
+    viajes = cambiarViaje(viajes, viajes.activo, { planeadas: quitarPlaneada(viajeActivo(viajes).planeadas, id) });
+    gastos = apuntarGasto(gastos, gasto);
+    sonar("moneda");
+    gastoNuevo = gasto.id;
+    if (filtroCategoria && filtroCategoria !== gasto.categoria) filtroCategoria = null;
+    dejarVerGasto(gasto);
+    guardarViajes();
+    pintarGastos();
+    restartAnimation(el.abrirGastos, "is-apuntado");
+    el.gastosLista.scrollTop = 0;
+    mostrarFlash([tr("planeadas.comprado", { concepto: gasto.concepto || tr("gastos.sinConcepto") })], 2200);
+    (el.planeadasLista.querySelector(".gente__saldar") ?? el.planeadasConcepto).focus();
+  };
+  if (sinMovimiento.matches) return apuntar();
+  fila.classList.add("is-comprada");
+  fila.addEventListener("animationend", apuntar, { once: true });
 }
 
 // El botón solo tiene sentido con un presupuesto de varios días.
@@ -7178,6 +7383,7 @@ function abrirMaleta() {
   cerrarCajero();
   cerrarTramos();
   cerrarPendientes();
+  cerrarPlaneadas();
   cerrarEmpresa();
   cerrarHoras();
   cerrarCurva();
@@ -7206,6 +7412,7 @@ function abrirCurva() {
   cerrarCajero();
   cerrarTramos();
   cerrarPendientes();
+  cerrarPlaneadas();
   cerrarEmpresa();
   cerrarHoras();
   cerrarGente();
@@ -7235,6 +7442,7 @@ function abrirCalor() {
   cerrarCajero();
   cerrarTramos();
   cerrarPendientes();
+  cerrarPlaneadas();
   cerrarEmpresa();
   cerrarHoras();
   cerrarGente();
@@ -7418,6 +7626,7 @@ function abrirTramos() {
   cerrarViajes();
   cerrarCajero();
   cerrarPendientes();
+  cerrarPlaneadas();
   cerrarEmpresa();
   cerrarCurva();
   cerrarCalor();
@@ -7514,6 +7723,7 @@ function abrirCajero() {
   cerrarViajes();
   cerrarTramos();
   cerrarPendientes();
+  cerrarPlaneadas();
   cerrarEmpresa();
   cerrarCurva();
   cerrarCalor();
@@ -7615,6 +7825,7 @@ function pintarGastos() {
   pintarEfectivo();
   pintarTramo();
   pintarPendiente();
+  pintarPlaneada();
   pintarEmpresa();
   pintarPersonas();
   pintarPagador();
@@ -9171,6 +9382,7 @@ function abrirViajes() {
   cerrarCajero();
   cerrarTramos();
   cerrarPendientes();
+  cerrarPlaneadas();
   cerrarEmpresa();
   cerrarCurva();
   cerrarCalor();
@@ -9214,6 +9426,7 @@ function ponerViaje(nuevos) {
   cerrarCajero();
   cerrarTramos();
   cerrarPendientes();
+  cerrarPlaneadas();
   cerrarEmpresa();
   cerrarCurva();
   cerrarCalor();
@@ -9812,6 +10025,7 @@ function cerrarGastos() {
   cerrarCajero();
   cerrarTramos();
   cerrarPendientes();
+  cerrarPlaneadas();
   cerrarEmpresa();
   cerrarCurva();
   cerrarCalor();
@@ -13519,6 +13733,8 @@ function bindEvents() {
   el.empresaCsv.addEventListener("click", onCsvEmpresa);
   el.empresaImprimir.addEventListener("click", onImprimirEmpresa);
   el.pendientesForm.addEventListener("submit", onApuntarPendiente);
+  el.gastosPlaneadas.addEventListener("click", () => (el.planeadas.hidden ? abrirPlaneadas() : cerrarPlaneadas()));
+  el.planeadasForm.addEventListener("submit", onApuntarPlaneada);
   el.decir.addEventListener("click", onDecir);
   el.ensenarAbrir.addEventListener("click", abrirEnsenar);
   el.ensenar.addEventListener("click", cerrarEnsenar);
@@ -13787,6 +14003,7 @@ function bindEvents() {
       else if (cerrarCajero()) el.gastosEfectivo.focus();
       else if (cerrarTramos()) el.gastosTramo.focus();
       else if (cerrarPendientes()) el.gastosPendiente.focus();
+      else if (cerrarPlaneadas()) el.gastosPlaneadas.focus();
       else if (cerrarEmpresa()) el.gastosEmpresa.focus();
       else if (cerrarCurva()) el.curvaAbrir.focus();
       else if (cerrarCalor()) el.calorAbrir.focus();
@@ -13847,6 +14064,9 @@ function bindEvents() {
     }
     if (!el.pendientes.hidden && !el.pendientes.contains(event.target) && !el.gastosPendiente.contains(event.target)) {
       cerrarPendientes();
+    }
+    if (!el.planeadas.hidden && !el.planeadas.contains(event.target) && !el.gastosPlaneadas.contains(event.target)) {
+      cerrarPlaneadas();
     }
     if (!el.tramos.hidden && !el.tramos.contains(event.target) && !el.gastosTramo.contains(event.target)) {
       cerrarTramos();

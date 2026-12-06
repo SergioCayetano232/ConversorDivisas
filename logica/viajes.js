@@ -333,6 +333,7 @@ const leerViaje = (v) => ({
   ...(leerSaldados(v.saldados).length ? { saldados: leerSaldados(v.saldados) } : {}),
   ...(leerTramos(v.tramos).length ? { tramos: leerTramos(v.tramos) } : {}),
   ...(leerPendientes(v.pendientes).length ? { pendientes: leerPendientes(v.pendientes) } : {}),
+  ...(leerPlaneadas(v.planeadas).length ? { planeadas: leerPlaneadas(v.planeadas) } : {}),
   ...(leerGastos(v.empresa).length ? { empresa: leerGastos(v.empresa) } : {}),
   ...(leerListo(v.listo).length ? { listo: leerListo(v.listo) } : {}),
   ...(Object.keys(leerNotasDia(v.notasDia)).length ? { notasDia: leerNotasDia(v.notasDia) } : {}),

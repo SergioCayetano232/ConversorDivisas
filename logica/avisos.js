@@ -1219,6 +1219,19 @@ function textoIva(code, precio = null) {
   return `${inicio} ${tr("iva.conPrecio", { pct: tanto(iva), precio: `${dinero.format(precio)} ${code}`, sin: dinero.format(precio - impuesto), iva: dinero.format(impuesto) })}`;
 }
 
+// Para una compra que aún no has hecho: si pasa del mínimo, lo que te pueden
+// devolver; si se queda cerca (a menos de un cuarto), cuánto le falta, que a
+// veces compensa coger algo más en la misma tienda.
+const TAX_FREE_CERCA = 0.25;
+
+function taxFreePlaneada({ from, to, cantidad }, valor) {
+  if (sinTaxFree(from, to) || !(cantidad > 0)) return null;
+  const { minimo, iva } = TAX_FREE[from];
+  if (cantidad >= minimo) return { pasa: true, devolucion: Math.round(ivaDentro(valor, iva) * 100) / 100, to };
+  const falta = minimo - cantidad;
+  return falta <= minimo * TAX_FREE_CERCA ? { pasa: false, falta, from } : null;
+}
+
 // Las compras, una por tique: no sé en qué tienda fue cada una, así que no las
 // junto aunque sean del mismo día. Mejor quedarme corto que prometer de más.
 function taxFree(gastos) {

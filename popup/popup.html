@@ -995,6 +995,7 @@
           <button class="gastos__efectivo" type="button" id="gastos-efectivo" aria-expanded="false" aria-controls="cajero" hidden></button>
           <button class="gastos__efectivo gastos__tramo" type="button" id="gastos-tramo" aria-expanded="false" aria-controls="tramos" hidden></button>
           <button class="gastos__efectivo gastos__pendiente" type="button" id="gastos-pendiente" aria-expanded="false" aria-controls="pendientes" hidden></button>
+          <button class="gastos__efectivo gastos__planeadas" type="button" id="gastos-planeadas" aria-expanded="false" aria-controls="planeadas" hidden></button>
           <button class="gastos__efectivo gastos__empresa" type="button" id="gastos-empresa" aria-expanded="false" aria-controls="empresa" hidden></button>
           <span class="gastos__personas" id="gastos-personas" hidden>
             <button class="gastos__paso" type="button" id="personas-menos" aria-label="Uno menos" data-t-aria-label="cuenta.menos">−</button>
@@ -1185,6 +1186,35 @@
             <span data-t="pendientes.venceEtiqueta">Se paga el</span>
             <input class="presupuesto__fecha" type="date" id="pendientes-vence" aria-label="Qué día toca pagarlo (opcional)" data-t-aria-label="pendientes.venceAria">
           </label>
+        </form>
+      </div>
+      <div class="cajero pendientes planeadas" id="planeadas" role="group" aria-labelledby="planeadas-titulo" hidden>
+        <p class="cajero__titulo" id="planeadas-titulo" data-t="planeadas.titulo">Para comprar</p>
+        <ul class="pendientes__lista" id="planeadas-lista"></ul>
+        <p class="planeadas__total" id="planeadas-total" aria-live="polite" hidden></p>
+        <form class="cajero__nuevo pendientes__nuevo" id="planeadas-form" novalidate>
+          <input
+            class="gastos__concepto pendientes__concepto"
+            type="text"
+            id="planeadas-concepto"
+            maxlength="40"
+            autocomplete="off"
+            placeholder="Kimono, cámara…"
+            aria-label="Qué quieres comprar"
+            data-t-placeholder="planeadas.concepto"
+            data-t-aria-label="planeadas.conceptoAria">
+          <input
+            class="gastos__concepto pendientes__cantidad"
+            type="text"
+            id="planeadas-cantidad"
+            inputmode="decimal"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="0"
+            aria-label="Cuánto cuesta allí"
+            data-t-aria-label="planeadas.cantidadAria">
+          <span class="cajero__divisa" id="planeadas-divisa"></span>
+          <button class="gastos__apuntar" type="submit" aria-label="Apuntarlo en la lista" data-t-aria-label="planeadas.anadir">+</button>
         </form>
       </div>
       <div class="cajero tramos" id="tramos" role="group" aria-labelledby="tramos-titulo" hidden>
