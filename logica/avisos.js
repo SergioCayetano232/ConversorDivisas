@@ -619,6 +619,36 @@ function faltaParaAviso(aviso, { from, to }, rate) {
   return Math.max(falta, 0);
 }
 
+// Las rayas de tus avisos en el gráfico del par, también si lo tienes dado la
+// vuelta (entonces la tasa es 1/umbral). El de "2 %" son dos, una a cada lado.
+// Si cae fuera de lo que enseña el gráfico, va pegada al borde con una flecha.
+function avisosEnGrafico(avisos, { from, to }, rate, escala) {
+  if (!Array.isArray(escala) || escala.length < 2) return [];
+  const y = alturaEn(escala);
+  const min = Math.min(...escala);
+  const max = Math.max(...escala);
+  const rayas = [];
+  for (const aviso of avisos ?? []) {
+    const recto = aviso.from === from && aviso.to === to;
+    if (!recto && !(aviso.from === to && aviso.to === from)) continue;
+    const umbrales = aviso.sentido === "mueve"
+      ? [aviso.umbral * (1 + aviso.pct / 100), aviso.umbral * (1 - aviso.pct / 100)]
+      : [aviso.umbral];
+    for (const umbral of umbrales) {
+      const valor = recto ? umbral : 1 / umbral;
+      const fuera = valor > max ? "arriba" : valor < min ? "abajo" : null;
+      rayas.push({
+        id: aviso.id,
+        valor,
+        y: fuera === "arriba" ? 0 : fuera === "abajo" ? 28 : y(valor),
+        fuera,
+        falta: faltaParaAviso(aviso, { from, to }, rate),
+      });
+    }
+  }
+  return rayas;
+}
+
 // Lo que lleva recorrido, para rellenar la pastilla: a un 5 % o más está
 // vacía, que más lejos ya no es "a punto de saltar" sino esperar.
 const cercaniaAviso = (falta) => Math.min(Math.max(1 - falta / 0.05, 0), 1);

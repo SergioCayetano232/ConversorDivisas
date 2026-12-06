@@ -14898,6 +14898,96 @@ button.tramos__dia.is-sin:focus-visible {
   pointer-events: none;
 }
 
+/* Tus avisos: una raya a trazos dorada que se tiende de derecha a izquierda,
+   con la campana y la tasa en la punta. Si está al caer, la campana late. */
+.trend__avisos {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.trend__aviso {
+  position: absolute;
+  left: 1.5%;
+  right: 1.5%;
+  height: 0;
+  border-top: 1px dashed color-mix(in srgb, var(--brass) 70%, transparent);
+  transform-origin: right center;
+  animation: aviso-raya 600ms var(--ease-out) backwards;
+  animation-delay: calc(750ms + var(--n, 0) * 90ms);
+}
+
+.trend__aviso[data-fuera] {
+  border-top-color: transparent;
+}
+
+@keyframes aviso-raya {
+  from {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+}
+
+.trend__aviso-texto {
+  position: absolute;
+  /* Un poco hacia dentro, que en el borde está el punto de hoy. */
+  right: 8px;
+  bottom: 1px;
+  padding: 0 4px 0 3px;
+  line-height: 11px;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--graphite) 85%, transparent);
+  border: 1px solid var(--brass-dim);
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-variant-numeric: tabular-nums;
+  color: var(--brass);
+  animation: pop var(--mid) var(--ease-spring) backwards;
+  animation-delay: calc(1000ms + var(--n, 0) * 90ms);
+}
+
+.trend__aviso-texto::before {
+  content: "🔔";
+  margin-right: 2px;
+  font-size: 7px;
+}
+
+.trend__aviso[data-fuera="arriba"] .trend__aviso-texto {
+  top: 1px;
+  bottom: auto;
+}
+
+.trend__aviso[data-fuera="abajo"] .trend__aviso-texto {
+  bottom: 1px;
+}
+
+.trend__aviso.is-cerca .trend__aviso-texto {
+  box-shadow: 0 0 8px var(--brass-glow);
+}
+
+.trend__aviso.is-cerca .trend__aviso-texto::before {
+  display: inline-block;
+  animation: aviso-campana 1.6s var(--ease) 1.2s infinite;
+}
+
+@keyframes aviso-campana {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  70% {
+    transform: rotate(18deg);
+  }
+  80% {
+    transform: rotate(-14deg);
+  }
+  90% {
+    transform: rotate(8deg);
+  }
+}
+
 .trend__viaje {
   --tono: var(--viaje-oro);
   position: absolute;
@@ -17059,6 +17149,8 @@ select.is-cristal {
   .presupuesto__cambio.is-tic,
   .presupuesto__de-mas.is-tic,
   .trend__anio,
+  .trend__aviso,
+  .trend__aviso-texto,
   .trend__foto.is-hecho,
   .gastos__mismo-dia.is-nuevo .mismo-dia__barra,
   .trend.is-foto .trend__lienzo::after,

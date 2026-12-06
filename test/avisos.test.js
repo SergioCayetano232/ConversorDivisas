@@ -2,6 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert");
 const {
   AVISOS_MAX, sentidoAviso, crearAviso, leerAvisos, avisoCumplido, repartirAvisos, mensajeAviso, faltaParaAviso, cercaniaAviso, textoFalta,
+  avisosEnGrafico,
 } = require("../logica.js");
 
 const aviso = (extra) => ({ id: "a1", from: "EUR", to: "USD", sentido: "sube", umbral: 1.15, ...extra });
@@ -118,4 +119,42 @@ test("la pastilla se llena según se acerca, y el texto va con un decimal", () =
   assert.equal(cercaniaAviso(0.3), 0);
   assert.equal(textoFalta(0.0291).replace(/\u00a0/g, " "), "Le falta un 2,9 % para saltar");
   assert.equal(textoFalta(0.0004), "Está al caer");
+});
+
+const escala = [1.10, 1.12, 1.14, 1.16];
+
+test("en el gráfico, cada aviso del par es una raya a su altura", () => {
+  const [raya] = avisosEnGrafico([aviso({ umbral: 1.13 })], { from: "EUR", to: "USD" }, 1.12, escala);
+  assert.equal(raya.id, "a1");
+  assert.equal(raya.valor, 1.13);
+  assert.equal(raya.fuera, null);
+  assert.ok(Math.abs(raya.y - 14) < 1e-9, "a mitad de 1,10-1,16 va en medio");
+  assert.ok(Math.abs(raya.falta - (1.13 / 1.12 - 1)) < 1e-9);
+});
+
+test("los de otros pares no salen, y el par al revés sale dado la vuelta", () => {
+  assert.deepEqual(avisosEnGrafico([aviso({ to: "GBP" })], { from: "EUR", to: "USD" }, 1.12, escala), []);
+  const [raya] = avisosEnGrafico([aviso({ from: "USD", to: "EUR", umbral: 1 / 1.13 })], { from: "EUR", to: "USD" }, 1.12, escala);
+  assert.ok(Math.abs(raya.valor - 1.13) < 1e-9);
+});
+
+test("lo que se sale del gráfico va pegado al borde", () => {
+  const [arriba] = avisosEnGrafico([aviso({ umbral: 1.25 })], { from: "EUR", to: "USD" }, 1.12, escala);
+  assert.equal(arriba.fuera, "arriba");
+  assert.equal(arriba.y, 0);
+  const [abajo] = avisosEnGrafico([aviso({ sentido: "baja", umbral: 1.0 })], { from: "EUR", to: "USD" }, 1.12, escala);
+  assert.equal(abajo.fuera, "abajo");
+  assert.equal(abajo.y, 28);
+});
+
+test("el de un porcentaje a cualquier lado son dos rayas", () => {
+  const rayas = avisosEnGrafico([aviso({ sentido: "mueve", umbral: 1.13, pct: 2 })], { from: "EUR", to: "USD" }, 1.13, escala);
+  assert.equal(rayas.length, 2);
+  assert.ok(Math.abs(rayas[0].valor - 1.1526) < 1e-9);
+  assert.ok(Math.abs(rayas[1].valor - 1.1074) < 1e-9);
+});
+
+test("sin serie no hay rayas", () => {
+  assert.deepEqual(avisosEnGrafico([aviso()], { from: "EUR", to: "USD" }, 1.12, []), []);
+  assert.deepEqual(avisosEnGrafico(undefined, { from: "EUR", to: "USD" }, 1.12, escala), []);
 });

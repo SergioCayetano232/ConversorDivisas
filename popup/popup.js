@@ -481,6 +481,7 @@ const el = {
   momentoTitulo: document.getElementById("momento-titulo"),
   momentoDetalle: document.getElementById("momento-detalle"),
   lineaMedia: document.getElementById("trend-media"),
+  trendAvisos: document.getElementById("trend-avisos"),
   textoMedia: document.getElementById("media-texto"),
 };
 
@@ -2406,6 +2407,52 @@ function dibujarLinea(seTransforma = false) {
   pintarExtremos(serie.map((p) => p.valor));
   pintarRetiradasGrafico();
   pintarViajesGrafico();
+  pintarAvisosGrafico();
+}
+
+// Tus avisos de este par, como rayas a trazos a la altura a la que saltan. La
+// etiqueta a la derecha, que a la izquierda ya está la de la media.
+function pintarAvisosGrafico() {
+  const rayas = escalaGrafico && serie.length > 1
+    ? avisosEnGrafico(avisos, { from: el.from.value, to: el.to.value }, rate, escalaGrafico)
+    : [];
+  el.trendAvisos.replaceChildren(...rayas.map((r, n) => {
+    const raya = document.createElement("span");
+    raya.className = "trend__aviso";
+    raya.style.setProperty("--n", n);
+    raya.style.top = `${(r.y / 28) * 100}%`;
+    if (r.fuera) raya.dataset.fuera = r.fuera;
+    if (r.falta !== null && cercaniaAviso(r.falta) > 0.6) raya.classList.add("is-cerca");
+    const etiqueta = document.createElement("span");
+    etiqueta.className = "trend__aviso-texto";
+    const flecha = r.fuera === "arriba" ? "↑ " : r.fuera === "abajo" ? "↓ " : "";
+    etiqueta.textContent = `${flecha}${nfRate.format(r.valor)}`;
+    raya.append(etiqueta);
+    return raya;
+  }));
+  separarEtiquetasAviso();
+}
+
+// El gráfico mide 40 px en el popup: con dos avisos cerca las etiquetas se
+// montaban. Las bajo o subo lo justo para que quepan una encima de otra.
+function separarEtiquetasAviso() {
+  const alto = el.trendAvisos.clientHeight;
+  const rayas = [...el.trendAvisos.children];
+  if (!alto || rayas.length < 2) return;
+  const ALTO_ETIQUETA = 12;
+  const sitios = rayas.map((raya) => {
+    const linea = (parseFloat(raya.style.top) / 100) * alto;
+    const quiere = raya.dataset.fuera === "arriba" ? 0 : raya.dataset.fuera === "abajo" ? alto - ALTO_ETIQUETA : linea - ALTO_ETIQUETA;
+    return { raya, linea, top: quiere };
+  }).sort((a, b) => a.top - b.top);
+  for (let i = 1; i < sitios.length; i++) sitios[i].top = Math.max(sitios[i].top, sitios[i - 1].top + ALTO_ETIQUETA);
+  sitios.at(-1).top = Math.min(sitios.at(-1).top, alto - ALTO_ETIQUETA);
+  for (let i = sitios.length - 2; i >= 0; i--) sitios[i].top = Math.max(0, Math.min(sitios[i].top, sitios[i + 1].top - ALTO_ETIQUETA));
+  for (const { raya, linea, top } of sitios) {
+    const etiqueta = raya.firstElementChild;
+    etiqueta.style.top = `${top - linea}px`;
+    etiqueta.style.bottom = "auto";
+  }
 }
 
 // Tus viajes con este par, como franjas del color de cada uno detrás de la
@@ -11085,6 +11132,7 @@ function pintarAvisos() {
   const antes = [...el.avisosLista.children].map((p) => p.dataset.id).join();
   if (antes !== avisos.map((a) => a.id).join()) el.avisosLista.replaceChildren(...pastillas);
   pintarFaltas();
+  pintarAvisosGrafico();
   // Un punto en la campana para que se vea que hay avisos sin entrar a mirar.
   el.campana.classList.toggle("tiene-avisos", avisos.length > 0);
   pintarNota();
