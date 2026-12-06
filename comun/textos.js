@@ -614,6 +614,11 @@ const TEXTOS = {
     "fecha.otroDia": "Ese día no hubo tasa; es la del {fecha}",
 
     "timo.campo": "La tasa que te ofrecen",
+    "timo.fijaPista": "fijo",
+    "timo.fija": "Lo que cobran aparte por cambiar, en {to}",
+    "timo.desdeTarjeta": "Compensa desde {desde}; si no, tu tarjeta",
+    "timo.nuncaTarjeta": "Con lo fijo, tu tarjeta sale siempre mejor",
+    "timo.desde": "Lo fijo pesa menos de un 1 % desde {desde}",
     "timo.bien": "Bien",
     "timo.normal": "Normal",
     "timo.caro": "Caro",
@@ -2384,6 +2389,11 @@ const TEXTOS = {
     "fecha.otroDia": "No rate that day; this is the one from {fecha}",
 
     "timo.campo": "The rate you're offered",
+    "timo.fijaPista": "fee",
+    "timo.fija": "What they charge on top per exchange, in {to}",
+    "timo.desdeTarjeta": "Worth it from {desde}; below, your card",
+    "timo.nuncaTarjeta": "With the fee, your card always wins",
+    "timo.desde": "The fee is under 1 % from {desde}",
     "timo.bien": "Fair",
     "timo.normal": "Normal",
     "timo.caro": "Pricey",

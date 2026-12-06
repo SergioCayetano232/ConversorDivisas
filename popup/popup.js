@@ -76,6 +76,7 @@ const el = {
   timoDe: document.getElementById("timo-de"),
   timoA: document.getElementById("timo-a"),
   timoCampo: document.getElementById("timo-campo"),
+  timoFija: document.getElementById("timo-fija"),
   timoVeredicto: document.getElementById("timo-veredicto"),
   timoPerdida: document.getElementById("timo-perdida"),
   timoMargen: document.getElementById("timo-margen"),
@@ -3881,14 +3882,21 @@ function pintarTimo() {
   const to = el.to.value;
   const par = [from, to].sort().join();
   if (par !== parDelTimo) {
-    if (parDelTimo !== null) el.timoCampo.value = "";
+    if (parDelTimo !== null) {
+      el.timoCampo.value = "";
+      el.timoFija.value = "";
+    }
     parDelTimo = par;
   }
 
   const hay = from !== to && rate !== null;
   el.timoCampo.disabled = from === to;
+  el.timoFija.disabled = from === to;
+  el.timoFija.setAttribute("aria-label", tr("timo.fija", { to }));
+  el.timoFija.title = el.timoFija.getAttribute("aria-label");
   el.timoCampo.placeholder = hay ? nfRate.format(rate) : "";
-  const r = hay ? analizarCambio(leerImporte(el.timoCampo.value), rate, cantidadOrigen() ?? 1, comision) : null;
+  const r = hay ? analizarCambio(leerImporte(el.timoCampo.value), rate, cantidadOrigen() ?? 1, comision, leerImporte(el.timoFija.value) ?? 0) : null;
+  el.timo.classList.toggle("con-fija", Boolean(r?.fija));
 
   // Si la has escrito al revés, giro los códigos para que se lea como la pusiste.
   const [de, a] = r?.invertida ? [to, from] : [from, to];
@@ -3918,17 +3926,22 @@ function pintarTimo() {
     el.timoPerdida.textContent = perdida;
     if (r) restartAnimation(el.timoPerdida, "is-tic");
   }
-  el.timoMargen.textContent = r ? `−${nfMargen.format(r.margen)}` : "";
+  // Con lo fijo, lo que se quedan de verdad: si no, decía −0,5 % al lado de "Caro".
+  el.timoMargen.textContent = r ? `−${nfMargen.format(Math.min(r.efectivo, 1))}` : "";
 
   let nota;
   if (!r) nota = from === to ? tr("timo.mismo") : tr("timo.pista");
-  else if (r.tarjeta) nota = tr(`timo.${r.tarjeta}`, { pct: tr("pct", { n: nfComision.format(comision) }) });
+  else if (r.fija) {
+    const desde = Number.isFinite(r.desde) ? `${nfEntero.format(Math.ceil(r.desde))} ${from}` : null;
+    nota = comision > 0 ? (desde ? tr("timo.desdeTarjeta", { desde }) : tr("timo.nuncaTarjeta")) : tr("timo.desde", { desde });
+  } else if (r.tarjeta) nota = tr(`timo.${r.tarjeta}`, { pct: tr("pct", { n: nfComision.format(comision) }) });
   else {
     nota = tr(r.sentido === "vendes" ? "timo.teDan" : "timo.pagas", {
       valor: `${nf.format(r.ofrecido)} ${to}`, justo: nf.format(r.justo),
     });
   }
   el.timoNota.textContent = nota;
+  el.timoNota.title = nota;
   el.timoNota.dataset.tarjeta = r?.tarjeta ?? "";
 }
 
@@ -13613,6 +13626,7 @@ function bindEvents() {
   el.fechaValor.addEventListener("animationend", () => el.fechaValor.classList.remove("is-tic"));
   el.fechaCambio.addEventListener("animationend", () => el.fechaCambio.classList.remove("is-nueva"));
   el.timoCampo.addEventListener("input", pintarTimo);
+  el.timoFija.addEventListener("input", pintarTimo);
   el.timoOferta.addEventListener("animationend", () => el.timoOferta.classList.remove("is-girada"));
   el.timoVeredicto.addEventListener("animationend", () => el.timoVeredicto.classList.remove("is-nuevo", "is-alarma"));
   el.timoPerdida.addEventListener("animationend", () => el.timoPerdida.classList.remove("is-tic"));

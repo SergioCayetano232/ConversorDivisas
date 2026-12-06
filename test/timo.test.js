@@ -88,3 +88,47 @@ test("con cantidad cero no se pierde nada, pero el margen sigue", () => {
   assert.equal(r.perdida, 0);
   assert.equal(r.veredicto, "timo");
 });
+
+test("sin comisión fija todo sigue igual", () => {
+  const r = analizarCambio(1.1, 1.2, 100);
+  assert.equal(r.fija, 0);
+  assert.equal(r.desde, null);
+  cerca(r.efectivo, r.margen);
+});
+
+test("la comisión fija se suma a lo que pierdes y cuenta en el veredicto", () => {
+  // 1 % en la tasa es "bien", pero 5 USD fijos sobre 100 EUR lo dejan en caro.
+  const r = analizarCambio(0.99, 1, 100, 0, 5);
+  cerca(r.perdida, 6);
+  cerca(r.efectivo, 0.06);
+  assert.equal(r.veredicto, "caro");
+  assert.equal(analizarCambio(0.99, 1, 100).veredicto, "bien");
+});
+
+test("comprando, la fija se paga encima", () => {
+  const r = analizarCambio(1 / 0.99, 1, 100, 0, 3);
+  cerca(r.perdida, 100 / 0.99 - 100 + 3);
+  cerca(r.efectivo, 1 - 100 / (100 / 0.99 + 3));
+});
+
+test("sin tarjeta, desde dónde la parte fija pesa menos de un 1 %", () => {
+  // 3 USD fijos con 1 EUR = 1,20 USD: un 1 % son 3 USD a partir de 250 EUR.
+  cerca(analizarCambio(1.19, 1.2, 50, 0, 3).desde, 250);
+});
+
+test("con tarjeta, desde cuánto compensa la ventanilla", () => {
+  // Un 0,5 % en la tasa y 2 fijos contra una tarjeta del 2 %.
+  const r = analizarCambio(0.995, 1, 50, 2, 2);
+  const delaTasa = 0.005 / 0.995;
+  cerca(r.desde, 2 / (0.02 - delaTasa));
+  assert.equal(r.tarjeta, "tarjeta", "con 50 aún sale mejor la tarjeta");
+  assert.equal(analizarCambio(0.995, 1, 500, 2, 2).tarjeta, "aqui", "con 500 ya compensa");
+  // Si la tasa ya es peor que la tarjeta, no compensa nunca.
+  assert.equal(analizarCambio(0.97, 1, 50, 2, 2).desde, Infinity);
+});
+
+test("si lo fijo se come todo, no se rompe", () => {
+  const r = analizarCambio(0.99, 1, 1, 0, 5);
+  assert.equal(r.veredicto, "timo");
+  assert.ok(r.efectivo > 1);
+});

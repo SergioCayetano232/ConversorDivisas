@@ -14087,6 +14087,35 @@ button.tramos__dia.is-sin:focus-visible {
   opacity: 0.5;
 }
 
+/* Lo que cobran aparte, pegado a la tasa: pequeño y a trazos mientras está
+   vacío, que es opcional. Con algo dentro, como los demás campos. */
+.timo__fija {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-right: auto;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.timo__campo--fija {
+  width: 42px;
+  padding: 0 5px;
+  border-style: dashed;
+  transition: width var(--mid) var(--ease-spring), border-color var(--fast) var(--ease);
+}
+
+.timo__campo--fija:focus,
+.timo__campo--fija:not(:placeholder-shown) {
+  width: 52px;
+  border-style: solid;
+}
+
+.timo.con-fija .timo__fija > span {
+  color: var(--brass);
+}
+
 .timo__veredicto {
   flex-shrink: 0;
   display: inline-flex;

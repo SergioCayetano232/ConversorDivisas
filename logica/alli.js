@@ -1022,27 +1022,49 @@ function tasaOfrecida(numero, real) {
 
 // La casa siempre gana, así que hacia dónde se aparta de la real dice qué haces:
 // por debajo te dan menos de lo tuyo (vendes), por encima pagas más (compras).
-function analizarCambio(numero, real, cantidad, comision = 0) {
+// fija es lo que cobran aparte por operación ("3 € por cambio"), en la divisa
+// de abajo. Con ella el veredicto va por lo que pierdes de verdad, y desde dice
+// a partir de qué cantidad compensa: contra tu tarjeta si tienes comisión, y si
+// no, desde dónde la parte fija ya pesa menos de un 1 %.
+const FIJA_PESO = 0.01;
+
+function analizarCambio(numero, real, cantidad, comision = 0, fija = 0) {
   const ofrecida = tasaOfrecida(numero, real);
   if (!ofrecida || !Number.isFinite(cantidad) || cantidad < 0) return null;
   const { tasa, invertida } = ofrecida;
+  const fijo = Number.isFinite(fija) && fija > 0 ? fija : 0;
   const vendes = tasa <= real;
   const margen = vendes ? 1 - tasa / real : 1 - real / tasa;
+  const justo = cantidad * real;
+  const ofrecido = cantidad * tasa;
+  // Vendiendo te quitan lo fijo de lo que te dan; comprando, lo pagas encima.
+  const neto = vendes ? ofrecido - fijo : ofrecido + fijo;
+  const efectivo = !fijo ? margen
+    : justo > 0 ? (vendes ? 1 - neto / justo : 1 - justo / neto) : 1;
   // La comisión de la tarjeta se cuenta sobre lo justo, no sobre lo que pagas:
   // para comparar paso el margen a esa misma cuenta.
-  const sobrecoste = margen / (1 - margen);
+  const sobrecoste = efectivo >= 1 ? Infinity : efectivo / (1 - efectivo);
   // 1 - 0,99 no da 0,01 justo, da 0,010000000000000009: sin la holgura un 1 %
   // exacto salía "normal".
   const HOLGURA = 1e-9;
+  let desde = null;
+  if (fijo) {
+    const delaTasa = margen / (1 - margen);
+    const tope = comision > 0 ? comision / 100 - delaTasa : FIJA_PESO;
+    desde = tope > HOLGURA ? fijo / (real * tope) : Infinity;
+  }
   return {
     tasa,
     invertida,
     margen,
-    veredicto: MARGENES.find((m) => margen <= m.hasta + HOLGURA).veredicto,
+    efectivo,
+    veredicto: MARGENES.find((m) => Math.min(efectivo, 1) <= m.hasta + HOLGURA).veredicto,
     sentido: vendes ? "vendes" : "compras",
-    justo: cantidad * real,
-    ofrecido: cantidad * tasa,
-    perdida: cantidad * Math.abs(tasa - real),
+    justo,
+    ofrecido,
+    perdida: cantidad * Math.abs(tasa - real) + fijo,
+    fija: fijo,
+    desde,
     tarjeta: comision > 0 ? (sobrecoste > comision / 100 + HOLGURA ? "tarjeta" : "aqui") : null,
   };
 }
