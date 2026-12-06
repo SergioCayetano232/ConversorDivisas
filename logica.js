@@ -37,7 +37,7 @@ module.exports = {
   normalizar, filtrarDivisas, filtrarOpciones, trozosCoincidencia, buildPaths, marcasDeAnio, PUNTOS_TRANSFORMAR, remuestrear, curvaEnMedio, startDateFor, tipoDeFallo, errorMessageFor,
   RECIENTES_MAX, FIJOS_MAX, apuntarReciente, fijarReciente, leerRecientes, recientesVisibles,
   RANGOS, RANGO_POR_DEFECTO, leerRango, siguienteRango, coordenadas, alturaEn, MOMENTO_UMBRAL, momento, textoMomento,
-  medirTramo, diasEntre, textoTramo, rebasarSerie, cambiosComparados, trazoConHuecos, SEMANAS_MINIMAS, mejorDiaSemana, ABANICO_MINIMO, abanicoTasa, textoAbanico, nombreDiaSemana, textoDiaSemana, indiceCercano, extremos, fechaCorta, largoEnPantalla, recorridoEnPantalla,
+  medirTramo, diasEntre, textoTramo, rebasarSerie, cambiosComparados, fechaHaceUnAnio, HACE_ANIO_PERIODOS, alinearAnioPasado, textoHaceUnAnio, trazoConHuecos, SEMANAS_MINIMAS, mejorDiaSemana, ABANICO_MINIMO, abanicoTasa, textoAbanico, nombreDiaSemana, textoDiaSemana, indiceCercano, extremos, fechaCorta, largoEnPantalla, recorridoEnPantalla,
   FOTOGRAMAS_MONEDA, vueltaMoneda,
   leerNumero, divisaDe, DOMINIOS, divisaDeLaWeb, leerSeleccion, sumarSeleccion, leerSoltado, notaDeSuma, leerCobro, COBRO_RARO, analizarCobro, textoCobro, destinoPara, leerPegado, leerPegadoSuelto, leerColumna, leerFechaReserva, leerReserva, cuentaDeColumna, buscarPrecios, precioEntero, precioBajoElRaton, leerOmnibox, leerMezcla, textoMezcla, precioUnidadBarra, leerGastoBarra, leerDictado, leerConversionDicha, gastoDeBarra, gastoDeTarjeta, escaparXml,
   divisaDeIdioma, parPorIdioma, banderaDe, banderaDivisa, LUGAR_DIVISA, proyectar, giroGlobo, reticulaGlobo,

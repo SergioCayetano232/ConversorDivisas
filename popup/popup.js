@@ -469,6 +469,9 @@ const el = {
   vistasPildora: document.getElementById("vistas-pildora"),
   trendMovil: document.getElementById("trend-movil"),
   trendMovilBoton: document.getElementById("trend-movil-boton"),
+  trendPasado: document.getElementById("trend-pasado"),
+  trendPasadoBoton: document.getElementById("trend-pasado-boton"),
+  trendPasadoTexto: document.getElementById("trend-pasado-texto"),
   trendMovilTexto: document.getElementById("trend-movil-texto"),
   tipViaje: document.getElementById("tip-viaje"),
   trendViajes: document.getElementById("trend-viajes"),
@@ -1687,8 +1690,10 @@ async function fetchDia(from, to, dia) {
   }
 }
 
-async function fetchHistory(from, to, desde) {
-  const url = urlSerie(from, to, startDateFor(desde));
+const fetchHistory = (from, to, desde) => pedirSerie(from, to, startDateFor(desde));
+
+async function pedirSerie(from, to, desdeIso, hastaIso = "") {
+  const url = urlSerie(from, to, desdeIso, hastaIso);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
@@ -1724,6 +1729,7 @@ function hideTrend() {
   quitarMedida();
   escalaGrafico = null;
   pintarOtra(null);
+  pintarPasado(null);
   pintarMovil();
   pararTransformar();
   el.trendAnios.replaceChildren();
@@ -1979,9 +1985,11 @@ function renderTrend(puntos) {
   serie = puntos;
   const values = puntos.map((p) => p.valor);
   const otra = otraEnSerie();
-  escalaGrafico = otra ? [...values, ...otra.filter((v) => v !== null)] : values;
+  const pasada = pasadaEnSerie();
+  escalaGrafico = escalaConExtras(values, otra, pasada);
   coords = coordenadas(values, escalaGrafico);
   pintarOtra(otra);
+  pintarPasado(pasada);
   pintarMovil();
 
   const { line, area } = trazos(coords);
@@ -2541,10 +2549,12 @@ function reescalarGrafico() {
   const values = serie.map((p) => p.valor);
   const vieja = coords;
   const otra = otraEnSerie();
-  escalaGrafico = otra ? [...values, ...otra.filter((v) => v !== null)] : values;
+  const pasada = pasadaEnSerie();
+  escalaGrafico = escalaConExtras(values, otra, pasada);
   coords = coordenadas(values, escalaGrafico);
   const final = trazos(coords);
   pintarOtra(otra);
+  pintarPasado(pasada);
   pintarMovil(false);
   pintarMomento(values);
   pintarLeyendaEncima();
@@ -2558,6 +2568,69 @@ function reescalarGrafico() {
     transformarCurva(vieja, coords, final);
   }
   dibujarLinea(true);
+}
+
+// Con otras líneas encima, la escala es la de todas, para que ninguna se salga.
+const escalaConExtras = (values, ...extras) => [...values, ...extras.flatMap((e) => (e ?? []).filter((v) => v !== null))];
+
+// La misma tasa hace un año, a trazos detrás de la de ahora. Con cinco años no:
+// serían diez de datos para una línea que no se distinguiría.
+const PASADO_KEY = "haceUnAnio";
+let conAnioPasado = false;
+let seriePasada = null;
+
+const clavePasado = () => `${el.from.value}-${el.to.value}-${dias}`;
+
+function pasadaEnSerie() {
+  if (!conAnioPasado || !HACE_ANIO_PERIODOS.includes(dias) || seriePasada?.clave !== clavePasado()) return null;
+  return alinearAnioPasado(serie, seriePasada.puntos);
+}
+
+function pintarPasado(pasada) {
+  const cabe = serie.length > 1 && HACE_ANIO_PERIODOS.includes(dias);
+  el.trendPasadoBoton.hidden = !cabe;
+  el.trendPasadoBoton.setAttribute("aria-pressed", String(conAnioPasado));
+  el.trendPasadoBoton.title = tr(conAnioPasado ? "haceAnio.quitar" : "haceAnio.boton");
+  el.trendPasadoBoton.setAttribute("aria-label", el.trendPasadoBoton.title);
+  el.trendPasado.setAttribute("d", pasada ? trazoConHuecos(pasada, escalaGrafico) : "");
+  const frase = pasada ? textoHaceUnAnio(serie, pasada) : null;
+  el.trendPasadoTexto.hidden = !frase;
+  if (!frase) return;
+  el.trendPasadoTexto.textContent = frase.texto;
+  el.trendPasadoTexto.dataset.tono = frase.cambio > 0 ? "mas" : frase.cambio < 0 ? "menos" : "";
+  restartAnimation(el.trendPasado);
+}
+
+async function cargarAnioPasado(trend) {
+  if (!conAnioPasado || !HACE_ANIO_PERIODOS.includes(dias) || seriePasada?.clave === clavePasado()) return;
+  const { value: from } = el.from;
+  const { value: to } = el.to;
+  const clave = clavePasado();
+  const key = `hist1a:${from}${to}:${dias}`;
+  try {
+    const cache = await loadCache();
+    let puntos = isFresh(cache[key]) && Array.isArray(cache[key].puntos) ? cache[key].puntos : null;
+    if (!puntos) {
+      // Unos días más por delante, por si el primero cayó en fin de semana.
+      puntos = await pedirSerie(from, to, fechaHaceUnAnio(startDateFor(dias + HACE_ANIO_HUECO)), fechaHaceUnAnio(hoy()));
+      saveCache({ [key]: { puntos, day: hoy(), saved: Date.now() } });
+    }
+    if (trend !== trendId || clave !== clavePasado()) return;
+    seriePasada = { clave, puntos };
+    reescalarGrafico();
+  } catch (error) {
+    console.warn("No se pudo traer la tasa de hace un año", error);
+  }
+}
+
+function onAnioPasado() {
+  conAnioPasado = !conAnioPasado;
+  chrome.storage.local.set({ [PASADO_KEY]: conAnioPasado }).catch((error) => console.warn("No se pudo guardar lo de hace un año", error));
+  restartAnimation(el.trendPasadoBoton, "is-pulsado");
+  if (conAnioPasado && seriePasada?.clave !== clavePasado()) {
+    pintarPasado(null);
+    cargarAnioPasado(trendId);
+  } else reescalarGrafico();
 }
 
 // La media móvil, en puntos por debajo de la línea. Se queda como la dejes.
@@ -2647,6 +2720,7 @@ async function refreshTrend(from, to) {
   if (isFresh(cached) && Array.isArray(cached.puntos)) {
     renderTrend(cached.puntos);
     cargarComparacion(currentTrend);
+    cargarAnioPasado(currentTrend);
     return;
   }
 
@@ -2659,6 +2733,7 @@ async function refreshTrend(from, to) {
     el.trend.classList.remove("is-cargando");
     renderTrend(puntos);
     cargarComparacion(currentTrend);
+    cargarAnioPasado(currentTrend);
 
     saveCache({ [key]: { puntos, day: hoy(), saved: Date.now() } });
   } catch (error) {
@@ -13265,6 +13340,7 @@ function bindEvents() {
     pintarHistorial();
   });
   el.trendMovilBoton.addEventListener("click", onMediaMovil);
+  el.trendPasadoBoton.addEventListener("click", onAnioPasado);
   el.gemelosNo.addEventListener("click", onGemelosNo);
   el.gemelos.addEventListener("animationend", () => el.gemelos.classList.remove("is-nuevo"));
   // Sin robar el foco: al salir del campo se pliegan los frecuentes de arriba,
@@ -13610,6 +13686,10 @@ async function init() {
     conMediaMovil = guardado[MOVIL_KEY] !== false;
     if (hayGrafico) pintarMovil(false);
   }).catch((error) => console.warn("No se pudo leer la media", error));
+  chrome.storage.local.get(PASADO_KEY).then((guardado) => {
+    conAnioPasado = guardado[PASADO_KEY] === true;
+    if (conAnioPasado && hayGrafico) cargarAnioPasado(trendId);
+  }).catch((error) => console.warn("No se pudo leer lo de hace un año", error));
   chrome.storage.local.get(COMPARAR_KEY).then((guardado) => {
     compararCon = isValidCode(guardado[COMPARAR_KEY]) ? guardado[COMPARAR_KEY] : null;
     if (compararCon && hayGrafico) cargarComparacion(trendId);

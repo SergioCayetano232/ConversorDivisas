@@ -623,6 +623,50 @@ function rebasarSerie(serie, otra) {
   return rebasada.filter((v) => v !== null).length >= 2 ? rebasada : null;
 }
 
+// El mismo día del año anterior. El 29 de febrero se queda en el 28, que el
+// Date de JavaScript lo pasaría al 1 de marzo.
+function fechaHaceUnAnio(iso) {
+  const [a, m, d] = iso.split("-").map(Number);
+  const dias = new Date(Date.UTC(a - 1, m, 0)).getUTCDate();
+  return `${a - 1}-${String(m).padStart(2, "0")}-${String(Math.min(d, dias)).padStart(2, "0")}`;
+}
+
+// La tasa de hace un año para cada día del gráfico. Si ese día no hubo (fin de
+// semana, festivo), la del último que hubo, hasta cuatro días antes: un año
+// después los fines de semana caen en otros días y la línea saldría a trozos.
+const HACE_ANIO_HUECO = 4;
+const HACE_ANIO_PERIODOS = [7, 30, 90, 365];
+
+function alinearAnioPasado(serie, anterior) {
+  if (!Array.isArray(serie) || !Array.isArray(anterior)) return null;
+  const buenas = anterior.filter((p) => p?.valor > 0 && typeof p.fecha === "string").sort((a, b) => (a.fecha < b.fecha ? -1 : 1));
+  if (!buenas.length) return null;
+  const alineada = serie.map((p) => {
+    const quiero = fechaHaceUnAnio(p.fecha);
+    let hallada = null;
+    for (const b of buenas) {
+      if (b.fecha > quiero) break;
+      hallada = b;
+    }
+    if (!hallada) return null;
+    const hueco = (Date.parse(quiero) - Date.parse(hallada.fecha)) / 864e5;
+    return hueco <= HACE_ANIO_HUECO ? hallada.valor : null;
+  });
+  return alineada.filter((v) => v !== null).length >= 2 ? alineada : null;
+}
+
+// Lo de hoy contra lo de hace un año. Por debajo de una décima es lo mismo.
+function textoHaceUnAnio(serie, alineada) {
+  const antes = alineada?.findLast((v) => v !== null);
+  const ahora = serie?.at(-1)?.valor;
+  if (!(antes > 0) || !(ahora > 0)) return null;
+  const cambio = ahora / antes - 1;
+  const tasa = tasaLegible(antes);
+  if (Math.abs(cambio) < 0.001) return { texto: tr("haceAnio.igual", { tasa }), cambio: 0 };
+  const pct = numeros({ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Math.abs(cambio));
+  return { texto: tr(cambio > 0 ? "haceAnio.mas" : "haceAnio.menos", { tasa, pct }), cambio };
+}
+
 // Cuánto ha subido cada una desde el primer día que tienen las dos.
 function cambiosComparados(serie, rebasada) {
   const desde = rebasada?.findIndex((v) => v !== null) ?? -1;

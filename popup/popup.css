@@ -15434,6 +15434,58 @@ button.tramos__dia.is-sin:focus-visible {
 }
 
 /* La otra divisa, discontinua y en lila, por debajo de la tuya. */
+/* Hace un año: gris y a trazos largos, como un recuerdo detrás de la de
+   ahora. Se dibuja de izquierda a derecha, igual que la línea buena. */
+.trend__pasado {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.1;
+  stroke-dasharray: 4 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.6;
+  animation: fade 700ms var(--ease-out) backwards;
+}
+
+.trend__pasado-texto[data-tono="mas"] {
+  color: color-mix(in srgb, var(--jade) 75%, var(--muted));
+}
+
+.trend__pasado-texto[data-tono="menos"] {
+  color: color-mix(in srgb, var(--cinnabar) 70%, var(--muted));
+}
+
+/* Solo el reloj: con texto la fila no cabía y la cámara se salía. */
+.trend__pasado-boton {
+  padding: 0 6px;
+}
+
+.trend__pasado-boton svg {
+  width: 12px;
+  height: 12px;
+  stroke-dasharray: none;
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+
+/* Al encenderlo, la flecha del reloj da media vuelta hacia atrás. */
+.trend__pasado-boton.is-pulsado svg {
+  animation: pasado-gira 520ms var(--ease-spring);
+}
+
+@keyframes pasado-gira {
+  from {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(-200deg);
+  }
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
 .trend__otra {
   fill: none;
   stroke: var(--viaje-lila);

@@ -486,6 +486,7 @@
                 </defs>
                 <path class="trend__area" id="trend-area" d=""></path>
                 <line class="trend__media" id="trend-media" x1="1.5" x2="98.5" y1="14" y2="14"></line>
+                <path class="trend__pasado" id="trend-pasado" d=""></path>
                 <path class="trend__otra" id="trend-otra" d=""></path>
                 <path class="trend__movil" id="trend-movil" d=""></path>
                 <path class="trend__line" id="trend-line" d=""></path>
@@ -525,6 +526,9 @@
                 <span class="comparar__clave comparar__clave--otra" id="comparar-otra"></span>
               </span>
               <button class="comparar__quitar" type="button" id="comparar-quitar" title="Quitar la comparación" aria-label="Quitar la comparación" data-t-title="comparar.quitar" data-t-aria-label="comparar.quitar" hidden>✕</button>
+              <button class="trend__movil-boton trend__pasado-boton" type="button" id="trend-pasado-boton" aria-pressed="false" hidden>
+                <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6a3.8 3.8 0 1 0 1.1-2.7"/><path d="M2 1.6v2.2h2.2"/><path d="M6 3.8V6l1.5 1"/></svg>
+              </button>
               <button class="trend__movil-boton" type="button" id="trend-movil-boton" aria-pressed="true" hidden>
                 <svg viewBox="0 0 16 10" aria-hidden="true"><path d="M1 7c2-4 4-4 6-2s4 2 8-3"/></svg>
                 <span id="trend-movil-texto"></span>
@@ -534,6 +538,7 @@
               </button>
             </div>
             <p class="trend__cajero" id="trend-cajero" hidden></p>
+            <p class="trend__cajero trend__pasado-texto" id="trend-pasado-texto" hidden></p>
             <p class="trend__semana" id="trend-semana" hidden>
               <span class="semana__barras" id="semana-barras" aria-hidden="true"></span>
               <span class="semana__texto" id="semana-texto"></span>
