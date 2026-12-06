@@ -459,6 +459,26 @@ function borrarArchivado(viajes, id) {
   return conArchivados(viajes, archivados.filter((v) => v.id !== id));
 }
 
+// El orden de la lista, el que dejas al arrastrar. Solo si trae los mismos,
+// que un viaje creado a la vez desde la barra no se pierda por el camino.
+function ordenarViajes(viajes, ids) {
+  const actuales = viajes.lista.map((v) => v.id);
+  if (!Array.isArray(ids) || ids.length !== actuales.length || ids.join() === actuales.join()) return viajes;
+  const porId = new Map(viajes.lista.map((v) => [v.id, v]));
+  if (new Set(ids).size !== ids.length || !ids.every((id) => porId.has(id))) return viajes;
+  return { ...viajes, lista: ids.map((id) => porId.get(id)) };
+}
+
+// Con Alt y las flechas, de uno en uno. En los bordes no da la vuelta.
+function moverViajePaso(viajes, id, paso) {
+  const ids = viajes.lista.map((v) => v.id);
+  const i = ids.indexOf(id);
+  const j = i + paso;
+  if (i === -1 || j < 0 || j >= ids.length) return viajes;
+  [ids[i], ids[j]] = [ids[j], ids[i]];
+  return ordenarViajes(viajes, ids);
+}
+
 // Deshacer el borrado: a su sitio, y abierto otra vez si lo era. Si en esos
 // segundos has llenado la lista con otro, no cabe y se queda como está.
 function devolverViaje(viajes, viaje, indice, eraActivo) {

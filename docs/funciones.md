@@ -117,7 +117,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   lápiz, y para borrar uno hay que darle dos veces. Con el botón de las dos
   hojas, al lado del +, empiezas uno como el que tienes abierto, con su
   presupuesto y la gente pero sin gastos, para la escapada que repites: empieza
-  hoy y dura lo mismo. Hasta ocho. Lo que tenías
+  hoy y dura lo mismo. Se ordenan arrastrándolos por el nombre (o con `Alt` y las flechas). Hasta ocho. Lo que tenías
   apuntado antes de esto pasa al primero, sin perder nada
 - Archivar los viajes acabados, para que no cuenten en los ocho: al darle a
   la ✕ de uno, al lado de **Borrar** sale la caja para archivarlo. Abajo, en

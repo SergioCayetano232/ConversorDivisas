@@ -3,7 +3,7 @@ const assert = require("node:assert");
 const {
   VIAJES_MAX, NOMBRE_VIAJE_MAX, leerViajes, viajeActivo, crearViaje, renombrarViaje, elegirViaje, borrarViaje, cambiarViaje,
   resumenViaje, archivoGastos, calendarioCalor, leerNotasDia, ponerNotaDia, NOTA_DIA_MAX, resumenParaCompartir, datosTarjeta,
-  devolverViaje, devolverArchivado, fraseViajeBorrado, archivarViaje, borrarArchivado,
+  devolverViaje, devolverArchivado, fraseViajeBorrado, archivarViaje, borrarArchivado, ordenarViajes, moverViajePaso,
 } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
@@ -156,6 +156,32 @@ test("el aviso dice qué viaje y cuántos gastos se ha llevado", () => {
   ponerIdioma("en");
   assert.equal(fraseViajeBorrado({ gastos: [gasto("a"), gasto("b")] }, "Lisbon"), "Deleted: Lisbon, with 2 expenses");
   ponerIdioma("es");
+});
+
+test("arrastrando se queda el orden que dejas, con el mismo abierto", () => {
+  const viajes = elegirViaje(crearViaje(crearViaje(leerViajes(undefined), "b", "B"), "c", "C"), "b");
+  const nuevo = ordenarViajes(viajes, ["c", "primero", "b"]);
+  assert.deepEqual(ids(nuevo), ["c", "primero", "b"]);
+  assert.equal(nuevo.activo, "b");
+  assert.equal(nuevo.lista[0], viajes.lista[2], "el mismo viaje, sin copiarlo");
+});
+
+test("un orden que no trae los mismos viajes no se aplica", () => {
+  const viajes = crearViaje(crearViaje(leerViajes(undefined), "b", "B"), "c", "C");
+  assert.equal(ordenarViajes(viajes, ["c", "b"]), viajes, "falta uno");
+  assert.equal(ordenarViajes(viajes, ["c", "b", "x"]), viajes, "uno que no está");
+  assert.equal(ordenarViajes(viajes, ["c", "c", "b"]), viajes, "repetido");
+  assert.equal(ordenarViajes(viajes, ["primero", "b", "c"]), viajes, "igual que estaba");
+  assert.equal(ordenarViajes(viajes, null), viajes);
+});
+
+test("con las flechas sube o baja de uno en uno, sin dar la vuelta", () => {
+  const viajes = crearViaje(crearViaje(leerViajes(undefined), "b", "B"), "c", "C");
+  assert.deepEqual(ids(moverViajePaso(viajes, "b", -1)), ["b", "primero", "c"]);
+  assert.deepEqual(ids(moverViajePaso(viajes, "b", 1)), ["primero", "c", "b"]);
+  assert.equal(moverViajePaso(viajes, "primero", -1), viajes);
+  assert.equal(moverViajePaso(viajes, "c", 1), viajes);
+  assert.equal(moverViajePaso(viajes, "x", 1), viajes);
 });
 
 test("cambiar los gastos de uno no toca los otros", () => {

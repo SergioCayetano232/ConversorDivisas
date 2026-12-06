@@ -8833,7 +8833,9 @@ function crearFilaViaje(viaje, i) {
   elegir.append(nombre, meta);
   const compara = comparacion.get(viaje.id);
   if (compara?.media != null) elegir.append(crearComparacion(compara));
-  elegir.addEventListener("click", () => onElegirViaje(viaje.id));
+  elegir.addEventListener("click", () => {
+    if (!viajeSoltado) onElegirViaje(viaje.id);
+  });
 
   const renombrar = document.createElement("button");
   renombrar.type = "button";
@@ -9459,6 +9461,100 @@ function onSacarArchivado(viaje, boton) {
   restartAnimation(el.viaje, "is-estreno");
   mostrarFlash([tr("viajes.sacado", { nombre: nombreViaje(viaje) })], 2200);
   el.gastosConcepto.focus();
+}
+
+// Arrastrar un viaje por su nombre para cambiarlo de sitio, como las otras
+// divisas. Las filas se mueven en la lista mientras arrastras y el orden se
+// guarda al soltar: repintarla entera a cada paso la haría saltar.
+let arrastreViaje = null;
+let viajeSoltado = false;
+
+const filasViajes = () => [...el.viajesLista.children];
+
+function deslizarFilasViaje(antes, quieta) {
+  if (sinMovimiento.matches) return;
+  for (const fila of filasViajes()) {
+    const dy = (antes.get(fila) ?? fila.offsetTop) - fila.offsetTop;
+    if (fila === quieta || !dy) continue;
+    fila.animate([{ translate: `0 ${dy}px` }, { translate: "0 0" }], { duration: 320, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" });
+  }
+}
+
+function agarrarViaje(event) {
+  if (event.button > 0 || !event.target.closest(".viajes__elegir")) return;
+  const fila = event.target.closest(".viajes__fila");
+  if (!fila || viajes.lista.length < 2) return;
+  arrastreViaje = { fila, y: event.clientY, puntero: event.pointerId, moviendo: false };
+}
+
+function arrastrarViaje(event) {
+  const a = arrastreViaje;
+  if (!a || event.pointerId !== a.puntero) return;
+  if (!a.moviendo) {
+    if (Math.abs(event.clientY - a.y) < ARRASTRE_UMBRAL) return;
+    a.moviendo = true;
+    a.arriba = a.fila.offsetTop;
+    a.agarre = a.y - a.fila.getBoundingClientRect().top;
+    noBorrarViaje();
+    a.fila.classList.add("is-arrastrada");
+    el.viajesLista.classList.add("is-ordenando");
+    el.viajesLista.setPointerCapture(event.pointerId);
+  }
+  // Todo en offsetTop, que no ve los translate de las que van de camino.
+  const quiere = a.arriba + event.clientY - a.y;
+  const puntero = quiere + a.agarre;
+  const debajo = filasViajes().find((f) => f !== a.fila && puntero >= f.offsetTop && puntero < f.offsetTop + f.offsetHeight);
+  if (debajo) {
+    const antes = new Map(filasViajes().map((f) => [f, f.offsetTop]));
+    if (filasViajes().indexOf(debajo) > filasViajes().indexOf(a.fila)) debajo.after(a.fila);
+    else debajo.before(a.fila);
+    deslizarFilasViaje(antes, a.fila);
+  }
+  a.fila.style.translate = `0 ${quiere - a.fila.offsetTop}px`;
+}
+
+function soltarViaje(event) {
+  const a = arrastreViaje;
+  if (!a || event.pointerId !== a.puntero) return;
+  arrastreViaje = null;
+  if (!a.moviendo) return;
+  // El clic que llega detrás de soltar no es para abrirlo.
+  viajeSoltado = true;
+  setTimeout(() => { viajeSoltado = false; }, 0);
+  const desde = a.fila.style.translate;
+  a.fila.style.translate = "";
+  a.fila.classList.remove("is-arrastrada");
+  el.viajesLista.classList.remove("is-ordenando");
+  if (!sinMovimiento.matches && desde) {
+    a.fila.animate([{ translate: desde }, { translate: "0 0" }], { duration: 360, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" });
+  }
+  restartAnimation(a.fila, "is-aterriza");
+  guardarOrdenViajes(filasViajes().map((f) => f.dataset.id));
+}
+
+function guardarOrdenViajes(ids) {
+  const nuevos = ordenarViajes(viajes, ids);
+  if (nuevos === viajes) return;
+  viajes = nuevos;
+  guardarViajes();
+}
+
+// Alt y las flechas sobre el nombre: arriba o abajo de uno en uno.
+function onTeclaViajes(event) {
+  const paso = event.altKey ? { ArrowUp: -1, ArrowDown: 1 }[event.key] : null;
+  const fila = event.target.closest?.(".viajes__fila");
+  if (!paso || !fila || !event.target.closest(".viajes__elegir")) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const nuevos = moverViajePaso(viajes, fila.dataset.id, paso);
+  if (nuevos === viajes) return;
+  const antes = new Map(filasViajes().map((f) => [f, f.offsetTop]));
+  if (paso < 0) fila.previousElementSibling.before(fila);
+  else fila.nextElementSibling.after(fila);
+  deslizarFilasViaje(antes, null);
+  fila.querySelector(".viajes__elegir").focus();
+  restartAnimation(fila, "is-aterriza");
+  guardarOrdenViajes(filasViajes().map((f) => f.dataset.id));
 }
 
 // Se borra en el momento, como un gasto: si cierras con el aviso puesto, se
@@ -13308,6 +13404,11 @@ function bindEvents() {
   el.gastosVaciar.addEventListener("click", onVaciarGastos);
   el.deshacerBoton.addEventListener("click", onDeshacer);
   el.viajesDeshacerBoton.addEventListener("click", onDeshacerViaje);
+  el.viajesLista.addEventListener("pointerdown", agarrarViaje);
+  el.viajesLista.addEventListener("pointermove", arrastrarViaje);
+  el.viajesLista.addEventListener("pointerup", soltarViaje);
+  el.viajesLista.addEventListener("pointercancel", soltarViaje);
+  el.viajesLista.addEventListener("keydown", onTeclaViajes);
   el.viajesDeshacerTiempo.addEventListener("animationend", olvidarViajeQuitado);
   el.viajesDeshacer.addEventListener("animationend", (event) => {
     if (event.target === el.viajesDeshacer && el.viajesDeshacer.classList.contains("is-saliendo")) {

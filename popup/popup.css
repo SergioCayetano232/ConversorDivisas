@@ -4606,6 +4606,33 @@ body::after {
   animation: fuera 220ms var(--ease) forwards;
 }
 
+/* Ordenando: la que llevas se levanta un poco, con sombra y ladeada. Sin su
+   animación de entrada, que al moverla en la lista volvería a empezar. */
+.viajes__lista.is-ordenando {
+  cursor: grabbing;
+}
+
+.viajes__fila.is-arrastrada {
+  position: relative;
+  z-index: 3;
+  scale: 1.03;
+  rotate: -0.6deg;
+  filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.28));
+  pointer-events: none;
+  animation: none;
+  transition: scale var(--fast) var(--ease-spring), rotate var(--fast) var(--ease-spring);
+}
+
+.viajes__fila.is-aterriza {
+  animation: viaje-aterriza 360ms var(--ease-spring);
+}
+
+@keyframes viaje-aterriza {
+  40% {
+    scale: 0.97;
+  }
+}
+
 /* Al deshacer, cae desde arriba a su hueco y se enciende con su color, para
    que se vea cuál ha vuelto. */
 .viajes__fila.is-vuelve {
