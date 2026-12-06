@@ -2,7 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert");
 const {
   AVISOS_MAX, sentidoAviso, crearAviso, leerAvisos, avisoCumplido, repartirAvisos, mensajeAviso, faltaParaAviso, cercaniaAviso, textoFalta,
-  avisosEnGrafico, apuntarSaltados, leerSaltados, textoSaltado, SALTADOS_MAX,
+  avisosEnGrafico, apuntarSaltados, leerSaltados, textoSaltado, SALTADOS_MAX, conCaducidad, quitarCaducados, textoHasta,
 } = require("../logica.js");
 
 const aviso = (extra) => ({ id: "a1", from: "EUR", to: "USD", sentido: "sube", umbral: 1.15, ...extra });
@@ -200,4 +200,33 @@ test("la frase dice a cuánto llegó y qué día", () => {
   idiomaSaltados("en");
   assert.equal(textoSaltado(base, 2026), "EUR → USD reached 1.1503 · Nov 3");
   idiomaSaltados("es");
+});
+
+test("un aviso puede caducar un día, que aún vale", () => {
+  assert.deepEqual(conCaducidad(aviso(), "2026-12-20", "2026-12-06"), { ...aviso(), hasta: "2026-12-20" });
+  assert.deepEqual(conCaducidad(aviso(), "2026-12-06", "2026-12-06").hasta, "2026-12-06", "hoy mismo vale");
+  assert.deepEqual(conCaducidad(aviso(), "2026-12-05", "2026-12-06"), aviso(), "un día pasado no se pone");
+  assert.deepEqual(conCaducidad(aviso(), "mañana", "2026-12-06"), aviso());
+  assert.equal(conCaducidad(null, "2026-12-20"), null);
+});
+
+test("al día siguiente se quita", () => {
+  const a = { ...aviso({ id: "a" }), hasta: "2026-12-06" };
+  const b = aviso({ id: "b" });
+  const c = { ...aviso({ id: "c" }), hasta: "2026-12-05" };
+  const { siguen, caducados } = quitarCaducados([a, b, c], "2026-12-06");
+  assert.deepEqual(siguen.map((x) => x.id), ["a", "b"]);
+  assert.deepEqual(caducados.map((x) => x.id), ["c"]);
+});
+
+test("al leer, una fecha rota deja el aviso sin caducidad", () => {
+  const [bueno, roto] = leerAvisos([{ ...aviso({ id: "a" }), hasta: "2026-12-20" }, { ...aviso({ id: "b" }), hasta: 7 }]);
+  assert.equal(bueno.hasta, "2026-12-20");
+  assert.equal("hasta" in roto, false);
+});
+
+test("la caducidad se lee como un día", () => {
+  const { ponerIdioma } = require("../comun/textos.js");
+  ponerIdioma("es");
+  assert.equal(textoHasta(`${new Date().getFullYear()}-12-20`), "hasta el 20 dic");
 });

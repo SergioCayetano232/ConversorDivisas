@@ -77,6 +77,8 @@ const el = {
   timoA: document.getElementById("timo-a"),
   timoCampo: document.getElementById("timo-campo"),
   timoFija: document.getElementById("timo-fija"),
+  avisoHasta: document.getElementById("aviso-hasta"),
+  avisoFecha: document.getElementById("aviso-fecha"),
   timoVeredicto: document.getElementById("timo-veredicto"),
   timoPerdida: document.getElementById("timo-perdida"),
   timoMargen: document.getElementById("timo-margen"),
@@ -512,6 +514,8 @@ let extrasId = 0;
 let semanaBase = null;
 let semanaId = 0;
 let avisos = [];
+// Hasta qué día vale el próximo aviso que crees, si le pones caducidad.
+let hastaAviso = null;
 // Los que ya saltaron: los últimos, en los huecos que dejan los de verdad.
 let saltados = [];
 const SALTADOS_KEY = "avisosSaltados";
@@ -11136,7 +11140,7 @@ async function crearMejorDesdeForm(from, to, id) {
     const techo = techoDeSerie(puntos.map((p) => p.valor));
     if (!techo) return decir(tr("avisos.mejorSinDatos"), "error");
     if (rate >= techo) return decir(tr("avisos.yaMejor"), "ok");
-    avisos = [...avisos, crearAvisoMejor(from, to, techo, rate, id)];
+    ponerAviso(crearAvisoMejor(from, to, techo, rate, id));
     guardarAvisos();
     pintarAvisos();
     restartAnimation(el.campana, "is-sonando");
@@ -11262,6 +11266,46 @@ function decir(texto, tipo) {
   }, 2600);
 }
 
+function ponerAviso(aviso) {
+  avisos = [...avisos, conCaducidad(aviso, hastaAviso)];
+  hastaAviso = null;
+  pintarHasta();
+}
+
+// El calendario del campo: la primera vez abre el selector, ya en la vuelta del
+// viaje si la tiene; con fecha puesta, pulsarlo la quita.
+function onHastaAviso() {
+  if (hastaAviso) {
+    hastaAviso = null;
+    pintarHasta();
+    return;
+  }
+  const vuelta = viajeActivo(viajes)?.presupuesto?.hasta;
+  el.avisoFecha.min = hoy();
+  el.avisoFecha.value = vuelta && vuelta >= hoy() ? vuelta : "";
+  try {
+    el.avisoFecha.showPicker();
+  } catch {
+    el.avisoFecha.focus();
+  }
+}
+
+function onFechaAviso() {
+  const dia = el.avisoFecha.value;
+  if (!dia || dia < hoy()) return;
+  hastaAviso = dia;
+  pintarHasta();
+  restartAnimation(el.avisoHasta, "is-puesta-ya");
+  decir(`⏳ ${textoHasta(dia)}`, "ok");
+}
+
+function pintarHasta() {
+  el.avisoHasta.classList.toggle("is-puesta", Boolean(hastaAviso));
+  el.avisoHasta.title = hastaAviso ? tr("avisos.hastaQuitar", { dia: fechaCorta(hastaAviso) }) : tr("avisos.hastaPoner");
+  el.avisoHasta.setAttribute("aria-label", el.avisoHasta.title);
+  el.avisoHasta.setAttribute("aria-pressed", String(Boolean(hastaAviso)));
+}
+
 // Uno que ya saltó: en gris y con un ✓. Pulsándolo vas a ese par; con la ✕ se olvida.
 function crearPastillaSaltado(s) {
   const pastilla = document.createElement("li");
@@ -11343,6 +11387,11 @@ function crearPastillaAviso(aviso) {
     cifra.title = umbral;
   }
   ir.append(par, flecha, cifra);
+  // El título lo pone pintarFaltas, con lo que le falta y hasta cuándo vale.
+  if (aviso.hasta) {
+    pastilla.classList.add("caduca");
+    ir.setAttribute("aria-label", `${ir.getAttribute("aria-label")} (${textoHasta(aviso.hasta)})`);
+  }
   ir.addEventListener("click", () => onIrAviso(aviso));
 
   const quitar = document.createElement("button");
@@ -11392,7 +11441,7 @@ function pintarFaltas() {
     const aviso = avisos.find((a) => a.id === pastilla.dataset.id);
     const falta = aviso ? faltaParaAviso(aviso, par, rate) : null;
     const ir = pastilla.querySelector(".aviso__ir");
-    ir.title = falta === null ? "" : textoFalta(falta);
+    ir.title = [falta === null ? "" : textoFalta(falta), aviso?.hasta ? textoHasta(aviso.hasta) : ""].filter(Boolean).join(" · ");
     if (falta === null) ir.style.removeProperty("--cerca");
     else ir.style.setProperty("--cerca", `${cercaniaAviso(falta) * 100}%`);
   }
@@ -11422,7 +11471,7 @@ function onCrearAviso(event) {
     return;
   }
 
-  avisos = [...avisos, aviso];
+  ponerAviso(aviso);
   guardarAvisos();
   pintarAvisos();
   // Con "+2 %" se queda la tasa a la que saltará; con "2 %", lo que escribiste.
@@ -11447,7 +11496,7 @@ function crearCompraDesdeForm(from, to, id) {
     restartAnimation(el.avisoUmbral, "is-mal");
     return;
   }
-  avisos = [...avisos, compra];
+  ponerAviso(compra);
   guardarAvisos();
   pintarAvisos();
   restartAnimation(el.campana, "is-sonando");
@@ -13627,6 +13676,9 @@ function bindEvents() {
   el.fechaCambio.addEventListener("animationend", () => el.fechaCambio.classList.remove("is-nueva"));
   el.timoCampo.addEventListener("input", pintarTimo);
   el.timoFija.addEventListener("input", pintarTimo);
+  el.avisoHasta.addEventListener("click", onHastaAviso);
+  el.avisoFecha.addEventListener("change", onFechaAviso);
+  pintarHasta();
   el.timoOferta.addEventListener("animationend", () => el.timoOferta.classList.remove("is-girada"));
   el.timoVeredicto.addEventListener("animationend", () => el.timoVeredicto.classList.remove("is-nuevo", "is-alarma"));
   el.timoPerdida.addEventListener("animationend", () => el.timoPerdida.classList.remove("is-tic"));
@@ -13936,7 +13988,8 @@ async function init() {
   dias = rango;
   marcarRango();
   extras = guardadas;
-  avisos = avisosGuardados;
+  // Los caducados los quita el service worker; aquí ya no salen aunque aún no haya pasado.
+  avisos = quitarCaducados(avisosGuardados).siguen;
   pintarAvisos();
   vista = vistaGuardada;
   pintarVista();

@@ -14271,6 +14271,86 @@ button.tramos__dia.is-sin:focus-visible {
   outline-offset: 1px;
 }
 
+/* El campo y su calendario dentro, a la derecha: en la fila no cabía otro botón. */
+.aviso-form__caja {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.aviso-form__caja .aviso-form__umbral {
+  padding-right: 15px;
+}
+
+.aviso-form__hasta {
+  position: absolute;
+  top: 50%;
+  right: 1px;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 16px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: var(--muted);
+  opacity: 0.6;
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: color var(--fast) var(--ease), opacity var(--fast) var(--ease), background-color var(--fast) var(--ease);
+}
+
+.aviso-form__hasta svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
+.aviso-form__hasta:hover,
+.aviso-form__hasta:focus-visible {
+  opacity: 1;
+  color: var(--mist);
+  outline: none;
+}
+
+.aviso-form__hasta.is-puesta {
+  opacity: 1;
+  color: var(--brass);
+  background: var(--brass-ghost);
+}
+
+.aviso-form__hasta.is-puesta-ya {
+  animation: beat var(--mid) var(--ease-spring);
+}
+
+/* El de fecha no se ve: solo está para abrir el selector de Chrome. */
+.aviso-form__fecha {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Los que caducan llevan un relojito de arena en la esquina. */
+.aviso.caduca::before {
+  content: "⏳";
+  position: absolute;
+  top: -4px;
+  left: -2px;
+  z-index: 1;
+  font-size: 8px;
+  line-height: 1;
+  pointer-events: none;
+}
+
 .aviso-form__umbral {
   flex: 1;
   min-width: 0;

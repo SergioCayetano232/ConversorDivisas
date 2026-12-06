@@ -1894,7 +1894,8 @@ async function todasLasTasas(base) {
 async function revisarAvisos() {
   await idiomaListo;
   const { avisos: guardados } = await chrome.storage.local.get("avisos");
-  const avisos = leerAvisos(guardados);
+  const { siguen: avisos, caducados } = quitarCaducados(leerAvisos(guardados));
+  if (caducados.length) await chrome.storage.local.set({ avisos });
   if (avisos.length === 0) return;
 
   // Una petición por divisa de origen, aunque haya varios avisos con la misma.
@@ -1926,7 +1927,7 @@ async function revisarAvisos() {
   const hechos = new Set(cumplidos.map(({ aviso }) => aviso.id));
   const { avisos: ahora } = await chrome.storage.local.get("avisos");
   const antes = leerAvisos(ahora);
-  const siguen = ponerTechos(antes.filter((a) => !hechos.has(a.id)), techos);
+  const siguen = ponerTechos(quitarCaducados(antes).siguen.filter((a) => !hechos.has(a.id)), techos);
   if (JSON.stringify(siguen) !== JSON.stringify(antes)) await chrome.storage.local.set({ avisos: siguen });
   if (cumplidos.length === 0) return;
   const { avisosSaltados } = await chrome.storage.local.get("avisosSaltados");

@@ -580,8 +580,26 @@ function leerAvisos(guardado) {
     .filter((a) => a && typeof a.id === "string" && isValidCode(a.from) && isValidCode(a.to)
       && (a.sentido === "sube" || a.sentido === "baja" || a.sentido === "mejor" || esAvisoMueve(a)) && typeof a.umbral === "number" && a.umbral > 0
       && compraBien(a))
+    // Una fecha rota no tira el aviso: se queda sin caducidad, como los de antes.
+    .map(({ hasta, ...a }) => (esIso(hasta) ? { ...a, hasta } : a))
     .slice(0, AVISOS_MAX);
 }
+
+// Un aviso puede durar solo hasta un día ("hasta que vuelva del viaje"). Ese
+// día aún vale; al siguiente se quita sin avisar, que ya no te sirve.
+function conCaducidad(aviso, hasta, hoyIso = hoy()) {
+  if (!aviso || !esIso(hasta) || hasta < hoyIso) return aviso;
+  return { ...aviso, hasta };
+}
+
+function quitarCaducados(avisos, hoyIso = hoy()) {
+  const siguen = [];
+  const caducados = [];
+  for (const a of avisos) (a.hasta && a.hasta < hoyIso ? caducados : siguen).push(a);
+  return { siguen, caducados };
+}
+
+const textoHasta = (hasta) => tr("avisos.hasta", { dia: fechaCorta(hasta) });
 
 // El margen es para que un 2 % justo no se quede en 1,99999 por los decimales.
 const movimiento = (aviso, rate) => rate / aviso.umbral - 1;

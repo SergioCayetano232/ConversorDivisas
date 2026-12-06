@@ -578,14 +578,20 @@
                 aria-label="Por precio: avísame cuando lo que tienes puesto cueste menos"
                 data-t-aria-label="avisos.compraModo">🛍</button>
               <label class="aviso-form__sentido" id="aviso-sentido" for="aviso-umbral"></label>
-              <input
-                class="aviso-form__umbral"
-                type="text"
-                id="aviso-umbral"
-                inputmode="decimal"
-                autocomplete="off"
-                spellcheck="false"
-                aria-describedby="aviso-nota">
+              <span class="aviso-form__caja">
+                <input
+                  class="aviso-form__umbral"
+                  type="text"
+                  id="aviso-umbral"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  spellcheck="false"
+                  aria-describedby="aviso-nota">
+                <button class="aviso-form__hasta" type="button" id="aviso-hasta">
+                  <svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1.5" y="2.3" width="9" height="8.2" rx="1.4"/><path d="M1.5 4.9h9M4 1.3v2M8 1.3v2"/></svg>
+                </button>
+                <input class="aviso-form__fecha" type="date" id="aviso-fecha" tabindex="-1" aria-hidden="true">
+              </span>
               <span class="aviso-form__codigo" id="aviso-codigo" aria-hidden="true"></span>
               <button class="aviso-form__boton" type="submit" id="aviso-boton" data-t="avisos.avisar">Avisar</button>
             </form>
