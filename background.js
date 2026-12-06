@@ -129,6 +129,7 @@ chrome.runtime.onStartup.addListener(() => {
   resumirSemana();
   avisarTaxFree();
   avisarDeudas();
+  avisarArchivar();
   avisarPendientes();
   avisarCobros();
   avisarCambioDePais();
@@ -145,6 +146,7 @@ chrome.alarms.onAlarm.addListener((alarma) => {
   resumirSemana();
   avisarTaxFree();
   avisarDeudas();
+  avisarArchivar();
   avisarPendientes();
   avisarCobros();
   avisarCambioDePais();
@@ -2115,6 +2117,64 @@ async function avisarDeudas() {
   }
 }
 
+// Una vez por viaje y fecha de vuelta, como los otros. Con el botón se archiva
+// sin abrir nada; pulsando la notificación, se abre el viaje para mirarlo antes.
+async function avisarArchivar() {
+  try {
+    await idiomaListo;
+    const { archivarAvisado, viajes } = await chrome.storage.local.get(["archivarAvisado", "viajes"]);
+    if (!viajes) return;
+    const leidos = leerViajes(viajes);
+    const aviso = tocaArchivar(leidos, archivarAvisado);
+    if (!aviso) return;
+    const avisados = Object.fromEntries(Object.entries(archivarAvisado ?? {}).filter(([id]) => leidos.lista.some((v) => v.id === id)));
+    await chrome.storage.local.set({ archivarAvisado: { ...avisados, [aviso.viaje.id]: aviso.hasta } });
+    const { titulo, cuerpo } = mensajeArchivar(aviso);
+    await chrome.notifications.create(`archivar:${aviso.viaje.id}`, {
+      type: "basic",
+      iconUrl: "icons/icon128.png",
+      title: titulo,
+      message: cuerpo,
+      buttons: [{ title: tr("archivar.aviso.boton") }],
+      priority: 1,
+    });
+  } catch (error) {
+    console.warn("No se pudo mirar si archivar el viaje", error);
+  }
+}
+
+// Archivar desde la notificación, y deshacerlo desde la que sale después.
+async function archivarDesdeAviso(viajeId, deshacer = false) {
+  try {
+    await idiomaListo;
+    const guardado = await chrome.storage.local.get(["viajes", "gastosViaje", "presupuestoViaje"]);
+    const antes = leerViajes(guardado.viajes, guardado.gastosViaje, guardado.presupuestoViaje);
+    const despues = deshacer ? desarchivarViaje(antes, viajeId) : archivarViaje(antes, viajeId);
+    if (despues === antes) {
+      if (!deshacer) {
+        await chrome.notifications.create(`archivado-no:${viajeId}`, {
+          type: "basic", iconUrl: "icons/icon128.png", title: tr("archivar.noSe"), message: tr("archivar.noSeCuerpo"), priority: 0,
+        });
+      }
+      return;
+    }
+    await chrome.storage.local.set({ viajes: despues });
+    await chrome.storage.local.remove(["gastosViaje", "presupuestoViaje"]);
+    if (deshacer) return;
+    const viaje = antes.lista.find((v) => v.id === viajeId);
+    await chrome.notifications.create(`archivado:${viajeId}`, {
+      type: "basic",
+      iconUrl: "icons/icon128.png",
+      title: viaje.nombre ? tr("archivar.hecho", { viaje: viaje.nombre }) : tr("archivar.hechoSinNombre"),
+      message: tr("archivar.hechoCuerpo"),
+      buttons: [{ title: tr("archivar.deshacer") }],
+      priority: 0,
+    });
+  } catch (error) {
+    console.warn("No se pudo archivar el viaje", error);
+  }
+}
+
 // Tampoco depende del recordatorio: lo pusiste tú con su fecha, y quieres que salte.
 async function avisarPendientes() {
   try {
@@ -2188,6 +2248,7 @@ chrome.notifications.onClicked.addListener(async (id) => {
   if (id.startsWith("taxfree:")) await irAGastos(id.slice(8));
   if (id.startsWith("deudas:")) await irAGastos(id.slice(7), "gente");
   if (id.startsWith("pendiente:")) await irAGastos(id.slice(10));
+  if (id.startsWith("archivar:")) await irAGastos(id.slice(9));
   if (id.startsWith("semana:")) await irAGastos(id.slice(7));
   if (id.startsWith("gasto:")) await irAGastos(id.split(":")[1]);
   if (id.startsWith("cobro:")) await chrome.storage.local.set({ vistaPanel: "suscripciones" });
@@ -2228,6 +2289,8 @@ async function deshacerGastoBarra(notificacion) {
 chrome.notifications.onButtonClicked.addListener((id) => {
   chrome.notifications.clear(id);
   if (id.startsWith("gasto:")) deshacerGastoBarra(id);
+  if (id.startsWith("archivar:")) archivarDesdeAviso(id.slice(9));
+  if (id.startsWith("archivado:")) archivarDesdeAviso(id.slice(10), true);
 });
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {

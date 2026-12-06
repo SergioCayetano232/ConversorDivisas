@@ -946,6 +946,38 @@ function tocaDeudas(viajes, avisados, ahora = new Date()) {
   return null;
 }
 
+// El día de vuelta, por la tarde, que ya estás en casa o en el aeropuerto: si
+// archivas el viaje. Y hasta dos días después, por si esos no abriste Chrome.
+// Con un solo viaje no, que ese no se puede archivar.
+const ARCHIVAR_HORA = 18;
+const ARCHIVAR_DIAS = 2;
+
+function tocaArchivar(viajes, avisados, ahora = new Date()) {
+  const lista = viajes?.lista ?? [];
+  if (lista.length <= 1) return null;
+  const hoyIso = isoLocal(ahora);
+  for (const viaje of lista) {
+    const hasta = viaje.presupuesto?.hasta;
+    if (!hasta || !viaje.gastos?.length || avisados?.[viaje.id] === hasta) continue;
+    // diasHasta cuenta el último día incluido: el mismo de la vuelta da 1.
+    const pasados = 1 - diasHasta(hasta, hoyIso);
+    if (pasados < 0 || pasados > ARCHIVAR_DIAS) continue;
+    if (pasados === 0 && ahora.getHours() < ARCHIVAR_HORA) continue;
+    return { viaje, hasta };
+  }
+  return null;
+}
+
+function mensajeArchivar({ viaje }) {
+  const [principal] = sumarPorDivisa(viaje.gastos);
+  const total = `${numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(principal.total)} ${principal.to}`;
+  const n = viaje.gastos.length;
+  return {
+    titulo: tr(viaje.nombre ? "archivar.aviso.tituloEn" : "archivar.aviso.titulo", { viaje: viaje.nombre }),
+    cuerpo: tr(n === 1 ? "archivar.aviso.cuerpoUno" : "archivar.aviso.cuerpo", { n, total }),
+  };
+}
+
 // Lo que te deben primero, que es lo que más se olvida.
 function mensajeDeudas({ viaje, pagos, to }) {
   const orden = [...pagos].sort((x, y) => (y.a === 0) - (x.a === 0) || y.importe - x.importe);

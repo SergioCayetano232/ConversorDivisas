@@ -124,6 +124,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   **Archivados**, siguen con sus gastos y su media al día para compararlos, y
   se puede abrir su tarjeta, sacarlos (vuelven a la lista y se abren) o
   borrarlos. Caben cuarenta, y van en el CSV de todos y en la copia de seguridad
+- Aviso para archivar al volver: el día de vuelta, a partir de las seis de la tarde (o hasta dos días después), una notificación te propone archivar el viaje con lo que gastaste ("🧳 ¿Archivas Japón? Ya estás de vuelta: 2 gastos, 42,50 EUR"). Con su botón **Archivar** se archiva sin abrir nada, y en la siguiente hay un **Deshacer**. Con un solo viaje no sale, que ese no se puede archivar
 - Comparar los viajes: en esa misma lista, debajo de cada uno, lo que gastaste
   de media al día y en qué se fue más ("110,00/día · 🏨 80 %"), con una barrita
   medida contra el que más gasta al día. El más caro y el más barato llevan su
