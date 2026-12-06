@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { crearGasto, FORMAS_SELLO, sellosPasaporte, resumenPasaporte } = require("../logica.js");
+const { crearGasto, FORMAS_SELLO, sellosPasaporte, resumenPasaporte, LOGROS, medidasViajero, logrosViajero, logrosNuevos } = require("../logica.js");
 
 let n = 0;
 const el = (iso) => {
@@ -71,4 +71,61 @@ test("el resumen no cuenta dos veces el día con dos divisas", () => {
   const r = resumenPasaporte(viajes);
   assert.equal(r.sitios, 2);
   assert.equal(r.dias, 2);
+});
+
+const viajeDe = (id, gastos, extra = {}) => ({ id, nombre: id, gastos, presupuesto: null, personas: 1, ...extra });
+const logro = (logros, id) => logros.find((l) => l.id === id);
+
+test("sin viajes, ningún logro, y todos con lo que piden", () => {
+  const logros = logrosViajero([], "2026-12-06");
+  assert.equal(logros.length, LOGROS.length);
+  assert.ok(logros.every((l) => !l.conseguido && l.n === 0 && l.de >= 1));
+});
+
+test("el primer sello y los países cuentan por divisa", () => {
+  const lista = [viajeDe("a", [gasto("2026-03-01", "JPY"), gasto("2026-03-02", "THB")]), viajeDe("b", [gasto("2026-05-01", "MXN")])];
+  const logros = logrosViajero(lista, "2026-12-06");
+  assert.equal(logro(logros, "primerSello").conseguido, true);
+  assert.deepEqual([logro(logros, "cincoPaises").n, logro(logros, "cincoPaises").de], [3, 5]);
+  assert.equal(logro(logros, "cincoPaises").conseguido, false);
+});
+
+test("los días y los gastos de todos los viajes juntos, sin pasarse de la meta", () => {
+  // 56 días distintos: 28 de enero y 28 de febrero, y vuelta a empezar.
+  const gastos = Array.from({ length: 120 }, (_, i) => gasto(`2026-0${1 + Math.floor((i % 56) / 28)}-${String(1 + (i % 28)).padStart(2, "0")}`));
+  const m = medidasViajero([viajeDe("a", gastos)], "2026-12-06");
+  assert.equal(m.gastos, 120);
+  assert.equal(m.dias, 56);
+  const logros = logrosViajero([viajeDe("a", gastos)], "2026-12-06");
+  assert.equal(logro(logros, "cienGastos").conseguido, true);
+  assert.equal(logro(logros, "cienGastos").n, 100, "la barra no pasa del 100 %");
+  assert.equal(logro(logros, "treintaDias").conseguido, true);
+});
+
+test("sin pasarte es un viaje acabado que no pasó del presupuesto", () => {
+  const presupuesto = { importe: 100, to: "EUR", desde: "2026-03-01", hasta: "2026-03-05" };
+  const bien = viajeDe("a", [gasto("2026-03-02")], { presupuesto });
+  const mal = viajeDe("b", [gasto("2026-03-02", "JPY", { valor: 150 })], { presupuesto });
+  assert.equal(medidasViajero([bien, mal], "2026-12-06").sinPasarte, 1);
+  assert.equal(medidasViajero([bien], "2026-03-04").sinPasarte, 0, "sin acabar aún no cuenta");
+});
+
+test("en grupo es de cuatro para arriba, y tres viajes en un mismo año", () => {
+  const lista = [
+    viajeDe("a", [gasto("2025-03-01")], { personas: 3 }),
+    viajeDe("b", [gasto("2026-03-01")], { personas: 4 }),
+    viajeDe("c", [gasto("2026-06-01")]),
+    viajeDe("d", [gasto("2026-09-01")]),
+    viajeDe("vacio", [], { personas: 6 }),
+  ];
+  const m = medidasViajero(lista, "2026-12-06");
+  assert.equal(m.enGrupo, 1, "el vacío no cuenta");
+  assert.equal(m.viajesAnio, 3);
+});
+
+test("nuevos son los ganados desde la última vez, y la primera vez ninguno", () => {
+  const logros = [{ id: "a", conseguido: true }, { id: "b", conseguido: true }, { id: "c", conseguido: false }];
+  assert.deepEqual(logrosNuevos(logros, ["a"]), ["b"]);
+  assert.deepEqual(logrosNuevos(logros, undefined), []);
+  assert.deepEqual(logrosNuevos(logros, ["a", "b"]), []);
 });

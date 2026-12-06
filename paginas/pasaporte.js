@@ -5,6 +5,8 @@ const el = {
   cifras: document.getElementById("cifras"),
   libreta: document.getElementById("libreta"),
   vacio: document.getElementById("vacio"),
+  logros: document.getElementById("logros"),
+  logrosCuenta: document.getElementById("logros-cuenta"),
 };
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -126,10 +128,70 @@ function pintarLibreta(sellos) {
   }));
 }
 
+// Las medallas: las ganadas en color, las que faltan en gris con lo que llevas.
+// Las nuevas desde la última visita caen con un golpe y un brillo.
+function crearLogro(l, i, nuevo) {
+  const li = document.createElement("li");
+  li.className = "logro";
+  li.classList.toggle("is-conseguido", l.conseguido);
+  li.classList.toggle("is-nuevo", nuevo);
+  li.style.setProperty("--i", i);
+  li.style.setProperty("--parte", l.n / l.de);
+  const nombre = tr(`logro.${l.id}.nombre`);
+  const como = tr(`logro.${l.id}.como`);
+  const estado = l.conseguido ? tr("logros.conseguido") : tr("logros.progreso", { n: l.n, de: l.de });
+  li.setAttribute("aria-label", tr("logros.aria", { nombre, como, estado }));
+  const medalla = document.createElement("span");
+  medalla.className = "logro__medalla";
+  medalla.setAttribute("aria-hidden", "true");
+  medalla.textContent = l.emoji;
+  const texto = document.createElement("span");
+  texto.className = "logro__texto";
+  texto.setAttribute("aria-hidden", "true");
+  const titulo = document.createElement("span");
+  titulo.className = "logro__nombre";
+  titulo.textContent = nombre;
+  const pie = document.createElement("span");
+  pie.className = "logro__como";
+  pie.textContent = como;
+  texto.append(titulo, pie);
+  li.append(medalla, texto);
+  // Las que faltan y no son de una sola vez, con su barra y lo que llevas.
+  if (!l.conseguido && l.de > 1) {
+    const barra = document.createElement("span");
+    barra.className = "logro__barra";
+    barra.setAttribute("aria-hidden", "true");
+    barra.dataset.n = estado;
+    li.append(barra);
+  }
+  if (nuevo) {
+    const cinta = document.createElement("span");
+    cinta.className = "logro__nuevo";
+    cinta.setAttribute("aria-hidden", "true");
+    cinta.textContent = tr("logros.nuevo");
+    li.append(cinta);
+  }
+  return li;
+}
+
+async function pintarLogros(lista) {
+  const logros = logrosViajero(lista);
+  const { logrosVistos } = await chrome.storage.local.get("logrosVistos");
+  const nuevos = new Set(logrosNuevos(logros, logrosVistos));
+  const hechos = logros.filter((l) => l.conseguido);
+  el.logrosCuenta.textContent = tr("logros.cuenta", { n: hechos.length, de: logros.length });
+  // Las ganadas primero, y entre ellas las nuevas delante.
+  const orden = [...logros].sort((a, b) => (b.conseguido - a.conseguido) || (nuevos.has(b.id) - nuevos.has(a.id)));
+  el.logros.replaceChildren(...orden.map((l, i) => crearLogro(l, i, nuevos.has(l.id))));
+  await chrome.storage.local.set({ logrosVistos: hechos.map((l) => l.id) });
+}
+
 async function init() {
   await ponerIdiomaGuardado();
   const { viajes, gastosViaje, presupuestoViaje } = await chrome.storage.local.get(["viajes", "gastosViaje", "presupuestoViaje"]);
-  const resumen = resumenPasaporte(todosLosViajes(leerViajes(viajes, gastosViaje, presupuestoViaje)));
+  const lista = todosLosViajes(leerViajes(viajes, gastosViaje, presupuestoViaje));
+  const resumen = resumenPasaporte(lista);
+  pintarLogros(lista).catch((error) => console.warn("No se pudieron pintar los logros", error));
   if (!resumen.sellos.length) {
     el.vacio.hidden = false;
     el.libreta.hidden = true;

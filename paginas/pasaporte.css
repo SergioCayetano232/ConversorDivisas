@@ -232,10 +232,221 @@
   rotate: 12deg;
 }
 
+/* Los logros: tarjetas de cristal con una medalla. Las ganadas, doradas y
+   con un brillo que pasa de vez en cuando; las que faltan, en gris, a trazos
+   y con la barra de lo que llevas. */
+.logros {
+  margin-top: 28px;
+}
+
+.logros__titulo {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.logros__cuenta {
+  font: 600 12px var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--tenue);
+}
+
+.logros__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.logro {
+  position: relative;
+  display: grid;
+  grid-template-columns: 46px 1fr;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 12px 14px;
+  overflow: hidden;
+  background: var(--cristal);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-sm);
+  box-shadow: inset 0 1px 0 var(--brillo);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  animation: logro-entra var(--lento) var(--muelle) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms + 200ms);
+}
+
+@keyframes logro-entra {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+}
+
+.logro__medalla {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1.5px dashed var(--borde-fuerte);
+  border-radius: 50%;
+  font-size: 21px;
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.logro.is-conseguido .logro__medalla {
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(circle at 35% 30%, var(--dorado-fantasma), transparent 70%);
+  border: 2px solid var(--dorado-tenue);
+  box-shadow: 0 0 0 3px var(--dorado-fantasma), 0 0 16px var(--dorado-halo);
+  filter: none;
+  opacity: 1;
+}
+
+/* El brillo que cruza la medalla, cada uno a su tiempo para que no vayan a la vez. */
+.logro.is-conseguido .logro__medalla::after {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.55) 50%, transparent 60%);
+  translate: -120% 0;
+  animation: logro-brilla 5s var(--suave) infinite;
+  animation-delay: calc(var(--i, 0) * 0.7s + 1.2s);
+}
+
+@keyframes logro-brilla {
+  0% {
+    translate: -120% 0;
+  }
+  18%,
+  100% {
+    translate: 120% 0;
+  }
+}
+
+.logro__texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.logro__nombre {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.logro:not(.is-conseguido) .logro__nombre {
+  color: var(--tenue);
+}
+
+.logro__como {
+  font-size: 11.5px;
+  color: var(--tenue);
+}
+
+/* Lo que llevas, debajo, con la cifra a su derecha. */
+.logro__barra {
+  position: relative;
+  grid-column: 2;
+  height: 4px;
+  margin: 6px 52px 0 0;
+  background: var(--losa);
+  border-radius: 999px;
+}
+
+.logro__barra::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--parte, 0) * 100%);
+  min-width: 4px;
+  background: linear-gradient(90deg, var(--dorado-tenue), var(--dorado));
+  border-radius: inherit;
+  transform-origin: left center;
+  animation: logro-llena 900ms var(--suave) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms + 500ms);
+}
+
+.logro__barra::after {
+  content: attr(data-n);
+  position: absolute;
+  right: -52px;
+  top: 50%;
+  translate: 0 -50%;
+  width: 48px;
+  text-align: right;
+  white-space: nowrap;
+  font: 600 10px var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--tenue);
+}
+
+@keyframes logro-llena {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* La nueva cae como un sello, con un golpe, y se queda con un halo y la cinta. */
+.logro.is-nuevo {
+  border-color: var(--dorado-tenue);
+  animation: logro-cae 700ms var(--muelle) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms + 400ms);
+}
+
+.logro.is-nuevo .logro__medalla {
+  animation: logro-golpe 700ms var(--muelle) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms + 650ms);
+}
+
+@keyframes logro-cae {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(1.08);
+  }
+}
+
+@keyframes logro-golpe {
+  from {
+    transform: scale(1.8) rotate(-18deg);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(0.92) rotate(3deg);
+    opacity: 1;
+  }
+}
+
+.logro__nuevo {
+  position: absolute;
+  top: 8px;
+  right: -26px;
+  padding: 2px 28px;
+  background: var(--dorado);
+  color: var(--fondo);
+  font: 700 9.5px var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  rotate: 35deg;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hoja,
   .sello,
-  .sello.is-nuevo {
+  .sello.is-nuevo,
+  .logro,
+  .logro.is-nuevo,
+  .logro.is-nuevo .logro__medalla,
+  .logro__barra::before,
+  .logro.is-conseguido .logro__medalla::after {
     animation: none;
   }
 

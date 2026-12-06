@@ -1150,6 +1150,55 @@ function resumenPasaporte(lista) {
   return { sellos, sitios: sellos.length, dias: dias.size };
 }
 
+// Los logros del pasaporte. Todos salen de lo que ya tienes apuntado, sin
+// preguntar nada: por eso no hay de continentes, que no sé dónde cae cada sitio.
+const LOGROS = [
+  { id: "primerSello", emoji: "🛂", de: 1, medida: "paises" },
+  { id: "cincoPaises", emoji: "🌍", de: 5, medida: "paises" },
+  { id: "diezPaises", emoji: "🧭", de: 10, medida: "paises" },
+  { id: "treintaDias", emoji: "🗓️", de: 30, medida: "dias" },
+  { id: "cienGastos", emoji: "🧾", de: 100, medida: "gastos" },
+  { id: "sinPasarte", emoji: "🎯", de: 1, medida: "sinPasarte" },
+  { id: "enGrupo", emoji: "👥", de: 1, medida: "enGrupo" },
+  { id: "tresEnUnAnio", emoji: "✈️", de: 3, medida: "viajesAnio" },
+];
+// En grupo es de cuatro para arriba: con dos o tres es la pareja o la familia.
+const GRUPO_MINIMO = 4;
+
+function medidasViajero(lista, hoyIso = hoy()) {
+  const viajes = (lista ?? []).filter((v) => v?.gastos?.length);
+  const { sitios, dias } = resumenPasaporte(viajes);
+  // El año de cada viaje, el de su primer gasto.
+  const porAnio = new Map();
+  for (const v of viajes) {
+    const anio = new Date(Math.min(...v.gastos.map((g) => g.cuando))).getFullYear();
+    porAnio.set(anio, (porAnio.get(anio) ?? 0) + 1);
+  }
+  return {
+    paises: sitios,
+    dias,
+    gastos: viajes.reduce((n, v) => n + v.gastos.length, 0),
+    sinPasarte: viajes.filter((v) => viajeParaCelebrar(v, [], hoyIso)).length,
+    enGrupo: viajes.filter((v) => leerPersonas(v.personas) >= GRUPO_MINIMO).length,
+    viajesAnio: Math.max(0, ...porAnio.values()),
+  };
+}
+
+function logrosViajero(lista, hoyIso = hoy()) {
+  const medidas = medidasViajero(lista, hoyIso);
+  return LOGROS.map(({ id, emoji, de, medida }) => {
+    const n = medidas[medida];
+    return { id, emoji, de, n: Math.min(n, de), conseguido: n >= de };
+  });
+}
+
+// Los que has ganado desde la última vez que abriste el pasaporte, para que
+// caigan con su animación. La primera vez no hay ninguno nuevo: serían todos.
+function logrosNuevos(logros, vistos) {
+  if (!Array.isArray(vistos)) return [];
+  return logros.filter((l) => l.conseguido && !vistos.includes(l.id)).map((l) => l.id);
+}
+
 // El sello que acabas de ganar: el de una divisa que antes no tenía ninguno.
 // Volver a Japón no cuenta, que ese ya lo tienes.
 function selloNuevo(antes, despues) {
