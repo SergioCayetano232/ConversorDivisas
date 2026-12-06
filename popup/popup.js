@@ -511,6 +511,9 @@ let extrasId = 0;
 let semanaBase = null;
 let semanaId = 0;
 let avisos = [];
+// Los que ya saltaron: los últimos, en los huecos que dejan los de verdad.
+let saltados = [];
+const SALTADOS_KEY = "avisosSaltados";
 // De qué par es lo que hay en el campo del aviso: al cambiar de par le pongo
 // la tasa nueva, pero mientras sea el mismo no le toco lo que hayas escrito.
 let parDelUmbral = null;
@@ -11150,6 +11153,46 @@ function decir(texto, tipo) {
   }, 2600);
 }
 
+// Uno que ya saltó: en gris y con un ✓. Pulsándolo vas a ese par; con la ✕ se olvida.
+function crearPastillaSaltado(s) {
+  const pastilla = document.createElement("li");
+  pastilla.className = "aviso aviso--saltado is-nueva";
+  pastilla.dataset.saltado = `${s.id}-${s.cuando}`;
+  const ir = document.createElement("button");
+  ir.type = "button";
+  ir.className = "aviso__ir";
+  const frase = textoSaltado(s);
+  ir.title = frase;
+  ir.setAttribute("aria-label", `${tr("saltados.titulo")}: ${frase}`);
+  const marca = document.createElement("span");
+  marca.className = "aviso__flecha aviso__hecho";
+  marca.textContent = "✓";
+  const par = document.createElement("span");
+  par.className = "aviso__par";
+  par.textContent = s.precio ? `${nfComision.format(s.precio)} ${s.from}` : `${s.from}→${s.to}`;
+  const cifra = document.createElement("span");
+  cifra.className = "aviso__umbral";
+  cifra.textContent = s.precio ? `${nfComision.format(s.precio * s.tasa)} ${s.to}` : nfRate.format(s.tasa);
+  ir.append(marca, par, cifra);
+  ir.addEventListener("click", () => onIrAviso(s));
+  const quitar = document.createElement("button");
+  quitar.type = "button";
+  quitar.className = "aviso__quitar";
+  quitar.setAttribute("aria-label", tr("saltados.olvidarTitulo"));
+  quitar.textContent = "✕";
+  quitar.addEventListener("click", () => {
+    // Por id y momento: la lista se vuelve a leer al cambiar y el objeto ya no es el mismo.
+    saltados = saltados.filter((otro) => otro.id !== s.id || otro.cuando !== s.cuando);
+    chrome.storage.local.set({ [SALTADOS_KEY]: saltados }).catch((error) => console.warn("No se pudo olvidar el aviso", error));
+    pintarAvisos();
+  });
+  pastilla.append(ir, quitar);
+  pastilla.addEventListener("animationend", (event) => {
+    if (event.target === pastilla) pastilla.classList.remove("is-nueva");
+  });
+  return pastilla;
+}
+
 function crearPastillaAviso(aviso) {
   const pastilla = document.createElement("li");
   pastilla.className = "aviso is-nueva";
@@ -11213,8 +11256,20 @@ function pintarAvisos() {
     pastilla.style.setProperty("--i", i);
     return pastilla;
   });
-  const antes = [...el.avisosLista.children].map((p) => p.dataset.id).join();
-  if (antes !== avisos.map((a) => a.id).join()) el.avisosLista.replaceChildren(...pastillas);
+  // Solo en la fila de abajo: en la de arriba, sin avisos, va la pista.
+  const huecos = Math.min(AVISOS_MAX - Math.max(avisos.length, 2), saltados.length);
+  const fantasmas = saltados.slice(0, Math.max(huecos, 0)).map((s, i) => {
+    const pastilla = el.avisosLista.querySelector(`[data-saltado="${s.id}-${s.cuando}"]`) ?? crearPastillaSaltado(s);
+    pastilla.style.setProperty("--i", avisos.length + i);
+    return pastilla;
+  });
+  const vacias = Math.max(0, 2 - avisos.length);
+  const relleno = fantasmas.length ? Array.from({ length: vacias }, () => Object.assign(document.createElement("li"), { className: "aviso aviso--hueco" })) : [];
+  const todas = [...pastillas, ...relleno, ...fantasmas];
+  const clave = (p) => p.dataset.id ?? p.dataset.saltado ?? "_";
+  const antes = [...el.avisosLista.children].map(clave).join();
+  if (antes !== todas.map(clave).join()) el.avisosLista.replaceChildren(...todas);
+  el.avisoNota.classList.toggle("is-corta", fantasmas.length > 0 && avisos.length === 0);
   pintarFaltas();
   pintarAvisosGrafico();
   // Un punto en la campana para que se vea que hay avisos sin entrar a mirar.
@@ -11224,7 +11279,7 @@ function pintarAvisos() {
 
 function pintarFaltas() {
   const par = { from: el.from.value, to: el.to.value };
-  for (const pastilla of el.avisosLista.children) {
+  for (const pastilla of el.avisosLista.querySelectorAll("[data-id]")) {
     const aviso = avisos.find((a) => a.id === pastilla.dataset.id);
     const falta = aviso ? faltaParaAviso(aviso, par, rate) : null;
     const ir = pastilla.querySelector(".aviso__ir");
@@ -13520,6 +13575,10 @@ function bindEvents() {
       avisos = leerAvisos(cambios[AVISOS_KEY].newValue);
       pintarAvisos();
     }
+    if (cambios[SALTADOS_KEY]) {
+      saltados = leerSaltados(cambios[SALTADOS_KEY].newValue);
+      pintarAvisos();
+    }
     if (cambios[VIAJES_KEY] && cambioDeFuera(cambios[VIAJES_KEY].newValue, viajes)) {
       const antes = viajes.activo;
       viajes = leerViajes(cambios[VIAJES_KEY].newValue);
@@ -13705,6 +13764,10 @@ async function init() {
     sonido = guardado;
     pintarSonido();
   });
+  chrome.storage.local.get(SALTADOS_KEY).then((guardado) => {
+    saltados = leerSaltados(guardado[SALTADOS_KEY]);
+    pintarAvisos();
+  }).catch((error) => console.warn("No se pudieron leer los avisos que saltaron", error));
   chrome.storage.local.get("comoMePagan").then(({ comoMePagan }) => {
     comoPagar = leerComoPagar(comoMePagan);
     el.comoPagar.value = comoPagar;

@@ -663,6 +663,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   la pastilla vuelves a ver lo que cuesta hoy. Pulsando otra vez esa bolsa sale el 🏆: sin
   poner ninguna cifra, te avisa el día que tu par marque su mejor tasa de los
   últimos 3 meses
+- Los avisos que ya saltaron no desaparecen sin más: los últimos ocupan los huecos libres de la pestaña, en gris y con un ✓ ("✓ EUR→USD 1,0801"); pasando el ratón, qué día fue, pulsándolo vas a ese par y con la ✕ lo olvidas
 - Se abre con `Ctrl+Shift+U` (en Mac, `Cmd+Shift+U`). Con clic derecho en el
   icono → **Gastos del viaje**, se abre directamente en los gastos, y desde cualquier pestaña, con `Alt+Shift+G` (`⌥⇧G`)
 - Desde la barra de direcciones, sin abrir nada: escribes `cd`, espacio, y

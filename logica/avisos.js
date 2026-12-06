@@ -619,6 +619,39 @@ function faltaParaAviso(aviso, { from, to }, rate) {
   return Math.max(falta, 0);
 }
 
+// Los que ya saltaron, para acordarte de cuándo llegó a donde querías. Los
+// últimos cinco, el más nuevo arriba: más es historia y no cabe en la pestaña.
+const SALTADOS_MAX = 5;
+
+function apuntarSaltados(saltados, cumplidos, ahora = Date.now()) {
+  const nuevos = (cumplidos ?? []).filter(({ rate }) => rate > 0).map(({ aviso, rate }) => ({
+    id: aviso.id, from: aviso.from, to: aviso.to, sentido: aviso.sentido, umbral: aviso.umbral,
+    ...(aviso.precio ? { precio: aviso.precio, maximo: aviso.maximo } : {}),
+    tasa: rate, cuando: ahora,
+  }));
+  return [...nuevos, ...leerSaltados(saltados)].slice(0, SALTADOS_MAX);
+}
+
+function leerSaltados(guardado) {
+  if (!Array.isArray(guardado)) return [];
+  return guardado
+    .filter((s) => s && typeof s.id === "string" && isValidCode(s.from) && isValidCode(s.to)
+      && typeof s.tasa === "number" && s.tasa > 0 && typeof s.umbral === "number" && Number.isFinite(s.cuando))
+    .slice(0, SALTADOS_MAX);
+}
+
+// "EUR → USD llegó a 1,1503 · 3 nov". El de compra dice lo que costó, que es
+// lo que pediste, y el de la mejor tasa lo dice tal cual.
+function textoSaltado(s, anoActual = new Date().getFullYear()) {
+  const dia = fechaCorta(isoLocal(new Date(s.cuando)), anoActual);
+  if (s.precio) {
+    const dinero = (n, code) => `${numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)} ${code}`;
+    return tr("saltados.compra", { precio: dinero(s.precio, s.from), cuesta: dinero(s.precio * s.tasa, s.to), dia });
+  }
+  const clave = s.sentido === "mejor" ? "saltados.mejor" : "saltados.llego";
+  return tr(clave, { from: s.from, to: s.to, tasa: tasaLarga(s.tasa), dia });
+}
+
 // Las rayas de tus avisos en el gráfico del par, también si lo tienes dado la
 // vuelta (entonces la tasa es 1/umbral). El de "2 %" son dos, una a cada lado.
 // Si cae fuera de lo que enseña el gráfico, va pegada al borde con una flecha.

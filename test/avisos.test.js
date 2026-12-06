@@ -2,7 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert");
 const {
   AVISOS_MAX, sentidoAviso, crearAviso, leerAvisos, avisoCumplido, repartirAvisos, mensajeAviso, faltaParaAviso, cercaniaAviso, textoFalta,
-  avisosEnGrafico,
+  avisosEnGrafico, apuntarSaltados, leerSaltados, textoSaltado, SALTADOS_MAX,
 } = require("../logica.js");
 
 const aviso = (extra) => ({ id: "a1", from: "EUR", to: "USD", sentido: "sube", umbral: 1.15, ...extra });
@@ -157,4 +157,47 @@ test("el de un porcentaje a cualquier lado son dos rayas", () => {
 test("sin serie no hay rayas", () => {
   assert.deepEqual(avisosEnGrafico([aviso()], { from: "EUR", to: "USD" }, 1.12, []), []);
   assert.deepEqual(avisosEnGrafico(undefined, { from: "EUR", to: "USD" }, 1.12, escala), []);
+});
+
+const { ponerIdioma: idiomaSaltados } = require("../comun/textos.js");
+const cuando = new Date(2026, 10, 3, 10).getTime();
+
+test("lo que salta se apunta arriba, con la tasa y el momento", () => {
+  const lista = apuntarSaltados([], [{ aviso: aviso(), rate: 1.1503 }], cuando);
+  assert.deepEqual(lista, [{ id: "a1", from: "EUR", to: "USD", sentido: "sube", umbral: 1.15, tasa: 1.1503, cuando }]);
+  const otra = apuntarSaltados(lista, [{ aviso: aviso({ id: "a2", sentido: "baja", umbral: 1.1 }), rate: 1.09 }], cuando + 1);
+  assert.deepEqual(otra.map((s) => s.id), ["a2", "a1"]);
+});
+
+test("solo se guardan los últimos cinco, y sin tasa no se apunta", () => {
+  let lista = [];
+  for (let i = 0; i < 7; i++) lista = apuntarSaltados(lista, [{ aviso: aviso({ id: `s${i}` }), rate: 1.2 }], cuando + i);
+  assert.equal(lista.length, SALTADOS_MAX);
+  assert.equal(lista[0].id, "s6");
+  assert.deepEqual(apuntarSaltados(lista, [{ aviso: aviso({ id: "x" }), rate: undefined }]), lista);
+});
+
+test("el de compra guarda el precio y lo que pediste", () => {
+  const compra = aviso({ sentido: "baja", umbral: 0.8, precio: 180, maximo: 144 });
+  const [s] = apuntarSaltados([], [{ aviso: compra, rate: 0.79 }], cuando);
+  assert.equal(s.precio, 180);
+  assert.equal(s.maximo, 144);
+});
+
+test("al leer se tira lo que no vale", () => {
+  const bueno = { id: "a", from: "EUR", to: "USD", sentido: "sube", umbral: 1.1, tasa: 1.11, cuando };
+  assert.deepEqual(leerSaltados([bueno, { ...bueno, tasa: 0 }, { ...bueno, from: "XXX" }, null, { ...bueno, cuando: "ayer" }]), [bueno]);
+  assert.deepEqual(leerSaltados(undefined), []);
+});
+
+test("la frase dice a cuánto llegó y qué día", () => {
+  idiomaSaltados("es");
+  const base = { id: "a", from: "EUR", to: "USD", sentido: "sube", umbral: 1.15, tasa: 1.1503, cuando };
+  assert.equal(textoSaltado(base, 2026), "EUR → USD llegó a 1,1503 · 3 nov");
+  assert.equal(textoSaltado({ ...base, sentido: "mejor" }, 2026), "EUR → USD, su mejor en 3 meses: 1,1503 · 3 nov");
+  assert.equal(textoSaltado({ ...base, from: "USD", to: "EUR", precio: 180, maximo: 144, tasa: 0.79 }, 2026).replace(/ /g, " "), "180,00 USD costó 142,20 EUR · 3 nov");
+  assert.equal(textoSaltado(base, 2027), "EUR → USD llegó a 1,1503 · 3 nov 2026", "de otro año, con el año");
+  idiomaSaltados("en");
+  assert.equal(textoSaltado(base, 2026), "EUR → USD reached 1.1503 · Nov 3");
+  idiomaSaltados("es");
 });

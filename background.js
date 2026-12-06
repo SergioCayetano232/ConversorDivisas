@@ -1929,6 +1929,8 @@ async function revisarAvisos() {
   const siguen = ponerTechos(antes.filter((a) => !hechos.has(a.id)), techos);
   if (JSON.stringify(siguen) !== JSON.stringify(antes)) await chrome.storage.local.set({ avisos: siguen });
   if (cumplidos.length === 0) return;
+  const { avisosSaltados } = await chrome.storage.local.get("avisosSaltados");
+  await chrome.storage.local.set({ avisosSaltados: apuntarSaltados(avisosSaltados, cumplidos) });
 
   // Las espero: si la función acaba antes, Chrome puede dormir el service
   // worker con alguna notificación sin crear.

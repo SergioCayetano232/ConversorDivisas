@@ -14436,6 +14436,48 @@ button.tramos__dia.is-sin:focus-visible {
   pointer-events: none;
 }
 
+/* Con los que ya saltaron abajo, la pista cabe en una línea o se corta. */
+.avisos__nota.is-corta:not(.is-mensaje) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Los que ya saltaron: en gris y a trazos, que no se confundan con los que
+   esperan. El ✓ en verde, y al pasar el ratón vuelven a la vida. */
+.aviso--saltado .aviso__ir {
+  background: transparent;
+  border-style: dashed;
+  color: var(--muted);
+  opacity: 0.75;
+}
+
+.aviso--saltado .aviso__ir:hover {
+  opacity: 1;
+}
+
+.aviso__hecho {
+  color: var(--jade);
+  font-weight: 700;
+}
+
+.aviso--saltado.is-nueva .aviso__hecho {
+  display: inline-block;
+  animation: aviso-hecho 480ms var(--ease-spring) backwards;
+  animation-delay: calc(var(--i, 0) * 40ms + 180ms);
+}
+
+@keyframes aviso-hecho {
+  from {
+    opacity: 0;
+    transform: scale(0) rotate(-30deg);
+  }
+}
+
+.aviso--hueco {
+  visibility: hidden;
+}
+
 /* Los mensajes flotan encima de las pastillas un par de segundos y se van. */
 .avisos__nota.is-mensaje {
   top: auto;
@@ -17268,6 +17310,7 @@ select.is-cristal {
   .abanico__franja,
   .decir__onda,
   .aviso.is-nueva,
+  .aviso--saltado.is-nueva .aviso__hecho,
   .gente__pago,
   .gente__pago.is-nueva,
   .burbuja__rapida,
