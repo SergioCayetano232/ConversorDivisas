@@ -1753,6 +1753,32 @@ function efectivoQueda(retiradas, gastos) {
     .sort((a, b) => b.sacado - a.sacado);
 }
 
+// Contar la cartera: cuántos billetes llevas de cada y, aparte, lo suelto.
+function contarCartera(conteo, suelto = 0) {
+  const billetes = Object.entries(conteo ?? {})
+    .reduce((suma, [billete, n]) => suma + (Number.isInteger(n) && n > 0 ? Number(billete) * n : 0), 0);
+  return Math.round((billetes + (Number.isFinite(suelto) && suelto > 0 ? suelto : 0)) * 100) / 100;
+}
+
+// Contra lo que dice el efectivo. Por debajo de la moneda más pequeña de allí
+// lo doy por cuadrado: nadie cuenta los yenes sueltos.
+function cuadrarCartera(contado, queda, divisa) {
+  const margen = MONEDAS[divisa]?.[0] ?? 0.01;
+  const diferencia = Math.round((contado - queda) * 100) / 100;
+  if (Math.abs(diferencia) < margen) return { tipo: "cuadra", diferencia: 0 };
+  return { tipo: diferencia < 0 ? "falta" : "sobra", diferencia: Math.abs(diferencia) };
+}
+
+// Lo que falta en la cartera es algo que pagaste y no apuntaste: va como un
+// gasto en efectivo, en "otros", sin comisión, que en mano no la hay.
+function gastoSinApuntar({ id, cuando, divisa, to, cantidad, tasa }) {
+  if (!(cantidad > 0) || !(tasa > 0)) return null;
+  return crearGasto({
+    id, cuando, from: divisa, to, cantidad, valor: cantidad * tasa,
+    concepto: tr("cartera.concepto"), categoria: "otros", pago: "efectivo", comision: 0,
+  });
+}
+
 // Tus retiradas en el gráfico de la tasa: el día que sacaste, a cuánto te salió
 // y lo que te cobró el banco sobre el BCE de ese día. Solo las que llevan lo que
 // te costó, y de todos los viajes, archivados también, que el gráfico es del par.

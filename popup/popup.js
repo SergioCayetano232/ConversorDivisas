@@ -167,6 +167,14 @@ const el = {
   viajes: document.getElementById("viajes"),
   cajero: document.getElementById("cajero"),
   cajeroCuentas: document.getElementById("cajero-cuentas"),
+  cartera: document.getElementById("cartera"),
+  carteraBilletes: document.getElementById("cartera-billetes"),
+  carteraSuelto: document.getElementById("cartera-suelto"),
+  carteraDivisa: document.getElementById("cartera-divisa"),
+  carteraLlevas: document.getElementById("cartera-llevas"),
+  carteraEstado: document.getElementById("cartera-estado"),
+  carteraApuntar: document.getElementById("cartera-apuntar"),
+  carteraCerrar: document.getElementById("cartera-cerrar"),
   cajeroForm: document.getElementById("cajero-form"),
   cajeroCantidad: document.getElementById("cajero-cantidad"),
   cajeroCoste: document.getElementById("cajero-coste"),
@@ -6093,6 +6101,151 @@ function pintarEfectivo() {
   if (!el.cajero.hidden) pintarCajero();
 }
 
+// Contar la cartera. No lo guardo: es lo que llevas ahora, y mañana será otra cosa.
+let carteraContada = null;
+
+function abrirCartera(divisa) {
+  if (carteraContada?.divisa === divisa) return cerrarCartera();
+  carteraContada = { divisa, conteo: {}, antes: null };
+  el.carteraSuelto.value = "";
+  el.cartera.hidden = false;
+  restartAnimation(el.cartera, "is-abre");
+  pintarCajero();
+  el.carteraBilletes.querySelector("button")?.focus();
+}
+
+function cerrarCartera() {
+  if (!carteraContada) return false;
+  carteraContada = null;
+  el.cartera.hidden = true;
+  pintarCajero();
+  return true;
+}
+
+// La divisa de los gastos del viaje, que es a la que va lo que falta.
+function divisaDelViajeAbierto() {
+  return presupuesto?.to ?? gastos.find((g) => g.to)?.to ?? el.to.value;
+}
+
+function tasaCartera(divisa) {
+  const to = divisaDelViajeAbierto();
+  if (divisa === to) return 1;
+  return cambioDelCajero(cajero, divisa, to)?.tasa ?? tasaDeHoy(divisa, to);
+}
+
+function pintarCartera() {
+  const c = carteraContada;
+  const cuenta = c && efectivoQueda(cajero, [...gastos, ...deEmpresa()]).find((x) => x.divisa === c.divisa);
+  if (!cuenta) {
+    carteraContada = null;
+    el.cartera.hidden = true;
+    return;
+  }
+  el.cartera.hidden = false;
+  el.carteraDivisa.textContent = c.divisa;
+  const billetes = BILLETES[c.divisa] ?? [];
+  if (el.carteraBilletes.dataset.divisa !== c.divisa) {
+    el.carteraBilletes.dataset.divisa = c.divisa;
+    el.carteraBilletes.replaceChildren(...billetes.map((b, i) => crearBilleteCartera(b, i)));
+  }
+  for (const boton of el.carteraBilletes.querySelectorAll(".cartera__billete")) {
+    const b = Number(boton.dataset.billete);
+    const n = c.conteo[b] ?? 0;
+    const etiqueta = nfEntero.format(b);
+    boton.querySelector(".cartera__n").textContent = n ? `×${n}` : "";
+    boton.classList.toggle("con-n", n > 0);
+    boton.setAttribute("aria-label", tr("cartera.billete", { billete: etiqueta, n }));
+    boton.title = boton.getAttribute("aria-label");
+    boton.nextElementSibling.hidden = n === 0;
+  }
+
+  const contado = contarCartera(c.conteo, leerImporte(el.carteraSuelto.value) ?? 0);
+  const r = cuadrarCartera(contado, cuenta.queda, c.divisa);
+  const llevas = tr("cartera.llevas", { contado: cifraEfectivo(contado, c.divisa) });
+  if (el.carteraLlevas.textContent !== llevas) {
+    el.carteraLlevas.textContent = llevas;
+    restartAnimation(el.carteraLlevas, "is-tic");
+  }
+  // Sin nada contado aún, no digo que falta todo.
+  const hay = contado > 0;
+  const tipo = hay ? r.tipo : "";
+  const dif = cifraEfectivo(r.diferencia, c.divisa);
+  el.carteraEstado.textContent = hay ? tr(`cartera.${r.tipo}`, { dif }) : "";
+  if (el.cartera.dataset.tipo !== tipo) {
+    el.cartera.dataset.tipo = tipo;
+    if (tipo) restartAnimation(el.carteraEstado, tipo === "cuadra" ? "is-cuadra" : "is-nuevo");
+  }
+  const tasa = tasaCartera(c.divisa);
+  el.carteraApuntar.hidden = tipo !== "falta" || !tasa;
+  el.carteraApuntar.textContent = tr("cartera.apuntar");
+  el.carteraApuntar.title = tr("cartera.apuntarTitulo", { dif });
+}
+
+function crearBilleteCartera(billete, i) {
+  const caja = document.createElement("span");
+  caja.className = "cartera__caja";
+  caja.style.setProperty("--i", i);
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.className = "cartera__billete";
+  boton.dataset.billete = billete;
+  const valor = document.createElement("span");
+  valor.className = "cartera__valor";
+  valor.textContent = nfEntero.format(billete);
+  const n = document.createElement("span");
+  n.className = "cartera__n";
+  boton.append(valor, n);
+  boton.addEventListener("click", () => cambiarBillete(billete, 1, boton));
+  // Con el botón derecho también se quita, para quien cuenta deprisa.
+  boton.addEventListener("contextmenu", (event) => {
+    event.preventDefault();
+    cambiarBillete(billete, -1, boton);
+  });
+  const menos = document.createElement("button");
+  menos.type = "button";
+  menos.className = "cartera__menos";
+  menos.textContent = "−";
+  menos.setAttribute("aria-label", tr("cartera.quitar", { billete: nfEntero.format(billete) }));
+  menos.hidden = true;
+  menos.addEventListener("click", () => cambiarBillete(billete, -1, boton));
+  caja.append(boton, menos);
+  return caja;
+}
+
+function cambiarBillete(billete, paso, boton) {
+  if (!carteraContada) return;
+  const n = Math.max((carteraContada.conteo[billete] ?? 0) + paso, 0);
+  if (n === (carteraContada.conteo[billete] ?? 0)) return;
+  carteraContada.conteo[billete] = n;
+  restartAnimation(boton, paso > 0 ? "is-suma" : "is-resta");
+  pintarCartera();
+}
+
+function onApuntarCartera() {
+  const c = carteraContada;
+  const cuenta = c && efectivoQueda(cajero, [...gastos, ...deEmpresa()]).find((x) => x.divisa === c.divisa);
+  if (!cuenta) return;
+  const r = cuadrarCartera(contarCartera(c.conteo, leerImporte(el.carteraSuelto.value) ?? 0), cuenta.queda, c.divisa);
+  if (r.tipo !== "falta") return;
+  const gasto = alCambioDelCajero(gastoSinApuntar({
+    id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    cuando: Date.now(),
+    divisa: c.divisa,
+    to: divisaDelViajeAbierto(),
+    cantidad: r.diferencia,
+    tasa: tasaCartera(c.divisa),
+  }), cajero);
+  if (!gasto) return;
+  gastos = apuntarGasto(gastos, gasto);
+  gastoNuevo = gasto.id;
+  sonar("moneda");
+  guardarViajes();
+  pintarGastos();
+  restartAnimation(el.abrirGastos, "is-apuntado");
+  avisar(tr("cartera.apuntado", { dif: cifraEfectivo(r.diferencia, c.divisa) }), true);
+  el.carteraCerrar.focus();
+}
+
 // Lo que daría el BCE por lo que has escrito, para que veas de un vistazo si el
 // banco te ha cobrado de más.
 function pintarPistaCoste() {
@@ -6125,10 +6278,22 @@ function pintarCajero() {
     barra.className = "cajero__barra";
     barra.setAttribute("aria-hidden", "true");
     barra.style.setProperty("--queda", cuenta.fraccion);
-    fila.append(cifra, de, barra);
+    fila.append(cifra, de);
+    if (BILLETES[cuenta.divisa]) {
+      const contar = document.createElement("button");
+      contar.type = "button";
+      contar.className = "cajero__contar";
+      contar.textContent = tr("cartera.abrir");
+      contar.title = tr("cartera.abrirTitulo");
+      contar.setAttribute("aria-expanded", String(carteraContada?.divisa === cuenta.divisa));
+      contar.addEventListener("click", () => abrirCartera(cuenta.divisa));
+      fila.append(contar);
+    }
+    fila.append(barra);
     if (retiradaNueva && cajero.some((r) => r.id === retiradaNueva && r.divisa === cuenta.divisa)) fila.classList.add("is-sube");
     return fila;
   }));
+  pintarCartera();
   el.cajeroLista.replaceChildren(...cajero.map((r, i) => {
     const fila = document.createElement("li");
     fila.className = "cajero__retirada";
@@ -7815,6 +7980,8 @@ function abrirCajero() {
 
 function cerrarCajero() {
   if (el.cajero.hidden) return false;
+  carteraContada = null;
+  el.cartera.hidden = true;
   el.cajero.hidden = true;
   el.gastosEfectivo.setAttribute("aria-expanded", "false");
   return true;
@@ -13883,6 +14050,13 @@ function bindEvents() {
   el.tramosNombre.addEventListener("animationend", () => el.tramosNombre.classList.remove("is-mal"));
   el.gastosEfectivo.addEventListener("animationend", () => el.gastosEfectivo.classList.remove("is-tic"));
   el.cajeroForm.addEventListener("submit", onSacar);
+  el.carteraSuelto.addEventListener("input", pintarCartera);
+  el.carteraSuelto.addEventListener("keydown", (event) => event.key === "Enter" && el.carteraSuelto.blur());
+  el.carteraApuntar.addEventListener("click", onApuntarCartera);
+  el.carteraCerrar.addEventListener("click", () => {
+    cerrarCartera();
+    el.cajeroCuentas.querySelector(".cajero__contar")?.focus();
+  });
   el.cajeroCantidad.addEventListener("input", () => {
     pintarPistaCoste();
     pintarGratis();
@@ -14130,6 +14304,7 @@ function bindEvents() {
       event.preventDefault();
       // Primero se cierra lo de dentro (categorías, presupuesto), y con otro Escape el panel.
       if (cerrarViajes()) el.viaje.focus();
+      else if (cerrarCartera()) el.cajeroCuentas.querySelector(".cajero__contar")?.focus();
       else if (cerrarCajero()) el.gastosEfectivo.focus();
       else if (cerrarTramos()) el.gastosTramo.focus();
       else if (cerrarPendientes()) el.gastosPendiente.focus();

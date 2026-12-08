@@ -239,6 +239,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   dice "Tienes 3.000 JPY de 🇯🇵 Japón", y con **🧳 Ponerme los 3.000 JPY**
   pasan a este, con lo que te costaron, y en el otro dejan de contar. Si los
   quitas de cualquiera de los dos, vuelven a donde estaban
+- Contar la cartera: en el efectivo, con **🧮 Contar**, pulsas cada billete que llevas (con el − o el botón derecho lo quitas) y pones lo suelto en monedas. Te dice si cuadra con lo apuntado, si faltan ("Faltan 1.000 JPY: algo pagaste sin apuntarlo", y con **+ Apuntarlo** va como gasto en efectivo) o si sobran
 - Lo que puedes sacar gratis este mes: en el mismo panel del efectivo le dices
   cuánto deja sacar sin comisión la tarjeta que tienes elegida (Revolut, 200
   EUR al mes) y te dice "te quedan 50,00 EUR de 200,00 EUR", sumando lo que has

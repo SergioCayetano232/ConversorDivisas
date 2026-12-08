@@ -1099,6 +1099,20 @@
       <div class="cajero" id="cajero" role="group" aria-labelledby="cajero-titulo" hidden>
         <p class="cajero__titulo" id="cajero-titulo" data-t="cajero.titulo">Efectivo</p>
         <ul class="cajero__cuentas" id="cajero-cuentas"></ul>
+        <div class="cartera" id="cartera" role="group" aria-labelledby="cartera-titulo" hidden>
+          <p class="cartera__titulo" id="cartera-titulo" data-t="cartera.titulo">¿Qué llevas en la cartera?</p>
+          <div class="cartera__billetes" id="cartera-billetes"></div>
+          <label class="cartera__suelto">
+            <span data-t="cartera.suelto">Monedas</span>
+            <input class="gastos__concepto cartera__suelto-campo" type="text" id="cartera-suelto" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="0" aria-label="Lo que llevas en monedas, todo junto" data-t-aria-label="cartera.sueltoAria">
+            <span class="cajero__divisa" id="cartera-divisa"></span>
+          </label>
+          <p class="cartera__total" id="cartera-total" aria-live="polite"><span class="cartera__llevas" id="cartera-llevas"></span><span class="cartera__estado" id="cartera-estado"></span></p>
+          <div class="cartera__pie">
+            <button class="gastos__apuntar cartera__apuntar" type="button" id="cartera-apuntar" hidden></button>
+            <button class="cartera__cerrar" type="button" id="cartera-cerrar" data-t="cartera.cerrar">Cerrar</button>
+          </div>
+        </div>
         <form class="cajero__nuevo" id="cajero-form" novalidate>
           <input
             class="gastos__concepto"

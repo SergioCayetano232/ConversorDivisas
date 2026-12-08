@@ -7153,6 +7153,239 @@ body::after {
   }
 }
 
+/* Contar la cartera. El botón va a la derecha de lo que queda, discreto. */
+.cajero__contar {
+  margin-left: auto;
+  padding: 1px 7px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+  transition: color var(--fast) var(--ease), border-color var(--fast) var(--ease), background-color var(--fast) var(--ease);
+}
+
+.cajero__contar:hover,
+.cajero__contar[aria-expanded="true"] {
+  border-color: var(--brass-dim);
+  background: var(--brass-ghost);
+  color: var(--brass);
+}
+
+.cajero__contar:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+.cartera {
+  --tono: var(--muted);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0 2px;
+  padding: 8px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--r-sm);
+  corner-shape: var(--forma);
+  background: var(--glass-light);
+}
+
+.cartera[data-tipo="cuadra"] { --tono: var(--jade); }
+.cartera[data-tipo="falta"] { --tono: var(--cinnabar); }
+.cartera[data-tipo="sobra"] { --tono: var(--brass); }
+
+.cartera.is-abre {
+  animation: enter var(--mid) var(--ease-out);
+}
+
+.cartera__titulo {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.cartera__billetes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.cartera__caja {
+  position: relative;
+  animation: pop var(--mid) var(--ease-spring) both;
+  animation-delay: calc(var(--i, 0) * 35ms);
+}
+
+/* Un billete pequeño: apaisado, con la trama fina de los de verdad y el
+   valor en la esquina. Al contar uno, se tiñe de latón. */
+.cartera__billete {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 58px;
+  height: 26px;
+  padding: 0 7px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 4px;
+  background:
+    repeating-linear-gradient(115deg, transparent 0 3px, color-mix(in srgb, var(--jade) 10%, transparent) 3px 4px),
+    color-mix(in srgb, var(--jade) 6%, transparent);
+  color: var(--mist);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: border-color var(--fast) var(--ease), background-color var(--fast) var(--ease), transform var(--fast) var(--ease);
+}
+
+.cartera__billete::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.cartera__billete:hover {
+  border-color: var(--brass-dim);
+  transform: translateY(-1px);
+}
+
+.cartera__billete:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+.cartera__billete.con-n {
+  border-color: var(--brass-dim);
+  background:
+    repeating-linear-gradient(115deg, transparent 0 3px, color-mix(in srgb, var(--brass) 16%, transparent) 3px 4px),
+    var(--brass-ghost);
+}
+
+.cartera__n {
+  color: var(--brass);
+  font-size: 10px;
+}
+
+/* Al sumar, el billete sube y cae en el montón; al quitar, un tirón hacia abajo. */
+.cartera__billete.is-suma {
+  animation: billete-suma 420ms var(--ease-spring);
+}
+
+.cartera__billete.is-resta {
+  animation: billete-resta 260ms var(--ease-out);
+}
+
+@keyframes billete-suma {
+  30% { transform: translateY(-5px) rotate(-3deg); }
+  70% { transform: translateY(1px) rotate(1deg); }
+}
+
+@keyframes billete-resta {
+  40% { transform: translateY(3px) scale(0.96); }
+}
+
+.cartera__menos {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 50%;
+  background: var(--graphite);
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 13px;
+  cursor: pointer;
+  animation: pop var(--fast) var(--ease-spring);
+}
+
+.cartera__menos:hover {
+  border-color: var(--cinnabar);
+  color: var(--cinnabar);
+}
+
+.cartera__suelto {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.cartera__suelto-campo {
+  width: 90px;
+  flex: 0 0 auto;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.cartera__total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin: 0;
+}
+
+.cartera__llevas {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cartera__llevas.is-tic {
+  animation: tic 260ms var(--ease-out);
+}
+
+.cartera__estado {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--tono);
+  transition: color var(--mid) var(--ease);
+}
+
+.cartera__estado.is-nuevo {
+  animation: pop var(--mid) var(--ease-spring);
+}
+
+/* Cuando cuadra, el ✓ entra con un latido: es la gracia de contar. */
+.cartera__estado.is-cuadra {
+  animation: beat 520ms var(--ease-spring);
+}
+
+.cartera__pie {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.cartera__cerrar {
+  padding: 2px 9px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.cartera__cerrar:hover {
+  color: var(--mist);
+}
+
 .cajero__divisa {
   flex-shrink: 0;
   font-family: var(--font-mono);
