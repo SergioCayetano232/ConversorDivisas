@@ -118,6 +118,7 @@ chrome.runtime.onInstalled.addListener(async (detalles) => {
   revisarAvisos();
   mezclarSync();
   avisarCambioDePais();
+  avisarCambiarAntes();
 });
 
 chrome.runtime.onStartup.addListener(() => {
@@ -2116,6 +2117,46 @@ async function avisarTaxFree() {
   }
 }
 
+async function avisarCambiarAntes() {
+  try {
+    await idiomaListo;
+    const { cambiarAvisado = {}, cambiarMirado = {}, viajes } = await chrome.storage.local.get(["cambiarAvisado", "cambiarMirado", "viajes"]);
+    if (!viajes) return;
+    const leidos = leerViajes(viajes);
+    const candidatos = porMirarCambio(leidos, cambiarAvisado, cambiarMirado);
+    if (!candidatos.length) return;
+    // Solo los viajes que siguen ahí, que si no esto crece para siempre.
+    const siguen = (memoria) => Object.fromEntries(Object.entries(memoria).filter(([id]) => leidos.lista.some((v) => v.id === id)));
+    const mirado = siguen(cambiarMirado);
+    const avisado = siguen(cambiarAvisado);
+    for (const candidato of candidatos) {
+      let aviso = null;
+      try {
+        const puntos = await serieCorta(candidato.from, candidato.to, CAMBIAR_SERIE_DIAS);
+        aviso = cambiarAntes(candidato, puntos.map((p) => p.valor));
+        mirado[candidato.viaje.id] = hoy();
+      } catch (error) {
+        // Sin conexión no cuenta como mirado: en una hora lo vuelvo a intentar.
+        console.warn(`No se pudo mirar el cambio de ${candidato.to}`, error);
+        continue;
+      }
+      if (!aviso) continue;
+      avisado[candidato.viaje.id] = candidato.desde;
+      const { titulo, cuerpo } = mensajeCambiarAntes(aviso);
+      await chrome.notifications.create(`cambiar:${aviso.from}:${aviso.to}:${aviso.viaje.id}`, {
+        type: "basic",
+        iconUrl: "icons/icon128.png",
+        title: titulo,
+        message: cuerpo,
+        priority: 1,
+      });
+    }
+    await chrome.storage.local.set({ cambiarMirado: mirado, cambiarAvisado: avisado });
+  } catch (error) {
+    console.warn("No se pudo mirar si es buen momento para cambiar", error);
+  }
+}
+
 // Una vez por viaje, como el del tax free: si alargas la vuelta, vuelve a mirar.
 async function avisarDeudas() {
   try {
@@ -2300,6 +2341,11 @@ chrome.notifications.onClicked.addListener(async (id) => {
   if (id.startsWith("archivar:")) await irAGastos(id.slice(9));
   if (id.startsWith("semana:")) await irAGastos(id.slice(7));
   if (id.startsWith("tope:")) await irAGastos(id.split(":")[1], `tope:${id.split(":")[2]}`);
+  // Con el gráfico de tres meses, que es con lo que se dijo "buen momento".
+  if (id.startsWith("cambiar:")) {
+    await chrome.storage.local.set({ rangoGrafico: CAMBIAR_SERIE_DIAS });
+    await chrome.storage.session.set({ latirMomento: true });
+  }
   if (id.startsWith("gasto:")) await irAGastos(id.split(":")[1]);
   if (id.startsWith("cobro:")) await chrome.storage.local.set({ vistaPanel: "suscripciones" });
   const [, from, to] = id.split(":");

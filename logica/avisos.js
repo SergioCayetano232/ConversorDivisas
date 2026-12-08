@@ -963,6 +963,47 @@ function mensajeTaxFree({ viaje, tax }) {
   };
 }
 
+// Cambiar antes de salir: con el viaje a dos semanas o menos, si hoy te dan más
+// que tres de cada cuatro días de los últimos tres meses, aviso. Una vez por
+// viaje y fecha de salida; y lo miro una vez al día, que pide la serie entera.
+const CAMBIAR_ANTES_DIAS = 14;
+const CAMBIAR_SERIE_DIAS = 90;
+const CAMBIAR_HORA = 10;
+
+function porMirarCambio(viajes, avisados = {}, mirados = {}, ahora = new Date()) {
+  if (ahora.getHours() < CAMBIAR_HORA) return [];
+  const hoyIso = isoLocal(ahora);
+  return (viajes?.lista ?? []).flatMap((viaje) => {
+    const { desde, to: aqui } = viaje.presupuesto ?? {};
+    if (!desde || avisados[viaje.id] === desde || mirados[viaje.id] === hoyIso) return [];
+    const faltan = diasHasta(desde, hoyIso) - 1;
+    if (faltan < 1 || faltan > CAMBIAR_ANTES_DIAS) return [];
+    const alli = destinoDelViaje(viaje, { aqui });
+    return alli && isValidCode(aqui) ? [{ viaje, from: aqui, to: alli, faltan, desde }] : [];
+  });
+}
+
+// La serie va de lo tuyo a lo de allí: más alto es que te dan más.
+function cambiarAntes(candidato, valores) {
+  const m = momento(valores);
+  if (!m || m.veredicto !== "bueno") return null;
+  return { ...candidato, momento: m, tasa: valores[valores.length - 1] };
+}
+
+function mensajeCambiarAntes({ viaje, from, to, faltan, momento: m, tasa }) {
+  const sitio = viaje.nombre || nombreDe(to);
+  const pct = numeros({ style: "percent", maximumFractionDigits: 1 });
+  return {
+    titulo: tr("cambiarAntes.titulo", { bandera: banderaDivisa(to), to }),
+    cuerpo: tr(faltan === 1 ? "cambiarAntes.cuerpoUno" : "cambiarAntes.cuerpo", {
+      sitio, n: faltan, from, to,
+      tasa: tasaLegible(tasa),
+      mejor: pct.format(Math.floor(m.posicion * 100) / 100),
+      sobre: pct.format(Math.max(m.diferencia, 0)),
+    }),
+  };
+}
+
 // Las cuentas del grupo, al día siguiente de volver: es cuando se olvida cobrar.
 // Hasta tres días después, por si esos no abriste Chrome.
 const DEUDAS_HORA = 10;

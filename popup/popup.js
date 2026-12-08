@@ -2255,6 +2255,20 @@ function transformarCurva(desde, hasta, final) {
 
 // El veredicto de arriba sale del mismo periodo que el gráfico: si cambias a
 // 7 días, "buen momento" pasa a ser respecto a esa semana.
+// Vienes del aviso de "buen momento para cambiar": que se vea dónde lo dice.
+let latirMomento = false;
+chrome.storage.session.get("latirMomento").then(({ latirMomento: latir }) => {
+  if (!latir) return;
+  chrome.storage.session.remove("latirMomento");
+  latirMomento = true;
+  if (!el.momento.hidden) pintarLatido();
+}).catch(() => {});
+
+function pintarLatido() {
+  latirMomento = false;
+  restartAnimation(el.momento, "is-recordado");
+}
+
 function pintarMomento(values) {
   const m = values ? momento(values) : null;
   el.momento.hidden = !m;
@@ -2273,6 +2287,7 @@ function pintarMomento(values) {
   el.momento.title = texto.explicacion;
   el.momento.setAttribute("aria-label", tr("momento.aria", { ...texto, dias }));
   if (cambia) restartAnimation(el.momento, "is-nuevo");
+  if (latirMomento) pintarLatido();
 
   const y = alturaEn(escalaGrafico ?? values)(m.media);
   el.lineaMedia.setAttribute("y1", y);

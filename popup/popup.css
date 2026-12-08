@@ -566,6 +566,22 @@ body::after {
   corner-shape: var(--forma);
 }
 
+/* Tres latidos con su halo, como quien te da un toque en el hombro. */
+.momento.is-recordado .momento__titulo {
+  animation: momento-latido 900ms var(--ease-spring) 3;
+}
+
+@keyframes momento-latido {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 transparent;
+  }
+  40% {
+    transform: scale(1.12);
+    box-shadow: 0 0 0 5px var(--tono-glow);
+  }
+}
+
 .momento[data-veredicto="bueno"] {
   --tono: var(--jade);
   --tono-glow: var(--jade-glow);
