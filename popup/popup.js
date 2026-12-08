@@ -576,6 +576,8 @@ let quedanSueltos = false;
 let gastos = [];
 // El que acabas de apuntar entra con su salto; los demás se quedan quietos.
 let gastoNuevo = null;
+// Solo el que acabas de apuntar (no el editado ni el movido): su icono hace su escena.
+let gastoApuntado = null;
 // Las coronas de la vez anterior: la que cambia de gasto cae con su animación.
 let reyesAntes = new Set();
 // El gasto raro que ya te he avisado: el segundo clic lo apunta. Cambiar la
@@ -5724,6 +5726,21 @@ function crearDiaGastos({ dia, gastos: suyos, totales }, peso, d) {
   return fila;
 }
 
+function montarEscena(id) {
+  const icono = el.gastosLista.querySelector(`.gastos__fila[data-id="${CSS.escape(id)}"] .gastos__icono`);
+  if (!icono) return;
+  const escena = document.createElement("span");
+  escena.className = "gastos__escena";
+  escena.setAttribute("aria-hidden", "true");
+  escena.append(...Array.from({ length: 3 }, () => document.createElement("i")));
+  icono.append(escena);
+  icono.classList.add("is-escena");
+  setTimeout(() => {
+    escena.remove();
+    icono.classList.remove("is-escena");
+  }, 1600);
+}
+
 function crearFilaGasto(gasto, i, peso, rey = false) {
   const fila = document.createElement("li");
   fila.className = "gastos__fila";
@@ -5749,6 +5766,12 @@ function crearFilaGasto(gasto, i, peso, rey = false) {
   icono.dataset.categoria = gasto.categoria;
   icono.title = nombreCategoria(gasto.categoria);
   icono.innerHTML = iconoCategoria(gasto.categoria);
+  if (gasto.id === gastoApuntado) {
+    gastoApuntado = null;
+    // La lista se pinta dos veces seguidas al apuntar: si la pongo ya, la
+    // segunda se la come. Va a la fila que quede.
+    setTimeout(() => montarEscena(gasto.id), 80);
+  }
   const que = document.createElement("button");
   que.type = "button";
   que.className = "gastos__que";
@@ -6272,6 +6295,7 @@ function onApuntarCartera() {
   if (!gasto) return;
   gastos = apuntarGasto(gastos, gasto);
   gastoNuevo = gasto.id;
+  gastoApuntado = gastoNuevo;
   sonar("moneda");
   guardarViajes();
   pintarGastos();
@@ -7317,6 +7341,7 @@ function onPagarPendiente(id) {
   gastos = apuntarGasto(gastos, gasto);
   sonar("moneda");
   gastoNuevo = gasto.id;
+  gastoApuntado = gastoNuevo;
   if (filtroCategoria && filtroCategoria !== gasto.categoria) filtroCategoria = null;
   dejarVerGasto(gasto);
   guardarViajes();
@@ -7505,6 +7530,7 @@ function onComprarPlaneada(id, fila) {
     gastos = apuntarGasto(gastos, gasto);
     sonar("moneda");
     gastoNuevo = gasto.id;
+    gastoApuntado = gastoNuevo;
     if (filtroCategoria && filtroCategoria !== gasto.categoria) filtroCategoria = null;
     dejarVerGasto(gasto);
     guardarViajes();
@@ -8987,6 +9013,7 @@ function onApuntarCuenta() {
   gastos = apuntarGasto(gastos, gasto);
   sonar("moneda");
   gastoNuevo = gasto.id;
+  gastoApuntado = gastoNuevo;
   if (filtroCategoria && filtroCategoria !== gasto.categoria) filtroCategoria = null;
   dejarVerGasto(gasto);
   guardarViajes();
@@ -10348,6 +10375,7 @@ function onApuntarGasto(event) {
   gastos = noches.length > 1 ? apuntarNoches(gastos, noches) : apuntarGasto(gastos, gasto);
   sonar("moneda");
   gastoNuevo = noches[0].id;
+  gastoApuntado = gastoNuevo;
   nochesNuevas = 1;
   el.gastosConcepto.value = "";
   pintarSugerencia(null);
@@ -10573,6 +10601,7 @@ function onRepetirGasto(original) {
   gastos = apuntarGasto(gastos, gasto);
   sonar("moneda");
   gastoNuevo = gasto.id;
+  gastoApuntado = gastoNuevo;
   if (filtroCategoria && filtroCategoria !== gasto.categoria) filtroCategoria = null;
   dejarVerGasto(gasto);
   guardarViajes();
