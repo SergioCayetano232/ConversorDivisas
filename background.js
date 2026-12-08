@@ -76,7 +76,7 @@ async function hacerMenus() {
       contexts: ["action"],
     });
   }
-  const { tema, acento } = await chrome.storage.local.get(["tema", "acento"]);
+  const { tema, acento, compacto = false } = await chrome.storage.local.get(["tema", "acento", "compacto"]);
   chrome.contextMenus.create({ id: "tema", title: tr("menu.tema"), contexts: ["action"] });
   for (const valor of TEMAS) {
     chrome.contextMenus.create({
@@ -100,6 +100,8 @@ async function hacerMenus() {
       contexts: ["action"],
     });
   }
+  chrome.contextMenus.create({ id: "tema-raya2", parentId: "tema", type: "separator", contexts: ["action"] });
+  chrome.contextMenus.create({ id: "compacto", parentId: "tema", title: tr("menu.compacto"), type: "checkbox", checked: compacto === true, contexts: ["action"] });
   chrome.contextMenus.create({ id: "idioma", title: tr("menu.idioma"), contexts: ["action"] });
   const opciones = [["auto", tr("menu.idioma.auto")], ...Object.entries(NOMBRES_IDIOMA)];
   for (const [valor, titulo] of opciones) {
@@ -219,7 +221,7 @@ chrome.storage.onChanged.addListener((cambios, zona) => {
   subirSync(cambios);
   if (cambios.categoriasPropias) ponerCategoriasPropias(cambios.categoriasPropias.newValue);
   // Si llegan del otro ordenador, el menú del icono tiene que enseñarlas.
-  if (cambios.insigniaActiva || cambios.recordatorioActivo || cambios.recordatorioHora || cambios.tema || cambios.acento) crearMenus();
+  if (cambios.insigniaActiva || cambios.recordatorioActivo || cambios.recordatorioHora || cambios.tema || cambios.acento || cambios.compacto) crearMenus();
   if (cambios.viajes) {
     revisarPresupuesto(cambios.viajes.oldValue, cambios.viajes.newValue);
     ponerTitulo();
@@ -2449,6 +2451,7 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   }
   if (String(info.menuItemId).startsWith("tema:")) chrome.storage.local.set({ tema: info.menuItemId.slice(5) });
   if (String(info.menuItemId).startsWith("acento:")) chrome.storage.local.set({ acento: info.menuItemId.slice(7) });
+  if (info.menuItemId === "compacto") chrome.storage.local.set({ compacto: info.checked });
   // El aviso es para el popup: la próxima vez que lo abras te dice en qué idioma está.
   if (String(info.menuItemId).startsWith("idioma:")) {
     chrome.storage.local.set({ [IDIOMA_KEY]: info.menuItemId.slice(7), avisarIdioma: true });

@@ -78,15 +78,33 @@ if (typeof document !== "undefined") {
     ponerAcento("laton");
   }
 
+  // Compacto: las listas más juntas. Es un sí o un no.
+  const ponerCompacto = (si) => {
+    document.documentElement.toggleAttribute("data-compacto", si === true || si === "1");
+    try {
+      localStorage.setItem("compacto", si === true || si === "1" ? "1" : "");
+    } catch {
+      // Sin localStorage solo se pierde el arranque sin saltito.
+    }
+  };
+
+  try {
+    ponerCompacto(localStorage.getItem("compacto"));
+  } catch {
+    ponerCompacto(false);
+  }
+
   if (globalThis.chrome?.storage) {
-    chrome.storage.local.get(["tema", "acento"]).then(({ tema, acento }) => {
+    chrome.storage.local.get(["tema", "acento", "compacto"]).then(({ tema, acento, compacto }) => {
       cambiarTema(tema);
       cambiarAcento(acento);
+      ponerCompacto(compacto);
     }).catch((error) => console.warn("No se pudo leer el tema", error));
     // El panel lateral sigue abierto mientras lo cambias en el menú del icono.
     chrome.storage.onChanged.addListener((cambios, zona) => {
       if (zona === "local" && cambios.tema) cambiarTema(cambios.tema.newValue);
       if (zona === "local" && cambios.acento) cambiarAcento(cambios.acento.newValue);
+      if (zona === "local" && cambios.compacto) ponerCompacto(cambios.compacto.newValue);
     });
   }
 }

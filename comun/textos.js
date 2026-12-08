@@ -1558,6 +1558,10 @@ const TEXTOS = {
     "acento.plata": "Plata",
     "acento.puesto": "Color: {nombre}",
     "funcion.acento": "Cambiar el color (latón, cobre, plata)",
+    "menu.compacto": "Modo compacto (listas más juntas)",
+    "funcion.compacto": "Modo compacto: listas más juntas",
+    "compacto.si": "Modo compacto",
+    "compacto.no": "Modo normal",
     "menu.idioma": "Idioma",
     "menu.idioma.auto": "Automático (el de Chrome)",
 
@@ -3449,6 +3453,10 @@ const TEXTOS = {
     "acento.plata": "Silver",
     "acento.puesto": "Colour: {nombre}",
     "funcion.acento": "Change the colour (brass, copper, silver)",
+    "menu.compacto": "Compact mode (tighter lists)",
+    "funcion.compacto": "Compact mode: tighter lists",
+    "compacto.si": "Compact mode",
+    "compacto.no": "Normal mode",
     "menu.idioma": "Language",
     "menu.idioma.auto": "Automatic (Chrome's)",
 

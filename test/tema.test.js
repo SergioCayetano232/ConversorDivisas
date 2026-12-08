@@ -66,3 +66,11 @@ test("cada color tiene su nombre en los dos idiomas", () => {
   const { ACENTOS } = require("../comun/tema.js");
   for (const a of ACENTOS) for (const idioma of ["es", "en"]) assert.ok(TEXTOS[idioma][`acento.${a}`], `${idioma} ${a}`);
 });
+
+test("el modo compacto va en la copia y a tus otros ordenadores, solo si es sí o no", () => {
+  assert.equal(limpiarCopia({ compacto: true }).compacto, true);
+  assert.equal(limpiarCopia({ compacto: false }).compacto, false);
+  assert.equal("compacto" in limpiarCopia({ compacto: "si" }), false);
+  assert.equal(limpiarSync({ compacto: true }).compacto, true);
+  for (const idioma of ["es", "en"]) assert.ok(TEXTOS[idioma]["menu.compacto"]);
+});

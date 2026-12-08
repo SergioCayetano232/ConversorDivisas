@@ -12162,6 +12162,7 @@ function hacerAtajo(accion) {
   else if (accion === "destino") el.to.click();
   else if (accion === "ayuda") abrirAyuda();
   else if (accion === "acento") cambiarDeAcento();
+  else if (accion === "compacto") cambiarCompacto();
   else if (accion === "gastos") viajeBandeja(el.abrirGastos, el.gastos, () => (el.gastos.hidden ? abrirGastos() : cerrarGastos()?.focus()));
   else if (accion === "cuenta") (el.cuenta.hidden ? abrirCuenta() : cerrarCuenta()?.focus());
   else if (accion === "comparar") (el.comparar.hidden ? abrirComparar() : cerrarComparar()?.focus());
@@ -12197,6 +12198,12 @@ function hacerAtajo(accion) {
 let funcionesHalladas = [];
 let funcionElegida = 0;
 let focoAntesDeFunciones = null;
+
+function cambiarCompacto() {
+  const si = !document.documentElement.hasAttribute("data-compacto");
+  chrome.storage.local.set({ compacto: si }).catch((error) => console.warn("No se pudo guardar el modo compacto", error));
+  avisar(tr(si ? "compacto.si" : "compacto.no"), true);
+}
 
 // Del buscador: el siguiente metal. Lo guardo y tema.js lo pone, aquí y en el
 // panel lateral si lo tienes abierto.

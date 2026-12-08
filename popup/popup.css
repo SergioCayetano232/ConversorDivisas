@@ -11511,6 +11511,32 @@ button.tramos__dia.is-sin:focus-visible {
   transform-origin: 50% 20%;
 }
 
+/* Modo compacto: las filas de gastos e historial de 24 a 20 px y casi
+   pegadas, para ver más del viaje sin desplazar. Los toques siguen siendo
+   botones enteros, solo más bajos. */
+:root[data-compacto] :is(.gastos__lista, .historial__lista) {
+  gap: 1px;
+}
+
+:root[data-compacto] :is(.gastos__texto, .historial__copiar) {
+  height: 20px;
+  font-size: 10.5px;
+}
+
+:root[data-compacto] :is(.gastos__quitar, .gastos__repetir, .historial__usar) {
+  width: 20px;
+  height: 20px;
+}
+
+:root[data-compacto] .gastos__dia {
+  padding: 2px 2px 0;
+}
+
+:root[data-compacto] .gastos__barra {
+  margin-top: 1px;
+  height: 2px;
+}
+
 /* Al apuntarlo, su icono hace una escena más larga que la de pasar por
    encima: el taxi llega con rayas de velocidad, la comida humea, la cama
    suelta una zeta, la entrada tira confeti y la bolsa cae y levanta polvo.
