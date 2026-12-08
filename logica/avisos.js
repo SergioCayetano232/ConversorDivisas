@@ -797,6 +797,7 @@ function viajesSinApuntar(viajes, hoyIso = hoy()) {
   return (viajes?.lista ?? [])
     .filter((v) => (v.presupuesto?.desde || v.gastos.length > 0) && diaDelViaje(v.presupuesto, v.gastos, hoyIso))
     .filter((v) => !v.gastos.some((g) => isoLocal(new Date(g.cuando)) === hoyIso))
+    .filter((v) => !(v.tranquilos ?? []).includes(hoyIso))
     .sort((a, b) => (b.id === viajes.activo) - (a.id === viajes.activo));
 }
 

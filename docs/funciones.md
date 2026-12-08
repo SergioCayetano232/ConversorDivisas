@@ -426,6 +426,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   recuerda con una notificación, una vez al día. Pulsándola se abren los gastos
   de ese viaje. Con clic derecho en el icono lo pasas a las ocho o a las diez,
   o lo quitas
+- "Hoy no he gastado nada": la notificación de las nueve trae **🧘 Nada, hoy no he gastado**, y ese día ya no sale a rayas como un olvido (con **Deshacer** en la siguiente). En la lista, pulsando el hueco de "3 días sin gastos" los marcas igual: se queda liso y en verde
 - Tu semana de viaje: en los viajes con fechas, cada siete días (y no el último,
   que tiene su resumen) a esa misma hora te llega lo de la semana: "300,00 EUR
   en 7 días, 42,86 al día", dónde se fue más ("🍽️ Comida, un 67 %") y, desde la

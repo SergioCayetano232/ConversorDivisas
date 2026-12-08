@@ -2007,11 +2007,13 @@ async function recordarGastos() {
     if (!viaje) return;
     await chrome.storage.local.set({ recordatorioAvisado: hoy() });
     const { titulo, cuerpo } = mensajeRecordatorio(viaje);
-    await chrome.notifications.create(`recordatorio:${viaje.id}`, {
+    // Con el día en el id: si lo pulsas pasada la medianoche, el que cuenta es el del aviso.
+    await chrome.notifications.create(`recordatorio:${viaje.id}:${hoy()}`, {
       type: "basic",
       iconUrl: "icons/icon128.png",
       title: titulo,
       message: cuerpo,
+      buttons: [{ title: tr("tranquilo.boton") }],
       priority: 1,
     });
   } catch (error) {
@@ -2178,6 +2180,32 @@ async function archivarDesdeAviso(viajeId, deshacer = false) {
   }
 }
 
+// "Hoy no he gastado nada", desde el recordatorio de la noche. El día no sale en
+// la lista como un olvido, y la notificación que queda deja deshacerlo.
+async function hoyTranquilo(notificacion, deshacer = false) {
+  const [, viajeId, dia] = notificacion.split(":");
+  try {
+    await idiomaListo;
+    const guardado = await chrome.storage.local.get(["viajes", "gastosViaje", "presupuestoViaje"]);
+    const despues = marcarTranquilo(leerViajes(guardado.viajes, guardado.gastosViaje, guardado.presupuestoViaje), viajeId, dia, !deshacer);
+    if (!despues) return;
+    await chrome.storage.local.set({ viajes: despues });
+    await chrome.storage.local.remove(["gastosViaje", "presupuestoViaje"]);
+    if (deshacer) return;
+    const viaje = despues.lista.find((v) => v.id === viajeId);
+    await chrome.notifications.create(`tranquilo:${viajeId}:${dia}`, {
+      type: "basic",
+      iconUrl: "icons/icon128.png",
+      title: tr("tranquilo.hecho"),
+      message: viaje.nombre ? tr("tranquilo.hechoEn", { viaje: viaje.nombre }) : tr("tranquilo.hechoCuerpo"),
+      buttons: [{ title: tr("archivar.deshacer") }],
+      priority: 0,
+    });
+  } catch (error) {
+    console.warn("No se pudo apuntar el día sin gastos", error);
+  }
+}
+
 // Tampoco depende del recordatorio: lo pusiste tú con su fecha, y quieres que salte.
 async function avisarPendientes() {
   try {
@@ -2247,7 +2275,7 @@ async function abrirConGastos() {
 
 chrome.notifications.onClicked.addListener(async (id) => {
   chrome.notifications.clear(id);
-  if (id.startsWith("recordatorio:")) await irAGastos(id.slice(13));
+  if (id.startsWith("recordatorio:")) await irAGastos(id.split(":")[1]);
   if (id.startsWith("taxfree:")) await irAGastos(id.slice(8));
   if (id.startsWith("deudas:")) await irAGastos(id.slice(7), "gente");
   if (id.startsWith("pendiente:")) await irAGastos(id.slice(10));
@@ -2294,6 +2322,8 @@ chrome.notifications.onButtonClicked.addListener((id) => {
   if (id.startsWith("gasto:")) deshacerGastoBarra(id);
   if (id.startsWith("archivar:")) archivarDesdeAviso(id.slice(9));
   if (id.startsWith("archivado:")) archivarDesdeAviso(id.slice(10), true);
+  if (id.startsWith("recordatorio:")) hoyTranquilo(id);
+  if (id.startsWith("tranquilo:")) hoyTranquilo(id, true);
 });
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {

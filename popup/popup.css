@@ -7630,6 +7630,50 @@ body::after {
   50% { transform: translateY(-1px) scale(1.12); }
 }
 
+/* Pulsable: se marca como "a propósito". Al pasar el ratón ya se asoma el verde. */
+.gastos__hueco {
+  cursor: pointer;
+  transition: border-color var(--mid) var(--ease), background-color var(--mid) var(--ease),
+    color var(--mid) var(--ease);
+}
+
+.gastos__hueco:hover {
+  border-color: color-mix(in srgb, var(--jade) 50%, transparent);
+  color: var(--mist);
+}
+
+.gastos__hueco:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+/* Días sin gastos porque tú lo dices: liso, en verde y sin cursiva de duda. */
+.gastos__hueco.is-tranquilo {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--jade) 45%, transparent);
+  background: color-mix(in srgb, var(--jade) 10%, transparent);
+  color: var(--jade);
+  font-style: normal;
+}
+
+.gastos__hueco.is-tranquilo .gastos__hueco-zen {
+  animation-duration: 6s;
+}
+
+/* El trazo a rayas se cierra: entra con un pequeño sello. */
+.gastos__hueco.is-sellado {
+  animation: hueco-sello 480ms var(--ease-spring);
+}
+
+.gastos__hueco.is-suelto {
+  animation: tic 260ms var(--ease-out);
+}
+
+@keyframes hueco-sello {
+  from { transform: scale(1.12); }
+  45% { transform: scale(0.96); }
+}
+
 /* Debajo del nombre del día, lo que gastaste al lado del día que más. */
 /* La nota del día, en cursiva bajo su nombre, como escrita a mano en un diario. */
 .gastos__dia-nota,

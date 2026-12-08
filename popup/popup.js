@@ -5518,19 +5518,53 @@ function pintarBotonGasto() {
   );
 }
 
-function crearHueco({ dias, desde, hasta }, d) {
+function crearHueco(hueco, d) {
+  const { dias, desde, hasta } = hueco;
+  // Todos marcados, ya no es un olvido: va liso y en verde. Con alguno a medias,
+  // sigue a rayas, que los otros días aún pueden ser un olvido.
+  const tranquilo = tranquilosDelHueco(hueco, viajeActivo(viajes).tranquilos) === dias;
   const fila = document.createElement("li");
   fila.className = "gastos__hueco";
+  fila.classList.toggle("is-tranquilo", tranquilo);
+  fila.dataset.desde = desde;
   fila.style.setProperty("--d", Math.min(d, 8));
+  fila.tabIndex = 0;
+  fila.setAttribute("role", "button");
+  fila.setAttribute("aria-pressed", String(tranquilo));
   const zen = document.createElement("span");
   zen.className = "gastos__hueco-zen";
   zen.setAttribute("aria-hidden", "true");
   zen.textContent = "🧘";
   const texto = document.createElement("span");
-  texto.textContent = dias === 1 ? tr("gastos.huecoUno", { dia: nombreDia(desde) }) : tr("gastos.hueco", { n: dias });
+  const clave = tranquilo ? "tranquilo" : "gastos";
+  texto.textContent = dias === 1 ? tr(`${clave}.huecoUno`, { dia: nombreDia(desde) }) : tr(`${clave}.hueco`, { n: dias });
   fila.append(zen, texto);
-  if (dias > 1) fila.title = tr("gastos.huecoTitulo", { desde: fechaCorta(desde), hasta: fechaCorta(hasta) });
+  const fechas = dias > 1 ? `${tr("gastos.huecoTitulo", { desde: fechaCorta(desde), hasta: fechaCorta(hasta) })}. ` : "";
+  fila.title = fechas + tr(tranquilo ? "tranquilo.quitar" : "tranquilo.marcar");
+  const cambiar = () => onHuecoTranquilo(hueco, !tranquilo);
+  // Sin foco al pulsarlo: el foco hacía scroll, el día de arriba (que se queda
+  // pegado) le caía encima y el clic acababa en él.
+  fila.addEventListener("mousedown", (event) => event.preventDefault());
+  fila.addEventListener("click", cambiar);
+  fila.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    cambiar();
+  });
   return fila;
+}
+
+function onHuecoTranquilo(hueco, poner) {
+  const viaje = viajeActivo(viajes);
+  viajes = cambiarViaje(viajes, viaje.id, { tranquilos: cambiarTranquilos(viaje.tranquilos, diasDelHueco(hueco), poner) });
+  guardarViajes();
+  pintarGastos();
+  const fila = el.gastosLista.querySelector(`.gastos__hueco[data-desde="${hueco.desde}"]`);
+  if (fila) {
+    fila.style.animationDelay = "0ms";
+    restartAnimation(fila, poner ? "is-sellado" : "is-suelto");
+    if (document.activeElement === document.body) fila.focus({ preventScroll: true });
+  }
 }
 
 // Como la cabecera de un día, pero sin barra: no se comparan con los días.

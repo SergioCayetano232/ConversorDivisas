@@ -326,6 +326,46 @@ function ponerNotaDia(notas, dia, texto) {
   return limpia ? leerNotasDia({ ...resto, [dia]: limpia }) : resto;
 }
 
+// Los días que dijiste que no gastaste nada, desde el aviso de la noche o
+// pulsando el hueco de la lista. Un día así no es un olvido.
+const TRANQUILOS_MAX = 120;
+
+function leerTranquilos(guardado) {
+  if (!Array.isArray(guardado)) return [];
+  return [...new Set(guardado.filter(esIso))].sort((a, b) => b.localeCompare(a)).slice(0, TRANQUILOS_MAX);
+}
+
+// Si el día ya estaba, se quita: así el mismo botón sirve para deshacer.
+function cambiarTranquilos(tranquilos, dias, poner = true) {
+  const actuales = new Set(leerTranquilos(tranquilos));
+  for (const dia of dias.filter(esIso)) {
+    if (poner) actuales.add(dia);
+    else actuales.delete(dia);
+  }
+  return leerTranquilos([...actuales]);
+}
+
+function marcarTranquilo(viajes, viajeId, dia, poner = true) {
+  const viaje = viajes?.lista?.find((v) => v.id === viajeId);
+  if (!viaje || !esIso(dia)) return null;
+  const tranquilos = cambiarTranquilos(viaje.tranquilos, [dia], poner);
+  const { tranquilos: _, ...resto } = viaje;
+  const nuevo = tranquilos.length ? { ...resto, tranquilos } : resto;
+  return { ...viajes, lista: viajes.lista.map((v) => (v.id === viajeId ? nuevo : v)) };
+}
+
+// Los días de un hueco, del primero al último.
+function diasDelHueco({ desde, dias }) {
+  const [a, m, d] = desde.split("-").map(Number);
+  return Array.from({ length: dias }, (_, i) => isoLocal(new Date(a, m - 1, d + i)));
+}
+
+// Cuántos días del hueco dijiste tú que fueron sin gastos.
+function tranquilosDelHueco(hueco, tranquilos) {
+  const marcados = new Set(leerTranquilos(tranquilos));
+  return diasDelHueco(hueco).filter((dia) => marcados.has(dia)).length;
+}
+
 const leerViaje = (v) => ({
   id: v.id, nombre: limpiarNombreViaje(v.nombre), gastos: leerGastos(v.gastos), presupuesto: leerPresupuesto(v.presupuesto),
   cajero: leerRetiradas(v.cajero), personas: leerPersonas(v.personas), color: leerColorViaje(v.color),
@@ -337,6 +377,7 @@ const leerViaje = (v) => ({
   ...(leerGastos(v.empresa).length ? { empresa: leerGastos(v.empresa) } : {}),
   ...(leerListo(v.listo).length ? { listo: leerListo(v.listo) } : {}),
   ...(Object.keys(leerNotasDia(v.notasDia)).length ? { notasDia: leerNotasDia(v.notasDia) } : {}),
+  ...(leerTranquilos(v.tranquilos).length ? { tranquilos: leerTranquilos(v.tranquilos) } : {}),
 });
 
 // Sin archivados no lo guardo: así lo de antes sale igual que siempre.
