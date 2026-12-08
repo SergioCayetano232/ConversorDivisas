@@ -418,6 +418,23 @@ function desglose(gastos) {
     .sort((a, b) => b.total - a.total);
 }
 
+// Los arcos del rosco, en fracciones de vuelta. Una rayita entre trozo y trozo
+// para que se distingan, pero a los muy finos no se la quito: se comería el arco.
+const ROSCO_HUECO = 0.012;
+function arcosRosco(trozos) {
+  const buenos = (Array.isArray(trozos) ? trozos : []).filter((t) => t.fraccion > 0);
+  const total = buenos.reduce((s, t) => s + t.fraccion, 0);
+  if (!total) return [];
+  const hueco = buenos.length > 1 ? ROSCO_HUECO : 0;
+  let desde = 0;
+  return buenos.map((t) => {
+    const parte = t.fraccion / total;
+    const arco = { categoria: t.categoria, desde, hasta: desde + Math.max(parte - hueco, parte / 2) };
+    desde += parte;
+    return arco;
+  });
+}
+
 function apuntarGasto(lista, gasto) {
   if (!esGastoBueno(gasto)) return lista;
   return [gasto, ...lista].slice(0, GASTOS_MAX);

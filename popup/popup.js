@@ -5350,7 +5350,7 @@ function pintarDesglose() {
     return;
   }
   const alDia = categoriasAlDia(gastos);
-  el.desglose.replaceChildren(...trozos.map(({ categoria, total, fraccion, to }, i) => {
+  el.desglose.replaceChildren(crearRosco(trozos), ...trozos.map(({ categoria, total, fraccion, to }, i) => {
     const boton = document.createElement("button");
     boton.type = "button";
     boton.className = "desglose__trozo";
@@ -5378,6 +5378,30 @@ function pintarDesglose() {
     return boton;
   }));
   pintarBotonHoras(trozos.length);
+}
+
+// El rosco de las categorías, delante de las pastillas. Se abre en abanico al
+// abrir el panel o cuando cambia el reparto, no en cada repintado.
+const COLOR_CATEGORIA = { comida: "--viaje-coral", transporte: "--viaje-azul", alojamiento: "--viaje-lila", ocio: "--viaje-rosa", compras: "--viaje-jade" };
+let repartoRosco = "";
+
+function crearRosco(trozos) {
+  const rosco = document.createElement("span");
+  rosco.className = "desglose__rosco";
+  rosco.setAttribute("aria-hidden", "true");
+  const arcos = arcosRosco(trozos);
+  const paradas = arcos.flatMap(({ categoria, desde, hasta }, i) => {
+    const base = `var(${COLOR_CATEGORIA[categoria] ?? "--brass"})`;
+    // Filtrando, la tuya entera y las demás apagadas.
+    const color = filtroCategoria && filtroCategoria !== categoria ? `color-mix(in srgb, ${base} 22%, transparent)` : base;
+    const siguiente = arcos[i + 1]?.desde ?? 1;
+    return [`${color} ${desde}turn ${hasta}turn`, `transparent ${hasta}turn ${siguiente}turn`];
+  });
+  rosco.style.background = `conic-gradient(${paradas.join(", ")})`;
+  const reparto = arcos.map((a) => `${a.categoria}:${a.hasta.toFixed(3)}`).join();
+  if (cascadaGastos || reparto !== repartoRosco) rosco.classList.add("is-abriendo");
+  repartoRosco = reparto;
+  return rosco;
 }
 
 // Al final de las categorías, la franja que más se lleva. Abre el reparto por horas.

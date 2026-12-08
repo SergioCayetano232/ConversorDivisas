@@ -12113,6 +12113,36 @@ button.tramos__dia.is-sin:focus-visible {
   scrollbar-width: none;
 }
 
+/* El rosco: el reparto de un vistazo, delante de las pastillas. El agujero y
+   el abanico van en la máscara, así el degradado de colores queda limpio. */
+@property --rosco-abre { syntax: "<number>"; inherits: false; initial-value: 1; }
+
+.desglose__rosco {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  --rosco-abre: 1;
+  mask:
+    radial-gradient(circle, transparent 5px, #000 5.5px),
+    conic-gradient(#000 calc(var(--rosco-abre) * 1turn), transparent 0);
+  mask-composite: intersect;
+  filter: drop-shadow(0 0 3px var(--brass-glow));
+  transition: background var(--mid) var(--ease);
+}
+
+.desglose__rosco.is-abriendo {
+  animation: rosco-abre 900ms var(--ease-out) both;
+}
+
+@keyframes rosco-abre {
+  from { --rosco-abre: 0; rotate: -110deg; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desglose__rosco.is-abriendo { animation: none; }
+}
+
 /* Cada categoría con su color, de los mismos seis de los viajes: el borde, el
    icono y lo que pesa, que en dorado flojo apenas se veía. Probé a marcar el
    final del relleno con un filo, pero cruzaba los iconos. Las tuyas y las
