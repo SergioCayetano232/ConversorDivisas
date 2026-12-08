@@ -119,6 +119,7 @@ chrome.runtime.onInstalled.addListener(async (detalles) => {
   mezclarSync();
   avisarCambioDePais();
   avisarCambiarAntes();
+  avisarSubidas();
 });
 
 chrome.runtime.onStartup.addListener(() => {
@@ -2314,6 +2315,40 @@ async function avisarCobros() {
   }
 }
 
+// Una vez al día y con la tasa recién pedida: la del popup puede ser de ayer.
+async function avisarSubidas() {
+  try {
+    await idiomaListo;
+    const { suscripciones, subidasAvisadas, subidasMirado } = await chrome.storage.local.get(["suscripciones", "subidasAvisadas", "subidasMirado"]);
+    const lista = leerSuscripciones(suscripciones);
+    if (!lista.length || subidasMirado === hoy()) return;
+    const tasas = {};
+    for (const to of new Set(lista.map((s) => s.to))) {
+      try {
+        const rates = await todasLasTasas(to);
+        tasas[to] = Object.fromEntries(Object.entries(rates ?? {}).filter(([, r]) => r > 0).map(([code, r]) => [code, 1 / r]));
+      } catch (error) {
+        console.warn(`No se pudieron pedir las tasas de ${to}`, error);
+      }
+    }
+    if (!Object.keys(tasas).length) return;
+    const { nuevas, avisadas } = subidasSuscripciones(lista, tasas, subidasAvisadas);
+    await chrome.storage.local.set({ subidasAvisadas: avisadas, subidasMirado: hoy() });
+    if (!nuevas.length) return;
+    await chrome.storage.session.set({ subidasNuevas: nuevas.map((f) => f.id) });
+    const { titulo, cuerpo } = mensajeSubidas(nuevas);
+    await chrome.notifications.create(`subida:${nuevas[0].id}`, {
+      type: "basic",
+      iconUrl: "icons/icon128.png",
+      title: titulo,
+      message: cuerpo,
+      priority: 1,
+    });
+  } catch (error) {
+    console.warn("No se pudo mirar si te suben las suscripciones", error);
+  }
+}
+
 // Te lleva a ese viaje con los gastos ya abiertos, que es a lo que vienes.
 async function irAGastos(viajeId, que = true) {
   const { viajes } = await chrome.storage.local.get("viajes");
@@ -2347,7 +2382,7 @@ chrome.notifications.onClicked.addListener(async (id) => {
     await chrome.storage.session.set({ latirMomento: true });
   }
   if (id.startsWith("gasto:")) await irAGastos(id.split(":")[1]);
-  if (id.startsWith("cobro:")) await chrome.storage.local.set({ vistaPanel: "suscripciones" });
+  if (id.startsWith("cobro:") || id.startsWith("subida:")) await chrome.storage.local.set({ vistaPanel: "suscripciones" });
   const [, from, to] = id.split(":");
   if (isValidCode(from) && isValidCode(to)) await chrome.storage.local.set({ lastPair: { from, to } });
   try {

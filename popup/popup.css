@@ -13669,6 +13669,26 @@ button.tramos__dia.is-sin:focus-visible {
   color: var(--mist);
 }
 
+/* La que te avisó que sube: la marca late en rojo y la fila se enciende un momento. */
+.suscripcion.is-subida {
+  animation: subida-fila 1.6s var(--ease-out);
+}
+
+.suscripcion.is-subida .suscripcion__cambio {
+  animation: subida-marca 700ms var(--ease-spring) 3;
+}
+
+@keyframes subida-fila {
+  from { background: color-mix(in srgb, var(--cinnabar) 16%, transparent); }
+}
+
+@keyframes subida-marca {
+  40% {
+    transform: translateY(-2px) scale(1.15);
+    box-shadow: 0 0 0 4px var(--cinnabar-glow);
+  }
+}
+
 .suscripcion__cambio {
   --tono: var(--muted);
   min-width: 42px;

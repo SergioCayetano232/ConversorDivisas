@@ -435,6 +435,47 @@ function cuentaSuscripciones(lista, tasas = {}) {
   return { filas, totales: [...totales.values()].sort((a, b) => b.n - a.n) };
 }
 
+// Si solo por el cambio una suscripción te sale un 5 % más cara que al darte de
+// alta, aviso. Una vez cada vez que lo pasa: si vuelve a bajar, se rearma.
+const SUBIDA_SUSCRIPCION = 0.05;
+
+function subidasSuscripciones(lista, tasas = {}, avisadas = []) {
+  const { filas } = cuentaSuscripciones(lista, tasas);
+  const ya = new Set(Array.isArray(avisadas) ? avisadas : []);
+  const suben = filas.filter((f) => f.cambio !== null && f.cambio >= SUBIDA_SUSCRIPCION);
+  // Sin tasa hoy no sé si bajó: me la guardo como estaba.
+  const sinSaber = filas.filter((f) => f.cambio === null && ya.has(f.id));
+  return {
+    nuevas: suben.filter((f) => !ya.has(f.id)),
+    avisadas: [...suben, ...sinSaber].map((f) => f.id),
+  };
+}
+
+function mensajeSubidas(nuevas) {
+  const dinero = (n, to) => `${numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)} ${to}`;
+  const pct = (n) => numeros({ style: "percent", maximumFractionDigits: 1 }).format(n);
+  if (nuevas.length === 1) {
+    const [f] = nuevas;
+    const meses = f.periodo === "mes" ? 1 : 12;
+    return {
+      titulo: tr("subida.titulo", { nombre: f.nombre, pct: pct(f.cambio) }),
+      cuerpo: tr("subida.cuerpo", {
+        importe: dinero(f.importe, f.divisa),
+        hoy: dinero(f.alMes * meses, f.to),
+        antes: dinero(f.importe * f.tasa, f.to),
+        anio: dinero(f.diferenciaAnio, f.to),
+      }),
+    };
+  }
+  const divisas = new Set(nuevas.map((f) => f.to));
+  const lista = nuevas.map((f) => `${f.nombre} +${pct(f.cambio)}`).join(" · ");
+  const anio = divisas.size === 1 ? nuevas.reduce((suma, f) => suma + f.diferenciaAnio, 0) : null;
+  return {
+    titulo: tr("subida.tituloVarias", { n: nuevas.length }),
+    cuerpo: anio === null ? lista : `${lista}. ${tr("subida.alAnio", { anio: dinero(anio, [...divisas][0]) })}`,
+  };
+}
+
 // El día de alta es el primer cobro: luego cada mes, o cada año, ese mismo día.
 // En los meses cortos, el último: la que empezó un 31 cobra el 30 de noviembre.
 function proximoCobro(s, hoyIso = hoy()) {

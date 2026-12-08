@@ -564,6 +564,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   pusiste de alta, con una raya debajo que se llena según se acerca. Y el día
   antes, a partir de las nueve, te salta una notificación con lo que será en la
   tuya al cambio de hoy ("Mañana te cobra Netflix: 15,49 USD ≈ 14,14 EUR")
+- Si una suscripción te sube por el cambio: el día que pasa de un 5 % más cara que al darte de alta, te salta una notificación ("📈 Netflix te sale un 15,2 % más cara · … Al año, 22,30 EUR más"). Una vez cada vez que lo pasa; pulsándola se abre la pestaña con esa latiendo
 - Pastillas con tus últimos pares, para cambiar de uno a otro con un clic. Con
   la chincheta que sale al pasar el ratón fijas uno, y ese ya no se va aunque
   cambies mucho de par. Hasta tres. El que tienes puesto, con la `F`

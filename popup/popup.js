@@ -3010,6 +3010,15 @@ const fechaSuscripcion = (iso, formato) => {
 const mesYAnio = (iso) => fechaSuscripcion(iso, { month: "short", year: "numeric" });
 const diaDeAlta = (iso) => fechaSuscripcion(iso, { day: "numeric", month: "long", year: "numeric" });
 
+// Las que acaban de avisar que suben: al abrir desde la notificación, laten.
+let subidasRecientes = new Set();
+chrome.storage.session.get("subidasNuevas").then(({ subidasNuevas }) => {
+  if (!Array.isArray(subidasNuevas)) return;
+  chrome.storage.session.remove("subidasNuevas");
+  subidasRecientes = new Set(subidasNuevas);
+  pintarSuscripciones();
+}).catch(() => {});
+
 function pintarSuscripciones() {
   const { filas, totales } = cuentaSuscripciones(suscripciones, tasasSuscripciones);
   if (totales.length) {
@@ -3072,6 +3081,7 @@ function pintarSuscripciones() {
       marca.dataset.tono = f.cambio > 0 ? "sube" : f.cambio < 0 ? "baja" : "igual";
       marca.textContent = f.cambio === 0 ? "=" : `${f.cambio > 0 ? "▲" : "▼"} ${tr("pct", { n: nfDias.format(Math.abs(f.cambio) * 100) })}`;
       cifras.append(marca);
+      if (subidasRecientes.has(f.id) && f.cambio > 0) fila.classList.add("is-subida");
       fila.title = f.cambio === 0
         ? tr("suscripciones.filaIgual", { fecha: diaDeAlta(f.alta) })
         : tr(f.cambio > 0 ? "suscripciones.filaSube" : "suscripciones.filaBaja", {
