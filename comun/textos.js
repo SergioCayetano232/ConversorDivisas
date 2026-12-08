@@ -1543,6 +1543,11 @@ const TEXTOS = {
     "menu.tema.auto": "Automático (el del sistema)",
     "menu.tema.claro": "Claro",
     "menu.tema.oscuro": "Oscuro",
+    "acento.laton": "Latón",
+    "acento.cobre": "Cobre",
+    "acento.plata": "Plata",
+    "acento.puesto": "Color: {nombre}",
+    "funcion.acento": "Cambiar el color (latón, cobre, plata)",
     "menu.idioma": "Idioma",
     "menu.idioma.auto": "Automático (el de Chrome)",
 
@@ -3419,6 +3424,11 @@ const TEXTOS = {
     "menu.tema.auto": "Automatic (the system's)",
     "menu.tema.claro": "Light",
     "menu.tema.oscuro": "Dark",
+    "acento.laton": "Brass",
+    "acento.cobre": "Copper",
+    "acento.plata": "Silver",
+    "acento.puesto": "Colour: {nombre}",
+    "funcion.acento": "Change the colour (brass, copper, silver)",
     "menu.idioma": "Language",
     "menu.idioma.auto": "Automatic (Chrome's)",
 

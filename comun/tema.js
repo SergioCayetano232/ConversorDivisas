@@ -7,6 +7,12 @@ const leerTema = (valor) => (TEMAS.includes(valor) ? valor : "auto");
 // Todo lo del claro vive dentro de un @media. En vez de repetirlo con una
 // clase, le cambio la condición a la regla: siempre, nunca o la suya.
 const MEDIA_CLARO = "(prefers-color-scheme: light)";
+
+// El color de acento: el latón de siempre, cobre o plata. Solo cambia el
+// dorado; el verde y el rojo siguen diciendo lo que dicen.
+const ACENTOS = ["laton", "cobre", "plata"];
+const leerAcento = (valor) => (ACENTOS.includes(valor) ? valor : "laton");
+const siguienteAcento = (valor) => ACENTOS[(ACENTOS.indexOf(leerAcento(valor)) + 1) % ACENTOS.length];
 const mediaDeTema = (tema) => ({ claro: "all", oscuro: "not all" })[leerTema(tema)] ?? MEDIA_CLARO;
 
 if (typeof document !== "undefined") {
@@ -48,15 +54,43 @@ if (typeof document !== "undefined") {
     ponerTema("auto");
   }
 
+  const ponerAcento = (acento) => {
+    document.documentElement.dataset.acento = leerAcento(acento);
+  };
+
+  const cambiarAcento = (acento) => {
+    if (leerAcento(acento) === document.documentElement.dataset.acento) return;
+    // El metal se funde solo (los colores van con @property); las manchas, con esto.
+    const raiz = document.documentElement;
+    raiz.classList.add("is-cambiando-tema");
+    setTimeout(() => raiz.classList.remove("is-cambiando-tema"), 700);
+    ponerAcento(acento);
+    try {
+      localStorage.setItem("acento", leerAcento(acento));
+    } catch {
+      // Igual que con el tema: solo se pierde el arranque sin parpadeo.
+    }
+  };
+
+  try {
+    ponerAcento(localStorage.getItem("acento"));
+  } catch {
+    ponerAcento("laton");
+  }
+
   if (globalThis.chrome?.storage) {
-    chrome.storage.local.get("tema").then(({ tema }) => cambiarTema(tema)).catch((error) => console.warn("No se pudo leer el tema", error));
+    chrome.storage.local.get(["tema", "acento"]).then(({ tema, acento }) => {
+      cambiarTema(tema);
+      cambiarAcento(acento);
+    }).catch((error) => console.warn("No se pudo leer el tema", error));
     // El panel lateral sigue abierto mientras lo cambias en el menú del icono.
     chrome.storage.onChanged.addListener((cambios, zona) => {
       if (zona === "local" && cambios.tema) cambiarTema(cambios.tema.newValue);
+      if (zona === "local" && cambios.acento) cambiarAcento(cambios.acento.newValue);
     });
   }
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { TEMAS, leerTema, MEDIA_CLARO, mediaDeTema };
+  module.exports = { TEMAS, leerTema, MEDIA_CLARO, mediaDeTema, ACENTOS, leerAcento, siguienteAcento };
 }

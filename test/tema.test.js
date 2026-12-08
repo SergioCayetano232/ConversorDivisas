@@ -44,3 +44,25 @@ test("el CSS sigue escribiendo el claro como lo busco", () => {
     assert.ok(fs.readFileSync(`${__dirname}/../${hoja}`, "utf8").includes(`@media ${MEDIA_CLARO}`), hoja);
   }
 });
+
+test("el color: latón si no hay otro, y el siguiente da la vuelta", () => {
+  const { ACENTOS, leerAcento, siguienteAcento } = require("../comun/tema.js");
+  assert.deepEqual(ACENTOS, ["laton", "cobre", "plata"]);
+  assert.equal(leerAcento(undefined), "laton", "los de antes siguen en latón");
+  assert.equal(leerAcento("oro"), "laton");
+  assert.equal(leerAcento("cobre"), "cobre");
+  assert.equal(siguienteAcento("laton"), "cobre");
+  assert.equal(siguienteAcento("plata"), "laton");
+  assert.equal(siguienteAcento(null), "cobre");
+});
+
+test("el color va en la copia y a tus otros ordenadores", () => {
+  assert.equal(limpiarCopia({ acento: "plata" }).acento, "plata");
+  assert.equal("acento" in limpiarCopia({ acento: "verde" }), false);
+  assert.equal(limpiarSync({ acento: "cobre" }).acento, "cobre");
+});
+
+test("cada color tiene su nombre en los dos idiomas", () => {
+  const { ACENTOS } = require("../comun/tema.js");
+  for (const a of ACENTOS) for (const idioma of ["es", "en"]) assert.ok(TEXTOS[idioma][`acento.${a}`], `${idioma} ${a}`);
+});

@@ -12108,6 +12108,7 @@ function hacerAtajo(accion) {
   else if (accion === "origen") el.from.click();
   else if (accion === "destino") el.to.click();
   else if (accion === "ayuda") abrirAyuda();
+  else if (accion === "acento") cambiarDeAcento();
   else if (accion === "gastos") viajeBandeja(el.abrirGastos, el.gastos, () => (el.gastos.hidden ? abrirGastos() : cerrarGastos()?.focus()));
   else if (accion === "cuenta") (el.cuenta.hidden ? abrirCuenta() : cerrarCuenta()?.focus());
   else if (accion === "comparar") (el.comparar.hidden ? abrirComparar() : cerrarComparar()?.focus());
@@ -12143,6 +12144,14 @@ function hacerAtajo(accion) {
 let funcionesHalladas = [];
 let funcionElegida = 0;
 let focoAntesDeFunciones = null;
+
+// Del buscador: el siguiente metal. Lo guardo y tema.js lo pone, aquí y en el
+// panel lateral si lo tienes abierto.
+function cambiarDeAcento() {
+  const nuevo = siguienteAcento(document.documentElement.dataset.acento);
+  chrome.storage.local.set({ acento: nuevo }).catch((error) => console.warn("No se pudo guardar el color", error));
+  avisar(tr("acento.puesto", { nombre: tr(`acento.${nuevo}`) }), true);
+}
 
 const nombreFuncion = (accion) => (TEXTOS.es[`funcion.${accion}`] ? tr(`funcion.${accion}`) : queHace(accion).replace(/\s*\([^)]*\)$/, ""));
 

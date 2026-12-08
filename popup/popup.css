@@ -102,6 +102,53 @@
   }
 }
 
+/* El acento que eliges (Tema → Color). Solo el dorado cambia de metal; el
+   resto de la paleta se queda. El cobre tira a rojizo y la plata a azulada,
+   que una plata gris del todo parecía apagada, no elegida. Con alto
+   contraste manda su paleta, no el metal. */
+@media not (prefers-contrast: more) {
+  :root[data-acento="cobre"] {
+    --brass: #E89064;
+    --brass-dim: rgba(232, 144, 100, 0.45);
+    --brass-ghost: rgba(232, 144, 100, 0.12);
+    --brass-glow: rgba(232, 144, 100, 0.28);
+    --luz: rgba(232, 144, 100, 0.18);
+    --chispa: #FFE2D1;
+  }
+
+  :root[data-acento="plata"] {
+    --brass: #C3CEDC;
+    --brass-dim: rgba(195, 206, 220, 0.45);
+    --brass-ghost: rgba(195, 206, 220, 0.12);
+    --brass-glow: rgba(195, 206, 220, 0.3);
+    --luz: rgba(195, 206, 220, 0.18);
+    --chispa: #FFFFFF;
+  }
+}
+
+/* En claro, más oscuros: un cobre o una plata pálidos no se leen sobre crema. */
+@media (prefers-color-scheme: light) {
+  @media not (prefers-contrast: more) {
+    :root[data-acento="cobre"] {
+      --brass: #A4512B;
+      --brass-dim: rgba(164, 81, 43, 0.4);
+      --brass-ghost: rgba(164, 81, 43, 0.1);
+      --brass-glow: rgba(164, 81, 43, 0.2);
+      --luz: rgba(196, 105, 62, 0.2);
+      --chispa: #E8875A;
+    }
+
+    :root[data-acento="plata"] {
+      --brass: #556274;
+      --brass-dim: rgba(85, 98, 116, 0.4);
+      --brass-ghost: rgba(85, 98, 116, 0.1);
+      --brass-glow: rgba(85, 98, 116, 0.2);
+      --luz: rgba(120, 136, 158, 0.2);
+      --chispa: #9AA8BA;
+    }
+  }
+}
+
 /* Los colores que cambian entre claro y oscuro, registrados para que se
    puedan animar: así, cuando el sistema cambia de tema, se funden en vez de
    saltar, y todo lo que los usa se funde con ellos. Va en :root y no en cada

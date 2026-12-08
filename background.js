@@ -76,7 +76,7 @@ async function hacerMenus() {
       contexts: ["action"],
     });
   }
-  const { tema } = await chrome.storage.local.get("tema");
+  const { tema, acento } = await chrome.storage.local.get(["tema", "acento"]);
   chrome.contextMenus.create({ id: "tema", title: tr("menu.tema"), contexts: ["action"] });
   for (const valor of TEMAS) {
     chrome.contextMenus.create({
@@ -85,6 +85,18 @@ async function hacerMenus() {
       title: tr(`menu.tema.${valor}`),
       type: "radio",
       checked: valor === leerTema(tema),
+      contexts: ["action"],
+    });
+  }
+  // La raya separa los dos grupos: sin ella Chrome los trataría como uno solo.
+  chrome.contextMenus.create({ id: "tema-raya", parentId: "tema", type: "separator", contexts: ["action"] });
+  for (const valor of ACENTOS) {
+    chrome.contextMenus.create({
+      id: `acento:${valor}`,
+      parentId: "tema",
+      title: tr(`acento.${valor}`),
+      type: "radio",
+      checked: valor === leerAcento(acento),
       contexts: ["action"],
     });
   }
@@ -207,7 +219,7 @@ chrome.storage.onChanged.addListener((cambios, zona) => {
   subirSync(cambios);
   if (cambios.categoriasPropias) ponerCategoriasPropias(cambios.categoriasPropias.newValue);
   // Si llegan del otro ordenador, el menú del icono tiene que enseñarlas.
-  if (cambios.insigniaActiva || cambios.recordatorioActivo || cambios.recordatorioHora || cambios.tema) crearMenus();
+  if (cambios.insigniaActiva || cambios.recordatorioActivo || cambios.recordatorioHora || cambios.tema || cambios.acento) crearMenus();
   if (cambios.viajes) {
     revisarPresupuesto(cambios.viajes.oldValue, cambios.viajes.newValue);
     ponerTitulo();
@@ -2436,6 +2448,7 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
     chrome.storage.local.set(valor === "no" ? { recordatorioActivo: false } : { recordatorioActivo: true, recordatorioHora: Number(valor) });
   }
   if (String(info.menuItemId).startsWith("tema:")) chrome.storage.local.set({ tema: info.menuItemId.slice(5) });
+  if (String(info.menuItemId).startsWith("acento:")) chrome.storage.local.set({ acento: info.menuItemId.slice(7) });
   // El aviso es para el popup: la próxima vez que lo abras te dice en qué idioma está.
   if (String(info.menuItemId).startsWith("idioma:")) {
     chrome.storage.local.set({ [IDIOMA_KEY]: info.menuItemId.slice(7), avisarIdioma: true });
