@@ -416,25 +416,67 @@ function aniosConGastos(lista) {
   return [...anios].sort((a, b) => b - a);
 }
 
+const delAnioSolo = (lista, anio) => lista
+  .map((v) => ({ ...v, gastos: v.gastos.filter((g) => anioDe(g) === anio) }))
+  .filter((v) => v.gastos.length > 0);
+
+// Los días fuera, sin contar dos veces los que se solapan: la escapada
+// dentro de un viaje largo no te da más días.
+function diasFuera(viajes) {
+  const dias = new Set();
+  for (const v of viajes) {
+    const diarios = delDiaADia(v.gastos);
+    const fechas = gastosPorDia(diarios.length ? diarios : v.gastos).map((d) => d.dia).sort();
+    const [a, m, d] = fechas[0].split("-").map(Number);
+    for (let i = 0; i < diasHasta(fechas.at(-1), fechas[0]); i += 1) dias.add(isoLocal(new Date(a, m - 1, d + i)));
+  }
+  return dias;
+}
+
+// El año entero en cuadritos, como el calendario de un viaje pero de enero a
+// diciembre: una columna por semana, de lunes a domingo, con sus mismos tonos.
+// Los días de viaje sin gastos, marcados aparte, que también estabas fuera.
+function calorAnio(lista, anio) {
+  const delAnio = delAnioSolo(lista, anio);
+  const diarios = delDiaADia(delAnio.flatMap((v) => v.gastos));
+  const to = sumarPorDivisa(diarios)[0]?.to;
+  if (!to) return null;
+  const porDia = new Map();
+  for (const g of diarios) {
+    if (g.to !== to) continue;
+    const dia = isoLocal(new Date(g.cuando));
+    porDia.set(dia, (porDia.get(dia) ?? 0) + g.valor);
+  }
+  const max = Math.max(0, ...porDia.values());
+  const fuera = diasFuera(delAnio);
+  // La primera columna empieza el lunes de la semana del 1 de enero.
+  const inicio = new Date(anio, 0, 1 - ((new Date(anio, 0, 1).getDay() + 6) % 7));
+  const semanas = [];
+  for (let i = 0; ; i += 1) {
+    const fecha = new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate() + i);
+    if (fecha.getFullYear() > anio && i % 7 === 0) break;
+    if (i % 7 === 0) semanas.push([]);
+    if (fecha.getFullYear() !== anio) {
+      semanas.at(-1).push(null);
+      continue;
+    }
+    const dia = isoLocal(fecha);
+    const valor = porDia.get(dia) ?? 0;
+    const nivel = valor > 0 && max > 0 ? Math.max(1, Math.ceil((valor / max) * CALOR_NIVELES)) : 0;
+    semanas.at(-1).push({ dia, valor, nivel, fuera: fuera.has(dia) });
+  }
+  return { anio, to, max, semanas, dias: porDia.size };
+}
+
 function datosAnio(lista, anio) {
-  const delAnio = lista
-    .map((v) => ({ ...v, gastos: v.gastos.filter((g) => anioDe(g) === anio) }))
-    .filter((v) => v.gastos.length > 0);
+  const delAnio = delAnioSolo(lista, anio);
   const todos = delAnio.flatMap((v) => v.gastos);
   const totales = sumarPorDivisa(todos);
   const [total] = totales;
   if (!total) return null;
   const suyos = (gastos) => gastos.filter((g) => g.to === total.to);
 
-  // Los días fuera, sin contar dos veces los que se solapan: la escapada
-  // dentro de un viaje largo no te da más días.
-  const dias = new Set();
-  for (const v of delAnio) {
-    const diarios = delDiaADia(v.gastos);
-    const fechas = gastosPorDia(diarios.length ? diarios : v.gastos).map((d) => d.dia).sort();
-    const [a, m, d] = fechas[0].split("-").map(Number);
-    for (let i = 0; i < diasHasta(fechas.at(-1), fechas[0]); i += 1) dias.add(isoLocal(new Date(a, m - 1, d + i)));
-  }
+  const dias = diasFuera(delAnio);
 
   const filas = compararViajes(delAnio).filter((f) => f.media !== null && f.to === total.to);
   const nombre = (id) => delAnio.find((v) => v.id === id)?.nombre || tr("viajes.sinNombre");

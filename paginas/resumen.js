@@ -11,6 +11,10 @@ const el = {
   titulo: document.getElementById("titulo"),
   intro: document.getElementById("intro"),
   anios: document.getElementById("anios"),
+  calor: document.getElementById("calor"),
+  calorMeses: document.getElementById("calor-meses"),
+  calorRejilla: document.getElementById("calor-rejilla"),
+  calorResumen: document.getElementById("calor-resumen"),
 };
 
 // Los colores de los viajes, los del popup en oscuro. Repetidos aquí porque el
@@ -218,6 +222,58 @@ function montarPiezasAnio(d) {
   };
 }
 
+// Los cuadritos del año, debajo de la postal: solo en la página, no en la imagen.
+// Entran en ola de enero a diciembre; el nombre del mes, encima de su primera semana.
+function pintarCalor(anio) {
+  const c = calorAnio(viajesDelAnio, anio);
+  el.calor.hidden = !c;
+  if (!c) return;
+  const fecha = (dia) => fechas({ day: "numeric", month: "short" }).format(new Date(`${dia}T12:00:00`));
+  const celdas = c.semanas.flat().filter(Boolean);
+  const pico = celdas.find((x) => x.valor === c.max && x.valor > 0);
+  const resumen = [
+    tr(c.dias === 1 ? "calorAnio.dia1" : "calorAnio.dias", { n: c.dias }),
+    pico && tr("calorAnio.pico", { fecha: fecha(pico.dia), valor: dinero(pico.valor, c.to) }),
+  ].filter(Boolean).join(" · ");
+  el.calorResumen.textContent = resumen;
+  el.calorRejilla.setAttribute("aria-label", tr("calorAnio.rejilla", { anio, resumen }));
+  el.calor.style.setProperty("--semanas", c.semanas.length);
+
+  el.calorRejilla.replaceChildren(...c.semanas.map((semana, s) => {
+    const columna = document.createElement("span");
+    columna.className = "calor-anio__semana";
+    columna.append(...semana.map((celda, d) => {
+      const cuadro = document.createElement("i");
+      cuadro.className = "calor-anio__dia";
+      if (!celda) {
+        cuadro.classList.add("is-hueco");
+        return cuadro;
+      }
+      cuadro.dataset.nivel = celda.nivel;
+      cuadro.classList.toggle("is-fuera", celda.fuera && !celda.nivel);
+      cuadro.classList.toggle("is-pico", celda === pico);
+      cuadro.style.setProperty("--ola", s + d);
+      cuadro.title = celda.valor > 0
+        ? tr("calorAnio.celda", { fecha: fecha(celda.dia), valor: dinero(celda.valor, c.to) })
+        : tr(celda.fuera ? "calorAnio.fuera" : "calorAnio.nada", { fecha: fecha(celda.dia) });
+      return cuadro;
+    }));
+    return columna;
+  }));
+
+  const mes = fechas({ month: "short" });
+  el.calorMeses.replaceChildren(...Array.from({ length: 12 }, (_, m) => {
+    const primero = isoLocal(new Date(anio, m, 1));
+    const columna = c.semanas.findIndex((semana) => semana.some((x) => x?.dia === primero));
+    const nombre = document.createElement("span");
+    nombre.textContent = mes.format(new Date(anio, m, 1)).replace(".", "");
+    // La semana del 1 a veces es casi toda del mes anterior: va en la siguiente.
+    const lunesDelMes = c.semanas[columna].findIndex((x) => x?.dia === primero) > 3 ? columna + 1 : columna;
+    nombre.style.setProperty("--col", lunesDelMes + 1);
+    return nombre;
+  }));
+}
+
 // Cambiar de año sin recargar: la página nueva se pintaría primero vacía,
 // porque los datos llegan de chrome.storage, y la postal parpadearía. Así la
 // vieja se va de lado y la nueva entra del otro, y la URL cambia igual.
@@ -231,6 +287,7 @@ function ponerAnio(anio) {
   piezas = montarPiezasAnio(datos);
   pintarPostal(piezas);
   pintarAnios(aniosConGastos(viajesDelAnio), anio);
+  pintarCalor(anio);
 }
 
 function onElegirAnio(event) {
@@ -634,6 +691,7 @@ async function init() {
   }
   piezas = anio !== null ? montarPiezasAnio(datos) : montarPiezas(datos);
   pintarPostal(piezas);
+  if (anio !== null) pintarCalor(anio);
   el.descargar.addEventListener("click", onDescargar);
   el.copiar.addEventListener("click", onCopiar);
   el.postal.addEventListener("pointermove", ladear);

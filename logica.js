@@ -81,6 +81,7 @@ module.exports = {
   PPA_ANIO, PPA, PPA_EURO, NIVEL_IGUAL, paisDePrecios, PAIS_DE_ZONA, paisDeZona, cambioDePais, mensajeCambioDePais, IVA_UE, UMBRAL_ARANCEL, paisIva, compraDeFuera, textoCompraDeFuera, nivelDePrecios, nivelFrente, RINDE_MAX, dondeRindeMas, nombrePais, textoNivel,
   KONAMI, pasoKonami,
   ROSCO_HUECO, arcosRosco,
+  calorAnio,
   contarCartera, cuadrarCartera, gastoSinApuntar, SUBIDA_SUSCRIPCION, subidasSuscripciones, mensajeSubidas,
   avisosTopes, mensajeTope, CAMBIAR_ANTES_DIAS, porMirarCambio, cambiarAntes, mensajeCambiarAntes,
   TRANQUILOS_MAX, leerTranquilos, cambiarTranquilos, marcarTranquilo, diasDelHueco, tranquilosDelHueco,

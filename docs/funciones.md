@@ -567,6 +567,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
 - Si una suscripción te sube por el cambio: el día que pasa de un 5 % más cara que al darte de alta, te salta una notificación ("📈 Netflix te sale un 15,2 % más cara · … Al año, 22,30 EUR más"). Una vez cada vez que lo pasa; pulsándola se abre la pestaña con esa latiendo
 - Color de acento: latón (el de siempre), cobre o plata, en el menú del icono (Tema) o con Ctrl+K "color". Se funde al cambiar, va en la copia y a tus otros ordenadores; con alto contraste manda su paleta
 - Rosco de categorías delante de las pastillas del viaje: cada una con su color, se abre en abanico al abrir el panel o si cambia el reparto, y al filtrar se queda encendida solo la tuya
+- En «Mi año», debajo de la postal, el año en cuadritos como el de GitHub: cada día teñido por lo que gastaste (sin vuelos ni lo fijo), los días de viaje sin gastos con borde y el más caro con halo. Solo en la página, no en la imagen
 - Pastillas con tus últimos pares, para cambiar de uno a otro con un clic. Con
   la chincheta que sale al pasar el ratón fijas uno, y ese ya no se va aunque
   cambies mucho de par. Hasta tres. El que tienes puesto, con la `F`
