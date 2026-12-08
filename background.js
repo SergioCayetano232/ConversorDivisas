@@ -1974,9 +1974,27 @@ async function revisarAvisos() {
 let colaPresupuesto = Promise.resolve();
 
 function revisarPresupuesto(antes, despues) {
-  colaPresupuesto = colaPresupuesto.then(() => avisarPresupuesto(antes, despues)).catch((error) => {
+  colaPresupuesto = colaPresupuesto.then(() => avisarPresupuesto(antes, despues)).then(() => avisarTopes(antes, despues)).catch((error) => {
     console.warn("No se pudo revisar el presupuesto", error);
   });
+}
+
+async function avisarTopes(antes, despues) {
+  if (!despues) return;
+  await idiomaListo;
+  const { topesAvisados } = await chrome.storage.local.get("topesAvisados");
+  const { avisos, avisados } = avisosTopes(leerViajes(antes), leerViajes(despues), topesAvisados ?? {});
+  await chrome.storage.local.set({ topesAvisados: avisados });
+  await Promise.all(avisos.map((aviso) => {
+    const { titulo, cuerpo } = mensajeTope(aviso);
+    return chrome.notifications.create(`tope:${aviso.viaje.id}:${aviso.estado.categoria}`, {
+      type: "basic",
+      iconUrl: "icons/icon128.png",
+      title: titulo,
+      message: cuerpo,
+      priority: 1,
+    });
+  }));
 }
 
 async function avisarPresupuesto(antes, despues) {
@@ -2281,6 +2299,7 @@ chrome.notifications.onClicked.addListener(async (id) => {
   if (id.startsWith("pendiente:")) await irAGastos(id.slice(10));
   if (id.startsWith("archivar:")) await irAGastos(id.slice(9));
   if (id.startsWith("semana:")) await irAGastos(id.slice(7));
+  if (id.startsWith("tope:")) await irAGastos(id.split(":")[1], `tope:${id.split(":")[2]}`);
   if (id.startsWith("gasto:")) await irAGastos(id.split(":")[1]);
   if (id.startsWith("cobro:")) await chrome.storage.local.set({ vistaPanel: "suscripciones" });
   const [, from, to] = id.split(":");

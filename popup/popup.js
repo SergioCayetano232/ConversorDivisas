@@ -14373,6 +14373,17 @@ async function init() {
   const abrir = await tomarAbrirGastos();
   if (abrir) abrirGastos();
   if (abrir === "gente") recordarCuentas();
+  if (typeof abrir === "string" && abrir.startsWith("tope:")) recordarTope(abrir.slice(5));
+}
+
+// Del aviso del tope: los gastos de esa categoría, con su pastilla temblando.
+function recordarTope(categoria) {
+  if (!esCategoria(categoria) || !gastos.some((g) => g.categoria === categoria)) return;
+  filtroCategoria = categoria;
+  cascadaGastos = true;
+  pintarGastos();
+  const boton = el.desglose.querySelector(`[data-categoria="${categoria}"]`);
+  if (boton) restartAnimation(boton, "is-alarma");
 }
 
 // Viene de pulsar el recordatorio de la noche, o el de las cuentas al volver

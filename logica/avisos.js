@@ -785,6 +785,47 @@ function mensajePresupuesto({ viaje, nivel, estado }) {
   return { titulo: viaje.nombre ? `${viaje.nombre} · ${titulo}` : titulo, cuerpo };
 }
 
+// Los topes por categoría, como el presupuesto, pero solo al pasarte: con el 80 %
+// de cada una serían demasiados avisos para un viaje.
+const firmaTope = (e) => `${e.tope}|${e.to}`;
+
+function avisosTopes(antes, despues, avisados = {}) {
+  const previos = new Map((antes?.lista ?? []).map((v) => [v.id, v]));
+  const memoria = {};
+  const avisos = [];
+  for (const viaje of despues?.lista ?? []) {
+    const topes = estadoTopes(viaje.presupuesto, viaje.gastos);
+    if (!topes.size) continue;
+    const previo = previos.get(viaje.id);
+    const ids = new Set((previo?.gastos ?? []).map((g) => g.id));
+    const nuevos = viaje.gastos.filter((g) => !ids.has(g.id));
+    const deAntes = previo ? estadoTopes(previo.presupuesto, previo.gastos) : new Map();
+    const suyos = {};
+    for (const [categoria, estado] of topes) {
+      const firma = firmaTope(estado);
+      const ya = avisados[viaje.id]?.[categoria] === firma;
+      const antesCat = deAntes.get(categoria);
+      const yaPasado = antesCat && firmaTope(antesCat) === firma && antesCat.fraccion > 1;
+      const pasado = estado.fraccion > 1;
+      // Solo con un gasto nuevo y de esa categoría: bajar el tope no es gastar.
+      const culpa = previo && nuevos.length === 1 && nuevos[0].categoria === categoria ? nuevos[0] : null;
+      if (pasado && !ya && !yaPasado && culpa) avisos.push({ viaje, estado, gasto: culpa });
+      if (pasado || ya || yaPasado) suyos[categoria] = firma;
+    }
+    if (Object.keys(suyos).length) memoria[viaje.id] = suyos;
+  }
+  return { avisos, avisados: memoria };
+}
+
+function mensajeTope({ viaje, estado }) {
+  const dinero = (n) => `${numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)} ${estado.to}`;
+  const titulo = tr("tope.notiTitulo", { categoria: `${emojiCategoria(estado.categoria)} ${nombreCategoria(estado.categoria)}` });
+  return {
+    titulo: viaje.nombre ? `${viaje.nombre} · ${titulo}` : titulo,
+    cuerpo: tr("tope.notiCuerpo", { gastado: dinero(estado.gastado), tope: dinero(estado.tope), pasado: dinero(-estado.queda) }),
+  };
+}
+
 // A las nueve: antes puedes estar todavía cenando. Quien cene tarde la pasa a las diez.
 const RECORDATORIO_HORA = 21;
 const RECORDATORIO_HORAS = [20, 21, 22];

@@ -80,6 +80,7 @@ module.exports = {
   GUARDADO_DIAS, webDe, crearGuardado, leerGuardado, esElGuardado, compararConGuardado, textoGuardado, VISTOS_DIAS, VISTOS_MAX, paginaVista, apuntarVisto, cambioDesdeVisto, textoVisto,
   PPA_ANIO, PPA, PPA_EURO, NIVEL_IGUAL, paisDePrecios, PAIS_DE_ZONA, paisDeZona, cambioDePais, mensajeCambioDePais, IVA_UE, UMBRAL_ARANCEL, paisIva, compraDeFuera, textoCompraDeFuera, nivelDePrecios, nivelFrente, RINDE_MAX, dondeRindeMas, nombrePais, textoNivel,
   KONAMI, pasoKonami,
+  avisosTopes, mensajeTope,
   TRANQUILOS_MAX, leerTranquilos, cambiarTranquilos, marcarTranquilo, diasDelHueco, tranquilosDelHueco,
   TASAS_PROPIAS_MAX, leerTasasPropias, tasaPropia, quitarTasaPropia, ponerTasaPropia, apartePropia, textoTasaPropia,
 };

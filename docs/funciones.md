@@ -313,6 +313,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   tope). En las pastillas de las categorías sale una rayita con lo que llevas
   de él, verde, dorada pasado el 80 % y roja si te pasas, y pasando el ratón,
   cuánto te queda ("85,00 de 100,00: te quedan 15,00 EUR")
+- Aviso al pasarte de un tope: el gasto que te pasa del de comida (u otro) te salta en una notificación ("Japón · Te has pasado en 🍽️ Comida · 110,00 EUR de los 100,00 EUR que te diste"). Una vez por tope, y si lo subes y te vuelves a pasar, otra. Pulsándola se abren los gastos de esa categoría
 - Y si no sabes qué tope poner, en cada campo sale de pista lo que te tocaría repartiendo el presupuesto como en tus otros viajes ("≈ 420"), y con **💡 Topes como sueles repartir** se ponen en los que tengas vacíos
 - **🛂 Pasaporte**, en la lista de viajes: una página con un sello por cada país en el que has pagado algo, del color del viaje, que caen uno detrás de otro; pulsar uno abre la tarjeta de ese viaje. Debajo, ocho logros ("Cinco países", "En el presupuesto", "En pandilla"…) que salen de lo que ya tienes apuntado: los que faltan, en gris con lo que llevas ("3 de 5"), y los ganados desde la última vez caen como un sello con la cinta de "¡Nuevo!"
 - Sello nuevo: el primer gasto en una divisa en la que nunca habías pagado estampa un sello encima de la lista ("Sello nuevo en tu pasaporte: Corea del Sur"); pulsándolo, el pasaporte se abre en ese sello, que brilla al caer
