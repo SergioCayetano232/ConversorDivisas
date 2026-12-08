@@ -789,6 +789,75 @@ body::after {
   --tono: var(--cinnabar);
 }
 
+/* Tu tasa: dorada, como un sello puesto a mano encima de la oficial. Al pasar
+   el ratón se tacha, que pulsarla es quitarla. */
+.header__propia {
+  --tono: var(--brass);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  margin-left: 4px;
+  padding: 0 7px;
+  border: 1px dashed color-mix(in srgb, var(--tono) 55%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tono) 12%, transparent);
+  color: var(--tono);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 15px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--mid) var(--ease), background-color var(--mid) var(--ease),
+    border-color var(--mid) var(--ease);
+}
+
+.header__propia::after {
+  content: "";
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  top: 50%;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--mid) var(--ease-out);
+}
+
+.header__propia:hover,
+.header__propia:focus-visible {
+  --tono: var(--cinnabar);
+  border-style: solid;
+}
+
+.header__propia:hover::after,
+.header__propia:focus-visible::after {
+  transform: scaleX(1);
+}
+
+.header__propia:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+/* Cae como un sello: grande y torcido, y se asienta con el muelle. */
+.header__propia.is-sellada {
+  animation: propia-sello 560ms var(--ease-spring);
+}
+
+@keyframes propia-sello {
+  from {
+    opacity: 0;
+    transform: scale(1.7) rotate(-9deg);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.94) rotate(1deg);
+  }
+}
+
 /* La tasa es de hace días: el BCE ha publicado y no me ha llegado. Ámbar y
    con la flecha de recargar, que es lo que hace al pulsarla. */
 .header__vieja {
@@ -14261,6 +14330,46 @@ button.tramos__dia.is-sin:focus-visible {
 
 .timo__nota[data-tarjeta="tarjeta"] { color: var(--cinnabar); }
 .timo__nota[data-tarjeta="aqui"] { color: var(--jade); }
+
+.timo__usar {
+  flex-shrink: 0;
+  padding: 2px 9px;
+  border: 1px solid var(--brass-dim);
+  border-radius: 999px;
+  background: var(--brass-ghost);
+  color: var(--brass);
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--fast) var(--ease), color var(--mid) var(--ease),
+    border-color var(--mid) var(--ease), transform var(--fast) var(--ease);
+}
+
+.timo__usar:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--brass) 22%, transparent);
+}
+
+.timo__usar:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.timo__usar:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+.timo__usar:disabled {
+  border-color: color-mix(in srgb, var(--jade) 45%, transparent);
+  background: color-mix(in srgb, var(--jade) 12%, transparent);
+  color: var(--jade);
+  cursor: default;
+}
+
+.timo__usar.is-hecho {
+  animation: pop var(--mid) var(--ease-spring);
+}
 
 .avisos {
   position: relative;

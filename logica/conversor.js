@@ -518,3 +518,50 @@ function microtexto(from, to, largo = MICROTEXTO_LARGO) {
   if (!from || !to || largo <= 0) return "";
   return trozo.repeat(Math.ceil(largo / trozo.length)).slice(0, largo);
 }
+
+// Tu tasa para un par: el dólar blue de Argentina o lo que te dio la casa de
+// cambio. Va por par y vale también al revés. Pocas, que esto es para un viaje.
+const TASAS_PROPIAS_MAX = 6;
+// Por debajo de esto es la misma tasa con otros decimales.
+const PROPIA_IGUAL = 0.0005;
+
+const esDelPar = (t, from, to) => (t.from === from && t.to === to) || (t.from === to && t.to === from);
+
+function leerTasasPropias(crudo) {
+  if (!Array.isArray(crudo)) return [];
+  return crudo
+    .filter((t) => t && isValidCode(t.from) && isValidCode(t.to) && t.from !== t.to && Number.isFinite(t.valor) && t.valor > 0)
+    .map(({ from, to, valor, cuando }) => ({ from, to, valor, cuando: Number.isFinite(cuando) ? cuando : 0 }))
+    .slice(0, TASAS_PROPIAS_MAX);
+}
+
+function tasaPropia(lista, from, to) {
+  const t = leerTasasPropias(lista).find((p) => esDelPar(p, from, to));
+  if (!t) return null;
+  return t.from === from ? t.valor : 1 / t.valor;
+}
+
+function quitarTasaPropia(lista, from, to) {
+  return leerTasasPropias(lista).filter((t) => !esDelPar(t, from, to));
+}
+
+// La última que pones va delante; si ya había seis, se va la más vieja.
+function ponerTasaPropia(lista, from, to, valor, cuando = Date.now()) {
+  const sin = quitarTasaPropia(lista, from, to);
+  if (from === to || !isValidCode(from) || !isValidCode(to) || !(Number.isFinite(valor) && valor > 0)) return sin;
+  return [{ from, to, valor, cuando }, ...sin].slice(0, TASAS_PROPIAS_MAX);
+}
+
+// Lo que te dan de más (o de menos) por cada unidad, contra la oficial.
+function apartePropia(propia, oficial) {
+  if (!(propia > 0) || !(oficial > 0)) return null;
+  return propia / oficial - 1;
+}
+
+function textoTasaPropia(propia, oficial) {
+  const aparte = apartePropia(propia, oficial);
+  if (aparte === null) return tr("propia.corta");
+  if (Math.abs(aparte) < PROPIA_IGUAL) return tr("propia.igual");
+  const pct = numeros({ style: "percent", maximumFractionDigits: 1, signDisplay: "always" });
+  return tr("propia.aparte", { pct: pct.format(aparte) });
+}

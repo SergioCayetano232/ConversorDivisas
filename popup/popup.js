@@ -22,6 +22,7 @@ const el = {
   resultMeta: document.getElementById("result-meta"),
   rateLine: document.getElementById("rate-line"),
   cambioDia: document.getElementById("cambio-dia"),
+  tasaPropia: document.getElementById("tasa-propia"),
   tasaVieja: document.getElementById("tasa-vieja"),
   tasaViejaTexto: document.getElementById("tasa-vieja-texto"),
   amountError: document.getElementById("amount-error"),
@@ -83,6 +84,7 @@ const el = {
   timoPerdida: document.getElementById("timo-perdida"),
   timoMargen: document.getElementById("timo-margen"),
   timoNota: document.getElementById("timo-nota"),
+  timoUsar: document.getElementById("timo-usar"),
   abrirHistorial: document.getElementById("abrir-historial"),
   abrirGastos: document.getElementById("abrir-gastos"),
   abrirCuenta: document.getElementById("abrir-cuenta"),
@@ -555,6 +557,10 @@ let fechaId = 0;
 // De qué par es la tasa escrita en la pestaña de la ventanilla, sin orden: al
 // dar la vuelta al par sigue valiendo (la leo al revés), con otro par no.
 let parDelTimo = null;
+// Las tasas que has puesto tú (el blue, la de la casa de cambio). La de arriba
+// sigue siendo la oficial; estas solo cambian lo que conviertes.
+let tasasPropias = [];
+const PROPIAS_KEY = "tasasPropias";
 // Los gastos y el presupuesto de abajo son los del viaje abierto; al guardar
 // vuelven a su sitio dentro de viajes.
 let viajes = null;
@@ -3890,6 +3896,22 @@ function onSalirCampoFecha() {
   el.fechaCampo.value = fecha;
 }
 
+function analisisTimo() {
+  if (el.from.value === el.to.value || rate === null) return null;
+  return analizarCambio(leerImporte(el.timoCampo.value), rate, cantidadOrigen() ?? 1, comision, leerImporte(el.timoFija.value) ?? 0);
+}
+
+// Con lo fijo por operación la tasa sola ya no es lo que te cuesta: ahí no la ofrezco.
+function pintarUsarPropia(r) {
+  const boton = el.timoUsar;
+  boton.hidden = !r || r.fija > 0;
+  if (boton.hidden) return;
+  const actual = tasaPropia(tasasPropias, el.from.value, el.to.value);
+  const usando = actual !== null && Math.abs(actual / r.tasa - 1) < 1e-9;
+  boton.textContent = tr(usando ? "propia.usando" : "propia.usar");
+  boton.disabled = usando;
+}
+
 function pintarTimo() {
   const from = el.from.value;
   const to = el.to.value;
@@ -3908,8 +3930,9 @@ function pintarTimo() {
   el.timoFija.setAttribute("aria-label", tr("timo.fija", { to }));
   el.timoFija.title = el.timoFija.getAttribute("aria-label");
   el.timoCampo.placeholder = hay ? nfRate.format(rate) : "";
-  const r = hay ? analizarCambio(leerImporte(el.timoCampo.value), rate, cantidadOrigen() ?? 1, comision, leerImporte(el.timoFija.value) ?? 0) : null;
+  const r = hay ? analisisTimo() : null;
   el.timo.classList.toggle("con-fija", Boolean(r?.fija));
+  pintarUsarPropia(r);
 
   // Si la has escrito al revés, giro los códigos para que se lea como la pusiste.
   const [de, a] = r?.invertida ? [to, from] : [from, to];
@@ -4791,7 +4814,7 @@ const textoTotales = (totales) => totales.map(({ to, total }) => `${nf.format(to
 // Lo que se ve en los dos campos, como en el historial, más la comisión: en el
 // extranjero eso es lo que te cuesta de verdad.
 function gastoDePantalla() {
-  if (rate === null) return null;
+  if (tasaConvertir(el.from.value, el.to.value) === null) return null;
   const valor = conComision(leerImporte(el.result.value), comisionDelPago(pagoNuevo, comision));
   return alCambioDelCajero(crearGasto({
     id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
@@ -12349,11 +12372,66 @@ function traducirPagina() {
 function renderRateLine(from, to) {
   pintarCambioDia();
   pintarFaltas();
+  pintarTasaPropia();
   if (rate === null) {
     el.rateLine.textContent = "";
     return;
   }
   el.rateLine.textContent = lineaTasa(rate, from, to, tasaAlReves);
+}
+
+// Con la misma divisa a los dos lados no hay nada que cambiar, ni con tu tasa.
+function tasaConvertir(from, to) {
+  if (from === to) return rate;
+  return tasaPropia(tasasPropias, from, to) ?? rate;
+}
+
+function pintarTasaPropia(animar = false) {
+  const from = el.from.value;
+  const to = el.to.value;
+  const propia = from === to ? null : tasaPropia(tasasPropias, from, to);
+  const nodo = el.tasaPropia;
+  nodo.hidden = propia === null;
+  if (propia === null) return;
+  // El % en el sentido en que la pusiste: el blue es "+20 %" también con el par al revés.
+  const puesta = tasasPropias.find((t) => esDelPar(t, from, to));
+  const derecho = puesta?.from === from;
+  const oficial = rate === null ? null : derecho ? rate : 1 / rate;
+  const texto = textoTasaPropia(derecho ? propia : 1 / propia, oficial);
+  nodo.textContent = texto;
+  nodo.title = tr("propia.titulo", {
+    tasa: lineaTasa(propia, from, to, tasaAlReves),
+    oficial: rate === null ? "—" : lineaTasa(rate, from, to, tasaAlReves),
+  });
+  nodo.setAttribute("aria-label", `${texto}. ${nodo.title}`);
+  if (animar) restartAnimation(nodo, "is-sellada");
+}
+
+function guardarTasasPropias() {
+  chrome.storage.local.set({ [PROPIAS_KEY]: tasasPropias }).catch((error) => console.warn("No se pudo guardar tu tasa", error));
+}
+
+function onUsarTasaPropia() {
+  const r = analisisTimo();
+  if (!r) return;
+  const from = el.from.value;
+  const to = el.to.value;
+  tasasPropias = ponerTasaPropia(tasasPropias, from, to, r.tasa);
+  guardarTasasPropias();
+  pintarTasaPropia(true);
+  renderResult();
+  pintarTimo();
+  restartAnimation(el.timoUsar, "is-hecho");
+}
+
+function onQuitarTasaPropia() {
+  tasasPropias = quitarTasaPropia(tasasPropias, el.from.value, el.to.value);
+  guardarTasasPropias();
+  pintarTasaPropia();
+  renderResult();
+  pintarTimo();
+  restartAnimation(el.rateLine, "is-vuelta");
+  avisar(tr("propia.quitada"));
 }
 
 // Sale de la serie del gráfico, así que solo vale si es de este par: mientras
@@ -12566,7 +12644,8 @@ function renderResult() {
     return;
   }
 
-  if (rate === null) {
+  const usada = tasaConvertir(from, to);
+  if (usada === null) {
     pintarComision();
     pintarCafes();
     pintarHoras();
@@ -12575,7 +12654,7 @@ function renderResult() {
     return;
   }
 
-  const convertido = escribiendoAbajo ? valor / rate : valor * rate;
+  const convertido = escribiendoAbajo ? valor / usada : valor * usada;
   const antes = escribiendoAbajo ? null : leerImporte(el.result.value);
   destino.value = nf.format(convertido);
   pintarCifraCompleta(destino, convertido, escribiendoAbajo ? from : to);
@@ -13860,6 +13939,8 @@ function bindEvents() {
   el.cuentaN.addEventListener("animationend", () => el.cuentaN.classList.remove("is-sube", "is-baja"));
   el.cuentaGente.addEventListener("animationend", (event) => event.target.classList.remove("is-nuevo"));
   el.rateLine.addEventListener("click", onDarLaVueltaATasa);
+  el.tasaPropia.addEventListener("click", onQuitarTasaPropia);
+  el.timoUsar.addEventListener("click", onUsarTasaPropia);
   el.presupuestoAnadir.addEventListener("click", editarPresupuesto);
   el.presupuestoVer.addEventListener("click", editarPresupuesto);
   el.presupuestoForm.addEventListener("submit", onGuardarPresupuesto);
@@ -14123,7 +14204,9 @@ async function init() {
   if (idiomaCambiado) saludarIdioma();
   cargarNovedades();
   try {
-    divisaCasa = leerDivisaCasa((await chrome.storage.local.get("divisaCasa")).divisaCasa);
+    const guardado = await chrome.storage.local.get(["divisaCasa", PROPIAS_KEY]);
+    divisaCasa = leerDivisaCasa(guardado.divisaCasa);
+    tasasPropias = leerTasasPropias(guardado[PROPIAS_KEY]);
   } catch (error) {
     console.warn("No se pudo leer tu divisa", error);
   }

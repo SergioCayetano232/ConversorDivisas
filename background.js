@@ -319,7 +319,10 @@ async function leerCasa() {
 async function tasa(from, to) {
   if (from === to) return { rate: 1, date: null };
 
-  const { rateCache } = await chrome.storage.local.get("rateCache");
+  const { rateCache, tasasPropias } = await chrome.storage.local.get(["rateCache", "tasasPropias"]);
+  // La tuya manda, como en el popup: si allí conviertes al blue, aquí también.
+  const propia = tasaPropia(tasasPropias, from, to);
+  if (propia !== null) return { rate: propia, date: hoy(), propia: true };
   const guardada = rateCache?.[`${from}${to}`];
   if (isFresh(guardada)) return { rate: guardada.rate, date: guardada.date };
 
