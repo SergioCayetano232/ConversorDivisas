@@ -1944,6 +1944,38 @@ function efectivoParaTraer(viajes, divisa, to) {
   return traer;
 }
 
+// El cajón: los billetes que te han sobrado de todos los viajes, por divisa y
+// con lo que valen hoy. El viaje que estás haciendo no, que eso aún es la cartera.
+function cajonDeDivisas(viajes, tasas, to, hoyIso = hoy()) {
+  const activo = viajes.activo;
+  const porDivisa = new Map();
+  for (const v of todosLosViajes(viajes)) {
+    const hasta = v.presupuesto?.hasta;
+    const archivado = (viajes.archivados ?? []).includes(v);
+    if (!archivado && (hasta ? hoyIso <= hasta : v.id === activo)) continue;
+    for (const c of efectivoQueda(v.cajero ?? [], [...v.gastos, ...(v.empresa ?? [])])) {
+      if (c.divisa === to || !(c.queda >= 0.5)) continue;
+      const fila = porDivisa.get(c.divisa) ?? { divisa: c.divisa, queda: 0, viajes: [] };
+      fila.queda += c.queda;
+      fila.viajes.push({ id: v.id, nombre: v.nombre, color: v.color });
+      porDivisa.set(c.divisa, fila);
+    }
+  }
+  const filas = [...porDivisa.values()].map((f) => {
+    const tasa = tasas?.[f.divisa];
+    const queda = Math.round(f.queda * 100) / 100;
+    return { ...f, queda, valor: tasa > 0 ? Math.round(queda * tasa * 100) / 100 : null };
+  });
+  if (!filas.length) return null;
+  // Las que no sé lo que valen, al final: sin tasa no puedo ordenarlas.
+  filas.sort((a, b) => (b.valor ?? -1) - (a.valor ?? -1));
+  const conValor = filas.filter((f) => f.valor !== null);
+  const total = Math.round(conValor.reduce((suma, f) => suma + f.valor, 0) * 100) / 100;
+  const mayor = Math.max(...conValor.map((f) => f.valor), 0);
+  for (const f of filas) f.peso = mayor > 0 && f.valor !== null ? f.valor / mayor : 0;
+  return { filas, total, to, sinValor: filas.length - conValor.length };
+}
+
 const cambiarCajeroDe = (viajes, id, cambiar) => {
   const cambio = (v) => (v.id === id ? { ...v, cajero: cambiar(v.cajero) } : v);
   return { ...viajes, lista: viajes.lista.map(cambio), ...(viajes.archivados ? { archivados: viajes.archivados.map(cambio) } : {}) };

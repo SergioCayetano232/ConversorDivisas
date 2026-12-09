@@ -2,7 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert");
 const {
   leerViajes, leerRetiradas, efectivoQueda, efectivoParaTraer, traerEfectivo, quitarRetiradaDeViajes, viajeActivo,
-  archivarViaje, crearGasto, alCambioDelCajero, RETIRADAS_MAX,
+  archivarViaje, crearGasto, alCambioDelCajero, RETIRADAS_MAX, cajonDeDivisas,
 } = require("../logica.js");
 
 const cerca = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`);
@@ -99,4 +99,61 @@ test("con el cajero lleno no se mueve nada", () => {
   const lleno = Array.from({ length: RETIRADAS_MAX }, (_, i) => sacado(`r${i}`, 1000, i));
   const viajes = dos(lleno);
   assert.equal(traerEfectivo(viajes, "JPY", "EUR", "t1"), viajes);
+});
+
+test("el cajón junta lo que sobró de cada viaje y lo vale a hoy", () => {
+  const viajes = leerViajes({
+    activo: "n",
+    lista: [
+      viaje("j", "Japón", [sacado("r1", 20000, 10)], [enEfectivo("g1", 17000)]),
+      viaje("k", "Japón otra vez", [sacado("r2", 1000, 20)]),
+      viaje("u", "Nueva York", [{ id: "r3", cantidad: 100, divisa: "USD", cuando: 30 }]),
+      viaje("n", "Ahora", [sacado("r4", 5000, 40)]),
+    ],
+  });
+  const cajon = cajonDeDivisas(viajes, { JPY: 1 / 160, USD: 0.9 }, "EUR");
+  assert.deepEqual(cajon.filas.map((f) => [f.divisa, f.queda, f.valor]), [["USD", 100, 90], ["JPY", 4000, 25]]);
+  assert.deepEqual(cajon.filas[1].viajes.map((v) => v.id), ["j", "k"]);
+  assert.equal(cajon.total, 115);
+  cerca(cajon.filas[1].peso, 25 / 90);
+});
+
+test("el cajón no cuenta el viaje que estás haciendo ni tu propia divisa", () => {
+  const conFechas = (id, hasta, cajero) => ({ ...viaje(id, id, cajero), presupuesto: { importe: 500, to: "EUR", desde: "2026-12-01", hasta } });
+  const viajes = leerViajes({
+    activo: "a",
+    lista: [
+      conFechas("a", "2026-12-20", [sacado("r1", 3000, 1)]),
+      conFechas("b", "2026-11-10", [sacado("r2", 2000, 1), { id: "r3", cantidad: 50, divisa: "EUR", cuando: 1 }]),
+    ],
+  });
+  const cajon = cajonDeDivisas(viajes, { JPY: 1 / 160 }, "EUR", "2026-12-09");
+  assert.deepEqual(cajon.filas.map((f) => [f.divisa, f.queda]), [["JPY", 2000]]);
+  // El día que vuelves ya cuenta.
+  assert.equal(cajonDeDivisas(viajes, { JPY: 1 / 160 }, "EUR", "2026-12-21").filas[0].queda, 5000);
+});
+
+test("lo que pasaste a otro viaje sale de uno y entra en el otro, no se cuenta dos veces", () => {
+  const viajes = traerEfectivo(dos(), "JPY", "EUR", "t1");
+  // Japón 2 es el activo y sin fechas: los 3.000 están en tu cartera, no en el cajón.
+  assert.equal(cajonDeDivisas(viajes, { JPY: 1 / 160 }, "EUR"), null);
+  const cajon = cajonDeDivisas({ ...viajes, activo: "otro" }, { JPY: 1 / 160 }, "EUR");
+  assert.equal(cajon.filas[0].queda, 3000);
+  assert.deepEqual(cajon.filas[0].viajes.map((v) => v.id), ["n"]);
+});
+
+test("sin tasa sale igual, al final y sin sumar", () => {
+  const viajes = leerViajes({
+    activo: "x",
+    lista: [viaje("j", "Japón", [sacado("r1", 3000, 1)]), viaje("t", "Tailandia", [{ id: "r2", cantidad: 500, divisa: "THB", cuando: 1 }]), viaje("x", "Casa")],
+  });
+  const cajon = cajonDeDivisas(viajes, { JPY: 1 / 160 }, "EUR");
+  assert.deepEqual(cajon.filas.map((f) => [f.divisa, f.valor]), [["JPY", 18.75], ["THB", null]]);
+  assert.equal(cajon.total, 18.75);
+  assert.equal(cajon.sinValor, 1);
+  assert.equal(cajonDeDivisas(viajes, null, "EUR").total, 0);
+});
+
+test("sin sobras, no hay cajón", () => {
+  assert.equal(cajonDeDivisas(dos([sacado("r1", 17000, 10)]), { JPY: 1 / 160 }, "EUR"), null);
 });

@@ -1193,6 +1193,7 @@ const FUNCIONES = [
   { accion: "curva", claves: "grafico ritmo dia a dia evolucion pace chart" },
   { accion: "horas", claves: "hora franja noche mañana time of day night" },
   { accion: "indiceCafe", claves: "cafe precios comparar mismo coffee prices compare" },
+  { accion: "cajon", claves: "cajon sobras billetes efectivo sobrante divisas drawer leftover cash notes" },
   { accion: "archivados", claves: "archivo viejos acabados archive old" },
   { accion: "tarjetaViaje", claves: "imagen foto compartir postal image share card" },
   { accion: "anio", claves: "año resumen anual wrapped year annual" },

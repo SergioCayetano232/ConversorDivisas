@@ -5393,6 +5393,167 @@ body::after {
   animation-delay: calc(var(--i, 0) * 50ms + 120ms);
 }
 
+/* El cajón: como el índice, abierto ocupa el sitio de la lista. */
+.viajes.is-cajon #viajes-lista,
+.viajes.is-cajon .viajes__nuevo,
+.viajes.is-cajon .viajes__lleno,
+.viajes.is-cajon #viajes-archivo,
+.viajes.is-cajon #viajes-indice {
+  display: none;
+}
+
+.viajes.is-cajon .viajes__cajon {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.cajon[hidden] {
+  display: none;
+}
+
+.cajon__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 190px;
+  margin-top: 6px;
+  padding: 0 2px 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  list-style: none;
+}
+
+.cajon__fila {
+  perspective: 300px;
+}
+
+.cajon__elegir {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: "moneda cuanto vale" "moneda de de";
+  align-items: center;
+  column-gap: 8px;
+  width: 100%;
+  padding: 5px 8px 7px 5px;
+  font: inherit;
+  text-align: left;
+  color: var(--mist);
+  background: color-mix(in srgb, var(--brass) 5%, transparent);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color var(--fast) var(--ease), background var(--fast) var(--ease), transform var(--mid) var(--ease-spring);
+}
+
+.cajon__elegir:hover,
+.cajon__elegir:focus-visible {
+  border-color: color-mix(in srgb, var(--brass) 55%, transparent);
+  background: color-mix(in srgb, var(--brass) 10%, transparent);
+  outline: none;
+  transform: translateY(-1px);
+}
+
+/* Lo que pesa cada una contra la que más vale, una raya dorada abajo. */
+.cajon__elegir::after {
+  content: "";
+  position: absolute;
+  left: 40px;
+  right: 8px;
+  bottom: 3px;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--brass) calc(var(--peso, 0) * 100%), var(--hairline) 0);
+  transform-origin: left;
+  animation: crecer 600ms var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 70ms + 260ms);
+}
+
+/* La bandera en una moneda de latón que cae girando, una detrás de otra. */
+.cajon__moneda {
+  grid-area: moneda;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  font-size: 13px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--brass) 55%, white), var(--brass) 55%, color-mix(in srgb, var(--brass) 70%, black));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--brass) 60%, black), 0 2px 4px color-mix(in srgb, var(--brass) 30%, transparent);
+  animation: cajon-cae 700ms var(--ease-spring) backwards;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+.cajon__elegir:hover .cajon__moneda {
+  animation: cajon-gira 600ms var(--ease-out);
+}
+
+.cajon__cuanto {
+  grid-area: cuanto;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.cajon__vale {
+  grid-area: vale;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--brass);
+}
+
+.cajon__de {
+  grid-area: de;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  min-width: 0;
+  font-size: 9.5px;
+  color: var(--muted);
+}
+
+.cajon__viaje {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cajon__viaje::before {
+  content: "";
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--acento-fila, var(--brass));
+}
+
+.cajon__pie {
+  margin: 6px 4px 0;
+  font-size: 9.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+@keyframes cajon-cae {
+  0% { transform: translateY(-18px) rotateY(0); opacity: 0; }
+  35% { opacity: 1; }
+  70% { transform: translateY(2px) rotateY(540deg); }
+  100% { transform: rotateY(720deg); }
+}
+
+@keyframes cajon-gira {
+  to { transform: rotateY(360deg); }
+}
+
 .viajes__archivar.is-entra {
   animation: pop var(--mid) var(--ease-spring);
 }

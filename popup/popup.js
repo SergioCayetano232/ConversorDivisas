@@ -277,6 +277,11 @@ const el = {
   viajesIndice: document.getElementById("viajes-indice"),
   viajesAbrirIndice: document.getElementById("viajes-abrir-indice"),
   viajesIndiceLista: document.getElementById("viajes-indice-lista"),
+  viajesCajon: document.getElementById("viajes-cajon"),
+  viajesAbrirCajon: document.getElementById("viajes-abrir-cajon"),
+  viajesCajonCuerpo: document.getElementById("viajes-cajon-cuerpo"),
+  viajesCajonLista: document.getElementById("viajes-cajon-lista"),
+  viajesCajonPie: document.getElementById("viajes-cajon-pie"),
   viajesPie: document.getElementById("viajes-pie"),
   viajesCsv: document.getElementById("viajes-csv"),
   viajesAnio: document.getElementById("viajes-anio"),
@@ -9641,12 +9646,79 @@ function pintarIndice() {
   el.viajesIndiceLista.replaceChildren(...(indiceAbierto ? indice.map(crearConceptoIndice) : []));
 }
 
+let cajonAbierto = false;
+
+function crearFilaCajon(f, i, to) {
+  const fila = document.createElement("li");
+  fila.className = "cajon__fila";
+  fila.style.setProperty("--i", i);
+  fila.style.setProperty("--peso", f.peso);
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.className = "cajon__elegir";
+  const moneda = document.createElement("span");
+  moneda.className = "cajon__moneda";
+  moneda.setAttribute("aria-hidden", "true");
+  moneda.textContent = banderaDivisa(f.divisa) || "🪙";
+  const cuanto = document.createElement("span");
+  cuanto.className = "cajon__cuanto";
+  cuanto.textContent = cifraEfectivo(f.queda, f.divisa);
+  const vale = document.createElement("span");
+  vale.className = "cajon__vale";
+  vale.textContent = f.valor === null ? "—" : tr("cajon.vale", { valor: `${nf.format(f.valor)} ${to}` });
+  const de = document.createElement("span");
+  de.className = "cajon__de";
+  for (const v of f.viajes) {
+    const punto = document.createElement("span");
+    punto.className = "cajon__viaje";
+    punto.style.setProperty("--acento-fila", `var(--viaje-${v.color})`);
+    punto.textContent = v.nombre;
+    de.append(punto);
+  }
+  boton.append(moneda, cuanto, vale, de);
+  boton.title = `${tr("cajon.elegir", { importe: cifraEfectivo(f.queda, f.divisa) })}\n${tr("cajon.de", { viajes: f.viajes.map((v) => v.nombre).join(", ") })}`;
+  boton.addEventListener("click", () => {
+    cerrarViajes();
+    cerrarGastos();
+    onUsarHistorial({ from: f.divisa, to, cantidad: f.queda });
+  });
+  fila.append(boton);
+  return fila;
+}
+
+// Como el índice: abierto ocupa el sitio de la lista. El total sale ya en el
+// botón, que es lo que uno quiere saber sin abrir nada.
+function pintarCajon() {
+  const to = miDivisa();
+  if (!tasasArchivo.has(to)) {
+    tasasArchivo.set(to, null);
+    tasasHacia(to).then((tasas) => {
+      tasasArchivo.set(to, tasas);
+      if (!el.viajes.hidden) pintarCajon();
+    });
+  }
+  const cajon = cajonDeDivisas(viajes, tasasArchivo.get(to), to);
+  el.viajesCajon.hidden = !cajon;
+  if (!cajon) cajonAbierto = false;
+  el.viajesAbrirCajon.textContent = cajon?.total > 0
+    ? tr("cajon.abrir", { total: `${nf.format(cajon.total)} ${to}` })
+    : tr("cajon.abrirSinTotal", { n: cajon?.filas.length ?? 0 });
+  el.viajesAbrirCajon.setAttribute("aria-expanded", String(cajonAbierto));
+  el.viajesCajonCuerpo.hidden = !cajonAbierto;
+  el.viajes.classList.toggle("is-cajon", cajonAbierto);
+  el.viajesCajonLista.replaceChildren(...(cajonAbierto ? cajon.filas.map((f, i) => crearFilaCajon(f, i, to)) : []));
+  el.viajesCajonPie.textContent = cajon?.sinValor
+    ? `${tr("cajon.pie")} ${tr("cajon.sinTasa", { n: cajon.sinValor })}.`
+    : tr("cajon.pie");
+}
+
 function pintarViajes() {
   // Con los archivados dentro: el más caro y el más barato, de todos tus viajes.
   comparacion = new Map(compararViajes(todosLosViajes(viajes)).map((f) => [f.id, f]));
   el.viajesLista.replaceChildren(...viajes.lista.map(crearFilaViaje));
   pintarArchivo();
   pintarIndice();
+  pintarCajon();
   const lleno = viajes.lista.length >= VIAJES_MAX;
   el.viajesNuevo.hidden = lleno;
   el.viajesLleno.hidden = !lleno;
@@ -9706,6 +9778,7 @@ function cerrarViajes() {
   if (el.viajes.hidden) return false;
   archivoAbierto = false;
   indiceAbierto = false;
+  cajonAbierto = false;
   el.viajes.hidden = true;
   el.viaje.setAttribute("aria-expanded", "false");
   noBorrarViaje();
@@ -12239,6 +12312,7 @@ function funcionPosible(accion) {
   if (accion === "calendario") return Boolean(calendarioViaje(viajeActivo(viajes)));
   if (accion === "archivados") return (viajes.archivados ?? []).length > 0;
   if (accion === "indiceCafe") return indiceCafe(todosLosViajes(viajes)).length > 0;
+  if (accion === "cajon") return Boolean(cajonDeDivisas(viajes, null, miDivisa()));
   if (["copiarTasa", "chuleta", "imprimirChuleta", "copiarSimbolo", "copiar"].includes(accion)) return rate !== null;
   return true;
 }
@@ -12374,9 +12448,9 @@ function hacerFuncion(accion, funcion = null) {
   else if (accion === "gente") enGastos(abrirGente);
   else if (accion === "curva") enGastos(abrirCurva);
   else if (accion === "horas") enGastos(abrirHoras);
-  else if (accion === "indiceCafe" || accion === "archivados") {
+  else if (accion === "indiceCafe" || accion === "archivados" || accion === "cajon") {
     enGastos(abrirViajes);
-    (accion === "indiceCafe" ? el.viajesAbrirIndice : el.viajesAbrirArchivo).click();
+    ({ indiceCafe: el.viajesAbrirIndice, cajon: el.viajesAbrirCajon }[accion] ?? el.viajesAbrirArchivo).click();
   } else if (accion === "tarjetaViaje") abrirPestana(`/paginas/resumen.html?viaje=${encodeURIComponent(viajes.activo)}`);
   else if (accion === "anio") abrirPestana(`/paginas/resumen.html?anio=${aniosConGastos(todosLosViajes(viajes))[0]}`);
   else if (accion === "ensenar") abrirEnsenar();
@@ -14016,16 +14090,29 @@ function bindEvents() {
   el.viajesAbrirArchivo.addEventListener("click", () => {
     archivoAbierto = !archivoAbierto;
     indiceAbierto = false;
+    cajonAbierto = false;
     noBorrarViaje();
     pintarArchivo();
     pintarIndice();
+    pintarCajon();
   });
   el.viajesAbrirIndice.addEventListener("click", () => {
     indiceAbierto = !indiceAbierto;
     archivoAbierto = false;
+    cajonAbierto = false;
     noBorrarViaje();
     pintarArchivo();
     pintarIndice();
+    pintarCajon();
+  });
+  el.viajesAbrirCajon.addEventListener("click", () => {
+    cajonAbierto = !cajonAbierto;
+    archivoAbierto = false;
+    indiceAbierto = false;
+    noBorrarViaje();
+    pintarArchivo();
+    pintarIndice();
+    pintarCajon();
   });
   el.viajesAbrirArchivo.addEventListener("animationend", () => el.viajesAbrirArchivo.classList.remove("is-nuevo"));
   el.abrirGastos.addEventListener("click", () => viajeBandeja(el.abrirGastos, el.gastos, () => (el.gastos.hidden ? abrirGastos() : cerrarGastos())));
