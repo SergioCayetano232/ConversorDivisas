@@ -344,6 +344,7 @@ const el = {
   gemelosNo: document.getElementById("gemelos-no"),
   gastosLista: document.getElementById("gastos-lista"),
   gastosVacio: document.getElementById("gastos-vacio"),
+  gastosEjemplos: document.getElementById("gastos-ejemplos"),
   gastosCerrar: document.getElementById("gastos-cerrar"),
   gastosCategoria: document.getElementById("gastos-categoria"),
   categorias: document.getElementById("categorias"),
@@ -5211,6 +5212,40 @@ function ponerFrecuente(concepto, categoria) {
   pintarBotonGasto();
 }
 
+// Con la lista vacía, tres ejemplos debajo del texto. Pulsar uno lo pone de
+// concepto con su categoría, y la cantidad ya la tienes arriba.
+function pintarEjemplos(vacia) {
+  el.gastosEjemplos.hidden = !vacia;
+  if (!vacia || el.gastosEjemplos.dataset.idioma === idiomaActual()) return;
+  el.gastosEjemplos.dataset.idioma = idiomaActual();
+  el.gastosEjemplos.replaceChildren(...ejemplosDeGasto(tr("gastos.ejemplos")).map(({ concepto, categoria }, i) => {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "vacio-ejemplos__chip";
+    boton.style.setProperty("--i", i);
+    boton.dataset.concepto = concepto;
+    boton.dataset.categoria = categoria;
+    boton.title = tr("gastos.ejemploTitulo", { concepto });
+    const emoji = document.createElement("span");
+    emoji.className = "vacio-ejemplos__emoji";
+    emoji.setAttribute("aria-hidden", "true");
+    emoji.textContent = emojiCategoria(categoria);
+    boton.append(emoji, concepto);
+    return boton;
+  }));
+}
+
+function onEjemploGasto(event) {
+  const boton = event.target.closest(".vacio-ejemplos__chip");
+  if (!boton) return;
+  el.gastosConcepto.value = boton.dataset.concepto;
+  categoriaAMano = false;
+  onConceptoGasto();
+  restartAnimation(el.gastosConcepto, "is-cambiado");
+  restartAnimation(boton, "is-elegido");
+  el.gastosConcepto.focus();
+}
+
 function onConceptoGasto() {
   pintarFrecuentes();
   pintarBotonGasto();
@@ -8294,6 +8329,7 @@ function pintarGastos() {
   el.gastosVacio.hidden = n > 0 && !nada;
   el.gastosVacio.textContent = nada ? tr("buscar.nada", { busqueda: busqueda.trim() }) : tr("gastos.vacio");
   el.gastosVacio.classList.toggle("is-busqueda", nada);
+  pintarEjemplos(n === 0);
   el.buscarAbrir.hidden = n < 2;
   const calor = calendarioCalor(gastos, { desde: presupuesto?.desde, hasta: presupuesto?.hasta });
   el.calorAbrir.hidden = !calor || calor.dias < 2;
@@ -14255,6 +14291,7 @@ function bindEvents() {
   el.amount.addEventListener("input", marcarTocado);
   el.amount.addEventListener("input", olvidarColumna);
   el.columnaCopiar.addEventListener("click", onCopiarColumna);
+  el.gastosEjemplos.addEventListener("click", onEjemploGasto);
   el.result.addEventListener("input", marcarTocado);
   el.amount.addEventListener("paste", onPegar);
   el.amount.addEventListener("keydown", onFlechaCantidad);

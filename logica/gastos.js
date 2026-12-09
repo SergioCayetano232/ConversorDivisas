@@ -168,6 +168,17 @@ function adivinarCategoria(concepto) {
   return PISTAS_CATEGORIA.find(([, patron]) => patron.test(texto))?.[0] ?? null;
 }
 
+// Los ejemplos de la lista vacía, de un texto "Café|Metro|Museo". Cada uno con
+// la categoría que le pondría yo, que es la que sale al pulsarlo.
+function ejemplosDeGasto(texto) {
+  return String(texto ?? "")
+    .split("|")
+    .map((c) => c.trim())
+    .filter(Boolean)
+    .slice(0, 3)
+    .map((concepto) => ({ concepto, categoria: adivinarCategoria(concepto) ?? CATEGORIA_POR_DEFECTO }));
+}
+
 // Los conceptos que ya has usado: el más repetido primero y, si empatan, el
 // último. Me quedo con la categoría del último, que si la cambiaste a mano es esa.
 function conceptosUsados(gastos) {

@@ -3800,26 +3800,122 @@ body::after {
   }
 }
 
-.vacio__moneda {
-  fill: var(--brass);
-  stroke: none;
-  animation: vacio-moneda 900ms var(--ease-out) 1.1s both;
-}
-
-/* La moneda cae dentro y la cartera da un saltito al recibirla. */
-@keyframes vacio-moneda {
-  0% { opacity: 0; transform: translateY(-12px); }
-  30% { opacity: 1; }
-  70% { opacity: 1; transform: translateY(8px); }
-  100% { opacity: 0; transform: translateY(12px); }
-}
-
-.vacio--cartera {
-  animation: vacio-recibe 420ms var(--ease-spring) 1.75s;
+/* La maleta de los gastos: se dibuja (cuerpo, asa, correas), caen las ruedas,
+   le cuelga la etiqueta, que se balancea, y le pegan una pegatina. Luego da
+   un saltito, como si ya estuviera lista para salir. */
+.vacio--maleta {
+  animation: vacio-recibe 460ms var(--ease-spring) 2.2s;
 }
 
 @keyframes vacio-recibe {
-  40% { transform: translateY(2px) scale(1.06, 0.94); }
+  40% { transform: translateY(-3px) scale(0.96, 1.05); }
+  70% { transform: translateY(1px) scale(1.04, 0.96); }
+}
+
+.vacio__ruedas {
+  fill: var(--brass-dim);
+  stroke: none;
+  animation: vacio-ruedas 380ms var(--ease-spring) 1.45s backwards;
+}
+
+@keyframes vacio-ruedas {
+  from { opacity: 0; transform: translateY(-4px); }
+}
+
+.vacio__etiqueta {
+  stroke: var(--brass);
+  stroke-width: 1.3;
+  transform-box: view-box;
+  transform-origin: 29px 12.5px;
+  animation:
+    vacio-etiqueta-cae 300ms var(--ease-out) 1.6s backwards,
+    vacio-etiqueta-vaiven 1.6s var(--ease-out) 1.9s;
+}
+
+.vacio__etiqueta rect {
+  fill: color-mix(in srgb, var(--brass) 22%, transparent);
+}
+
+@keyframes vacio-etiqueta-cae {
+  from { opacity: 0; transform: rotate(-60deg); }
+}
+
+@keyframes vacio-etiqueta-vaiven {
+  20% { transform: rotate(16deg); }
+  45% { transform: rotate(-9deg); }
+  70% { transform: rotate(4deg); }
+}
+
+.vacio__pegatina {
+  fill: var(--brass);
+  stroke: none;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: vacio-pegatina 420ms var(--ease-spring) 2s backwards;
+}
+
+@keyframes vacio-pegatina {
+  from { opacity: 0; transform: scale(2.4) rotate(-40deg); }
+}
+
+/* Los tres ejemplos, en pastillas que llegan una detrás de otra cuando la
+   maleta ya está hecha. */
+.vacio-ejemplos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: calc(-1 * var(--s-1)) auto var(--s-3);
+}
+
+.vacio-ejemplos[hidden],
+.historial__vacio[hidden] + .vacio-ejemplos,
+.historial__vacio.is-busqueda + .vacio-ejemplos {
+  display: none;
+}
+
+.vacio-ejemplos__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px 3px 8px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--brass);
+  background: color-mix(in srgb, var(--brass) 8%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--brass) 45%, transparent);
+  border-radius: 999px;
+  cursor: pointer;
+  animation: vacio-ejemplo 420ms var(--ease-spring) backwards;
+  animation-delay: calc(2.3s + var(--i, 0) * 110ms);
+  transition: background var(--fast) var(--ease), border-color var(--fast) var(--ease), transform var(--fast) var(--ease-spring);
+}
+
+.vacio-ejemplos__chip:hover,
+.vacio-ejemplos__chip:focus-visible {
+  background: color-mix(in srgb, var(--brass) 16%, transparent);
+  border-style: solid;
+  border-color: var(--brass);
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.vacio-ejemplos__chip.is-elegido {
+  animation: pop var(--mid) var(--ease-spring);
+}
+
+.vacio-ejemplos__emoji {
+  font-size: 12px;
+  transition: transform var(--mid) var(--ease-spring);
+}
+
+.vacio-ejemplos__chip:hover .vacio-ejemplos__emoji {
+  transform: rotate(-12deg) scale(1.15);
+}
+
+@keyframes vacio-ejemplo {
+  from { opacity: 0; transform: translateY(6px) scale(0.9); }
 }
 
 /* Cuelga de .app y no de .result, que recorta lo que se sale: va desde arriba
@@ -18808,7 +18904,10 @@ select.is-cristal {
   .vacio,
   .vacio__trazo,
   .vacio__aguja,
-  .vacio__moneda,
+  .vacio__ruedas,
+  .vacio__etiqueta,
+  .vacio__pegatina,
+  .vacio-ejemplos__chip,
   .trend__hoy,
   .trend__hoy::after,
   .chuleta__fila.is-nueva,
