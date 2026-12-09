@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { leerColumna, cuentaDeColumna, leerImporte } = require("../logica.js");
+const { leerColumna, cuentaDeColumna, leerImporte, columnaConvertida } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 const par = { from: "EUR", to: "USD" };
@@ -56,4 +56,17 @@ test("la calculadora del campo da la misma suma, con los miles", () => {
     assert.equal(leerImporte(cuentaDeColumna(r.cantidades)), r.cantidad, idioma);
   }
   ponerIdioma("es");
+});
+
+test("la columna convertida va línea a línea, sin miles y con la coma de la hoja", () => {
+  ponerIdioma("es");
+  assert.equal(columnaConvertida([12.5, 1300, -2], 1.1), "13,75\n1430,00\n-2,20");
+  ponerIdioma("en");
+  assert.equal(columnaConvertida([12.5, 1300], 1.1), "13.75\n1430.00");
+  ponerIdioma("es");
+});
+
+test("sin tasa o sin líneas no hay columna", () => {
+  assert.equal(columnaConvertida([12.5], null), null);
+  assert.equal(columnaConvertida([], 1.1), null);
 });

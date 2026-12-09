@@ -2353,6 +2353,87 @@ body::after {
   color: var(--cinnabar);
 }
 
+/* Debajo de la cantidad, tras pegar una columna: devolverla convertida. Tres
+   rayitas como las filas de la hoja, que se abren en abanico al pasar y salen
+   volando al copiar. */
+.columna {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 7px;
+  margin-top: 6px;
+  padding: 3px 10px 3px 8px;
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--brass);
+  background: color-mix(in srgb, var(--brass) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--brass) 35%, transparent);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background var(--fast) var(--ease), border-color var(--fast) var(--ease);
+}
+
+.columna[hidden] {
+  display: none;
+}
+
+.columna:hover,
+.columna:focus-visible {
+  background: color-mix(in srgb, var(--brass) 18%, transparent);
+  border-color: var(--brass);
+  outline: none;
+}
+
+.columna.is-entra {
+  animation: pop var(--mid) var(--ease-spring);
+}
+
+.columna.is-hecho {
+  color: var(--jade);
+  border-color: color-mix(in srgb, var(--jade) 50%, transparent);
+  background: color-mix(in srgb, var(--jade) 12%, transparent);
+}
+
+.columna.is-hecho.is-fallo {
+  color: var(--cinnabar);
+  border-color: color-mix(in srgb, var(--cinnabar) 50%, transparent);
+  background: color-mix(in srgb, var(--cinnabar) 10%, transparent);
+  animation: shake 360ms var(--ease);
+}
+
+.columna__hojas {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 10px;
+}
+
+.columna__hojas > span {
+  height: 1.5px;
+  border-radius: 1px;
+  background: currentColor;
+  transition: transform var(--mid) var(--ease-spring);
+}
+
+.columna__hojas > span:nth-child(2) { --n: 1; }
+.columna__hojas > span:nth-child(3) { --n: 2; width: 70%; }
+
+.columna:hover .columna__hojas > span {
+  transform: translateX(calc(var(--n, 0) * 1.5px));
+}
+
+.columna.is-hecho:not(.is-fallo) .columna__hojas > span {
+  animation: columna-vuela 520ms var(--ease-out) both;
+  animation-delay: calc(var(--n, 0) * 60ms);
+}
+
+@keyframes columna-vuela {
+  40% { transform: translateX(10px); opacity: 0; }
+  41% { transform: translateX(-8px); opacity: 0; }
+  100% { transform: none; opacity: 1; }
+}
+
 .pair {
   display: grid;
   grid-template-columns: 1fr auto 1fr;

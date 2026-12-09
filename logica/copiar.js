@@ -330,6 +330,15 @@ function leerColumna(texto, par) {
   return { cantidades, cantidad, ...destinoPara(divisa, par) };
 }
 
+// La misma columna, cada línea convertida, para pegarla de vuelta en la hoja al
+// lado de la de antes. Sin miles y con la coma o el punto del CSV, que con el
+// punto de los miles Sheets lo leería como texto. Las líneas vacías no vuelven:
+// si la hoja tenía huecos, ya no cuadraría fila con fila.
+function columnaConvertida(cantidades, tasa) {
+  if (!Array.isArray(cantidades) || !cantidades.length || !(tasa > 0)) return null;
+  return cantidades.map((n) => numeroCsv(Math.round(n * tasa * 100) / 100)).join("\n");
+}
+
 function cuentaDeColumna(cantidades) {
   const dinero = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return cantidades.map((n, i) => (i === 0 ? dinero.format(n) : `${n < 0 ? "-" : "+"} ${dinero.format(Math.abs(n))}`)).join(" ");

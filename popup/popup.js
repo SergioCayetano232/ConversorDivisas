@@ -22,6 +22,8 @@ const el = {
   resultMeta: document.getElementById("result-meta"),
   rateLine: document.getElementById("rate-line"),
   cambioDia: document.getElementById("cambio-dia"),
+  columnaCopiar: document.getElementById("columna-copiar"),
+  columnaCopiarTexto: document.getElementById("columna-copiar-texto"),
   rachaTasa: document.getElementById("racha-tasa"),
   rachaTasaFlechas: document.getElementById("racha-tasa-flechas"),
   rachaTasaTexto: document.getElementById("racha-tasa-texto"),
@@ -13212,6 +13214,7 @@ for (const tipo of ["pointerdown", "keydown", "focusin"]) {
 
 function renderResult() {
   pararCuentaResultado();
+  pintarColumnaPegada();
   const from = el.from.value;
   const to = el.to.value;
 
@@ -13719,6 +13722,38 @@ function onRotuloFoco(event) {
   if (nodo === event.target && nodo.matches(":focus-visible")) cogerRotulo(nodo);
 }
 
+// La columna que acabas de pegar, para devolverla convertida línea a línea. Se
+// olvida en cuanto tocas la cantidad, que ya no sería la misma.
+let columnaPegada = null;
+
+function pintarColumnaPegada() {
+  const sigue = columnaPegada && columnaPegada.from === el.from.value && el.from.value !== el.to.value;
+  el.columnaCopiar.hidden = !sigue;
+  if (!sigue || el.columnaCopiar.classList.contains("is-hecho")) return;
+  el.columnaCopiarTexto.textContent = tr("columna.copiar", { n: columnaPegada.cantidades.length, to: el.to.value });
+  el.columnaCopiar.title = tr("columna.titulo");
+}
+
+function olvidarColumna() {
+  if (!columnaPegada) return;
+  columnaPegada = null;
+  pintarColumnaPegada();
+}
+
+async function onCopiarColumna() {
+  const texto = columnaPegada && columnaConvertida(columnaPegada.cantidades, rate);
+  const bien = Boolean(texto) && await copiar(texto);
+  const boton = el.columnaCopiar;
+  boton.classList.toggle("is-fallo", !bien);
+  el.columnaCopiarTexto.textContent = bien ? tr("columna.copiadas", { n: columnaPegada.cantidades.length }) : tr("columna.sinTasa");
+  restartAnimation(boton, "is-hecho");
+  clearTimeout(boton.vuelta);
+  boton.vuelta = setTimeout(() => {
+    boton.classList.remove("is-hecho", "is-fallo");
+    pintarColumnaPegada();
+  }, 1600);
+}
+
 // Varias líneas con precios: la cantidad se queda con la suma escrita como cuenta.
 function pegadoDeColumna(texto, par) {
   const columna = leerColumna(texto, par);
@@ -13746,6 +13781,9 @@ function ponerPegado(campo, pegado) {
   const divisa = lado === "result" ? pegado.to : pegado.from;
   // Con una columna la etiqueta caería encima del total de la cuenta.
   if (!pegado.texto) soltarEtiqueta(campo, divisa);
+  columnaPegada = pegado.cantidades ? { cantidades: pegado.cantidades, from: pegado.from } : null;
+  pintarColumnaPegada();
+  if (columnaPegada) restartAnimation(el.columnaCopiar, "is-entra");
   if (cambia) {
     restartAnimation(lado === "result" ? el.to : el.from, "is-cambiado");
     if (vuelta) restartAnimation(el.swap, "is-swapping");
@@ -14138,6 +14176,8 @@ function bindEvents() {
   el.amount.addEventListener("input", onAmountInput);
   el.result.addEventListener("input", onResultInput);
   el.amount.addEventListener("input", marcarTocado);
+  el.amount.addEventListener("input", olvidarColumna);
+  el.columnaCopiar.addEventListener("click", onCopiarColumna);
   el.result.addEventListener("input", marcarTocado);
   el.amount.addEventListener("paste", onPegar);
   el.amount.addEventListener("keydown", onFlechaCantidad);
