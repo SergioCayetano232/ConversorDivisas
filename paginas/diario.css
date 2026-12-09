@@ -57,6 +57,22 @@
   border-radius: 999px;
 }
 
+.diario__animos {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--tenue);
+}
+
+.diario__animos[hidden] {
+  display: none;
+}
+
+.diario__animo {
+  font-size: 18px;
+  animation: diario-sello 600ms var(--muelle) backwards;
+  animation-delay: calc(min(var(--i, 0), 10) * 70ms + 400ms);
+}
+
 .diario__dias {
   display: flex;
   flex-direction: column;

@@ -4,6 +4,7 @@ const {
   VIAJES_MAX, NOMBRE_VIAJE_MAX, leerViajes, viajeActivo, crearViaje, renombrarViaje, elegirViaje, borrarViaje, cambiarViaje,
   resumenViaje, archivoGastos, calendarioCalor, leerNotasDia, ponerNotaDia, NOTA_DIA_MAX, resumenParaCompartir, datosTarjeta,
   devolverViaje, devolverArchivado, fraseViajeBorrado, archivarViaje, borrarArchivado, ordenarViajes, moverViajePaso,
+  leerAnimosDia, siguienteAnimo, gastoSegunAnimo, diarioDelViaje,
 } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
@@ -287,4 +288,50 @@ test("va con su día en el resumen y en la tarjeta", () => {
   const texto = resumenParaCompartir({ nombre: "Japón", gastos, presupuesto: null, personas: 1, notasDia }, "2026-11-30");
   assert.match(texto, /28 nov: 80,00 EUR · _Ryokan en Hakone_/);
   assert.equal(datosTarjeta({ nombre: "Japón", gastos, presupuesto: null, personas: 1, notasDia }, "2026-11-30").diaMas.nota, "Ryokan en Hakone");
+});
+
+const delDia = (id, dia, valor, extra = {}) => ({ id, from: "JPY", to: "EUR", cantidad: valor * 160, valor, concepto: "Cena", cuando: new Date(`${dia}T12:00`).getTime(), categoria: "comida", ...extra });
+
+test("la carita del día va de bien a regular, a mal y vuelve a nada", () => {
+  let animos = siguienteAnimo({}, "2026-11-28");
+  assert.deepEqual(animos, { "2026-11-28": "bien" });
+  animos = siguienteAnimo(animos, "2026-11-28");
+  assert.equal(animos["2026-11-28"], "regular");
+  animos = siguienteAnimo(siguienteAnimo(animos, "2026-11-28"), "2026-11-28");
+  assert.deepEqual(animos, {});
+  assert.deepEqual(siguienteAnimo({}, "ayer"), {});
+});
+
+test("lo guardado raro no entra, y los viajes de antes no traen caritas", () => {
+  assert.deepEqual(leerAnimosDia({ "2026-11-28": "genial", nope: "bien", "2026-11-29": "mal" }), { "2026-11-29": "mal" });
+  assert.deepEqual(leerAnimosDia(null), {});
+  const viajes = leerViajes({ activo: "a", lista: [{ id: "a", nombre: "", gastos: [], presupuesto: null }] });
+  assert.equal("animosDia" in viajes.lista[0], false);
+  const con = leerViajes({ activo: "a", lista: [{ id: "a", nombre: "", gastos: [], presupuesto: null, animosDia: { "2026-11-28": "bien" } }] });
+  assert.deepEqual(con.lista[0].animosDia, { "2026-11-28": "bien" });
+});
+
+test("lo que gastas al día según cómo lo pasaste, sin lo pagado aparte", () => {
+  const gastos = [
+    delDia("a", "2026-06-01", 40), delDia("b", "2026-06-01", 20), delDia("c", "2026-06-02", 30),
+    delDia("d", "2026-06-03", 10), delDia("v", "2026-06-03", 900, { fijo: true }),
+  ];
+  const r = gastoSegunAnimo(gastos, { "2026-06-01": "bien", "2026-06-02": "bien", "2026-06-03": "mal", "2026-06-04": "mal" });
+  assert.equal(r.to, "EUR");
+  assert.deepEqual(r.grupos, [{ animo: "bien", dias: 2, media: 45 }, { animo: "mal", dias: 2, media: 5 }]);
+});
+
+test("con una sola carita no hay nada que comparar", () => {
+  assert.equal(gastoSegunAnimo([delDia("a", "2026-06-01", 40)], { "2026-06-01": "bien" }), null);
+  assert.equal(gastoSegunAnimo([], { "2026-06-01": "bien", "2026-06-02": "mal" }), null);
+});
+
+test("las caritas van en el resumen y en el diario", () => {
+  const viaje = { nombre: "Japón", gastos: [delDia("a", "2026-06-01", 40), delDia("b", "2026-06-02", 10)], presupuesto: null, personas: 1, animosDia: { "2026-06-01": "bien", "2026-06-02": "mal" } };
+  const texto = resumenParaCompartir(viaje, "2026-06-10").replace(/[  ]/g, " ");
+  assert.ok(texto.includes("Según cómo fue el día: 😄 40,00 EUR · 😩 10,00 EUR al día"), texto);
+  assert.ok(/😄 .*: 40,00 EUR/.test(texto));
+  const d = diarioDelViaje({ id: "j", ...viaje });
+  assert.deepEqual(d.dias.map((x) => x.animo), ["bien", "mal"]);
+  assert.equal(d.segunAnimo.grupos.length, 2);
 });

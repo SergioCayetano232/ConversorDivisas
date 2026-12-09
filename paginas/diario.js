@@ -6,6 +6,7 @@ const el = {
   viaje: document.getElementById("diario-viaje"),
   periodo: document.getElementById("diario-periodo"),
   total: document.getElementById("diario-total"),
+  animo: document.getElementById("diario-animo"),
   dias: document.getElementById("diario-dias"),
   aparte: document.getElementById("diario-aparte"),
   aparteLista: document.getElementById("diario-aparte-lista"),
@@ -69,6 +70,7 @@ async function pintarDia(d, i) {
   dia.style.setProperty("--i", i);
   const cabeza = nodo("header", "diario__cabeza");
   cabeza.append(nodo("span", "diario__numero", tr("diario.dia", { n: d.numero })), nodo("span", "diario__fecha", fechaLarga(d.dia)));
+  if (d.animo) cabeza.append(nodo("span", "diario__animo", EMOJI_ANIMO[d.animo]));
   if (d.tramo) cabeza.append(nodo("span", "diario__tramo", `📍 ${d.tramo}`));
   dia.append(cabeza);
   if (d.nota) dia.append(nodo("p", "diario__nota", d.nota));
@@ -90,6 +92,8 @@ async function pintar(d) {
   el.periodo.textContent = d.desde === d.hasta ? fechaLarga(d.desde)
     : tr("nota.periodo", { desde: fechaLarga(d.desde), hasta: fechaLarga(d.hasta) });
   el.total.textContent = tr("diario.total", { total: totales(d.totales), n: d.n, dias: d.dias.length });
+  el.animo.hidden = !d.segunAnimo;
+  if (d.segunAnimo) el.animo.textContent = tr("compartir.animo", { lista: d.segunAnimo.grupos.map((g) => `${EMOJI_ANIMO[g.animo]} ${dos.format(g.media)} ${d.segunAnimo.to}`).join(" · ") });
   el.dias.replaceChildren(...await Promise.all(d.dias.map(pintarDia)));
   el.aparte.hidden = !d.aparte.length;
   el.aparteLista.replaceChildren(...d.aparte.map((g) => filaGasto(g, false)));

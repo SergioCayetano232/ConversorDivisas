@@ -8326,6 +8326,75 @@ body::after {
   45% { transform: scale(0.96); }
 }
 
+/* La carita del día, delante del nombre. Vacía no ocupa: se abre al pasar por
+   el día, como la nota. */
+.gastos__dia-animo {
+  display: inline-block;
+  max-width: 16px;
+  margin-right: 4px;
+  padding: 0;
+  font-size: 11px;
+  line-height: 1;
+  vertical-align: -1px;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform var(--mid) var(--ease-spring), max-width var(--fast) var(--ease), margin var(--fast) var(--ease), opacity var(--fast) var(--ease);
+}
+
+.gastos__dia-animo:hover {
+  transform: scale(1.3) rotate(-8deg);
+}
+
+.gastos__dia-animo.is-vacia {
+  max-width: 0;
+  margin-right: 0;
+  overflow: hidden;
+  opacity: 0;
+}
+
+.gastos__dia:hover .gastos__dia-animo.is-vacia,
+.gastos__dia-animo.is-vacia:focus-visible {
+  max-width: 16px;
+  margin-right: 4px;
+  opacity: 0.7;
+}
+
+@media (hover: none) {
+  .gastos__dia-animo.is-vacia {
+    max-width: 16px;
+    margin-right: 4px;
+    opacity: 0.5;
+  }
+}
+
+.gastos__dia-animo:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 1px;
+}
+
+/* Al cambiarla salta y da una vuelta, cada una a su manera. */
+.gastos__dia-animo.is-nuevo {
+  animation: animo-salta 560ms var(--ease-spring);
+}
+
+.gastos__dia-animo.is-nuevo[data-animo="mal"] {
+  animation-name: animo-cae;
+}
+
+@keyframes animo-salta {
+  0% { transform: scale(0.4) rotate(-30deg); }
+  55% { transform: scale(1.45) rotate(10deg); }
+}
+
+@keyframes animo-cae {
+  0% { transform: translateY(-6px) scale(0.6); }
+  50% { transform: translateY(2px) scale(1.2) rotate(-6deg); }
+  75% { transform: rotate(5deg); }
+}
+
 /* Debajo del nombre del día, lo que gastaste al lado del día que más. */
 /* La nota del día, en cursiva bajo su nombre, como escrita a mano en un diario. */
 .gastos__dia-nota,

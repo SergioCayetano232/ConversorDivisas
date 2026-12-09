@@ -5668,6 +5668,7 @@ function crearDiaGastos({ dia, gastos: suyos, totales }, peso, d) {
   fila.dataset.dia = dia;
   const nombre = document.createElement("span");
   nombre.textContent = nombreDia(dia);
+  nombre.prepend(crearAnimoDia(dia));
   // Con uno solo sobra: ya lo ves debajo.
   if (suyos.length > 1) {
     const n = document.createElement("span");
@@ -11157,6 +11158,33 @@ function pulgarQueSube(emoji, desde) {
   vuela.style.top = `${desde.top}px`;
   document.body.append(vuela);
   vuela.addEventListener("animationend", () => vuela.remove(), { once: true });
+}
+
+// La carita del día, delante de su nombre. Sin poner, solo se asoma al pasar.
+let animoNuevo = null;
+
+function crearAnimoDia(dia) {
+  const animo = leerAnimosDia(viajeActivo(viajes).animosDia)[dia];
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.className = "gastos__dia-animo";
+  boton.classList.toggle("is-vacia", !animo);
+  if (animo) boton.dataset.animo = animo;
+  boton.textContent = animo ? EMOJI_ANIMO[animo] : "☺";
+  boton.title = animo ? tr(`animo.${animo}`) : tr("animo.poner");
+  boton.setAttribute("aria-label", `${boton.title}. ${tr("animo.pulsa")}`);
+  if (dia === animoNuevo) boton.classList.add("is-nuevo");
+  boton.addEventListener("click", () => onAnimoDia(dia));
+  return boton;
+}
+
+function onAnimoDia(dia) {
+  viajes = cambiarViaje(viajes, viajes.activo, { animosDia: siguienteAnimo(viajeActivo(viajes).animosDia, dia) });
+  guardarViajes();
+  animoNuevo = dia;
+  pintarGastos();
+  animoNuevo = null;
+  el.gastosLista.querySelector(`.gastos__dia[data-dia="${dia}"] .gastos__dia-animo`)?.focus({ preventScroll: true });
 }
 
 // La nota recién escrita sale como tinta fresca, igual que un gasto nuevo.

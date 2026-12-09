@@ -326,6 +326,44 @@ function ponerNotaDia(notas, dia, texto) {
   return limpia ? leerNotasDia({ ...resto, [dia]: limpia }) : resto;
 }
 
+// Cómo fue el día, con una carita. Como la nota, va por la fecha y no por los
+// gastos. Se cambia pulsando: bien, regular, mal y otra vez sin nada.
+const ANIMOS = ["bien", "regular", "mal"];
+const EMOJI_ANIMO = { bien: "😄", regular: "😐", mal: "😩" };
+
+function leerAnimosDia(guardado) {
+  if (!guardado || typeof guardado !== "object" || Array.isArray(guardado)) return {};
+  const buenos = Object.entries(guardado)
+    .filter(([dia, animo]) => esIso(dia) && ANIMOS.includes(animo))
+    .sort(([a], [b]) => b.localeCompare(a))
+    .slice(0, NOTAS_DIA_MAX);
+  return Object.fromEntries(buenos);
+}
+
+function siguienteAnimo(animos, dia) {
+  const actuales = leerAnimosDia(animos);
+  if (!esIso(dia)) return actuales;
+  const { [dia]: antes, ...resto } = actuales;
+  const despues = ANIMOS[ANIMOS.indexOf(antes) + 1];
+  return despues ? leerAnimosDia({ ...resto, [dia]: despues }) : resto;
+}
+
+// Lo que gastaste al día según cómo lo pasaste. Solo con dos caritas distintas,
+// que si no no hay nada que comparar. En la divisa que más suma, como la media.
+function gastoSegunAnimo(gastos, animos) {
+  const caritas = leerAnimosDia(animos);
+  const diaADia = delDiaADia(gastos);
+  const to = sumarPorDivisa(diaADia)[0]?.to;
+  if (!to) return null;
+  const porDia = new Map(gastosPorDia(diaADia.filter((g) => g.to === to)).map((d) => [d.dia, d.totales[0]?.total ?? 0]));
+  const grupos = ANIMOS.map((animo) => {
+    const dias = Object.keys(caritas).filter((dia) => caritas[dia] === animo);
+    const total = dias.reduce((suma, dia) => suma + (porDia.get(dia) ?? 0), 0);
+    return { animo, dias: dias.length, media: dias.length ? Math.round((total / dias.length) * 100) / 100 : 0 };
+  }).filter((g) => g.dias > 0);
+  return grupos.length >= 2 ? { grupos, to } : null;
+}
+
 // Los días que dijiste que no gastaste nada, desde el aviso de la noche o
 // pulsando el hueco de la lista. Un día así no es un olvido.
 const TRANQUILOS_MAX = 120;
@@ -377,6 +415,7 @@ const leerViaje = (v) => ({
   ...(leerGastos(v.empresa).length ? { empresa: leerGastos(v.empresa) } : {}),
   ...(leerListo(v.listo).length ? { listo: leerListo(v.listo) } : {}),
   ...(Object.keys(leerNotasDia(v.notasDia)).length ? { notasDia: leerNotasDia(v.notasDia) } : {}),
+  ...(Object.keys(leerAnimosDia(v.animosDia)).length ? { animosDia: leerAnimosDia(v.animosDia) } : {}),
   ...(leerTranquilos(v.tranquilos).length ? { tranquilos: leerTranquilos(v.tranquilos) } : {}),
 });
 
@@ -1012,7 +1051,7 @@ function indiceCafe(lista) {
 // Para pegarlo en WhatsApp: lo de entre asteriscos sale en negrita, y en
 // cualquier otro sitio se lee igual de bien. Los días van del primero al último,
 // que es como se cuenta un viaje.
-function resumenParaCompartir({ nombre, gastos, presupuesto, personas, gente, saldados, notasDia }, hoyIso = hoy(), { sinDias = false } = {}) {
+function resumenParaCompartir({ nombre, gastos, presupuesto, personas, gente, saldados, notasDia, animosDia }, hoyIso = hoy(), { sinDias = false } = {}) {
   if (gastos.length === 0) return "";
   const dinero = (n, to) => `${numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)} ${to}`;
   const sumas = (totales) => totales.map(({ total, to }) => dinero(total, to)).join(" + ");
@@ -1061,6 +1100,8 @@ function resumenParaCompartir({ nombre, gastos, presupuesto, personas, gente, sa
   const valio = loQueValio(gastos);
   if (valio?.buenos.length) lineas.push(tr("compartir.valio", { que: valio.buenos.map((g) => g.concepto || nombreCategoria(g.categoria)).join(", ") }));
   if (valio?.malos) lineas.push(tr(valio.malos === 1 ? "compartir.noValioUno" : "compartir.noValio", { n: valio.malos, valor: dinero(valio.sobro, valio.to) }));
+  const segun = gastoSegunAnimo(gastos, animosDia);
+  if (segun) lineas.push(tr("compartir.animo", { lista: segun.grupos.map((g) => `${EMOJI_ANIMO[g.animo]} ${dinero(g.media, segun.to)}`).join(" · ") }));
   const finde = findeContraSemana(gastos, hoyIso);
   if (finde) {
     lineas.push(finde.veces
@@ -1093,7 +1134,10 @@ function resumenParaCompartir({ nombre, gastos, presupuesto, personas, gente, sa
   if (dias.length > 1 && !sinDias) {
     lineas.push("", `*${tr("compartir.dias")}*`);
     const notas = leerNotasDia(notasDia);
-    for (const { dia, totales } of [...dias].reverse()) lineas.push(`${nombreDia(dia, hoyIso)}: ${sumas(totales)}${notas[dia] ? ` · _${notas[dia]}_` : ""}`);
+    const caritas = leerAnimosDia(animosDia);
+    for (const { dia, totales } of [...dias].reverse()) {
+      lineas.push(`${caritas[dia] ? `${EMOJI_ANIMO[caritas[dia]]} ` : ""}${nombreDia(dia, hoyIso)}: ${sumas(totales)}${notas[dia] ? ` · _${notas[dia]}_` : ""}`);
+    }
   }
 
   const estado = estadoPresupuesto(presupuesto, gastos, hoyIso);
@@ -2466,6 +2510,7 @@ function notaDeGastos(viaje, conTique = new Set()) {
 function diarioDelViaje(viaje, conFoto = new Set()) {
   if (!viaje) return null;
   const notas = leerNotasDia(viaje.notasDia);
+  const caritas = leerAnimosDia(viaje.animosDia);
   const diaADia = delDiaADia(viaje.gastos);
   if (!diaADia.length && !Object.keys(notas).length) return null;
   const caros = masCarosDelDia(viaje.gastos);
@@ -2495,6 +2540,7 @@ function diarioDelViaje(viaje, conFoto = new Set()) {
       dia,
       numero: diasEntre(primero, dia) + 1,
       ...(notas[dia] ? { nota: notas[dia] } : {}),
+      ...(caritas[dia] ? { animo: caritas[dia] } : {}),
       ...(llega ? { tramo: llega } : {}),
       gastos: [...d.gastos].sort((a, b) => a.cuando - b.cuando).map(fila),
       totales: d.totales,
@@ -2510,6 +2556,7 @@ function diarioDelViaje(viaje, conFoto = new Set()) {
     dias,
     aparte,
     fotos: [...dias.flatMap((d) => d.gastos), ...aparte].filter((g) => g.foto).length,
+    segunAnimo: gastoSegunAnimo(viaje.gastos, viaje.animosDia),
   };
 }
 
