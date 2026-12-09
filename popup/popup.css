@@ -852,6 +852,60 @@ body::after {
   --tono: var(--cinnabar);
 }
 
+/* La racha va al lado, del mismo tono pero sin fondo, para que no compita con
+   lo de ayer. Las flechas se encienden en cadena y luego se quedan. */
+.header__racha {
+  --tono: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: -2px;
+  padding: 0 6px 0 4px;
+  border: 1px dashed color-mix(in srgb, var(--tono) 40%, transparent);
+  border-radius: 999px;
+  color: var(--tono);
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 15px;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.header__racha[hidden] {
+  display: none;
+}
+
+.header__racha[data-sentido="sube"] {
+  --tono: var(--jade);
+}
+
+.header__racha[data-sentido="baja"] {
+  --tono: var(--cinnabar);
+}
+
+.header__flechas {
+  display: inline-flex;
+  font-size: 7.5px;
+  letter-spacing: -1px;
+}
+
+.header__flechas > span {
+  animation: racha-enciende 420ms var(--ease-spring) backwards;
+  animation-delay: calc(var(--i) * 90ms + 250ms);
+}
+
+.header__racha[data-sentido="baja"] .header__flechas > span {
+  animation-name: racha-enciende-baja;
+}
+
+@keyframes racha-enciende {
+  from { opacity: 0.15; transform: translateY(3px) scale(0.6); }
+}
+
+@keyframes racha-enciende-baja {
+  from { opacity: 0.15; transform: translateY(-3px) scale(0.6); }
+}
+
 /* Tu tasa: dorada, como un sello puesto a mano encima de la oficial. Al pasar
    el ratón se tacha, que pulsarla es quitarla. */
 .header__propia {

@@ -22,6 +22,9 @@ const el = {
   resultMeta: document.getElementById("result-meta"),
   rateLine: document.getElementById("rate-line"),
   cambioDia: document.getElementById("cambio-dia"),
+  rachaTasa: document.getElementById("racha-tasa"),
+  rachaTasaFlechas: document.getElementById("racha-tasa-flechas"),
+  rachaTasaTexto: document.getElementById("racha-tasa-texto"),
   tasaPropia: document.getElementById("tasa-propia"),
   tasaVieja: document.getElementById("tasa-vieja"),
   tasaViejaTexto: document.getElementById("tasa-vieja-texto"),
@@ -12810,11 +12813,32 @@ let parDeLaSerie = "";
 function pintarCambioDia(animar = false) {
   const c = parDeLaSerie === `${el.from.value}-${el.to.value}` ? cambioDelDia(serie, tasaAlReves) : null;
   el.cambioDia.hidden = !c;
+  pintarRachaTasa(c ? rachaTasa(serie, tasaAlReves) : null, animar);
   if (!c) return;
   el.cambioDia.textContent = textoCambioDia(c);
   el.cambioDia.dataset.sentido = c.sentido;
   el.cambioDia.title = tr("cambioDia.titulo", { fecha: fechaCorta(c.desde) });
   if (animar) restartAnimation(el.cambioDia, "is-nuevo");
+}
+
+// Una flechita por día, hasta cinco, que se encienden una detrás de otra.
+function pintarRachaTasa(r, animar) {
+  const antes = el.rachaTasa.hidden ? "" : `${el.rachaTasa.dataset.sentido}${el.rachaTasaFlechas.childElementCount}`;
+  el.rachaTasa.hidden = !r;
+  if (!r) return;
+  el.rachaTasa.dataset.sentido = r.sentido;
+  el.rachaTasaTexto.textContent = textoRachaTasa(r);
+  el.rachaTasa.title = textoRachaTasa(r, { largo: true, fecha: fechaCorta(r.desde) });
+  el.rachaTasa.setAttribute("aria-label", el.rachaTasa.title);
+  const n = Math.min(r.dias, 5);
+  if (animar || antes !== `${r.sentido}${n}`) {
+    el.rachaTasaFlechas.replaceChildren(...Array.from({ length: n }, (_, i) => {
+      const flecha = document.createElement("span");
+      flecha.textContent = r.sentido === "sube" ? "▲" : "▼";
+      flecha.style.setProperty("--i", i);
+      return flecha;
+    }));
+  }
 }
 
 function onDarLaVueltaATasa() {

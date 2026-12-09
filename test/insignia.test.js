@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { textoInsignia, cambioDiario, sentidoDe, tituloInsignia: titulo, cambioDelDia, textoCambioDia } = require("../logica.js");
+const { textoInsignia, cambioDiario, sentidoDe, tituloInsignia: titulo, cambioDelDia, textoCambioDia, rachaTasa, textoRachaTasa } = require("../logica.js");
 
 test("tasas normales con dos decimales", () => {
   assert.equal(textoInsignia(1.1355), "1,14");
@@ -120,4 +120,36 @@ test("con la fecha, debajo dice de qué día es la tasa", () => {
   } finally {
     ponerIdioma("es");
   }
+});
+
+test("la racha cuenta los días seguidos hacia el mismo lado", () => {
+  const r = rachaTasa(dias(1.2, 1.1, 1.11, 1.12, 1.13, 1.14));
+  assert.equal(r.dias, 4);
+  assert.equal(r.sentido, "sube");
+  assert.equal(r.desde, "2026-10-02");
+  assert.ok(Math.abs(r.cambio - (1.14 / 1.1 - 1)) < 1e-9);
+  assert.equal(textoRachaTasa(r), "4 días");
+  assert.equal(sinEspacios(textoRachaTasa(r, { largo: true, fecha: "2 oct" })), "Lleva 4 días con tasa seguidos subiendo: +3,64 % desde el 2 oct. Los fines de semana no cuentan, que no se publica");
+});
+
+test("con menos de tres días no es racha", () => {
+  assert.equal(rachaTasa(dias(1.2, 1.1, 1.11, 1.12)), null);
+  assert.equal(rachaTasa(dias(1.1, 1.11)), null);
+  assert.equal(rachaTasa(null), null);
+});
+
+test("un día quieto corta la racha, y si hoy no se mueve no hay", () => {
+  assert.equal(rachaTasa(dias(1.0, 1.1, 1.2, 1.2, 1.3, 1.4)), null);
+  assert.equal(rachaTasa(dias(1.0, 1.1, 1.2, 1.3, 1.3)), null);
+});
+
+test("al revés, la racha va al revés", () => {
+  const r = rachaTasa(dias(1.10, 1.11, 1.12, 1.13), true);
+  assert.equal(r.sentido, "baja");
+  assert.equal(r.dias, 3);
+  assert.equal(textoRachaTasa(r), "3 días");
+});
+
+test("si toda la serie va hacia el mismo lado, la cuenta entera", () => {
+  assert.equal(rachaTasa(dias(1.5, 1.4, 1.3, 1.2, 1.1)).dias, 4);
 });

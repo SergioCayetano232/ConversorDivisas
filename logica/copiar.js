@@ -611,6 +611,33 @@ function cambioDelDia(puntos, alReves = false) {
   return { cambio, sentido: sentidoDe(cambio), desde: puntos[puntos.length - 2].fecha };
 }
 
+// La racha: cuántos días con tasa seguidos lleva moviéndose hacia el mismo
+// lado. Un día quieto la corta. Con menos de tres no es racha, es el día a día.
+const RACHA_TASA_MINIMA = 3;
+
+function rachaTasa(puntos, alReves = false) {
+  if (!Array.isArray(puntos) || puntos.length < RACHA_TASA_MINIMA + 1) return null;
+  const valores = puntos.map((p) => (alReves ? 1 / p.valor : p.valor));
+  if (!valores.every((v) => Number.isFinite(v) && v > 0)) return null;
+  const sentido = sentidoDe(cambioDiario(valores.slice(-2)));
+  if (sentido === "igual") return null;
+  let dias = 0;
+  for (let i = valores.length - 1; i > 0; i--) {
+    if (sentidoDe((valores[i] - valores[i - 1]) / valores[i - 1]) !== sentido) break;
+    dias++;
+  }
+  if (dias < RACHA_TASA_MINIMA) return null;
+  const inicio = valores.length - 1 - dias;
+  return { dias, sentido, cambio: valores.at(-1) / valores[inicio] - 1, desde: puntos[inicio].fecha };
+}
+
+function textoRachaTasa(r, { largo = false, fecha = "" } = {}) {
+  // Corta, que en la cabecera no cabe más: hacia dónde va lo dicen las flechas.
+  if (!largo) return tr("racha.corto", { n: r.dias });
+  const pct = numeros({ style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "always" });
+  return tr(`racha.${r.sentido}Titulo`, { n: r.dias, pct: pct.format(r.cambio), fecha });
+}
+
 // Lo que se ha movido desde la última vez que abriste el popup con este par. Si
 // fue el día de antes no digo nada, que eso ya lo pone la pastilla de al lado,
 // y por debajo de un 0,1 % tampoco: es ruido.

@@ -571,6 +571,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
 - Al apuntar un gasto su icono hace su escena: el taxi llega con rayas de velocidad, la comida humea, la cama suelta zetas, la entrada tira confeti, la bolsa cae y levanta polvo, y las demás hacen una onda. Solo el recién apuntado, no al editar; sin nada si pides menos movimiento
 - Modo compacto: las filas de gastos e historial más bajas y juntas (caben un par más sin desplazar). En el menú del icono (Tema) o con Ctrl+K "compacto"; va en la copia y a tus otros ordenadores
 - El cajón, en la lista de viajes: los billetes que te sobraron de todos los viajes, por divisa, con lo que valen hoy y el total en el botón ("🪙 El cajón · ≈ 149,71 EUR"). El viaje que estás haciendo no cuenta, que eso aún es la cartera. Pulsando una, pone ese par con esa cantidad
+- La racha de la tasa: al lado de lo de ayer, si lleva tres días con tasa o más hacia el mismo lado sale "▲▲▲ 3 días", con una flecha por día que se encienden en cadena. Pasando el ratón, cuánto lleva desde que empezó ("+1,10 % desde el 4 dic"). Un día quieto la corta
 - Pastillas con tus últimos pares, para cambiar de uno a otro con un clic. Con
   la chincheta que sale al pasar el ratón fijas uno, y ese ya no se va aunque
   cambies mucho de par. Hasta tres. El que tienes puesto, con la `F`
