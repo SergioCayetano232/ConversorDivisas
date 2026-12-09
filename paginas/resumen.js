@@ -3,6 +3,7 @@
 
 const el = {
   postal: document.getElementById("postal"),
+  formato: document.getElementById("formato"),
   error: document.getElementById("error"),
   descargar: document.getElementById("descargar"),
   descargarTexto: document.getElementById("descargar-texto"),
@@ -29,12 +30,15 @@ const VERDE = "#4EA96B";
 const ROJO = "#E5534B";
 
 let piezas = null;
+let formatoTarjeta = "postal";
 
 async function ponerIdiomaGuardado() {
   const { idioma } = await chrome.storage.local.get("idioma");
   ponerIdioma(idiomaElegido(idioma, chrome.i18n.getUILanguage()));
   document.documentElement.lang = idiomaActual();
   for (const nodo of document.querySelectorAll("[data-t]")) nodo.textContent = tr(nodo.dataset.t);
+  for (const nodo of document.querySelectorAll("[data-t-title]")) nodo.title = tr(nodo.dataset.tTitle);
+  for (const nodo of document.querySelectorAll("[data-t-aria]")) nodo.setAttribute("aria-label", tr(nodo.dataset.tAria));
   document.title = `ConversorDivisas · ${tr("resumen.titulo")}`;
 }
 
@@ -337,25 +341,31 @@ function texto(ctx, cadena, x, y, ancho) {
   ctx.fillText(s, x, y);
 }
 
-function dibujar(p) {
+// En historia el contenido es el mismo, bajado lo que sobra arriba: lo de
+// dentro sigue contando con ALTO, que es el alto de la postal.
+function dibujar(p, formato = formatoTarjeta) {
+  const m = medidasTarjeta(formato);
   const lienzo = document.createElement("canvas");
   lienzo.width = ANCHO;
-  lienzo.height = ALTO;
+  lienzo.height = m.alto;
   const ctx = lienzo.getContext("2d");
   const util = ANCHO - MARGEN * 2;
 
   ctx.fillStyle = FONDO;
-  ctx.fillRect(0, 0, ANCHO, ALTO);
-  // Las manchas de color, como en el fondo de las páginas.
-  for (const [x, y, r, alfa] of [[160, 120, 760, "40"], [1000, 900, 700, "26"], [300, 1400, 600, "1A"]]) {
+  ctx.fillRect(0, 0, ANCHO, m.alto);
+  // Las manchas de color, como en el fondo de las páginas. En la historia, una
+  // más abajo del todo, que si no la franja de abajo quedaba en negro.
+  const manchas = [[160, 120, 760, "40"], [1000, 900, 700, "26"], [300, 1400, 600, "1A"]].map(([x, y, r, a]) => [x, y + m.arriba, r, a]);
+  if (m.arriba) manchas.push([900, m.alto - 60, 640, "30"], [120, 40, 420, "1A"]);
+  for (const [x, y, r, alfa] of manchas) {
     const mancha = ctx.createRadialGradient(x, y, 0, x, y, r);
     mancha.addColorStop(0, `${p.color}${alfa}`);
     mancha.addColorStop(1, `${p.color}00`);
     ctx.fillStyle = mancha;
-    ctx.fillRect(0, 0, ANCHO, ALTO);
+    ctx.fillRect(0, 0, ANCHO, m.alto);
   }
   // Y el grano, para que no parezca una plantilla.
-  const grano = ctx.getImageData(0, 0, ANCHO, ALTO);
+  const grano = ctx.getImageData(0, 0, ANCHO, m.alto);
   for (let i = 0; i < grano.data.length; i += 4) {
     const ruido = (Math.random() - 0.5) * 14;
     grano.data[i] += ruido;
@@ -363,6 +373,7 @@ function dibujar(p) {
     grano.data[i + 2] += ruido;
   }
   ctx.putImageData(grano, 0, 0);
+  ctx.translate(0, m.arriba);
 
   ctx.textBaseline = "alphabetic";
   let y = MARGEN + 30;
@@ -602,10 +613,11 @@ function avisar(boton, nodoTexto, clave, vuelta) {
 async function onDescargar() {
   if (!piezas) return;
   const url = URL.createObjectURL(await aImagen(dibujar(piezas), "image/jpeg"));
+  const sufijo = formatoTarjeta === "historia" ? `-${tr("resumen.historiaArchivo")}` : "";
   const enlace = document.createElement("a");
   enlace.href = url;
   const nombre = normalizar(piezas.nombre).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-  enlace.download = piezas.archivo ? `${piezas.archivo}.jpg` : `${tr("resumen.archivo")}${nombre ? `-${nombre}` : ""}.jpg`;
+  enlace.download = piezas.archivo ? `${piezas.archivo}${sufijo}.jpg` : `${tr("resumen.archivo")}${nombre ? `-${nombre}` : ""}${sufijo}.jpg`;
   document.body.append(enlace);
   enlace.click();
   enlace.remove();
@@ -687,15 +699,49 @@ async function init() {
     el.postal.hidden = true;
     el.descargar.disabled = true;
     el.copiar.disabled = true;
+    el.formato.hidden = true;
     return;
   }
   piezas = anio !== null ? montarPiezasAnio(datos) : montarPiezas(datos);
   pintarPostal(piezas);
   if (anio !== null) pintarCalor(anio);
+  ponerFormato(new URLSearchParams(location.search).get("formato"), false);
+  el.formato.addEventListener("click", onFormato);
+  el.formato.addEventListener("keydown", onFormatoTecla);
   el.descargar.addEventListener("click", onDescargar);
   el.copiar.addEventListener("click", onCopiar);
   el.postal.addEventListener("pointermove", ladear);
   el.postal.addEventListener("pointerleave", enderezar);
+}
+
+// Postal o historia. La vista se estira hasta el 9:16 con el contenido en su
+// sitio, que es lo que pasa en la imagen: solo crece el fondo.
+function ponerFormato(formato, animar = true) {
+  formatoTarjeta = medidasTarjeta(formato).formato;
+  const historia = formatoTarjeta === "historia";
+  for (const opcion of el.formato.querySelectorAll("[data-formato]")) {
+    const elegida = opcion.dataset.formato === formatoTarjeta;
+    opcion.setAttribute("aria-checked", String(elegida));
+    opcion.tabIndex = elegida ? 0 : -1;
+  }
+  el.formato.classList.toggle("is-historia", historia);
+  if (!animar || sinMovimiento.matches) el.postal.classList.add("is-sin-estirar");
+  el.postal.classList.toggle("postal--historia", historia);
+  if (el.postal.classList.contains("is-sin-estirar")) requestAnimationFrame(() => el.postal.classList.remove("is-sin-estirar"));
+}
+
+function onFormato(event) {
+  const opcion = event.target.closest("[data-formato]");
+  if (opcion && opcion.dataset.formato !== formatoTarjeta) ponerFormato(opcion.dataset.formato);
+}
+
+// Con las flechas, como un grupo de radios de verdad.
+function onFormatoTecla(event) {
+  if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+  event.preventDefault();
+  const otro = formatoTarjeta === "postal" ? "historia" : "postal";
+  ponerFormato(otro);
+  el.formato.querySelector(`[data-formato="${otro}"]`).focus();
 }
 
 // Solo con ratón: en el móvil el dedo la taparía, y se movería al desplazar.

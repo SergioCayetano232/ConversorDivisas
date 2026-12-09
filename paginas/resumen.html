@@ -22,7 +22,20 @@
     <nav class="anios" id="anios" aria-label="Años" hidden></nav>
 
     <section class="tarjeta" aria-labelledby="vista-titulo">
-      <h2 class="tarjeta__titulo" id="vista-titulo" data-t="resumen.vista">Así queda</h2>
+      <div class="vista-cabeza">
+        <h2 class="tarjeta__titulo" id="vista-titulo" data-t="resumen.vista">Así queda</h2>
+        <div class="formato" id="formato" role="radiogroup" aria-label="Formato" data-t-aria="resumen.formato">
+          <button class="formato__opcion" type="button" role="radio" aria-checked="true" data-formato="postal" data-t-title="resumen.postalTitulo" title="4:5, entera en el chat">
+            <span class="formato__forma formato__forma--postal" aria-hidden="true"></span>
+            <span data-t="resumen.postal">Postal</span>
+          </button>
+          <button class="formato__opcion" type="button" role="radio" aria-checked="false" data-formato="historia" data-t-title="resumen.historiaTitulo" title="9:16, para las historias de Instagram o WhatsApp">
+            <span class="formato__forma formato__forma--historia" aria-hidden="true"></span>
+            <span data-t="resumen.historia">Historia</span>
+          </button>
+          <span class="formato__marca" aria-hidden="true"></span>
+        </div>
+      </div>
       <article class="postal" id="postal" aria-live="polite"></article>
       <p class="error" id="error" role="alert" hidden></p>
       <div class="vista-previa__botones">

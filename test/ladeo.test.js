@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { ladeoPostal, LADEO_MAX } = require("../logica.js");
+const { ladeoPostal, LADEO_MAX, medidasTarjeta } = require("../logica.js");
 
 test("en el centro se queda plana, con la luz en medio", () => {
   assert.deepEqual(ladeoPostal(200, 250, 400, 500), { girarY: 0, girarX: 0, luzX: 50, luzY: 50 });
@@ -24,4 +24,11 @@ test("a un cuarto, la mitad del máximo", () => {
 test("sin medidas no se ladea", () => {
   assert.equal(ladeoPostal(10, 10, 0, 500), null);
   assert.equal(ladeoPostal(NaN, 10, 400, 500), null);
+});
+
+test("la historia es 9:16 con la postal centrada; lo que no conozco, postal", () => {
+  assert.deepEqual(medidasTarjeta("postal"), { ancho: 1080, alto: 1350, arriba: 0, formato: "postal" });
+  assert.deepEqual(medidasTarjeta("historia"), { ancho: 1080, alto: 1920, arriba: 285, formato: "historia" });
+  assert.deepEqual(medidasTarjeta("cuadrada"), medidasTarjeta("postal"));
+  assert.deepEqual(medidasTarjeta(null), medidasTarjeta("postal"));
 });

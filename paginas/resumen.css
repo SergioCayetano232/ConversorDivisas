@@ -441,6 +441,125 @@
   }
 }
 
+/* Postal o historia: dos pastillas con su forma dibujada, y una marca dorada
+   que se desliza a la elegida. */
+.vista-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.formato {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  background: var(--losa);
+}
+
+.formato[hidden] {
+  display: none;
+}
+
+.formato__marca {
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: calc(50% - 3px);
+  border: 1px solid var(--dorado-tenue);
+  border-radius: 999px;
+  background: var(--dorado-fantasma);
+  transition: translate var(--lento) var(--muelle);
+  pointer-events: none;
+}
+
+.formato.is-historia .formato__marca {
+  translate: 100% 0;
+}
+
+.formato__opcion {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 5px 14px 5px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--tenue);
+  cursor: pointer;
+  transition: color var(--rapido) var(--suave);
+}
+
+.formato__opcion:hover {
+  color: var(--texto);
+}
+
+.formato__opcion[aria-checked="true"] {
+  color: var(--dorado);
+}
+
+.formato__opcion:focus-visible {
+  outline: 2px solid var(--dorado-tenue);
+  outline-offset: 1px;
+}
+
+/* La forma de cada una a escala: 8 × 10 y 8 × 14,2. La elegida se rellena. */
+.formato__forma {
+  width: 8px;
+  height: 10px;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+  transition: background var(--rapido) var(--suave), scale var(--lento) var(--muelle);
+}
+
+.formato__forma--historia {
+  height: 14px;
+}
+
+.formato__opcion[aria-checked="true"] .formato__forma {
+  background: color-mix(in srgb, currentColor 35%, transparent);
+  scale: 1.08;
+}
+
+/* En historia la postal se estira hasta el 9:16 y el contenido se queda en el
+   centro, igual que en la imagen: el padding de arriba y abajo crece lo que
+   crece el alto (de 125 a 177,8 % del ancho, la mitad a cada lado). */
+.postal {
+  transition: transform 700ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 700ms ease,
+    aspect-ratio 620ms var(--suave), padding 620ms var(--suave);
+}
+
+.postal--historia {
+  aspect-ratio: 9 / 16;
+  padding-block: calc(9% + 26.39%);
+  background:
+    radial-gradient(70% 40% at 15% 22%, color-mix(in srgb, var(--tono) 25%, transparent), transparent 70%),
+    radial-gradient(65% 35% at 95% 62%, color-mix(in srgb, var(--tono) 15%, transparent), transparent 70%),
+    radial-gradient(60% 34% at 83% 100%, color-mix(in srgb, var(--tono) 19%, transparent), transparent 70%),
+    var(--postal-fondo);
+}
+
+.postal.is-sin-estirar {
+  transition: none;
+}
+
+.postal--historia > .sello {
+  top: calc(26.39cqi + 4.375cqi);
+}
+
+.postal > .sello {
+  transition: top 620ms var(--suave);
+}
+
 /* Los años, como pastillas: solo sale si hay más de uno. */
 .anios {
   display: flex;

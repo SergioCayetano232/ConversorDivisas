@@ -463,6 +463,17 @@ function rosetaBillete(code, radio = 60) {
   };
 }
 
+// La tarjeta en postal (4:5, entera en el chat) o en historia (9:16). La de
+// historia lleva lo mismo, centrado: arriba y abajo Instagram pone su barra y
+// la caja de responder, y lo que cayera ahí no se leería.
+const FORMATOS_TARJETA = { postal: 1350, historia: 1920 };
+
+function medidasTarjeta(formato) {
+  const ancho = 1080;
+  const alto = FORMATOS_TARJETA[formato] ?? FORMATOS_TARJETA.postal;
+  return { ancho, alto, arriba: (alto - FORMATOS_TARJETA.postal) / 2, formato: alto === FORMATOS_TARJETA.historia ? "historia" : "postal" };
+}
+
 // La postal del viaje se ladea hacia donde está el ratón, como una de verdad
 // que coges por una esquina. Siete grados como mucho: con más se leía mal.
 const LADEO_MAX = 7;
