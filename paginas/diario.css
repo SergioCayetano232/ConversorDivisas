@@ -1,0 +1,378 @@
+/* El diario: un cuaderno de cristal. Cada día es una hoja con su número grande,
+   la nota escrita a mano y los gastos en renglones. */
+:root {
+  --renglon: color-mix(in srgb, var(--dorado) 14%, transparent);
+  --mano: "Bradley Hand", "Segoe Print", "Comic Neue", "Chalkboard SE", cursive;
+}
+
+.diario {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.diario[hidden] {
+  display: none;
+}
+
+.diario__portada {
+  position: relative;
+  padding: 28px 24px 22px;
+  text-align: center;
+  background: var(--cristal);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--borde-fuerte);
+  border-radius: var(--radio);
+  box-shadow: inset 0 1px 0 var(--brillo), var(--sombra);
+  animation: diario-entra var(--lento) var(--suave) backwards;
+}
+
+.diario__sello {
+  font-size: 30px;
+  animation: diario-sello 700ms var(--muelle) 200ms backwards;
+}
+
+.diario__viaje {
+  margin-top: 6px;
+  font-size: 26px;
+  letter-spacing: -0.01em;
+}
+
+.diario__periodo {
+  margin-top: 4px;
+  color: var(--tenue);
+}
+
+.diario__total {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 3px 12px;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--dorado);
+  background: var(--dorado-fantasma);
+  border: 1px solid var(--dorado-halo);
+  border-radius: 999px;
+}
+
+.diario__dias {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* La hoja: renglones dorados muy suaves y el margen rojo de los cuadernos. */
+.diario__dia {
+  position: relative;
+  padding: 16px 20px 14px 34px;
+  background:
+    linear-gradient(to right, transparent 21px, color-mix(in srgb, var(--cinabrio) 35%, transparent) 21px 22px, transparent 22px),
+    repeating-linear-gradient(to bottom, transparent 0 25px, var(--renglon) 25px 26px),
+    var(--cristal);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--borde-fuerte);
+  border-radius: var(--radio-sm);
+  box-shadow: inset 0 1px 0 var(--brillo), var(--sombra);
+  animation: diario-entra var(--lento) var(--suave) backwards;
+  animation-delay: calc(min(var(--i, 0), 10) * 70ms + 120ms);
+}
+
+.diario__cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-bottom: 6px;
+}
+
+.diario__numero {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--dorado);
+}
+
+.diario__fecha {
+  display: inline-block;
+  font-size: 13px;
+  color: var(--tenue);
+}
+
+.diario__fecha::first-letter {
+  text-transform: uppercase;
+}
+
+.diario__tramo {
+  margin-left: auto;
+  padding: 1px 9px;
+  font-size: 12px;
+  border: 1px dashed var(--dorado-tenue);
+  border-radius: 999px;
+}
+
+.diario__nota {
+  margin: 2px 0 8px;
+  font-family: var(--mano);
+  font-size: 18px;
+  line-height: 26px;
+  transform: rotate(-0.6deg);
+  transform-origin: left;
+}
+
+.diario__gastos {
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+}
+
+.diario__gasto {
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 26px;
+  font-size: 14px;
+  line-height: 26px;
+}
+
+.diario__aparte .diario__gasto {
+  grid-template-columns: auto 1fr auto;
+}
+
+.diario__gasto.is-devuelto .diario__valor {
+  color: var(--jade);
+}
+
+.diario__hora {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--tenue);
+}
+
+.diario__que {
+  min-width: 0;
+}
+
+.diario__nota-gasto {
+  display: block;
+  margin-top: -6px;
+  font-size: 12px;
+  font-style: italic;
+  line-height: 20px;
+  color: var(--tenue);
+}
+
+.diario__cifras {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.diario__valor {
+  font-size: 13.5px;
+}
+
+.diario__alli {
+  margin-top: -8px;
+  font-size: 11px;
+  color: var(--tenue);
+}
+
+.diario__suma {
+  margin-top: 6px;
+  padding-top: 4px;
+  text-align: right;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--dorado);
+  border-top: 1px solid var(--dorado-tenue);
+}
+
+.diario__nada {
+  font-size: 13px;
+  font-style: italic;
+  color: var(--tenue);
+}
+
+/* Los tiques, como fotos pegadas con un poco de giro cada una. */
+.diario__fotos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 12px 0 4px;
+}
+
+.diario__foto {
+  width: 120px;
+  padding: 6px 6px 4px;
+  background: #fff;
+  border-radius: 3px;
+  box-shadow: 0 3px 10px var(--sombra-color);
+  transform: rotate(var(--giro, -2deg));
+  transition: transform var(--medio) var(--muelle);
+}
+
+.diario__foto:hover {
+  transform: rotate(0) scale(1.06);
+}
+
+.diario__foto img {
+  display: block;
+  width: 100%;
+  height: 120px;
+  object-fit: cover;
+}
+
+.diario__foto figcaption {
+  overflow: hidden;
+  font-family: var(--mano);
+  font-size: 12px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #333;
+}
+
+.diario__aparte {
+  padding: 14px 20px;
+  background: var(--losa);
+  border: 1px dashed var(--borde-fuerte);
+  border-radius: var(--radio-sm);
+}
+
+.diario__aparte-titulo {
+  margin-bottom: 4px;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tenue);
+}
+
+.diario__pie {
+  font-size: 12px;
+  color: var(--tenue);
+}
+
+.diario .boton {
+  align-self: flex-start;
+}
+
+@keyframes diario-entra {
+  from {
+    opacity: 0;
+    transform: translateY(10px) rotate(-0.4deg);
+  }
+}
+
+@keyframes diario-sello {
+  from {
+    opacity: 0;
+    transform: scale(1.8) rotate(-18deg);
+  }
+}
+
+@media (max-width: 520px) {
+  .diario__dia {
+    padding: 14px 12px 12px 28px;
+    background:
+      linear-gradient(to right, transparent 17px, color-mix(in srgb, var(--cinabrio) 35%, transparent) 17px 18px, transparent 18px),
+      repeating-linear-gradient(to bottom, transparent 0 25px, var(--renglon) 25px 26px),
+      var(--cristal);
+  }
+
+  .diario__gasto {
+    grid-template-columns: auto 1fr auto;
+  }
+
+  .diario__hora {
+    display: none;
+  }
+
+  .diario__tramo {
+    margin-left: 0;
+  }
+}
+
+/* En papel, blanco y sin cristal; cada día entero en su hoja si cabe. */
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    color: #000;
+  }
+
+  html::before,
+  html::after,
+  body::before,
+  body::after,
+  .cabeza,
+  .intro,
+  .boton {
+    display: none !important;
+  }
+
+  .pagina {
+    padding: 0;
+  }
+
+  .diario *,
+  .diario {
+    animation: none !important;
+  }
+
+  .diario__portada,
+  .diario__dia,
+  .diario__aparte {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+    border-color: #ccc;
+  }
+
+  .diario__portada {
+    background: #fff;
+  }
+
+  .diario__dia {
+    break-inside: avoid;
+    background:
+      linear-gradient(to right, transparent 21px, #f0b8b4 21px 22px, transparent 22px),
+      repeating-linear-gradient(to bottom, transparent 0 25px, #eee3cc 25px 26px),
+      #fff;
+  }
+
+  .diario__numero,
+  .diario__suma,
+  .diario__total {
+    color: #000;
+  }
+
+  .diario__fecha,
+  .diario__hora,
+  .diario__alli,
+  .diario__nota-gasto,
+  .diario__pie {
+    color: #555;
+  }
+
+  .diario__foto {
+    break-inside: avoid;
+    box-shadow: 0 0 0 1px #ccc;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .diario *,
+  .diario {
+    animation: none !important;
+    transition: none !important;
+  }
+}

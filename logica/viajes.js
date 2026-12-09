@@ -2460,6 +2460,59 @@ function notaDeGastos(viaje, conTique = new Set()) {
   };
 }
 
+// El diario del viaje para imprimir: cada día con su nota, lo que gastaste a
+// la hora que fue y su total. Lo pagado aparte va al final, que no es de ningún
+// día, y los días con nota pero sin gastos también salen: la nota es lo bonito.
+function diarioDelViaje(viaje, conFoto = new Set()) {
+  if (!viaje) return null;
+  const notas = leerNotasDia(viaje.notasDia);
+  const diaADia = delDiaADia(viaje.gastos);
+  if (!diaADia.length && !Object.keys(notas).length) return null;
+  const caros = masCarosDelDia(viaje.gastos);
+  const porDia = new Map(gastosPorDia(diaADia).map((d) => [d.dia, d]));
+  for (const dia of Object.keys(notas)) if (!porDia.has(dia)) porDia.set(dia, { dia, gastos: [], totales: [] });
+  const fechas = [...porDia.keys()].sort();
+  const primero = viaje.presupuesto?.desde && viaje.presupuesto.desde < fechas[0] ? viaje.presupuesto.desde : fechas[0];
+  const fila = (g) => ({
+    id: g.id,
+    hora: g.cuando,
+    concepto: g.concepto || nombreCategoria(g.categoria),
+    categoria: g.categoria,
+    cantidad: g.cantidad, from: g.from, valor: g.valor, to: g.to,
+    ...(g.vale ? { vale: g.vale } : {}),
+    ...(g.nota ? { nota: g.nota } : {}),
+    ...(conFoto.has(g.id) ? { foto: true } : {}),
+    ...(caros.has(g.id) ? { corona: true } : {}),
+  });
+  let tramoAntes = null;
+  const dias = fechas.map((dia) => {
+    const d = porDia.get(dia);
+    const tramo = tramoDelDia(viaje.tramos, dia);
+    // El tramo solo el día que empieza, como una marca en el margen.
+    const llega = tramo && tramo.id !== tramoAntes ? tramo.nombre : null;
+    tramoAntes = tramo?.id ?? null;
+    return {
+      dia,
+      numero: diasEntre(primero, dia) + 1,
+      ...(notas[dia] ? { nota: notas[dia] } : {}),
+      ...(llega ? { tramo: llega } : {}),
+      gastos: [...d.gastos].sort((a, b) => a.cuando - b.cuando).map(fila),
+      totales: d.totales,
+    };
+  });
+  const aparte = viaje.gastos.filter(esFijo).sort((a, b) => a.cuando - b.cuando).map(fila);
+  return {
+    nombre: viaje.nombre || tr("viajes.sinNombre"),
+    desde: fechas[0],
+    hasta: fechas.at(-1),
+    n: viaje.gastos.length,
+    totales: sumarPorDivisa(viaje.gastos),
+    dias,
+    aparte,
+    fotos: [...dias.flatMap((d) => d.gastos), ...aparte].filter((g) => g.foto).length,
+  };
+}
+
 // Los tramos del viaje: "desde el 4 estoy en Kioto". Cada uno dura hasta que
 // empieza el siguiente, así los gastos caen solos en el suyo por la fecha y no
 // hay que marcar nada al apuntar.

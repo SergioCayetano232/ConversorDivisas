@@ -32,6 +32,7 @@ paginas/           las pestañas de la extensión, cada una con su .html, .css y
   copia.*          la copia de seguridad (las opciones); su CSS es la base de las demás
   imprimir.*       la chuleta en tamaño tarjeta, para imprimir
   nota.*           la nota de gastos para imprimir
+  diario.*         el diario del viaje, día a día, para imprimir
   resumen.*        la tarjeta del viaje o del año, para verla y descargarla
   permiso.*        la que pide el micrófono para dictar
   tique.*          la que elige la foto del tique

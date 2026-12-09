@@ -1196,6 +1196,7 @@ const FUNCIONES = [
   { accion: "cajon", claves: "cajon sobras billetes efectivo sobrante divisas drawer leftover cash notes" },
   { accion: "archivados", claves: "archivo viejos acabados archive old" },
   { accion: "tarjetaViaje", claves: "imagen foto compartir postal image share card" },
+  { accion: "diario", claves: "diario cuaderno recuerdo imprimir pdf notas dias journal diary print notebook" },
   { accion: "anio", claves: "año resumen anual wrapped year annual" },
   { accion: "calendario", claves: "calendario ics google agenda fechas recordatorio calendar dates reminder" },
   { accion: "compartir", claves: "whatsapp resumen mandar enviar share summary send" },

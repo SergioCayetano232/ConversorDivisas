@@ -5189,6 +5189,15 @@ body::after {
   animation: pop var(--mid) var(--ease-spring);
 }
 
+/* El diario: al pasar, la cinta del marcapáginas baja un poco, como si lo abrieras. */
+.viajes__diario-cinta {
+  transition: transform var(--mid) var(--ease-spring);
+}
+
+#viajes-diario:hover .viajes__diario-cinta {
+  transform: translateY(1.2px);
+}
+
 .viajes__duplicar.is-mal {
   animation: shake 400ms var(--ease);
 }

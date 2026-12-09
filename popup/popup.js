@@ -273,6 +273,7 @@ const el = {
   viajesDuplicar: document.getElementById("viajes-duplicar"),
   viajesTarjeta: document.getElementById("viajes-tarjeta"),
   viajesCalendario: document.getElementById("viajes-calendario"),
+  viajesDiario: document.getElementById("viajes-diario"),
   viajesLleno: document.getElementById("viajes-lleno"),
   viajesArchivo: document.getElementById("viajes-archivo"),
   viajesAbrirArchivo: document.getElementById("viajes-abrir-archivo"),
@@ -9737,6 +9738,9 @@ function pintarViajes() {
   el.viajesCalendario.setAttribute("aria-label", el.viajesCalendario.title);
   el.viajesTarjeta.title = tr("resumen.abrirDe", { nombre: nombreViaje(viajeActivo(viajes)) });
   el.viajesTarjeta.setAttribute("aria-label", el.viajesTarjeta.title);
+  el.viajesDiario.hidden = !diarioDelViaje(viajeActivo(viajes));
+  el.viajesDiario.title = tr("diario.abrir");
+  el.viajesDiario.setAttribute("aria-label", el.viajesDiario.title);
   // Lo de arriba suele ser la divisa de allí: el nombre ya lo tengo.
   const sugerido = nombreDeDestino(el.from.value, viajes.lista);
   el.viajesNombre.placeholder = sugerido ? tr("viajes.nuevoDe", { nombre: sugerido }) : tr("viajes.nuevo");
@@ -12313,6 +12317,7 @@ function funcionPosible(accion) {
   if (accion === "csvViajes") return viajes.lista.some((v) => v.gastos.length);
   if (accion === "anio") return aniosConGastos(todosLosViajes(viajes)).length > 0;
   if (accion === "calendario") return Boolean(calendarioViaje(viajeActivo(viajes)));
+  if (accion === "diario") return Boolean(diarioDelViaje(viajeActivo(viajes)));
   if (accion === "archivados") return (viajes.archivados ?? []).length > 0;
   if (accion === "indiceCafe") return indiceCafe(todosLosViajes(viajes)).length > 0;
   if (accion === "cajon") return Boolean(cajonDeDivisas(viajes, null, miDivisa()));
@@ -12455,6 +12460,7 @@ function hacerFuncion(accion, funcion = null) {
     enGastos(abrirViajes);
     ({ indiceCafe: el.viajesAbrirIndice, cajon: el.viajesAbrirCajon }[accion] ?? el.viajesAbrirArchivo).click();
   } else if (accion === "tarjetaViaje") abrirPestana(`/paginas/resumen.html?viaje=${encodeURIComponent(viajes.activo)}`);
+  else if (accion === "diario") abrirPestana(`/paginas/diario.html?viaje=${encodeURIComponent(viajes.activo)}`);
   else if (accion === "anio") abrirPestana(`/paginas/resumen.html?anio=${aniosConGastos(todosLosViajes(viajes))[0]}`);
   else if (accion === "ensenar") abrirEnsenar();
   else if (accion === "comision") abrirBurbuja();
@@ -14313,6 +14319,7 @@ function bindEvents() {
   el.viajesNuevo.addEventListener("submit", onCrearViaje);
   el.viajesDuplicar.addEventListener("click", onDuplicarViaje);
   el.viajesTarjeta.addEventListener("click", () => chrome.tabs.create({ url: `/paginas/resumen.html?viaje=${encodeURIComponent(viajes.activo)}` }));
+  el.viajesDiario.addEventListener("click", () => chrome.tabs.create({ url: `/paginas/diario.html?viaje=${encodeURIComponent(viajes.activo)}` }));
   el.viajesNombre.addEventListener("animationend", () => el.viajesNombre.classList.remove("is-mal"));
   el.viajesLista.addEventListener("animationend", (event) => event.target.classList.remove("is-renombrado"));
   el.abrirCuenta.addEventListener("click", () => (el.cuenta.hidden ? abrirCuenta() : cerrarCuenta()));

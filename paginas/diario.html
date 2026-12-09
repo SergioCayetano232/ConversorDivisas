@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ConversorDivisas · Diario del viaje</title>
+  <link rel="icon" href="../icons/icon48.png">
+  <link rel="stylesheet" href="copia.css">
+  <link rel="stylesheet" href="diario.css">
+  <script src="../comun/tema.js"></script>
+</head>
+<body>
+  <main class="pagina pagina--ancha">
+    <header class="cabeza">
+      <img class="cabeza__logo" src="../icons/icon128.png" alt="" width="44" height="44">
+      <div>
+        <p class="cabeza__app">ConversorDivisas</p>
+        <h1 class="cabeza__titulo" data-t="diario.titulo">Diario del viaje</h1>
+      </div>
+    </header>
+    <p class="intro" data-t="diario.intro">Para imprimirlo o guardarlo en PDF y tenerlo de recuerdo.</p>
+
+    <article class="diario" id="diario" hidden>
+      <header class="diario__portada">
+        <p class="diario__sello" aria-hidden="true">📖</p>
+        <h2 class="diario__viaje" id="diario-viaje"></h2>
+        <p class="diario__periodo" id="diario-periodo"></p>
+        <p class="diario__total" id="diario-total"></p>
+      </header>
+      <div class="diario__dias" id="diario-dias"></div>
+      <section class="diario__aparte" id="diario-aparte" hidden>
+        <h3 class="diario__aparte-titulo" data-t="diario.aparte">Pagado aparte</h3>
+        <ul class="diario__gastos" id="diario-aparte-lista"></ul>
+      </section>
+      <p class="diario__pie" data-t="diario.pie">Importes al cambio del día de cada gasto, comisión incluida.</p>
+      <button class="boton boton--dorado" type="button" id="imprimir">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6V2.5h7V6"/><rect x="2" y="6" width="12" height="5.5" rx="1"/><path d="M4.5 9.5h7v4h-7z"/></svg>
+        <span data-t="empresa.imprimir">Imprimir</span>
+      </button>
+    </article>
+    <p class="error" id="error" role="alert" hidden></p>
+  </main>
+
+  <script src="../comun/luz.js"></script>
+  <script src="../comun/textos.js"></script>
+  <script src="../logica/divisas.js"></script>
+  <script src="../logica/conversor.js"></script>
+  <script src="../logica/alli.js"></script>
+  <script src="../logica/leer.js"></script>
+  <script src="../logica/gastos.js"></script>
+  <script src="../logica/viajes.js"></script>
+  <script src="../logica/presupuesto.js"></script>
+  <script src="../logica/copiar.js"></script>
+  <script src="../logica/medidas.js"></script>
+  <script src="../logica/avisos.js"></script>
+  <script src="../logica/datos.js"></script>
+  <script src="../logica/web.js"></script>
+  <script src="../comun/fotos.js"></script>
+  <script src="diario.js"></script>
+</body>
+</html>
