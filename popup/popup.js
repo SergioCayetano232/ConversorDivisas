@@ -716,6 +716,7 @@ const CELEBRADOS_KEY = "viajesCelebrados";
 const CUENTA_KEY = "cuentaReparto";
 // El día en que le diste a la ✕ del recuerdo: ese día ya no sale.
 const RECUERDO_KEY = "recuerdoVisto";
+const NIEVE_KEY = "nieveVista";
 const AL_REVES_KEY = "tasaAlReves";
 const DISCRETO_KEY = "gastosDiscretos";
 const CANTIDAD_KEY = "ultimaCantidad";
@@ -11615,6 +11616,82 @@ function moverElegidos(destino) {
 }
 
 // Tal día como hoy, encima del pie. Sale una vez al abrir; con la ✕, hasta mañana.
+// La nieve de diciembre, en un canvas por encima de todo y sin coger clics. Los
+// copos que dan con el borde de arriba de una tarjeta se quedan ahí posados un
+// rato, y luego se funden todos a la vez.
+const NIEVE_COPOS = 70;
+const NIEVE_CAE_MS = 4200;
+const NIEVE_FUNDE_MS = 1400;
+
+async function nevar() {
+  if (sinMovimiento.matches || document.hidden) return;
+  try {
+    const vista = (await chrome.storage.local.get(NIEVE_KEY))[NIEVE_KEY];
+    if (!tocaNieve(hoy(), vista)) return;
+    await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
+  } catch (error) {
+    console.warn("No se pudo mirar la nieve", error);
+    return;
+  }
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const superficies = [...document.querySelectorAll(".field__caja, .buscador__boton, .result")]
+    .map((n) => n.getBoundingClientRect())
+    .filter((r) => r.width > 0 && r.top > 0 && r.top < alto);
+  const copos = crearCopos(NIEVE_COPOS, ancho);
+  for (const c of copos) c.posa = dondeSePosa(c.x, c.y, superficies);
+  const oscuro = matchMedia("(prefers-color-scheme: dark)").matches;
+  // En claro el blanco no se ve sobre el fondo crema: un poco de azul y sombra.
+  ctx.fillStyle = oscuro ? "rgba(255, 255, 255, 0.85)" : "#ffffff";
+  ctx.shadowColor = oscuro ? "rgba(255, 255, 255, 0.5)" : "rgba(70, 95, 140, 0.55)";
+  ctx.shadowBlur = oscuro ? 4 : 3;
+  const empieza = performance.now();
+  let antes = empieza;
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const dt = Math.min((ahora - antes) / 1000, 0.05);
+    antes = ahora;
+    ctx.clearRect(0, 0, ancho, alto);
+    ctx.globalAlpha = t < NIEVE_CAE_MS ? 1 : Math.max(0, 1 - (t - NIEVE_CAE_MS) / NIEVE_FUNDE_MS);
+    for (const c of copos) {
+      if (!c.posado) {
+        // Pasada la mitad ya no salen más: los de arriba del todo se quedan sin caer.
+        if (t > NIEVE_CAE_MS * 0.6 && c.y < 0) continue;
+        c.y += c.v * dt;
+        const x = c.x + Math.sin(t / 900 + c.fase) * c.deriva;
+        if (c.posa !== null && c.y + c.r >= c.posa) {
+          c.posado = true;
+          c.y = c.posa - c.r * 0.6;
+          c.x = x;
+        } else if (c.y - c.r > alto) {
+          continue;
+        } else {
+          ctx.beginPath();
+          ctx.arc(x, c.y, c.r, 0, Math.PI * 2);
+          ctx.fill();
+          continue;
+        }
+      }
+      // Posado, se aplasta un poco: es nieve, no una bola.
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y, c.r * 1.3, c.r * 0.7, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (t < NIEVE_CAE_MS + NIEVE_FUNDE_MS && !document.hidden) requestAnimationFrame(paso);
+    else lienzo.remove();
+  };
+  requestAnimationFrame(paso);
+}
+
 async function pintarRecuerdo() {
   const r = recuerdoDeHoy(todosLosViajes(viajes));
   let visto = null;
@@ -14960,6 +15037,8 @@ async function init() {
   pintarCategoriaNueva();
   pintarGastos();
   pintarRecuerdo();
+  // Cuando ya se ha colocado todo, que si no se posarían donde no hay nada.
+  setTimeout(nevar, 700);
   cargarTiques();
   comision = comisionGuardada;
   pintarPago();

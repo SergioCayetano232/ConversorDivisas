@@ -754,3 +754,36 @@ function piezasGrafico(puntos, { from, to, dias }) {
     archivo: `${from}-${to}-${dias}`.toLowerCase(),
   };
 }
+
+// En diciembre y hasta Reyes, unos copos al abrir. Una vez al día: cada vez
+// que abres el popup cansaría a la tercera.
+function tocaNieve(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  const [, m, d] = hoyIso.split("-").map(Number);
+  return m === 12 || (m === 1 && d <= 6);
+}
+
+// Dónde empieza cada copo, su tamaño y cómo baja. El azar se pasa para poder
+// probarlo con uno fijo. Empiezan escalonados por encima, para que no caigan
+// todos a la vez como una cortina.
+function crearCopos(n, ancho, azar = Math.random) {
+  return Array.from({ length: n }, () => ({
+    x: azar() * ancho,
+    y: -10 - azar() * 260,
+    r: 1 + azar() * 2.2,
+    v: 38 + azar() * 46,
+    deriva: 8 + azar() * 18,
+    fase: azar() * Math.PI * 2,
+  }));
+}
+
+// La primera superficie que hay debajo del copo: el borde de arriba de la
+// tarjeta más alta que le pilla por debajo. Si no hay ninguna, sigue cayendo.
+function dondeSePosa(x, y, superficies) {
+  let mejor = null;
+  for (const s of superficies) {
+    if (x < s.left + 6 || x > s.right - 6 || s.top < y) continue;
+    if (mejor === null || s.top < mejor) mejor = s.top;
+  }
+  return mejor;
+}
