@@ -322,6 +322,13 @@ const el = {
   tiqueCambiar: document.getElementById("tique-cambiar"),
   tiqueQuitar: document.getElementById("tique-quitar"),
   tiqueCerrar: document.getElementById("tique-cerrar"),
+  galeriaAbrir: document.getElementById("galeria-abrir"),
+  galeriaCuantos: document.getElementById("galeria-cuantos"),
+  galeria: document.getElementById("galeria"),
+  galeriaTitulo: document.getElementById("galeria-titulo"),
+  galeriaCerrar: document.getElementById("galeria-cerrar"),
+  galeriaFalta: document.getElementById("galeria-falta"),
+  galeriaFotos: document.getElementById("galeria-fotos"),
   tiqueArchivo: document.getElementById("tique-archivo"),
   cadaDiaChips: document.getElementById("cada-dia-chips"),
   cadaDiaCerrar: document.getElementById("cada-dia-cerrar"),
@@ -8196,6 +8203,7 @@ function pintarGastos() {
   el.calorAbrir.hidden = !calor || calor.dias < 2;
   if (el.calorAbrir.hidden) cerrarCalor();
   else if (!el.calor.hidden) pintarCalor();
+  pintarBotonGaleria();
   el.gastosVaciar.hidden = n === 0;
   el.gastosCsv.hidden = n === 0;
   el.gastosTabla.hidden = n === 0;
@@ -10400,6 +10408,7 @@ function lanzarConfeti(color) {
 }
 
 function cerrarGastos() {
+  cerrarGaleria();
   if (el.gastos.hidden) return;
   cerrarViajes();
   cerrarCajero();
@@ -10637,7 +10646,79 @@ function cerrarTique() {
   el.tiqueImagen.removeAttribute("src");
   const id = tiqueAbierto?.id;
   tiqueAbierto = null;
+  // Si venías de la galería, vuelves a ella y a esa foto.
+  if (!el.galeria.hidden) {
+    (el.galeriaFotos.querySelector(`[data-id="${id}"] button`) ?? el.galeria).focus();
+    return;
+  }
   el.gastosLista.querySelector(`[data-id="${id}"] .gastos__que`)?.focus();
+}
+
+// La galería: todas las fotos del viaje en miniatura. Pulsando una se abre en el
+// visor de siempre, que queda encima, y al cerrarlo vuelves aquí.
+let galeriaUrls = [];
+
+function pintarBotonGaleria() {
+  const n = gastos.filter((g) => conTique.has(g.id)).length + deEmpresa().filter((g) => conTique.has(g.id)).length;
+  el.galeriaAbrir.hidden = n === 0;
+  el.galeriaCuantos.textContent = n;
+  el.galeriaAbrir.title = tr("galeria.abrir", { n });
+  el.galeriaAbrir.setAttribute("aria-label", el.galeriaAbrir.title);
+  if (n === 0) cerrarGaleria();
+}
+
+async function abrirGaleria() {
+  const galeria = galeriaTiques(gastos, deEmpresa(), conTique);
+  if (!galeria) return;
+  const total = galeria.totales.map((t) => `${nf.format(t.total)} ${t.to}`).join(" + ");
+  el.galeriaTitulo.textContent = tr("galeria.titulo", { n: galeria.fotos.length, total });
+  el.galeriaFalta.hidden = !galeria.faltanEmpresa;
+  el.galeriaFalta.textContent = galeria.faltanEmpresa === 1 ? tr("galeria.faltaUno") : tr("galeria.falta", { n: galeria.faltanEmpresa });
+  const items = await Promise.all(galeria.fotos.map(async ({ gasto, empresa }, i) => {
+    const foto = await fotos.leer(gasto.id).catch(() => null);
+    if (!foto) return null;
+    const url = URL.createObjectURL(foto);
+    galeriaUrls.push(url);
+    const item = document.createElement("li");
+    item.className = "galeria__item";
+    item.dataset.id = gasto.id;
+    item.style.setProperty("--i", i);
+    item.style.setProperty("--giro", `${[-2.5, 1.5, -1, 2.2][i % 4]}deg`);
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "galeria__foto";
+    const img = document.createElement("img");
+    img.src = url;
+    img.alt = "";
+    const concepto = gasto.concepto || tr("gastos.sinConcepto");
+    const que = document.createElement("span");
+    que.className = "galeria__que";
+    que.textContent = `${empresa ? "💼 " : ""}${concepto}`;
+    const cuanto = document.createElement("span");
+    cuanto.className = "galeria__cuanto";
+    cuanto.textContent = `${nf.format(gasto.cantidad)} ${gasto.from}`;
+    const dia = isoLocal(new Date(gasto.cuando));
+    const fecha = document.createElement("span");
+    fecha.className = "galeria__fecha";
+    fecha.textContent = fechaCorta(dia);
+    boton.append(img, que, cuanto, fecha);
+    boton.setAttribute("aria-label", tr("galeria.ver", { concepto, fecha: fechaCorta(dia), importe: cuanto.textContent }));
+    boton.addEventListener("click", () => abrirTique(gasto));
+    item.append(boton);
+    return item;
+  }));
+  el.galeriaFotos.replaceChildren(...items.filter(Boolean));
+  el.galeria.hidden = false;
+  (el.galeriaFotos.querySelector("button") ?? el.galeria).focus();
+}
+
+function cerrarGaleria() {
+  if (el.galeria.hidden) return;
+  el.galeria.hidden = true;
+  el.galeriaFotos.replaceChildren();
+  for (const url of galeriaUrls) URL.revokeObjectURL(url);
+  galeriaUrls = [];
+  if (!el.galeriaAbrir.hidden) el.galeriaAbrir.focus();
 }
 
 async function onQuitarTique() {
@@ -10652,6 +10733,12 @@ async function onQuitarTique() {
   conTique.delete(gasto.id);
   cerrarTique();
   pintarGastos();
+  // Desde la galería: esa foto ya no está, y la quito de ahí también.
+  if (!el.galeria.hidden) {
+    el.galeriaFotos.querySelector(`[data-id="${gasto.id}"]`)?.remove();
+    const galeria = galeriaTiques(gastos, deEmpresa(), conTique);
+    if (galeria) el.galeriaTitulo.textContent = tr("galeria.titulo", { n: galeria.fotos.length, total: galeria.totales.map((t) => `${nf.format(t.total)} ${t.to}`).join(" + ") });
+  }
 }
 
 // Las de gastos que ya no están: se borraron, o se vació el viaje.
@@ -12318,6 +12405,7 @@ function funcionPosible(accion) {
   if (accion === "anio") return aniosConGastos(todosLosViajes(viajes)).length > 0;
   if (accion === "calendario") return Boolean(calendarioViaje(viajeActivo(viajes)));
   if (accion === "diario") return Boolean(diarioDelViaje(viajeActivo(viajes)));
+  if (accion === "tiques") return Boolean(galeriaTiques(gastos, deEmpresa(), conTique));
   if (accion === "archivados") return (viajes.archivados ?? []).length > 0;
   if (accion === "indiceCafe") return indiceCafe(todosLosViajes(viajes)).length > 0;
   if (accion === "cajon") return Boolean(cajonDeDivisas(viajes, null, miDivisa()));
@@ -12460,6 +12548,7 @@ function hacerFuncion(accion, funcion = null) {
     enGastos(abrirViajes);
     ({ indiceCafe: el.viajesAbrirIndice, cajon: el.viajesAbrirCajon }[accion] ?? el.viajesAbrirArchivo).click();
   } else if (accion === "tarjetaViaje") abrirPestana(`/paginas/resumen.html?viaje=${encodeURIComponent(viajes.activo)}`);
+  else if (accion === "tiques") enGastos(abrirGaleria);
   else if (accion === "diario") abrirPestana(`/paginas/diario.html?viaje=${encodeURIComponent(viajes.activo)}`);
   else if (accion === "anio") abrirPestana(`/paginas/resumen.html?anio=${aniosConGastos(todosLosViajes(viajes))[0]}`);
   else if (accion === "ensenar") abrirEnsenar();
@@ -14289,6 +14378,17 @@ function bindEvents() {
     });
   }
   el.tiqueCerrar.addEventListener("click", cerrarTique);
+  el.galeriaAbrir.addEventListener("click", abrirGaleria);
+  el.galeriaCerrar.addEventListener("click", cerrarGaleria);
+  el.galeria.addEventListener("click", (event) => {
+    if (event.target === el.galeria) cerrarGaleria();
+  });
+  el.galeria.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    cerrarGaleria();
+  });
   el.tiqueQuitar.addEventListener("click", onQuitarTique);
   el.tiqueCambiar.addEventListener("click", () => {
     const gasto = tiqueAbierto;
@@ -14520,7 +14620,7 @@ function bindEvents() {
   });
   document.addEventListener("mousedown", (event) => {
     // El tique va por encima de todo: lo que se toca ahí no es tocar fuera de los paneles.
-    if (el.tique.contains(event.target) || el.qr.contains(event.target)) return;
+    if (el.tique.contains(event.target) || el.qr.contains(event.target) || el.galeria.contains(event.target)) return;
     if (!el.bandeja.hidden && !el.bandeja.contains(event.target)) cerrarBandeja();
     // La pastilla se cierra a sí misma con su clic; si la cerrara aquí, el clic
     // la volvería a abrir.

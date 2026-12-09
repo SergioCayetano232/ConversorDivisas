@@ -1239,3 +1239,17 @@ function quitarVarios(lista, elegidos) {
 const devolverVarios = (lista, quitados) => [...quitados]
   .sort((a, b) => a.indice - b.indice)
   .reduce((nueva, { gasto, indice }) => devolverGasto(nueva, gasto, indice), lista);
+
+// La galería de tiques: los gastos del viaje que tienen foto, del más nuevo al
+// más viejo, con los de empresa marcados. Y cuántos de empresa se han quedado
+// sin la suya, que esos son los que te pedirán al volver.
+function galeriaTiques(gastos, empresa, conTique) {
+  const con = (lista, deEmpresa) => (lista ?? []).filter((g) => conTique.has(g.id)).map((g) => ({ gasto: g, empresa: deEmpresa }));
+  const fotos = [...con(gastos, false), ...con(empresa, true)].sort((a, b) => b.gasto.cuando - a.gasto.cuando);
+  if (!fotos.length) return null;
+  return {
+    fotos,
+    totales: sumarPorDivisa(fotos.map((f) => f.gasto)),
+    faltanEmpresa: (empresa ?? []).filter((g) => !conTique.has(g.id)).length,
+  };
+}

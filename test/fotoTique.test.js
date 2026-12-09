@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { medidasFoto, fotosSinGasto, FOTO_LADO } = require("../logica.js");
+const { medidasFoto, fotosSinGasto, FOTO_LADO, galeriaTiques } = require("../logica.js");
 
 test("la foto se reduce por el lado largo y no se agranda", () => {
   assert.deepEqual(medidasFoto(4032, 3024), { ancho: FOTO_LADO, alto: 1200 });
@@ -24,4 +24,18 @@ test("las fotos sin gasto, mirando todos los viajes", () => {
   assert.deepEqual(fotosSinGasto(["x", "y"], viajes, ["y"]), ["x"], "lo que se puede deshacer aún es suyo");
   assert.deepEqual(fotosSinGasto(["a"], { lista: [] }), ["a"]);
   assert.deepEqual(fotosSinGasto([], viajes), []);
+});
+
+const gastoT = (id, cuando, valor) => ({ id, from: "JPY", to: "EUR", cantidad: valor * 160, valor, concepto: id, cuando, categoria: "comida", pago: "tarjeta" });
+
+test("la galería, del más nuevo al más viejo y con los de empresa marcados", () => {
+  const g = galeriaTiques([gastoT("a", 1, 10), gastoT("b", 3, 5), gastoT("c", 2, 7)], [gastoT("e", 2.5, 20), gastoT("f", 4, 9)], new Set(["a", "b", "e"]));
+  assert.deepEqual(g.fotos.map((f) => [f.gasto.id, f.empresa]), [["b", false], ["e", true], ["a", false]]);
+  assert.deepEqual(g.totales, [{ to: "EUR", total: 35 }]);
+  assert.equal(g.faltanEmpresa, 1);
+});
+
+test("sin ninguna foto no hay galería", () => {
+  assert.equal(galeriaTiques([gastoT("a", 1, 10)], undefined, new Set(["z"])), null);
+  assert.equal(galeriaTiques([], [], new Set()), null);
 });

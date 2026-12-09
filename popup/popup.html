@@ -1033,6 +1033,10 @@
             <button class="csv compartir calor__abrir" type="button" id="calor-abrir" aria-expanded="false" aria-controls="calor" title="El viaje en un calendario, cada día con su color" aria-label="El viaje en un calendario, cada día con su color" data-t-title="calor.abrir" data-t-aria-label="calor.abrir" hidden>
               <svg viewBox="0 0 12 12" aria-hidden="true"><rect class="calor__icono-1" x="1.5" y="1.5" width="4" height="4" rx="1"/><rect class="calor__icono-2" x="6.5" y="1.5" width="4" height="4" rx="1"/><rect class="calor__icono-3" x="1.5" y="6.5" width="4" height="4" rx="1"/><rect class="calor__icono-4" x="6.5" y="6.5" width="4" height="4" rx="1"/></svg>
             </button>
+            <button class="csv compartir galeria__abrir" type="button" id="galeria-abrir" aria-haspopup="dialog" hidden>
+              <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.5h7v9l-1.2-.8-1.1.8-1.2-.8-1.2.8-1.1-.8-1.2.8z"/><path class="galeria__rayas" d="M4.2 4h3.6M4.2 6h3.6M4.2 8h2"/></svg>
+              <span class="galeria__cuantos" id="galeria-cuantos"></span>
+            </button>
             <button class="csv compartir" type="button" id="gastos-compartir" title="Copiar el resumen del viaje, listo para pegar en WhatsApp" aria-label="Copiar el resumen del viaje, listo para pegar en WhatsApp" data-t-title="compartir" data-t-aria-label="compartir">
               <svg class="compartir__icono" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 9.5V3a1.2 1.2 0 0 1 1.2-1.2h5.6A1.2 1.2 0 0 1 10 3v3.6a1.2 1.2 0 0 1-1.2 1.2H4.2z"/><path class="compartir__puntos" d="M4.4 4.8h.01M6 4.8h.01M7.6 4.8h.01"/></svg>
               <svg class="compartir__ok" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.3l2.3 2.2 4.7-5"/></svg>
@@ -1462,6 +1466,15 @@
       </div>
     </div>
     <input type="file" id="tique-archivo" accept="image/*" hidden>
+
+    <div class="tique galeria" id="galeria" role="dialog" aria-modal="true" aria-labelledby="galeria-titulo" tabindex="-1" hidden>
+      <div class="galeria__cabeza">
+        <p class="tique__titulo galeria__titulo" id="galeria-titulo"></p>
+        <button class="gastos__cerrar" type="button" id="galeria-cerrar" aria-label="Cerrar" data-t-aria-label="cerrar">✕</button>
+      </div>
+      <p class="galeria__falta" id="galeria-falta" hidden></p>
+      <ul class="galeria__fotos" id="galeria-fotos"></ul>
+    </div>
 
     <div class="tique qr" id="qr" role="dialog" aria-modal="true" aria-labelledby="qr-titulo" tabindex="-1" hidden>
       <p class="tique__titulo" id="qr-titulo"></p>
