@@ -578,6 +578,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
 - Semanas plegables en los viajes de más de una semana: la lista va por semanas del viaje ("Semana 3 · 2 dic – 8 dic"), con su total y siete barritas, una por día. Al abrir solo está desplegada la de ahora; pulsando una se abre en cascada. Buscando o filtrando no se pliega nada, y si vas a un día desde el calendario, su semana se abre sola
 - Devolver la columna convertida: al pegar una columna de precios, debajo de la cantidad sale **Copiar las 4 en EUR**, que copia cada línea convertida, una por fila y con la coma de la hoja ("11,49", "1194,86"), para pegarla al lado en Excel o Sheets. Se va en cuanto tocas la cantidad o cambias la divisa de origen
 - En diciembre y hasta Reyes, la primera vez que abres el popup cada día caen unos copos, y los que dan con el borde de la cantidad se quedan posados un rato antes de fundirse. No tapan ningún clic, y con "reducir movimiento" no salen
+- La notificación de un aviso de tasa trae la curva del último mes del par, con la raya del aviso (las dos si es de porcentaje) y un punto donde está ahora. Si no se puede dibujar, llega sin imagen, como antes. En Mac Chrome no enseña imágenes en las notificaciones
 - Pastillas con tus últimos pares, para cambiar de uno a otro con un clic. Con
   la chincheta que sale al pasar el ratón fijas uno, y ese ya no se va aunque
   cambies mucho de par. Hasta tres. El que tienes puesto, con la `F`

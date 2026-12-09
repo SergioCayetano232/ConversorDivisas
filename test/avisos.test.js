@@ -2,7 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert");
 const {
   AVISOS_MAX, sentidoAviso, crearAviso, leerAvisos, avisoCumplido, repartirAvisos, mensajeAviso, faltaParaAviso, cercaniaAviso, textoFalta,
-  avisosEnGrafico, apuntarSaltados, leerSaltados, textoSaltado, SALTADOS_MAX, conCaducidad, quitarCaducados, textoHasta,
+  avisosEnGrafico, apuntarSaltados, leerSaltados, textoSaltado, SALTADOS_MAX, conCaducidad, quitarCaducados, textoHasta, curvaDelAviso,
 } = require("../logica.js");
 
 const aviso = (extra) => ({ id: "a1", from: "EUR", to: "USD", sentido: "sube", umbral: 1.15, ...extra });
@@ -229,4 +229,32 @@ test("la caducidad se lee como un día", () => {
   const { ponerIdioma } = require("../comun/textos.js");
   ponerIdioma("es");
   assert.equal(textoHasta(`${new Date().getFullYear()}-12-20`), "hasta el 20 dic");
+});
+
+const serieAviso = (...valores) => valores.map((valor, i) => ({ fecha: `2026-11-${String(i + 10).padStart(2, "0")}`, valor }));
+
+test("la curva de la notificación acaba en la tasa que hizo saltar el aviso", () => {
+  const c = curvaDelAviso(serieAviso(1.0, 1.05), { sentido: "sube", umbral: 1.08 }, 1.1, { ancho: 100, alto: 50 });
+  assert.equal(c.trazo.length, 3);
+  assert.equal(c.trazo[0].x, 0);
+  assert.equal(c.ultimo.x, 100);
+  assert.equal(c.sube, true);
+  // La más alta arriba y la más baja abajo, con un poco de aire.
+  assert.ok(c.ultimo.y < c.trazo[0].y);
+  assert.ok(c.ultimo.y > 0 && c.trazo[0].y < 50);
+  assert.equal(c.rayas.length, 1);
+  assert.ok(c.rayas[0].y > c.ultimo.y && c.rayas[0].y < c.trazo[0].y);
+});
+
+test("si hoy ya está en la serie no se repite, y el de porcentaje lleva dos rayas", () => {
+  const c = curvaDelAviso(serieAviso(1.1, 1.0), { sentido: "mueve", umbral: 1.1, pct: 5 }, 1.0, { ancho: 100, alto: 50, margen: 5 });
+  assert.equal(c.trazo.length, 2);
+  assert.equal(c.trazo[0].x, 5);
+  assert.equal(c.sube, false);
+  assert.deepEqual(c.rayas.map((r) => Math.round(r.valor * 1000) / 1000), [1.155, 1.045]);
+});
+
+test("sin serie no hay curva", () => {
+  assert.equal(curvaDelAviso([], { sentido: "sube", umbral: 1 }, 1.1, { ancho: 100, alto: 50 }), null);
+  assert.equal(curvaDelAviso(null, { sentido: "sube", umbral: 1 }, null, { ancho: 100, alto: 50 }), null);
 });

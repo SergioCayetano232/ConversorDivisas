@@ -1928,6 +1928,102 @@ async function todasLasTasas(base) {
   }
 }
 
+// La imagen de la notificación del aviso: el último mes del par, la raya del
+// aviso y dónde está ahora. Si algo falla va sin imagen, como siempre. En Mac
+// Chrome no enseña imágenes en las notificaciones, y ahí sale igual que antes.
+const AVISO_IMAGEN = { ancho: 360, alto: 200, cabeza: 46, margen: 14 };
+
+async function imagenDelAviso(aviso, rate) {
+  try {
+    const { ancho, alto, cabeza, margen } = AVISO_IMAGEN;
+    const puntos = await serieCorta(aviso.from, aviso.to, 30);
+    const curva = curvaDelAviso(puntos, aviso, rate, { ancho, alto: alto - cabeza, margen });
+    if (!curva) return null;
+    const lienzo = new OffscreenCanvas(ancho, alto);
+    const ctx = lienzo.getContext("2d");
+    const fondo = ctx.createLinearGradient(0, 0, 0, alto);
+    fondo.addColorStop(0, "#151B24");
+    fondo.addColorStop(1, "#0B0E13");
+    ctx.fillStyle = fondo;
+    ctx.fillRect(0, 0, ancho, alto);
+    const brillo = ctx.createRadialGradient(ancho, 0, 0, ancho, 0, 220);
+    brillo.addColorStop(0, "rgba(232, 183, 92, 0.22)");
+    brillo.addColorStop(1, "rgba(232, 183, 92, 0)");
+    ctx.fillStyle = brillo;
+    ctx.fillRect(0, 0, ancho, alto);
+
+    const letra = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = "#8B949E";
+    ctx.font = `600 12px ${letra}`;
+    ctx.fillText(`${banderaDivisa(aviso.from)} ${aviso.from} → ${aviso.to} ${banderaDivisa(aviso.to)}`.trim(), margen, 22);
+    ctx.font = `500 11px ${letra}`;
+    ctx.fillText(tr("avisos.imagenMes"), margen, 38);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#E6EDF3";
+    ctx.font = `700 22px ${letra}`;
+    ctx.fillText(tasaLarga(rate), ancho - margen, 32);
+    ctx.textAlign = "left";
+
+    ctx.save();
+    ctx.translate(0, cabeza);
+    const color = curva.sube ? "#4EA96B" : "#E5534B";
+    // El área bajo la curva, que se apaga hacia abajo.
+    const area = ctx.createLinearGradient(0, 0, 0, alto - cabeza);
+    area.addColorStop(0, "rgba(232, 183, 92, 0.28)");
+    area.addColorStop(1, "rgba(232, 183, 92, 0)");
+    ctx.beginPath();
+    curva.trazo.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    ctx.lineTo(curva.ultimo.x, alto - cabeza);
+    ctx.lineTo(curva.trazo[0].x, alto - cabeza);
+    ctx.closePath();
+    ctx.fillStyle = area;
+    ctx.fill();
+    ctx.beginPath();
+    curva.trazo.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    ctx.strokeStyle = "#E8B75C";
+    ctx.lineWidth = 2.2;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+    // La raya de tu aviso, a trazos y con su tasa, como en el gráfico del popup.
+    ctx.setLineDash([5, 4]);
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = "rgba(232, 183, 92, 0.75)";
+    ctx.font = `600 10px ${letra}`;
+    for (const raya of curva.rayas) {
+      ctx.beginPath();
+      ctx.moveTo(margen, raya.y);
+      ctx.lineTo(ancho - margen, raya.y);
+      ctx.stroke();
+      ctx.fillStyle = "#E8B75C";
+      ctx.fillText(tasaLarga(raya.valor), margen + 2, raya.y - 4);
+    }
+    ctx.setLineDash([]);
+    // Ahora: un punto con su halo, verde si ha subido en el mes y rojo si ha bajado.
+    ctx.beginPath();
+    ctx.arc(curva.ultimo.x, curva.ultimo.y, 9, 0, Math.PI * 2);
+    ctx.fillStyle = curva.sube ? "rgba(78, 169, 107, 0.25)" : "rgba(229, 83, 75, 0.25)";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(curva.ultimo.x, curva.ultimo.y, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "#0B0E13";
+    ctx.stroke();
+    ctx.restore();
+
+    const blob = await lienzo.convertToBlob({ type: "image/png" });
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    let binario = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) binario += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return `data:image/png;base64,${btoa(binario)}`;
+  } catch (error) {
+    console.warn("No se pudo dibujar la curva del aviso", error);
+    return null;
+  }
+}
+
 async function revisarAvisos() {
   await idiomaListo;
   const { avisos: guardados } = await chrome.storage.local.get("avisos");
@@ -1972,14 +2068,16 @@ async function revisarAvisos() {
 
   // Las espero: si la función acaba antes, Chrome puede dormir el service
   // worker con alguna notificación sin crear.
-  await Promise.all(cumplidos.map(({ aviso, rate }) => {
+  await Promise.all(cumplidos.map(async ({ aviso, rate }) => {
     const { titulo, cuerpo } = mensajeAviso(aviso, rate);
+    const imagen = await imagenDelAviso(aviso, rate);
     // El par va en el id para saber cuál abrir si pulsas la notificación.
     return chrome.notifications.create(`aviso:${aviso.from}:${aviso.to}:${aviso.id}`, {
-      type: "basic",
+      type: imagen ? "image" : "basic",
       iconUrl: "icons/icon128.png",
       title: titulo,
       message: cuerpo,
+      ...(imagen ? { imageUrl: imagen } : {}),
       priority: 2,
     });
   }));

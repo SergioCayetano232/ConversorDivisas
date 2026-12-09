@@ -741,6 +741,33 @@ function avisosEnGrafico(avisos, { from, to }, rate, escala) {
   return rayas;
 }
 
+// La curva del último mes para la imagen de la notificación: dónde va cada
+// punto, la raya del aviso y el de ahora, que es el que lo ha hecho saltar.
+// Las rayas cuentan para la escala, que si no la del aviso caería fuera.
+function curvaDelAviso(puntos, aviso, rate, { ancho, alto, margen = 0 }) {
+  const valores = (puntos ?? []).map((p) => p.valor).filter((v) => v > 0);
+  if (rate > 0 && valores.at(-1) !== rate) valores.push(rate);
+  if (valores.length < 2) return null;
+  const umbrales = aviso.sentido === "mueve"
+    ? [aviso.umbral * (1 + aviso.pct / 100), aviso.umbral * (1 - aviso.pct / 100)]
+    : [aviso.umbral];
+  const todos = [...valores, ...umbrales.filter((u) => u > 0)];
+  const bajo = Math.min(...todos);
+  const alto_ = Math.max(...todos);
+  const holgura = (alto_ - bajo) * 0.12 || alto_ * 0.01;
+  const min = bajo - holgura;
+  const max = alto_ + holgura;
+  const y = (v) => margen + (1 - (v - min) / (max - min)) * (alto - 2 * margen);
+  const x = (i) => margen + (i / (valores.length - 1)) * (ancho - 2 * margen);
+  const trazo = valores.map((v, i) => ({ x: x(i), y: y(v) }));
+  return {
+    trazo,
+    rayas: umbrales.filter((u) => u > 0).map((u) => ({ valor: u, y: y(u) })),
+    ultimo: trazo.at(-1),
+    sube: valores.at(-1) >= valores[0],
+  };
+}
+
 // Lo que lleva recorrido, para rellenar la pastilla: a un 5 % o más está
 // vacía, que más lejos ya no es "a punto de saltar" sino esperar.
 const cercaniaAviso = (falta) => Math.min(Math.max(1 - falta / 0.05, 0), 1);
