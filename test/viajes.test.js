@@ -4,7 +4,7 @@ const {
   VIAJES_MAX, NOMBRE_VIAJE_MAX, leerViajes, viajeActivo, crearViaje, renombrarViaje, elegirViaje, borrarViaje, cambiarViaje,
   resumenViaje, archivoGastos, calendarioCalor, leerNotasDia, ponerNotaDia, NOTA_DIA_MAX, resumenParaCompartir, datosTarjeta,
   devolverViaje, devolverArchivado, fraseViajeBorrado, archivarViaje, borrarArchivado, ordenarViajes, moverViajePaso,
-  leerAnimosDia, siguienteAnimo, gastoSegunAnimo, diarioDelViaje,
+  leerAnimosDia, siguienteAnimo, gastoSegunAnimo, diarioDelViaje, semanasDelViaje, gastosPorDia,
 } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
@@ -334,4 +334,32 @@ test("las caritas van en el resumen y en el diario", () => {
   const d = diarioDelViaje({ id: "j", ...viaje });
   assert.deepEqual(d.dias.map((x) => x.animo), ["bien", "mal"]);
   assert.equal(d.segunAnimo.grupos.length, 2);
+});
+
+const porDias = (gastos) => gastosPorDia([...gastos].sort((a, b) => b.cuando - a.cuando));
+
+test("las semanas cuentan desde el primer día del viaje, de la más nueva a la más vieja", () => {
+  const gastos = [delDia("a", "2026-06-01", 10), delDia("b", "2026-06-07", 20), delDia("c", "2026-06-08", 5), delDia("d", "2026-06-16", 7), delDia("e", "2026-06-16", 3)];
+  const semanas = semanasDelViaje(porDias(gastos));
+  assert.deepEqual(semanas.map((s) => [s.numero, s.desde, s.hasta, s.n]), [[3, "2026-06-15", "2026-06-21", 2], [2, "2026-06-08", "2026-06-14", 1], [1, "2026-06-01", "2026-06-07", 2]]);
+  assert.deepEqual(semanas[2].totales, [{ to: "EUR", total: 30 }]);
+  assert.deepEqual(semanas[2].dias, ["2026-06-07", "2026-06-01"]);
+  // El 1 de junio es la mitad del 7: las barritas van contra el día que más.
+  assert.deepEqual(semanas[2].barras, [0.5, 0, 0, 0, 0, 0, 1]);
+  assert.deepEqual(semanas[0].barras, [0, 1, 0, 0, 0, 0, 0]);
+});
+
+test("si el viaje empezó antes del primer gasto, la semana cuenta desde la salida", () => {
+  const semanas = semanasDelViaje(porDias([delDia("a", "2026-06-03", 10), delDia("b", "2026-06-10", 20)]), "2026-05-30");
+  assert.deepEqual(semanas.map((s) => [s.numero, s.desde]), [[2, "2026-06-06"], [1, "2026-05-30"]]);
+});
+
+test("en una semana no hay nada que plegar", () => {
+  assert.equal(semanasDelViaje(porDias([delDia("a", "2026-06-01", 10), delDia("b", "2026-06-07", 20)])), null);
+  assert.equal(semanasDelViaje(porDias([delDia("a", "2026-06-01", 10)])), null);
+});
+
+test("las semanas salen de la más nueva a la más vieja aunque los días vengan al revés", () => {
+  const dias = gastosPorDia([delDia("a", "2026-06-01", 10), delDia("b", "2026-06-09", 20)]);
+  assert.deepEqual(semanasDelViaje(dias).map((s) => s.numero), [2, 1]);
 });

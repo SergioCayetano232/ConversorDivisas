@@ -5662,6 +5662,72 @@ function crearCabezaFijos(fijos) {
   return fila;
 }
 
+// Las semanas abiertas de cada viaje mientras el popup sigue abierto. Si no
+// has tocado ninguna, solo la de ahora.
+const semanasAbiertas = new Map();
+let semanaDesplegada = null;
+let desplegadas = 0;
+
+function semanaAbierta(numero, ultima) {
+  const abiertas = semanasAbiertas.get(viajes.activo);
+  return abiertas ? abiertas.has(numero) : numero === ultima;
+}
+
+function abrirSemana(numero, ultima) {
+  if (semanaAbierta(numero, ultima)) return;
+  if (!semanasAbiertas.has(viajes.activo)) semanasAbiertas.set(viajes.activo, new Set([ultima]));
+  semanasAbiertas.get(viajes.activo).add(numero);
+}
+
+function crearCabezaSemana(semana, abierta) {
+  const fila = document.createElement("li");
+  fila.className = "gastos__semana";
+  fila.classList.toggle("is-plegada", !abierta);
+  fila.dataset.semana = semana.numero;
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.className = "gastos__semana-boton";
+  boton.setAttribute("aria-expanded", String(abierta));
+  const nombre = document.createElement("span");
+  nombre.className = "gastos__semana-nombre";
+  nombre.textContent = tr("semana.nombre", { n: semana.numero });
+  const cuando = document.createElement("span");
+  cuando.className = "gastos__semana-cuando";
+  cuando.textContent = `${fechaCorta(semana.desde)} – ${fechaCorta(semana.hasta)}`;
+  const barras = document.createElement("span");
+  barras.className = "gastos__semana-barras";
+  barras.setAttribute("aria-hidden", "true");
+  barras.append(...semana.barras.map((b, k) => {
+    const barra = document.createElement("span");
+    barra.style.setProperty("--alto", b);
+    barra.style.setProperty("--k", k);
+    return barra;
+  }));
+  const suma = document.createElement("span");
+  suma.className = "gastos__semana-suma";
+  suma.textContent = textoTotales(semana.totales);
+  boton.append(nombre, cuando, barras, suma);
+  boton.title = tr(abierta ? "semana.plegar" : "semana.desplegar", { n: semana.n });
+  boton.addEventListener("click", () => onPlegarSemana(semana.numero, abierta));
+  fila.append(boton);
+  return fila;
+}
+
+function onPlegarSemana(numero, abierta) {
+  // La primera vez que tocas una, apunto cuáles estaban abiertas hasta ahora.
+  if (!semanasAbiertas.has(viajes.activo)) {
+    const ultima = Number(el.gastosLista.querySelector(".gastos__semana")?.dataset.semana);
+    semanasAbiertas.set(viajes.activo, new Set(Number.isFinite(ultima) ? [ultima] : []));
+  }
+  const abiertas = semanasAbiertas.get(viajes.activo);
+  if (abierta) abiertas.delete(numero);
+  else abiertas.add(numero);
+  semanaDesplegada = abierta ? null : numero;
+  desplegadas = 0;
+  pintarGastos();
+  el.gastosLista.querySelector(`.gastos__semana[data-semana="${numero}"] button`)?.focus({ preventScroll: true });
+}
+
 function crearDiaGastos({ dia, gastos: suyos, totales }, peso, d) {
   const fila = document.createElement("li");
   fila.className = "gastos__dia";
@@ -7822,6 +7888,12 @@ function pintarCalor() {
 
 function saltarAlDia(dia) {
   cerrarCalor();
+  // Si está en una semana plegada, la abro antes de ir.
+  if (!el.gastosLista.querySelector(`.gastos__dia[data-dia="${dia}"]`)) {
+    const semanas = semanasDelViaje(gastosPorDia(delDiaADia(gastos)), presupuesto?.desde);
+    const semana = semanas?.find((sem) => sem.dias.includes(dia));
+    if (semana && !semanaAbierta(semana.numero, semanas[0].numero)) onPlegarSemana(semana.numero, false);
+  }
   const cabeza = el.gastosLista.querySelector(`.gastos__dia[data-dia="${dia}"]`);
   if (!cabeza) return;
   cabeza.scrollIntoView({ block: "start", behavior: sinMovimiento.matches ? "auto" : "smooth" });
@@ -8181,15 +8253,35 @@ function pintarGastos() {
     const reyes = masCarosDelDia(gastos);
     // Filtrando o buscando, un día sin taxis no es un día sin gastos.
     const conHuecos = !filtroCategoria && !busqueda.trim();
+    // Buscando o filtrando no pliego nada: lo que buscas podría quedar dentro.
+    const semanas = conHuecos ? semanasDelViaje(dias, presupuesto?.desde) : null;
+    const semanaDe = new Map(semanas?.flatMap((sem) => sem.dias.map((dia) => [dia, sem])) ?? []);
+    // Lo que acabas de apuntar o mover a otro día no se queda escondido.
+    const nuevo = gastoNuevo && gastos.find((g) => g.id === gastoNuevo);
+    if (nuevo && semanaDe.has(isoLocal(new Date(nuevo.cuando)))) abrirSemana(semanaDe.get(isoLocal(new Date(nuevo.cuando))).numero, semanas[0].numero);
     const arriba = fijos.length ? [crearCabezaFijos(fijos), ...fijos.map((gasto) => crearFilaGasto(gasto, i++))] : [];
     el.gastosLista.replaceChildren(...arriba, ...dias.flatMap((dia, d) => {
-      const hueco = conHuecos && d > 0 ? huecoEntre(dias[d - 1].dia, dia.dia) : null;
-      return [
+      const semana = semanaDe.get(dia.dia);
+      const primero = semana?.dias[0] === dia.dia;
+      const abierta = !semana || semanaAbierta(semana.numero, semanas[0].numero);
+      const cabeza = primero ? [crearCabezaSemana(semana, abierta)] : [];
+      if (!abierta) return cabeza;
+      const hueco = conHuecos && d > 0 && !primero ? huecoEntre(dias[d - 1].dia, dia.dia) : null;
+      const filas = [
         ...(hueco ? [crearHueco(hueco, d)] : []),
         crearDiaGastos(dia, pesos[d], d),
         ...dia.gastos.map((gasto) => crearFilaGasto(gasto, i++, undefined, reyes.has(gasto.id))),
       ];
+      // La semana que acabas de abrir cae en cascada, fila a fila.
+      if (semana && semana.numero === semanaDesplegada) {
+        for (const fila of filas) {
+          fila.classList.add("is-despliega");
+          fila.style.setProperty("--k", Math.min(desplegadas++, 14));
+        }
+      }
+      return [...cabeza, ...filas];
     }));
+    semanaDesplegada = null;
     reyesAntes = reyes;
   }
   cascadaGastos = false;

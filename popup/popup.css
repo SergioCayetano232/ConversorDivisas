@@ -8163,6 +8163,122 @@ body::after {
   }
 }
 
+/* Las semanas, en los viajes largos: una tira que se pliega. Plegada enseña
+   siete barritas, una por día, para ver de un vistazo cómo fue esa semana. */
+.gastos__semana {
+  flex-shrink: 0;
+  margin: 6px 0 2px;
+}
+
+.gastos__semana-boton {
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 8px 5px 6px;
+  font: inherit;
+  font-size: 10px;
+  text-align: left;
+  color: var(--mist);
+  background: color-mix(in srgb, var(--brass) 7%, transparent);
+  border: 1px solid color-mix(in srgb, var(--brass) 22%, transparent);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background var(--fast) var(--ease), border-color var(--fast) var(--ease);
+}
+
+.gastos__semana-boton:hover,
+.gastos__semana-boton:focus-visible {
+  background: color-mix(in srgb, var(--brass) 13%, transparent);
+  border-color: color-mix(in srgb, var(--brass) 50%, transparent);
+  outline: none;
+}
+
+.gastos__semana-nombre {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--brass);
+}
+
+/* La flecha gira al abrir, con el muelle de siempre. */
+.gastos__semana-nombre::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-right: 1.3px solid currentColor;
+  border-bottom: 1.3px solid currentColor;
+  transform: rotate(45deg) translate(-1px, -1px);
+  transition: transform var(--mid) var(--ease-spring);
+}
+
+.gastos__semana.is-plegada .gastos__semana-nombre::before {
+  transform: rotate(-45deg);
+}
+
+.gastos__semana-cuando {
+  font-size: 9.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.gastos__semana-barras {
+  display: flex;
+  align-items: flex-end;
+  justify-self: end;
+  gap: 2px;
+  height: 12px;
+}
+
+.gastos__semana-barras > span {
+  width: 3px;
+  height: calc(2px + var(--alto, 0) * 10px);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--brass) calc(30% + var(--alto, 0) * 70%), var(--hairline));
+  transform-origin: bottom;
+  animation: semana-crece 480ms var(--ease-spring) backwards;
+  animation-delay: calc(var(--k, 0) * 35ms);
+}
+
+.gastos__semana-suma {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Lo de la semana que acabas de abrir cae en cascada. */
+.gastos__lista > .is-despliega {
+  animation: semana-cae 380ms var(--ease-out) backwards;
+  animation-delay: calc(var(--k, 0) * 28ms);
+}
+
+@keyframes semana-crece {
+  from { transform: scaleY(0); }
+}
+
+@keyframes semana-cae {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@media (max-width: 340px) {
+  .gastos__semana-cuando {
+    display: none;
+  }
+
+  .gastos__semana-boton {
+    grid-template-columns: auto 1fr auto;
+  }
+}
+
 /* Lo pagado aparte, arriba y en otro tono: no es un día más. */
 .gastos__dia--fijos {
   color: color-mix(in srgb, var(--viaje-lila) 70%, var(--muted));

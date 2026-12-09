@@ -1471,6 +1471,40 @@ function pesoDeLosDias(dias) {
   return suyos.map((total) => (maximo > 0 ? total / maximo : 0));
 }
 
+// Las semanas del viaje, para plegar la lista cuando es largo. Cuentan desde el
+// primer día del viaje y no de lunes a domingo: "semana 2" es la segunda que
+// llevas fuera. Con una sola no hay nada que plegar. La de ahora, la primera.
+function semanasDelViaje(dias, desde = null) {
+  if (dias.length < 2) return null;
+  const fechas = dias.map((d) => d.dia).sort();
+  const primero = desde && desde < fechas[0] ? desde : fechas[0];
+  const numero = (dia) => Math.floor(diasEntre(primero, dia) / 7) + 1;
+  if (numero(fechas.at(-1)) < 2) return null;
+  const principal = sumarPorDivisa(dias.flatMap((d) => d.gastos))[0]?.to;
+  const semanas = new Map();
+  for (const d of dias) {
+    const n = numero(d.dia);
+    if (!semanas.has(n)) {
+      const [a, m, dd] = primero.split("-").map(Number);
+      const inicio = isoLocal(new Date(a, m - 1, dd + (n - 1) * 7));
+      const [ai, mi, di] = inicio.split("-").map(Number);
+      semanas.set(n, { numero: n, desde: inicio, hasta: isoLocal(new Date(ai, mi - 1, di + 6)), dias: [], gastos: [] });
+    }
+    const semana = semanas.get(n);
+    semana.dias.push(d.dia);
+    semana.gastos.push(...d.gastos);
+  }
+  return [...semanas.values()].map(({ gastos, ...semana }) => {
+    // Siete barritas, una por día de esa semana, contra el día que más.
+    const porDia = Array.from({ length: 7 }, () => 0);
+    for (const g of gastos) {
+      if (g.to === principal) porDia[diasEntre(semana.desde, isoLocal(new Date(g.cuando)))] += g.valor;
+    }
+    const maximo = Math.max(0, ...porDia);
+    return { ...semana, n: gastos.length, totales: sumarPorDivisa(gastos), barras: porDia.map((v) => (maximo > 0 ? Math.max(v, 0) / maximo : 0)) };
+  }).sort((x, y) => y.numero - x.numero);
+}
+
 // El viaje en un calendario, cada día teñido por lo que gastaste. Por semanas
 // de lunes a domingo, en la divisa que más suma y sin lo pagado aparte, que el
 // vuelo no es de ningún día. Ocho semanas como mucho: más no caben y no se leen.
