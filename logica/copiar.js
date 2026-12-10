@@ -788,6 +788,38 @@ function crearCopos(n, ancho, azar = Math.random) {
   }));
 }
 
+// Nochevieja y Año Nuevo: en vez de nieve, fuegos artificiales. También una vez al día.
+function tocaFuegos(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  return hoyIso.endsWith("-12-31") || hoyIso.endsWith("-01-01");
+}
+
+// El año que se celebra: en Nochevieja, el que entra.
+const anioQueEntra = (hoyIso) => Number(hoyIso.slice(0, 4)) + (hoyIso.endsWith("-12-31") ? 1 : 0);
+
+// Cada cohete sube desde abajo hasta su altura y revienta. Salen escalonados,
+// no todos a la vez, y repartidos a lo ancho sin pegarse a los bordes.
+function crearCohetes(n, ancho, alto, azar = Math.random) {
+  return Array.from({ length: n }, (_, i) => ({
+    x: ancho * (0.15 + 0.7 * ((i + azar() * 0.8) / n)),
+    hasta: alto * (0.12 + azar() * 0.3),
+    sale: i * 380 + azar() * 220,
+    sube: 650 + azar() * 250,
+    color: Math.floor(azar() * 1000),
+    chispas: 26 + Math.floor(azar() * 14),
+  }));
+}
+
+// Las chispas de un cohete: en círculo, cada una con su velocidad, para que el
+// estallido no salga como un anillo perfecto.
+function chispasDe(cohete, azar = Math.random) {
+  return Array.from({ length: cohete.chispas }, (_, i) => {
+    const angulo = (i / cohete.chispas) * Math.PI * 2 + azar() * 0.2;
+    const v = 70 + azar() * 70;
+    return { vx: Math.cos(angulo) * v, vy: Math.sin(angulo) * v };
+  });
+}
+
 // La primera superficie que hay debajo del copo: el borde de arriba de la
 // tarjeta más alta que le pilla por debajo. Si no hay ninguna, sigue cayendo.
 function dondeSePosa(x, y, superficies) {

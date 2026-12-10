@@ -11999,8 +11999,10 @@ async function nevar() {
   if (sinMovimiento.matches || document.hidden) return;
   try {
     const vista = (await chrome.storage.local.get(NIEVE_KEY))[NIEVE_KEY];
-    if (!tocaNieve(hoy(), vista)) return;
+    const fuegos = tocaFuegos(hoy(), vista);
+    if (!fuegos && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
+    if (fuegos) return lanzarFuegos();
   } catch (error) {
     console.warn("No se pudo mirar la nieve", error);
     return;
@@ -12059,6 +12061,88 @@ async function nevar() {
       ctx.fill();
     }
     if (t < NIEVE_CAE_MS + NIEVE_FUNDE_MS && !document.hidden) requestAnimationFrame(paso);
+    else lienzo.remove();
+  };
+  requestAnimationFrame(paso);
+}
+
+// Nochevieja y Año Nuevo: cohetes de los colores de los viajes que suben,
+// revientan en chispas que caen con su peso y, con el primero, el año que entra.
+const FUEGOS_COHETES = 6;
+const FUEGOS_CHISPA_MS = 1500;
+const FUEGOS_GRAVEDAD = 70;
+
+function lanzarFuegos() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const estilo = getComputedStyle(document.documentElement);
+  const colores = ["--brass", "--viaje-azul", "--viaje-coral", "--viaje-jade", "--viaje-lila", "--viaje-rosa"]
+    .map((v) => estilo.getPropertyValue(v).trim()).filter(Boolean);
+  const oscuro = matchMedia("(prefers-color-scheme: dark)").matches;
+  const cohetes = crearCohetes(FUEGOS_COHETES, ancho, alto).map((c) => ({ ...c, tono: colores[c.color % colores.length], chispas: chispasDe(c) }));
+  const fin = Math.max(...cohetes.map((c) => c.sale + c.sube)) + FUEGOS_CHISPA_MS;
+  const primero = Math.min(...cohetes.map((c) => c.sale + c.sube));
+  const anio = anioQueEntra(hoy());
+  const empieza = performance.now();
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    ctx.clearRect(0, 0, ancho, alto);
+    // En oscuro las chispas se suman y brillan; en claro, con una sombra para que se vean.
+    ctx.globalCompositeOperation = oscuro ? "lighter" : "source-over";
+    ctx.shadowColor = oscuro ? "transparent" : "rgba(40, 30, 10, 0.35)";
+    ctx.shadowBlur = oscuro ? 0 : 2;
+    for (const c of cohetes) {
+      const vuela = t - c.sale;
+      if (vuela < 0) continue;
+      ctx.fillStyle = c.tono;
+      ctx.strokeStyle = c.tono;
+      if (vuela < c.sube) {
+        // Sube frenando, con una estela corta.
+        const k = vuela / c.sube;
+        const y = alto - (alto - c.hasta) * (1 - (1 - k) ** 3);
+        ctx.globalAlpha = 0.9;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(c.x, y);
+        ctx.lineTo(c.x, y + 14);
+        ctx.stroke();
+        continue;
+      }
+      const s = (vuela - c.sube) / 1000;
+      const vida = (vuela - c.sube) / FUEGOS_CHISPA_MS;
+      if (vida >= 1) continue;
+      ctx.globalAlpha = (1 - vida) ** 1.5;
+      // El rozamiento frena la chispa; la gravedad la va bajando.
+      const frena = (1 - Math.exp(-2.2 * s)) / 2.2;
+      for (const ch of c.chispas) {
+        const x = c.x + ch.vx * frena;
+        const y = c.hasta + ch.vy * frena + 0.5 * FUEGOS_GRAVEDAD * s * s;
+        ctx.beginPath();
+        ctx.arc(x, y, vida < 0.15 ? 2.2 : 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    if (t > primero) {
+      const k = Math.min((t - primero) / 500, 1, (fin - t) / 600);
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = Math.max(k, 0);
+      ctx.shadowColor = oscuro ? "rgba(0, 0, 0, 0.6)" : "rgba(255, 255, 255, 0.9)";
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = colores[0] ?? "#E8B75C";
+      ctx.font = `700 ${Math.round(ancho / 11)}px ${estilo.getPropertyValue("--font-ui").trim() || "system-ui"}`;
+      ctx.textAlign = "center";
+      ctx.fillText(tr("fuegos.feliz", { anio }), ancho / 2, alto * 0.5);
+    }
+    if (t < fin && !document.hidden) requestAnimationFrame(paso);
     else lienzo.remove();
   };
   requestAnimationFrame(paso);
