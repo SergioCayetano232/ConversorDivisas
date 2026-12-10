@@ -128,3 +128,21 @@ test("vaciar deja las fijadas, y leer lo guardado las pone arriba", () => {
   assert.deepEqual(fijadas.vaciarHistorial(lista).map((e) => e.cantidad), [2]);
   assert.deepEqual(leerHistorial([c(1, 300), c(2, 200, { fija: true }), c(3, 100, { fija: "sí" })]).map((e) => e.cantidad), [2, 1, 3]);
 });
+
+test("por días: las fijadas aparte, luego hoy, ayer y la fecha", () => {
+  const ahora = new Date(2026, 11, 10, 12).getTime();
+  const dia = (d, h = 10) => new Date(2026, 11, d, h).getTime();
+  const lista = leerHistorial([c(1, dia(10, 11)), c(2, dia(10, 9)), c(3, dia(9)), c(4, dia(3)), c(5, dia(1), { fija: true })]);
+  const grupos = fijadas.gruposHistorial(lista, ahora);
+  assert.deepEqual(grupos.map((g) => [g.titulo, g.entradas.map((e) => e.cantidad)]), [
+    ["★ Fijadas", [5]], ["Hoy", [1, 2]], ["Ayer", [3]], ["3 dic", [4]],
+  ]);
+});
+
+test("todo de hoy y sin fijadas: sin cabecera", () => {
+  const ahora = new Date(2026, 11, 10, 12).getTime();
+  const grupos = fijadas.gruposHistorial([c(1, ahora - 1000), c(2, ahora - 2000)], ahora);
+  assert.equal(grupos.length, 1);
+  assert.equal(grupos[0].titulo, "");
+  assert.deepEqual(fijadas.gruposHistorial([], ahora), []);
+});

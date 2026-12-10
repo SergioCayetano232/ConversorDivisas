@@ -51,6 +51,23 @@ function fijarConversion(lista, entrada) {
 
 const vaciarHistorial = (lista) => lista.filter((e) => e.fija);
 
+// El historial por días, con las fijadas aparte arriba. Si todo es del mismo
+// día y no hay fijadas, una cabecera sola no dice nada: sin grupos.
+function gruposHistorial(lista, ahora = Date.now()) {
+  const hoyIso = isoLocal(new Date(ahora));
+  const grupos = [];
+  for (const e of lista) {
+    const clave = e.fija ? "fijas" : isoLocal(new Date(e.cuando));
+    let grupo = grupos.at(-1);
+    if (grupo?.clave !== clave) {
+      grupo = { clave, titulo: e.fija ? tr("historial.fijadas") : nombreDia(clave, hoyIso), entradas: [] };
+      grupos.push(grupo);
+    }
+    grupo.entradas.push(e);
+  }
+  return grupos.length === 1 && grupos[0].clave !== "fijas" ? [{ ...grupos[0], titulo: "" }] : grupos;
+}
+
 // La más reciente, que con las fijadas arriba ya no es la primera.
 const ultimaConversion = (lista) => lista.reduce((u, e) => (!u || e.cuando > u.cuando ? e : u), null);
 

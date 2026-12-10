@@ -4677,7 +4677,9 @@ function apuntarAhora() {
   }
 }
 
-function crearFilaHistorial(entrada, i) {
+// Con la cabecera del día encima, la fecha sobra: de ayer para atrás va la hora.
+function crearFilaHistorial(entrada, i, conHora = false) {
+  const cuandoFue = () => (conHora ? horaCorta(entrada.cuando) : haceCuanto(entrada.cuando));
   const fila = document.createElement("li");
   fila.className = "historial__fila";
   fila.style.setProperty("--i", i);
@@ -4693,7 +4695,7 @@ function crearFilaHistorial(entrada, i) {
   cuenta.title = `${nf.format(entrada.cantidad)} ${entrada.from} → ${nf.format(entrada.resultado)} ${entrada.to}`;
   const cuando = document.createElement("span");
   cuando.className = "historial__cuando";
-  cuando.textContent = haceCuanto(entrada.cuando);
+  cuando.textContent = cuandoFue();
   botonCopiar.append(cuenta, cuando);
   botonCopiar.title = tr("historial.copiarTitulo");
   botonCopiar.setAttribute(
@@ -4713,7 +4715,7 @@ function crearFilaHistorial(entrada, i) {
     fila.classList.toggle("is-frase", bien && (entera || conSimbolo));
     restartAnimation(cuando, "is-tic");
     setTimeout(() => {
-      cuando.textContent = haceCuanto(entrada.cuando);
+      cuando.textContent = cuandoFue();
       fila.classList.remove("is-copiada", "is-fallo", "is-frase");
     }, 1300);
   });
@@ -4786,7 +4788,20 @@ function pintarHistorial() {
   el.historialBuscar.hidden = !conBuscador;
   const q = el.historialBuscarCampo.value.trim();
   const vistas = filtrarHistorial(historial, q);
-  el.historialLista.replaceChildren(...vistas.map(crearFilaHistorial));
+  let i = 0;
+  el.historialLista.replaceChildren(...gruposHistorial(vistas).flatMap((grupo) => {
+    const viejo = grupo.titulo && grupo.clave !== "fijas" && grupo.clave !== hoy();
+    const filas = grupo.entradas.map((e) => crearFilaHistorial(e, i++, viejo));
+    if (!grupo.titulo) return filas;
+    const cabeza = document.createElement("li");
+    cabeza.className = "historial__dia";
+    cabeza.dataset.clave = grupo.clave;
+    cabeza.style.setProperty("--i", i);
+    cabeza.innerHTML = '<span class="historial__dia-nombre"></span><span class="historial__dia-n"></span>';
+    cabeza.firstChild.textContent = grupo.titulo;
+    cabeza.lastChild.textContent = grupo.entradas.length;
+    return [cabeza, ...filas];
+  }));
   el.historialHallados.textContent = q ? tr("historial.hallados", { n: vistas.length, total: historial.length }) : "";
   el.historialNada.hidden = !q || vistas.length > 0;
   if (!el.historialNada.hidden) el.historialNada.textContent = tr("historial.nada", { q, total: historial.length });
@@ -4859,12 +4874,25 @@ function onUsarHistorial({ from, to, cantidad }) {
 
 function onQuitarConversion(entrada, fila) {
   // El foco a la de al lado, que si no se va al body y el teclado se pierde.
-  const siguiente = (fila.nextElementSibling ?? fila.previousElementSibling)?.querySelector(".gastos__quitar");
+  const filas = [...el.historialLista.querySelectorAll(".historial__fila")];
+  const donde = filas.indexOf(fila);
+  const siguiente = (filas[donde + 1] ?? filas[donde - 1])?.querySelector(".gastos__quitar");
   const quitar = () => {
     historial = quitarConversion(historial, entrada);
     // Solo esa fila: repintar la lista entera haría saltar otra vez a todas.
     if (historial.length) {
+      const antes = fila.previousElementSibling;
+      const despues = fila.nextElementSibling;
       fila.remove();
+      // Si era la última de su día, la cabecera se va con ella; si no, cuenta una menos.
+      const esCabeza = (nodo) => nodo?.classList.contains("historial__dia");
+      if (esCabeza(antes) && (!despues || esCabeza(despues))) antes.remove();
+      else {
+        let cabeza = antes;
+        while (cabeza && !esCabeza(cabeza)) cabeza = cabeza.previousElementSibling;
+        const n = cabeza?.querySelector(".historial__dia-n");
+        if (n) n.textContent = Number(n.textContent) - 1;
+      }
       pintarCuentaHistorial();
     } else {
       pintarHistorial();
@@ -4885,7 +4913,7 @@ function onQuitarConversion(entrada, fila) {
 // Las filas se van en cascada y luego se vacía de verdad.
 function onBorrarHistorial() {
   // Las fijadas se quedan: para eso las fijaste.
-  const filas = [...el.historialLista.children].filter((f) => !f.classList.contains("is-fija"));
+  const filas = [...el.historialLista.children].filter((f) => !f.classList.contains("is-fija") && f.dataset.clave !== "fijas");
   const vaciar = () => {
     historial = vaciarHistorial(historial);
     pintarHistorial();
