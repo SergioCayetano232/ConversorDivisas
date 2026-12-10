@@ -7107,6 +7107,243 @@ body::after {
   display: none;
 }
 
+/* El bote: un tarro de cristal que se vacía según gastáis de él. */
+.bote {
+  --lleno: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 9px;
+  margin-top: 8px;
+  padding: 7px 0 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.bote__tarro {
+  position: relative;
+  width: 22px;
+  height: 26px;
+  border: 1.5px solid color-mix(in srgb, var(--mist) 35%, transparent);
+  border-top: none;
+  border-radius: 4px 4px 7px 7px;
+  background: color-mix(in srgb, var(--mist) 5%, transparent);
+  overflow: visible;
+}
+
+.bote__liquido {
+  position: absolute;
+  inset: auto 1.5px 1.5px;
+  height: calc((100% - 3px) * var(--lleno));
+  border-radius: 1px 1px 5px 5px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--jade) 85%, white 15%), var(--jade));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: height var(--slow) var(--ease-spring), background var(--mid) var(--ease);
+}
+
+.bote.is-agotado .bote__liquido,
+.bote.is-vacio .bote__liquido {
+  height: 0;
+}
+
+.bote__tapa {
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  top: -4px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--brass);
+}
+
+.bote__tarro.is-meneo {
+  animation: bote-meneo 520ms var(--ease-spring);
+}
+
+@keyframes bote-meneo {
+  0%, 100% { transform: rotate(0); }
+  30% { transform: rotate(-7deg) translateY(1px); }
+  60% { transform: rotate(4deg); }
+}
+
+/* La moneda cae por la ranura de la tapa y se hunde. */
+.bote__moneda {
+  position: absolute;
+  left: 50%;
+  top: -16px;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff6 0 25%, transparent 30%), var(--brass);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--brass) 60%, black);
+  pointer-events: none;
+  animation: bote-moneda 620ms var(--ease-out) calc(var(--k, 0) * 110ms) both;
+}
+
+@keyframes bote-moneda {
+  0% { opacity: 0; transform: translateY(-8px) scaleX(1); }
+  15% { opacity: 1; }
+  55% { transform: translateY(10px) scaleX(0.35); }
+  100% { opacity: 0; transform: translateY(20px) scaleX(0.35); }
+}
+
+.bote__cifras {
+  display: grid;
+  min-width: 0;
+}
+
+.bote__queda {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--jade);
+}
+
+.bote.is-vacio .bote__queda {
+  color: var(--mist);
+  font-family: inherit;
+  font-size: 11px;
+}
+
+.bote.is-agotado .bote__queda,
+.bote.is-agotado .bote__de {
+  color: var(--cinnabar);
+}
+
+.bote__de {
+  font-size: 9.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.bote__poner {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.bote__cantidad {
+  width: 84px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bote__cantidad.is-error {
+  border-color: var(--cinnabar);
+  animation: shake var(--mid) var(--ease);
+}
+
+.bote__caras {
+  display: contents;
+}
+
+.bote__persona {
+  position: relative;
+  display: inline-flex;
+}
+
+.bote__cara {
+  height: 20px;
+  padding: 0 6px;
+  border: none;
+  font-size: 9px;
+  cursor: pointer;
+  transition: transform var(--fast) var(--ease-spring), background-color var(--fast) var(--ease);
+}
+
+.bote__cara:hover,
+.bote__cara:focus-visible {
+  background: color-mix(in srgb, var(--tono) 30%, transparent);
+  outline: none;
+  transform: translateY(-1px);
+}
+
+.bote__cara:active {
+  transform: scale(0.92);
+}
+
+/* La ✕ en la esquina de la pastilla. Sin ratón no hay hover: medio visible siempre. */
+.bote__quitar {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--graphite);
+  box-shadow: 0 0 0 1px var(--hairline-strong);
+  color: var(--muted);
+  font-size: 7px;
+  line-height: 1;
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+
+.bote__quitar[hidden] {
+  display: none;
+}
+
+.bote__persona:hover .bote__quitar,
+.bote__quitar:focus-visible {
+  opacity: 1;
+}
+
+.bote__quitar:hover {
+  color: var(--cinnabar);
+}
+
+@media (hover: none) {
+  .bote__quitar { opacity: 0.7; }
+}
+
+.bote__todos {
+  height: 20px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--jade);
+  background: color-mix(in srgb, var(--jade) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--jade) 45%, transparent);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background var(--fast) var(--ease), transform var(--fast) var(--ease-spring);
+}
+
+.bote__todos:hover,
+.bote__todos:focus-visible {
+  background: color-mix(in srgb, var(--jade) 22%, transparent);
+  outline: none;
+  transform: scale(1.05);
+}
+
+.bote__todos:active {
+  transform: scale(0.94);
+}
+
+/* El botón de quién paga, cuando paga el bote: un tarro en jade. */
+.gastos__pagador.is-bote {
+  background: color-mix(in srgb, var(--jade) 14%, transparent);
+  border-color: color-mix(in srgb, var(--jade) 55%, transparent);
+  font-size: 11px;
+}
+
+.gastos__quien.is-bote {
+  --tono: var(--jade);
+  font-size: 7px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bote__liquido { transition: none; }
+  .bote__tarro.is-meneo, .bote__cantidad.is-error { animation: none; }
+}
+
 .gente__como {
   display: flex;
   align-items: center;
@@ -7162,6 +7399,12 @@ body::after {
 
 .cajero[hidden] {
   display: none;
+}
+
+/* Con el bote, las cuentas pasan del borde de los gastos, y ahí el blur ya no
+   ve lo de detrás: casi opaco, que si no se leen las letras de abajo. */
+.cajero.gente {
+  background: color-mix(in srgb, var(--graphite) 97%, transparent);
 }
 
 /* Lo de cada tarjeta. Cada una con su color, los de los viajes; el efectivo en

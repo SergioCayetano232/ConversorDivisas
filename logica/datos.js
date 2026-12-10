@@ -689,7 +689,7 @@ function aMiViaje({ pagador, entre: _e, partes: _p, ...gasto }, original, n, map
   const suyas = partesDe(original, n);
   return {
     ...gasto,
-    ...(quien ? { pagador: quien } : {}),
+    ...(pagador === BOTE ? { pagador: BOTE } : quien ? { pagador: quien } : {}),
     ...(entran.length && entran.length < personas ? { entre: leerEntre(entran) } : {}),
     ...(suyas ? { partes: Object.fromEntries(Object.entries(suyas).map(([i, p]) => [mio(Number(i)), p])) } : {}),
   };

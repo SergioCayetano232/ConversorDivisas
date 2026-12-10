@@ -1089,8 +1089,8 @@ function tocaDeudas(viajes, avisados, ahora = new Date()) {
     if (pasados < 1 || pasados > DEUDAS_DIAS) continue;
     // Si nadie más ha pagado nada ni os habéis dado nada, la gente era solo
     // para el por cabeza: no hay cuentas de verdad que recordar.
-    if (!hayOtrosPagadores(viaje.gastos, viaje.personas) && !viaje.saldados?.length) continue;
-    const cuentas = cuentasViaje(viaje.gastos, viaje.personas, viaje.saldados);
+    if (!hayOtrosPagadores(viaje.gastos, viaje.personas, viaje.bote) && !viaje.saldados?.length) continue;
+    const cuentas = cuentasViaje(viaje.gastos, viaje.personas, viaje.saldados, viaje.bote);
     const tuyos = cuentas?.pagos.filter((p) => p.de === 0 || p.a === 0) ?? [];
     if (tuyos.length) return { viaje, pagos: tuyos, to: cuentas.to, hasta };
   }

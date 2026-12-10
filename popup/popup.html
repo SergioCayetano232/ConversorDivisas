@@ -1281,6 +1281,18 @@
         <button class="gente__proxima" type="button" id="gente-proxima" hidden><span class="gente__jarra" aria-hidden="true">🍻</span><span id="gente-proxima-texto"></span></button>
         <ul class="gente__pagos" id="gente-pagos" aria-live="polite"></ul>
         <p class="gente__devuelto" id="gente-devuelto" hidden></p>
+        <div class="bote" id="bote" role="group" aria-labelledby="bote-queda">
+          <span class="bote__tarro" id="bote-tarro" aria-hidden="true"><span class="bote__liquido"></span><span class="bote__tapa"></span></span>
+          <span class="bote__cifras">
+            <strong class="bote__queda" id="bote-queda" data-t="bote.titulo">El bote</strong>
+            <span class="bote__de" id="bote-de"></span>
+          </span>
+          <span class="bote__poner">
+            <input class="gente__nombre bote__cantidad" id="bote-cantidad" type="text" inputmode="decimal" autocomplete="off" placeholder="Cuánto" data-t-placeholder="bote.cantidad" aria-label="Cuánto" data-t-aria-label="bote.cantidad">
+            <span class="bote__caras" id="bote-caras"></span>
+            <button class="bote__todos" type="button" id="bote-todos" data-t="bote.todos">Todos</button>
+          </span>
+        </div>
         <label class="gente__como" title="Va al final del mensaje de cobro (💬). Si es un paypal.me, con lo que te deben ya puesto" data-t-title="cobro.comoTitulo">
           <span data-t="cobro.como">Cómo te pagan</span>
           <input class="gente__nombre" id="como-pagar" type="text" autocomplete="off" spellcheck="false" placeholder="paypal.me/tu-nombre, Bizum 600…" data-t-placeholder="cobro.comoPista">

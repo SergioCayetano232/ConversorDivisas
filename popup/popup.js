@@ -263,6 +263,13 @@ const el = {
   tramosDesde: document.getElementById("tramos-desde"),
   tramosDivisa: document.getElementById("tramos-divisa"),
   genteDevuelto: document.getElementById("gente-devuelto"),
+  bote: document.getElementById("bote"),
+  boteTarro: document.getElementById("bote-tarro"),
+  boteQueda: document.getElementById("bote-queda"),
+  boteDe: document.getElementById("bote-de"),
+  boteCantidad: document.getElementById("bote-cantidad"),
+  boteCaras: document.getElementById("bote-caras"),
+  boteTodos: document.getElementById("bote-todos"),
   comoPagar: document.getElementById("como-pagar"),
   cajeroLista: document.getElementById("cajero-lista"),
   viajesLista: document.getElementById("viajes-lista"),
@@ -4882,7 +4889,7 @@ function gastoDePantalla() {
     pago: pagoNuevo,
     comision: comisionDelPago(pagoNuevo, comision),
     cuando: Date.now(),
-    pagador: pagadorNuevo < viajeActivo(viajes).personas ? pagadorNuevo : 0,
+    pagador: pagadorNuevo === BOTE || pagadorNuevo < viajeActivo(viajes).personas ? pagadorNuevo : 0,
   }), cajero);
 }
 
@@ -5958,7 +5965,15 @@ function crearFilaGasto(gasto, i, peso, rey = false) {
   }
   const { personas, gente } = viajeActivo(viajes);
   const quien = leerPagador(gasto.pagador);
-  if (quien && quien < personas) {
+  if (esDelBote(gasto) && personas > 1) {
+    const cara = document.createElement("span");
+    cara.className = "gastos__quien is-bote";
+    cara.textContent = tr("bote.inicial");
+    cara.title = tr("bote.pagado");
+    texto.setAttribute("aria-label", `${texto.getAttribute("aria-label")}. ${cara.title}`);
+    icono.classList.add("is-de-otro");
+    icono.append(cara);
+  } else if (quien && quien < personas) {
     const cara = document.createElement("span");
     cara.className = "gastos__quien";
     cara.dataset.n = quien % 6;
@@ -6662,9 +6677,18 @@ function onPersonas(paso) {
 
 function pintarPagador(conSalto = false) {
   const { personas, gente } = viajeActivo(viajes);
-  if (pagadorNuevo >= personas) pagadorNuevo = 0;
+  if (pagadorNuevo === BOTE ? personas < 2 : pagadorNuevo >= personas) pagadorNuevo = 0;
   const boton = el.gastosPagador;
   boton.hidden = personas < 2;
+  boton.classList.toggle("is-bote", pagadorNuevo === BOTE);
+  if (pagadorNuevo === BOTE) {
+    boton.textContent = tr("bote.inicial");
+    boton.classList.remove("is-otro");
+    boton.title = tr("bote.pagaTitulo");
+    boton.setAttribute("aria-label", tr("bote.paga"));
+    if (conSalto) restartAnimation(boton, "is-tic");
+    return;
+  }
   boton.textContent = inicialPersona(gente, pagadorNuevo);
   boton.dataset.n = pagadorNuevo % 6;
   boton.classList.toggle("is-otro", pagadorNuevo > 0);
@@ -6675,14 +6699,17 @@ function pintarPagador(conSalto = false) {
   if (conSalto) restartAnimation(boton, "is-tic");
 }
 
+// Después del último va el bote, y del bote otra vez a ti.
 function onCambiarPagador() {
-  pagadorNuevo = (pagadorNuevo + 1) % viajeActivo(viajes).personas;
+  const { personas } = viajeActivo(viajes);
+  if (pagadorNuevo === BOTE) pagadorNuevo = 0;
+  else pagadorNuevo = pagadorNuevo + 1 < personas ? pagadorNuevo + 1 : BOTE;
   pintarPagador(true);
 }
 
 function pintarCuentasGente() {
-  const { personas, gente, saldados } = viajeActivo(viajes);
-  const cuentas = cuentasViaje(gastos, personas, saldados);
+  const { personas, gente, saldados, bote } = viajeActivo(viajes);
+  const cuentas = cuentasViaje(gastos, personas, saldados, bote);
   if (!cuentas) return cerrarGente();
   const consumo = consumoGente(gastos, personas);
   const dinero = (n) => `${nf.format(n)} ${cuentas.to}`;
@@ -6739,7 +6766,7 @@ function pintarCuentasGente() {
       boton.title = tr("gente.saldarTitulo");
       boton.addEventListener("click", () => onSaldar(pago, cuentas.to));
       // Solo a quien te debe a ti: lo que se deben entre ellos no lo cobras tú.
-      if (pago.a === 0) {
+      if (pago.a === 0 && pago.de !== BOTE) {
         const nombre = nombrePersona(gente, pago.de);
         const cobrar = document.createElement("button");
         cobrar.type = "button";
@@ -6783,6 +6810,88 @@ function pintarCuentasGente() {
   el.gentePagos.replaceChildren(...pendientes, ...hechos);
   el.genteDevuelto.hidden = cuentas.devuelto === 0;
   el.genteDevuelto.textContent = tr("gente.devuelto", { devuelto: dinero(cuentas.devuelto), queda: dinero(cuentas.queda) });
+  pintarBote(cuentas);
+}
+
+function pintarBote(cuentas) {
+  const { personas, gente, bote } = viajeActivo(viajes);
+  const dinero = (n) => `${nf.format(n)} ${cuentas.to}`;
+  const estado = cuentas.bote;
+  el.bote.classList.toggle("is-vacio", !estado);
+  el.bote.classList.toggle("is-agotado", Boolean(estado && estado.queda < 0));
+  el.bote.style.setProperty("--lleno", llenadoBote(estado).toFixed(3));
+  el.boteQueda.textContent = estado ? tr("bote.queda", { queda: dinero(estado.queda) }) : tr("bote.titulo");
+  if (!estado) el.boteDe.textContent = tr("bote.vacio");
+  else if (estado.queda < 0) el.boteDe.textContent = tr("bote.agotado", { valor: dinero(-estado.queda) });
+  else el.boteDe.textContent = tr("bote.de", { puesto: dinero(estado.puesto) });
+  el.boteCantidad.placeholder = `${tr("bote.cantidad")} (${cuentas.to})`;
+  const puesto = aportesPorPersona(bote, personas, cuentas.to);
+  const importe = leerImporte(el.boteCantidad.value);
+  const valor = importe > 0 ? dinero(importe) : "…";
+  el.boteTodos.title = tr("bote.todosTitulo", { valor });
+  const caras = [...el.boteCaras.children];
+  while (caras.length > personas) caras.pop().remove();
+  for (let i = 0; i < personas; i += 1) {
+    let cara = caras[i];
+    if (!cara) {
+      cara = document.createElement("span");
+      cara.className = "bote__persona";
+      cara.innerHTML = '<button class="gastos__quien bote__cara" type="button"></button><button class="bote__quitar" type="button">✕</button>';
+      cara.firstChild.addEventListener("click", () => onPonerBote(i));
+      cara.lastChild.addEventListener("click", () => onQuitarBote(i));
+      el.boteCaras.append(cara);
+    }
+    const nombre = nombrePersona(gente, i);
+    const boton = cara.firstChild;
+    boton.dataset.n = i % 6;
+    boton.textContent = puesto[i] > 0 ? `${inicialPersona(gente, i)} ${numeros({ maximumFractionDigits: 0 }).format(puesto[i])}` : inicialPersona(gente, i);
+    boton.title = tr("bote.ponerTitulo", { nombre, valor });
+    boton.setAttribute("aria-label", boton.title);
+    const quitar = cara.lastChild;
+    quitar.hidden = !(puesto[i] > 0);
+    quitar.title = tr("bote.quitar", { nombre });
+    quitar.setAttribute("aria-label", quitar.title);
+  }
+}
+
+// Una moneda cae en el tarro por cada uno que pone; con todos, una detrás de otra.
+function echarMonedas(cuantas) {
+  if (sinMovimiento.matches) return;
+  for (let k = 0; k < Math.min(cuantas, 6); k += 1) {
+    const moneda = document.createElement("span");
+    moneda.className = "bote__moneda";
+    moneda.style.setProperty("--k", k);
+    moneda.addEventListener("animationend", () => moneda.remove());
+    el.boteTarro.append(moneda);
+  }
+  restartAnimation(el.boteTarro, "is-meneo");
+}
+
+function onPonerBote(quien) {
+  const { personas, bote } = viajeActivo(viajes);
+  const to = sumarPorDivisa(gastos)[0]?.to;
+  const importe = leerImporte(el.boteCantidad.value);
+  if (!to || !(importe > 0)) {
+    el.boteCantidad.focus();
+    restartAnimation(el.boteCantidad, "is-error");
+    return;
+  }
+  const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  viajes = cambiarViaje(viajes, viajes.activo, { bote: ponerEnBote(bote, { quien, importe, to, personas }, { id }) });
+  guardarViajes();
+  pintarCuentasGente();
+  echarMonedas(quien === null ? personas : 1);
+}
+
+// Quita lo último que echó esa persona, por si se puso dos veces.
+function onQuitarBote(quien) {
+  const { bote, personas } = viajeActivo(viajes);
+  const n = leerPersonas(personas);
+  const suyo = leerBote(bote).filter((a) => (a.quien < n ? a.quien : 0) === quien).at(-1);
+  if (!suyo) return;
+  viajes = cambiarViaje(viajes, viajes.activo, { bote: quitarDelBote(bote, suyo.id) });
+  guardarViajes();
+  pintarCuentasGente();
 }
 
 let proximaDe = null;
@@ -6806,7 +6915,8 @@ function pintarProxima(cuentas, gente) {
 }
 
 function onProxima() {
-  const toca = quienPagaLaProxima(cuentasViaje(gastos, viajeActivo(viajes).personas, viajeActivo(viajes).saldados));
+  const { personas, saldados, bote } = viajeActivo(viajes);
+  const toca = quienPagaLaProxima(cuentasViaje(gastos, personas, saldados, bote));
   if (!toca) return;
   pagadorNuevo = toca.i;
   cerrarGente();
@@ -15039,6 +15149,14 @@ async function init() {
   }).catch((error) => console.warn("No se pudo leer cómo te pagan", error));
   el.comoPagar.maxLength = COMO_PAGAR_MAX;
   el.comoPagar.addEventListener("input", onComoPagar);
+  el.boteCantidad.addEventListener("input", () => {
+    const cuentas = cuentasViaje(gastos, viajeActivo(viajes).personas, viajeActivo(viajes).saldados, viajeActivo(viajes).bote);
+    if (cuentas) pintarBote(cuentas);
+  });
+  el.boteCantidad.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") onPonerBote(null);
+  });
+  el.boteTodos.addEventListener("click", () => onPonerBote(null));
   el.comoPagar.addEventListener("keydown", (event) => {
     if (event.key === "Enter") el.comoPagar.blur();
   });

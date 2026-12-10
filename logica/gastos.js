@@ -285,6 +285,11 @@ const limpiarConcepto = (concepto) => String(concepto ?? "").replace(/\s+/g, " "
 // no lo guardo: así los gastos de antes y los tuyos quedan como estaban.
 const leerPagador = (p) => (Number.isInteger(p) && p > 0 && p < PERSONAS_MAX ? p : 0);
 
+// Lo pagado con el bote no es de nadie: lo pusisteis entre todos antes.
+const BOTE = "bote";
+const esDelBote = (g) => g?.pagador === BOTE;
+const pagadorGuardado = (p) => (p === BOTE ? BOTE : leerPagador(p));
+
 // Quiénes entran en un gasto, cuando no sois todos: el museo de dos de los
 // cuatro. Sin esto, entran todos, que es lo que traen los de antes.
 function leerEntre(entre) {
@@ -369,7 +374,7 @@ function crearGasto({ id, from, to, cantidad, valor, concepto = "", cuando, cate
     pago: leerPago(pago),
     comision: leerComision(comision),
   };
-  if (leerPagador(pagador)) gasto.pagador = leerPagador(pagador);
+  if (pagadorGuardado(pagador)) gasto.pagador = pagadorGuardado(pagador);
   if (fijo === true) gasto.fijo = true;
   if (limpiarNota(nota)) gasto.nota = limpiarNota(nota);
   if (leerEntre(entre)) gasto.entre = leerEntre(entre);
@@ -402,7 +407,7 @@ function leerGastos(guardado) {
     pago: leerPago(g.pago),
     // Los de antes no la guardaban: ya va dentro del valor y no sé cuánta era.
     comision: leerComision(g.comision),
-    ...(leerPagador(pagador) ? { pagador: leerPagador(pagador) } : {}),
+    ...(pagadorGuardado(pagador) ? { pagador: pagadorGuardado(pagador) } : {}),
     ...(fijo === true ? { fijo: true } : {}),
     ...(typeof nota === "string" && limpiarNota(nota) ? { nota: limpiarNota(nota) } : {}),
     ...(leerEntre(entre) ? { entre: leerEntre(entre) } : {}),
