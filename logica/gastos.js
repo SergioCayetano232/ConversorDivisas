@@ -9,9 +9,21 @@ const HISTORIAL_BUSCAR_DESDE = 6;
 const esEntradaBuena = (e) => Boolean(e) && isValidCode(e.from) && isValidCode(e.to)
   && Number.isFinite(e.cantidad) && Number.isFinite(e.resultado) && Number.isFinite(e.cuando);
 
+// Las fijadas (el alquiler, el sueldo) van arriba y no cuentan para echar a
+// las viejas: de las cincuenta, las que no caben son siempre de las sueltas.
+const FIJADAS_MAX = 10;
+const esMisma = (a, b) => a.from === b.from && a.to === b.to && a.cantidad === b.cantidad;
+
+function ordenarHistorial(lista) {
+  const fijas = lista.filter((e) => e.fija).slice(0, FIJADAS_MAX);
+  const sueltas = lista.filter((e) => !fijas.includes(e));
+  return [...fijas, ...sueltas.map(({ fija: _, ...e }) => e)].slice(0, HISTORIAL_MAX);
+}
+
 function leerHistorial(guardado) {
   if (!Array.isArray(guardado)) return [];
-  return guardado.filter(esEntradaBuena).slice(0, HISTORIAL_MAX);
+  return ordenarHistorial(guardado.filter(esEntradaBuena)
+    .map(({ from, to, cantidad, resultado, cuando, fija }) => ({ from, to, cantidad, resultado, cuando, ...(fija === true ? { fija } : {}) })));
 }
 
 // Si vuelves a convertir lo mismo no sale dos veces: sube arriba con la hora
@@ -19,9 +31,28 @@ function leerHistorial(guardado) {
 function apuntarConversion(lista, entrada) {
   if (!esEntradaBuena(entrada) || entrada.cantidad <= 0) return lista;
   const { from, to, cantidad, resultado, cuando } = entrada;
-  const otra = (e) => !(e.from === from && e.to === to && e.cantidad === cantidad);
-  return [{ from, to, cantidad, resultado, cuando }, ...lista.filter(otra)].slice(0, HISTORIAL_MAX);
+  const fija = lista.some((e) => e.fija && esMisma(e, entrada));
+  const nueva = { from, to, cantidad, resultado, cuando, ...(fija ? { fija } : {}) };
+  return ordenarHistorial([nueva, ...lista.filter((e) => !esMisma(e, entrada))]);
 }
+
+// Con las diez fijadas ya no entra otra: devuelvo la misma lista y lo digo arriba.
+function fijarConversion(lista, entrada) {
+  const actual = lista.find((e) => esMisma(e, entrada));
+  if (!actual) return lista;
+  if (!actual.fija && lista.filter((e) => e.fija).length >= FIJADAS_MAX) return lista;
+  const cambiada = actual.fija ? (({ fija: _, ...e }) => e)(actual) : { ...actual, fija: true };
+  // La que se suelta vuelve a su sitio por la fecha, no se queda la primera de las sueltas.
+  const resto = lista.filter((e) => e !== actual);
+  if (cambiada.fija) return ordenarHistorial([...resto.filter((e) => e.fija), cambiada, ...resto.filter((e) => !e.fija)]);
+  const sueltas = [...resto.filter((e) => !e.fija), cambiada].sort((a, b) => b.cuando - a.cuando);
+  return ordenarHistorial([...resto.filter((e) => e.fija), ...sueltas]);
+}
+
+const vaciarHistorial = (lista) => lista.filter((e) => e.fija);
+
+// La más reciente, que con las fijadas arriba ya no es la primera.
+const ultimaConversion = (lista) => lista.reduce((u, e) => (!u || e.cuando > u.cuando ? e : u), null);
 
 // Buscar en el historial: por código, por el nombre de la divisa en cualquiera
 // de los dos idiomas ("yen", "dolar") o por la cantidad sin separadores

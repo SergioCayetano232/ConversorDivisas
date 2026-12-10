@@ -3547,6 +3547,93 @@ body::after {
   background: linear-gradient(color-mix(in srgb, var(--cinnabar) 10%, transparent), color-mix(in srgb, var(--cinnabar) 10%, transparent)), var(--graphite);
 }
 
+/* La estrella, al lado de la ✕ y también solo al pasar: sitio en la fila no hay. */
+.historial__fijar {
+  position: absolute;
+  top: 50%;
+  right: 53px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-top: -10px;
+  padding: 0;
+  background: var(--graphite);
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1;
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+  transition: color var(--fast) var(--ease), transform var(--fast) var(--ease-spring);
+}
+
+.historial__fila:hover .historial__fijar,
+.historial__fijar:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.historial__fijar:hover {
+  color: var(--brass);
+  transform: scale(1.1);
+}
+
+@media (hover: none) {
+  .historial__fijar { opacity: 0.6; pointer-events: auto; }
+}
+
+/* Fijada: una cinta dorada a la izquierda y la estrella siempre a la vista, en
+   la esquina, sin tapar la hora. */
+.historial__fila.is-fija .historial__copiar {
+  background: linear-gradient(90deg, var(--brass) 0 2px, transparent 2px), color-mix(in srgb, var(--brass) 7%, var(--slate));
+  border-color: var(--brass-dim);
+}
+
+.historial__fila.is-fija .historial__fijar {
+  top: -4px;
+  right: auto;
+  left: -4px;
+  width: 14px;
+  height: 14px;
+  margin-top: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--graphite);
+  box-shadow: 0 0 0 1px var(--brass-dim);
+  color: var(--brass);
+  font-size: 9px;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Recién fijada: la estrella entra girando y suelta un destello. */
+.historial__fila.is-recien-fijada .historial__fijar {
+  animation: estrella-fija 600ms var(--ease-spring);
+}
+
+.historial__fila.is-recien-fijada .historial__copiar {
+  animation: fija-brilla 900ms var(--ease-out);
+}
+
+@keyframes estrella-fija {
+  0% { transform: scale(0.2) rotate(-180deg); }
+  70% { transform: scale(1.4) rotate(15deg); box-shadow: 0 0 0 1px var(--brass-dim), 0 0 10px 2px var(--brass-glow); }
+  100% { transform: none; }
+}
+
+@keyframes fija-brilla {
+  0% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--brass) 30%, transparent); }
+  100% { box-shadow: 0 0 0 3px transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .historial__fila.is-recien-fijada .historial__fijar,
+  .historial__fila.is-recien-fijada .historial__copiar { animation: none; }
+}
+
 .historial__fila.is-saliendo {
   animation: fuera 220ms var(--ease) forwards;
   animation-delay: calc(var(--i, 0) * 30ms);

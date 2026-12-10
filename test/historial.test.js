@@ -88,3 +88,43 @@ test("lo último apuntado hoy, a partir de una hora", () => {
   assert.equal(ultimoDeHoy([a(12, 14), a(9)], ahora), a(9).cuando, "la noche de hotel de mañana no cuenta");
   assert.equal(ultimoDeHoy([], ahora), null);
 });
+
+const fijadas = require("../logica.js");
+const c = (cantidad, cuando, extra = {}) => ({ from: "EUR", to: "USD", cantidad, resultado: cantidad * 1.1, cuando, ...extra });
+
+test("la fijada sube arriba y al soltarla vuelve a su sitio por la fecha", () => {
+  const lista = [c(1, 300), c(2, 200), c(3, 100)];
+  const fija = fijadas.fijarConversion(lista, c(3, 100));
+  assert.deepEqual(fija.map((e) => [e.cantidad, Boolean(e.fija)]), [[3, true], [1, false], [2, false]]);
+  const suelta = fijadas.fijarConversion(fija, c(3, 100));
+  assert.deepEqual(suelta.map((e) => e.cantidad), [1, 2, 3]);
+  assert.ok(suelta.every((e) => !("fija" in e)));
+});
+
+test("las fijadas no se van aunque se pasen de cincuenta", () => {
+  let lista = fijadas.fijarConversion([c(999, 1)], c(999, 1));
+  for (let i = 1; i <= HISTORIAL_MAX + 5; i++) lista = apuntarConversion(lista, c(i, 1000 + i));
+  assert.equal(lista.length, HISTORIAL_MAX);
+  assert.equal(lista[0].cantidad, 999);
+  assert.equal(lista[1].cantidad, HISTORIAL_MAX + 5);
+});
+
+test("volver a convertir una fijada la deja fijada, con la hora nueva", () => {
+  const lista = fijadas.fijarConversion([c(1, 300), c(2, 200)], c(2, 200));
+  const otra = apuntarConversion(lista, c(2, 900));
+  assert.equal(otra[0].cuando, 900);
+  assert.equal(otra[0].fija, true);
+  assert.equal(fijadas.ultimaConversion(otra).cuando, 900);
+});
+
+test("como mucho diez fijadas", () => {
+  let lista = Array.from({ length: 12 }, (_, i) => c(i + 1, i));
+  for (let i = 1; i <= 12; i++) lista = fijadas.fijarConversion(lista, c(i, 0));
+  assert.equal(lista.filter((e) => e.fija).length, fijadas.FIJADAS_MAX);
+});
+
+test("vaciar deja las fijadas, y leer lo guardado las pone arriba", () => {
+  const lista = fijadas.fijarConversion([c(1, 300), c(2, 200)], c(2, 200));
+  assert.deepEqual(fijadas.vaciarHistorial(lista).map((e) => e.cantidad), [2]);
+  assert.deepEqual(leerHistorial([c(1, 300), c(2, 200, { fija: true }), c(3, 100, { fija: "sí" })]).map((e) => e.cantidad), [2, 1, 3]);
+});

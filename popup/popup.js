@@ -4665,7 +4665,8 @@ function apuntarAhora() {
     cuando: Date.now(),
   });
   if (nuevo === historial) return;
-  const esOtra = nuevo[0] !== historial[0] && nuevo.length > 0;
+  const clave = (e) => e && `${e.from}${e.to}${e.cantidad}`;
+  const esOtra = nuevo.length > 0 && clave(ultimaConversion(nuevo)) !== clave(ultimaConversion(historial));
   historial = nuevo;
   pintarHistorial();
   if (esOtra) restartAnimation(el.abrirHistorial, "is-apuntado");
@@ -4717,6 +4718,17 @@ function crearFilaHistorial(entrada, i) {
     }, 1300);
   });
 
+  const fijar = document.createElement("button");
+  fijar.type = "button";
+  fijar.className = "historial__fijar";
+  fijar.textContent = entrada.fija ? "★" : "☆";
+  fijar.setAttribute("aria-pressed", String(Boolean(entrada.fija)));
+  fijar.title = tr(entrada.fija ? "historial.soltar" : "historial.fijar");
+  fijar.setAttribute("aria-label", fijar.title);
+  fijar.addEventListener("click", () => onFijarConversion(entrada));
+  if (entrada.fija) fila.classList.add("is-fija");
+  if (entrada === fijadaNueva) fila.classList.add("is-recien-fijada");
+
   const usar = document.createElement("button");
   usar.type = "button";
   usar.className = "historial__usar";
@@ -4732,8 +4744,30 @@ function crearFilaHistorial(entrada, i) {
   quitar.setAttribute("aria-label", tr("historial.quitar", { cantidad: nf.format(entrada.cantidad), from: entrada.from, to: entrada.to }));
   quitar.addEventListener("click", () => onQuitarConversion(entrada, fila));
 
-  fila.append(botonCopiar, usar, quitar);
+  fila.append(botonCopiar, fijar, usar, quitar);
   return fila;
+}
+
+let fijadaNueva = null;
+
+function onFijarConversion(entrada) {
+  const nuevo = fijarConversion(historial, entrada);
+  if (nuevo === historial) {
+    mostrarFlash([tr("historial.fijadasLlenas", { n: FIJADAS_MAX })], 2000);
+    return;
+  }
+  historial = nuevo;
+  fijadaNueva = historial.find((e) => e.fija && e.from === entrada.from && e.to === entrada.to && e.cantidad === entrada.cantidad) ?? null;
+  pintarHistorial();
+  fijadaNueva = null;
+  const fila = [...el.historialLista.children].find((f) => f.querySelector(".historial__de")?.textContent === `${nf.format(entrada.cantidad)} ${entrada.from}`
+    && f.querySelector(".historial__a")?.textContent.endsWith(entrada.to));
+  fila?.querySelector(".historial__fijar")?.focus();
+  try {
+    chrome.storage.local.set({ [HISTORIAL_KEY]: historial });
+  } catch (error) {
+    console.warn("No se pudo guardar el historial", error);
+  }
 }
 
 function pintarCuentaHistorial() {
@@ -4757,7 +4791,10 @@ function pintarHistorial() {
   el.historialNada.hidden = !q || vistas.length > 0;
   if (!el.historialNada.hidden) el.historialNada.textContent = tr("historial.nada", { q, total: historial.length });
   el.historialVacio.hidden = hay;
-  el.historialBorrar.hidden = !hay;
+  const fijas = historial.filter((e) => e.fija).length;
+  el.historialBorrar.hidden = historial.length === fijas;
+  if (fijas) el.historialBorrar.title = tr("historial.borrarFijas");
+  else el.historialBorrar.removeAttribute("title");
   el.historialCsv.hidden = !hay;
 }
 
@@ -4847,13 +4884,14 @@ function onQuitarConversion(entrada, fila) {
 
 // Las filas se van en cascada y luego se vacía de verdad.
 function onBorrarHistorial() {
-  const filas = [...el.historialLista.children];
+  // Las fijadas se quedan: para eso las fijaste.
+  const filas = [...el.historialLista.children].filter((f) => !f.classList.contains("is-fija"));
   const vaciar = () => {
-    historial = [];
+    historial = vaciarHistorial(historial);
     pintarHistorial();
     el.abrirHistorial.focus();
     try {
-      chrome.storage.local.set({ [HISTORIAL_KEY]: [] });
+      chrome.storage.local.set({ [HISTORIAL_KEY]: historial });
     } catch (error) {
       console.warn("No se pudo borrar el historial", error);
     }
