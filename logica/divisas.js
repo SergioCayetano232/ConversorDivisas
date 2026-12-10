@@ -1018,6 +1018,69 @@ const ZONAS = {
   THB: ["Asia/Bangkok", "Bangkok", "Bangkok"], ZAR: ["Africa/Johannesburg", "Johannesburgo", "Johannesburg"],
 };
 
+// Dónde está cada una de esas ciudades (latitud, longitud), para "cd sol".
+const COORDENADAS = {
+  VND: [21.03, 105.85], ARS: [-34.6, -58.38], MAD: [34.02, -6.84], PEN: [-12.05, -77.04], COP: [4.71, -74.07],
+  CLP: [-33.45, -70.67], EGP: [30.04, 31.24], AED: [25.2, 55.27], TWD: [25.03, 121.57], UYU: [-34.9, -56.16],
+  CRC: [9.93, -84.08], DOP: [18.49, -69.93], TND: [36.81, 10.18], KES: [-1.29, 36.82], LKR: [6.93, 79.86],
+  NPR: [27.72, 85.32], KHR: [11.56, 104.92], JOD: [31.95, 35.93], QAR: [25.29, 51.53], SAR: [24.71, 46.68],
+  GEL: [41.72, 44.79], RSD: [44.79, 20.45], BOB: [-16.5, -68.15], GTQ: [14.63, -90.51], PYG: [-25.26, -57.58],
+  EUR: [48.86, 2.35], USD: [40.71, -74.01], GBP: [51.51, -0.13], JPY: [35.68, 139.69], CHF: [47.38, 8.54],
+  CAD: [43.65, -79.38], AUD: [-33.87, 151.21], CNY: [39.9, 116.41], MXN: [19.43, -99.13], BRL: [-23.55, -46.63],
+  SEK: [59.33, 18.07], NOK: [59.91, 10.75], DKK: [55.68, 12.57], PLN: [52.23, 21.01], TRY: [41.01, 28.98],
+  CZK: [50.08, 14.44], HKD: [22.32, 114.17], HUF: [47.5, 19.04], IDR: [-8.65, 115.22], ILS: [32.09, 34.78],
+  INR: [28.61, 77.21], ISK: [64.15, -21.94], KRW: [37.57, 126.98], MYR: [3.14, 101.69], NZD: [-36.85, 174.76],
+  PHP: [14.6, 120.98], RON: [44.43, 26.1], SGD: [1.35, 103.82], THB: [13.76, 100.5], ZAR: [-26.2, 28.05],
+};
+
+// Amanecer y puesta de sol de un día, en milisegundos UTC. Es la ecuación del
+// amanecer de toda la vida: se va un par de minutos, que para saber hasta
+// cuándo hay luz sobra. Cerca del polo puede no salir o no ponerse.
+function solDelDia(lat, lon, fechaIso) {
+  const rad = Math.PI / 180;
+  const [a, m, d] = fechaIso.split("-").map(Number);
+  const juliano = Date.UTC(a, m - 1, d) / 86400000 + 2440587.5;
+  const n = Math.ceil(juliano - 2451545 + 0.0008);
+  const medio = n - lon / 360;
+  const anomalia = (357.5291 + 0.98560028 * medio) % 360;
+  const centro = 1.9148 * Math.sin(anomalia * rad) + 0.02 * Math.sin(2 * anomalia * rad) + 0.0003 * Math.sin(3 * anomalia * rad);
+  const longitud = (anomalia + centro + 180 + 102.9372) % 360;
+  const mediodia = 2451545 + medio + 0.0053 * Math.sin(anomalia * rad) - 0.0069 * Math.sin(2 * longitud * rad);
+  const declinacion = Math.asin(Math.sin(longitud * rad) * Math.sin(23.4397 * rad));
+  const coseno = (Math.sin(-0.833 * rad) - Math.sin(lat * rad) * Math.sin(declinacion)) / (Math.cos(lat * rad) * Math.cos(declinacion));
+  if (coseno > 1) return { noche: true };
+  if (coseno < -1) return { dia: true };
+  const angulo = Math.acos(coseno) / rad / 360;
+  const aMs = (j) => Math.round((j - 2440587.5) * 86400000);
+  return { sale: aMs(mediodia - angulo), pone: aMs(mediodia + angulo) };
+}
+
+// "cd sol": a qué hora amanece y anochece hoy en la ciudad de la divisa, con
+// la hora de allí, y cuántas horas de luz hay.
+const HAY_SOL = /^\s*(?:sol|luz|amanecer|atardecer|anochecer|sunrise|sunset|daylight|sun)(?:\s+([a-z]{3}))?\s*$/i;
+
+function leerSol(texto) {
+  const m = String(texto ?? "").match(HAY_SOL);
+  if (!m) return null;
+  const code = m[1]?.toUpperCase() ?? null;
+  return code && !isValidCode(code) ? null : { code };
+}
+
+function textoSol(code, ahora = new Date()) {
+  const zona = ZONAS[code];
+  const donde = COORDENADAS[code];
+  if (!zona || !donde) return "";
+  const ciudad = idiomaActual() === "en" ? zona[2] : zona[1];
+  const fecha = new Intl.DateTimeFormat("en-CA", { timeZone: zona[0], year: "numeric", month: "2-digit", day: "2-digit" }).format(ahora);
+  const sol = solDelDia(donde[0], donde[1], fecha);
+  const cabeza = `${banderaDivisa(code)} ${ciudad}`;
+  if (sol.noche) return `${cabeza} · 🌑 ${tr("sol.noche")}`;
+  if (sol.dia) return `${cabeza} · ☀️ ${tr("sol.dia")}`;
+  const hora = (ms) => new Intl.DateTimeFormat(localeActual(), { timeZone: zona[0], hour: "numeric", minute: "2-digit" }).format(ms);
+  const minutos = Math.round((sol.pone - sol.sale) / 60000);
+  return `${cabeza} · 🌅 ${hora(sol.sale)} · 🌇 ${hora(sol.pone)} · ${tr("sol.luz", { h: Math.floor(minutos / 60), min: minutos % 60 })}`;
+}
+
 // Los minutos que va la zona por delante de UTC en ese momento, con su horario
 // de verano si lo tiene.
 function desfase(zona, ahora) {

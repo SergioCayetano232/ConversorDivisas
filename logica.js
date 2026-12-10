@@ -32,7 +32,7 @@ module.exports = {
   TAX_FREE, taxFree,
   tasaLegible, RACHA_TASA_MINIMA, rachaTasa, textoRachaTasa, DIVISAS_BCE, DIVISAS_MERCADO, esDeMercado, parDeMercado, urlTasa, urlTasaDia, urlSerie, urlsTodas, aFormatoV1, juntarTasas, pedirTodas,
   CURRENCIES, isValidCode, nombreDe, parseAmount, isoLocal, hoy, isFresh, tasaRenovada,
-  RODILLO_MAX, rodillo, PANEL_MAX, panelSalidas, MICROTEXTO_LARGO, microtexto, COLORES_BANDERA, manchasBandera, luminancia, contraste, AURORA_CONTRASTE, mezclarHex, legibleSobre, auroraBandera,
+  COORDENADAS, solDelDia, leerSol, textoSol, RODILLO_MAX, rodillo, PANEL_MAX, panelSalidas, MICROTEXTO_LARGO, microtexto, COLORES_BANDERA, manchasBandera, luminancia, contraste, AURORA_CONTRASTE, mezclarHex, legibleSobre, auroraBandera,
   evaluar, completar, leerImporte, UNIDADES, quitarUnidad, nombreUnidad, porUnidadMetrica, esOperacion, pasoCantidad, pasoPorDiez, RUEDA_PASO, pasosRueda, cifraCompleta, leerCantidad,
   normalizar, filtrarDivisas, filtrarOpciones, trozosCoincidencia, buildPaths, marcasDeAnio, PUNTOS_TRANSFORMAR, remuestrear, curvaEnMedio, startDateFor, tipoDeFallo, errorMessageFor,
   RECIENTES_MAX, FIJOS_MAX, apuntarReciente, fijarReciente, leerRecientes, recientesVisibles,
