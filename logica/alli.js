@@ -429,6 +429,48 @@ function textoRoaming(code) {
   return `${banderaDivisa(code)} ${tipo === "ue" ? "📶" : "📵"} ${partes.join(" · ")}`;
 }
 
+// "cd aduana": lo que puedes traer al volver a casa sin pagar nada. Son las
+// franquicias de la UE para quien viene de fuera; por tierra las compras bajan
+// a 300 €. Dentro de la UE lo tuyo pasa sin límite.
+const ADUANA = { compras: 430, tierra: 300, cigarrillos: 200, licor: 1, suave: 2, vino: 4, cerveza: 16, efectivo: 10000 };
+const DE_LA_UE = new Set(["EUR", "DKK", "SEK", "CZK", "HUF", "PLN", "RON", "BGN"]);
+
+const HAY_ADUANA = /^\s*(?:aduanas?|customs|duty[\s-]?free)(?:\s+(\d+(?:[.,]\d+)*))?(?:\s+([a-z]{3}))?\s*$/i;
+
+function leerAduana(texto) {
+  const m = String(texto ?? "").match(HAY_ADUANA);
+  if (!m) return null;
+  const code = m[2]?.toUpperCase() ?? null;
+  if (code && !isValidCode(code)) return null;
+  const compras = m[1] ? leerNumero(m[1]) : null;
+  if (m[1] && !(compras > 0)) return null;
+  return { code, compras };
+}
+
+// tasa: lo que vale 1 de allí en euros. Sin ella no sé si te pasas: lo de siempre.
+function textoAduana(code, compras = null, tasa = null) {
+  if (!isValidCode(code)) return "";
+  const bandera = banderaDivisa(code);
+  if (DE_LA_UE.has(code)) {
+    const partes = [tr("aduana.ue")];
+    // Con el euro se cuela Andorra, que no es UE y tiene sus límites.
+    if (code === "EUR") partes.push(tr("aduana.andorra"));
+    return `${bandera} 🛃 ${partes.join(" · ")}`;
+  }
+  const enteros = numeros({ maximumFractionDigits: 0 });
+  const conTasa = Number.isFinite(tasa) && tasa > 0;
+  if (compras > 0 && conTasa) {
+    const euros = compras * tasa;
+    const cuanto = `${enteros.format(compras)} ${code} ≈ ${enteros.format(euros)} EUR`;
+    if (euros <= ADUANA.compras) return `${bandera} 🛃 ✅ ${tr("aduana.entra", { cuanto, libre: enteros.format(ADUANA.compras) })}`;
+    return `${bandera} 🛃 ⚠️ ${tr("aduana.pasa", { cuanto, pasa: enteros.format(Math.ceil(euros - ADUANA.compras)), libre: enteros.format(ADUANA.compras) })}`;
+  }
+  const alli = conTasa ? ` (≈ ${enteros.format(Math.round(ADUANA.compras / tasa))} ${code})` : "";
+  return `${bandera} 🛃 ${tr("aduana.fuera", {
+    ...ADUANA, compras: enteros.format(ADUANA.compras), alli, efectivo: enteros.format(ADUANA.efectivo),
+  })}`;
+}
+
 // "cd sanitaria": si vale la Tarjeta Sanitaria Europea. Sirve en la UE, el EEE,
 // Suiza y Reino Unido; en el resto no queda otra que el seguro de viaje.
 const CON_TSE = new Set(["EUR", "SEK", "NOK", "DKK", "PLN", "CZK", "HUF", "ISK", "RON", "CHF", "GBP"]);
