@@ -358,6 +358,26 @@ const hayOtrosPagadores = (gastos, personas, bote = []) => leerPersonas(personas
 // desplegable, pero siguen ahí para mirarlos. Cuarenta son años de viajes.
 const ARCHIVADOS_MAX = 40;
 
+// La libreta del viaje: la dirección del hotel, el localizador, la clave del
+// wifi. Lo que no es un gasto pero se busca diez veces al día.
+const LIBRETA_MAX = 800;
+const LIBRETA_LINEAS = 24;
+
+function leerLibreta(texto) {
+  if (typeof texto !== "string") return "";
+  return texto.replace(/\r\n?/g, "\n").split("\n").map((l) => l.replace(/[ \t]+/g, " ").trim())
+    .filter(Boolean).slice(0, LIBRETA_LINEAS).join("\n").slice(0, LIBRETA_MAX);
+}
+
+// "Wifi: abc123" se copia como abc123, que es lo que vas a pegar. Con el espacio
+// detrás de los dos puntos, para no partir un enlace ni una hora (10:30).
+function lineasLibreta(texto) {
+  return leerLibreta(texto).split("\n").filter(Boolean).map((linea) => {
+    const partes = linea.match(/^([^:]{1,24}):\s+(.+)$/);
+    return partes ? { linea, etiqueta: partes[1].trim(), valor: partes[2].trim() } : { linea, etiqueta: "", valor: linea };
+  });
+}
+
 // Una línea por día, para acordarte de qué fue ("Playa en Kamakura"). Por la
 // fecha, que los gastos se mueven de día y la nota es del día, no de ellos.
 const NOTA_DIA_MAX = 60;
@@ -465,6 +485,7 @@ const leerViaje = (v) => ({
   ...(leerGente(v.gente).length ? { gente: leerGente(v.gente) } : {}),
   ...(leerSaldados(v.saldados).length ? { saldados: leerSaldados(v.saldados) } : {}),
   ...(leerBote(v.bote).length ? { bote: leerBote(v.bote) } : {}),
+  ...(leerLibreta(v.libreta) ? { libreta: leerLibreta(v.libreta) } : {}),
   ...(leerTramos(v.tramos).length ? { tramos: leerTramos(v.tramos) } : {}),
   ...(leerPendientes(v.pendientes).length ? { pendientes: leerPendientes(v.pendientes) } : {}),
   ...(leerPlaneadas(v.planeadas).length ? { planeadas: leerPlaneadas(v.planeadas) } : {}),

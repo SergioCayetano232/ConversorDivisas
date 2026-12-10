@@ -210,6 +210,12 @@ const el = {
   gastosTramo: document.getElementById("gastos-tramo"),
   gastosPendiente: document.getElementById("gastos-pendiente"),
   gastosPlaneadas: document.getElementById("gastos-planeadas"),
+  gastosLibreta: document.getElementById("gastos-libreta"),
+  libreta: document.getElementById("libreta"),
+  libretaEditar: document.getElementById("libreta-editar"),
+  libretaLista: document.getElementById("libreta-lista"),
+  libretaTexto: document.getElementById("libreta-texto"),
+  libretaNota: document.getElementById("libreta-nota"),
   planeadas: document.getElementById("planeadas"),
   planeadasLista: document.getElementById("planeadas-lista"),
   planeadasTotal: document.getElementById("planeadas-total"),
@@ -5557,6 +5563,7 @@ function abrirHoras() {
   cerrarTramos();
   cerrarPendientes();
   cerrarPlaneadas();
+  cerrarLibreta();
   cerrarEmpresa();
   cerrarCurva();
   cerrarCalor();
@@ -7356,6 +7363,7 @@ function abrirEmpresa() {
   cerrarTramos();
   cerrarPendientes();
   cerrarPlaneadas();
+  cerrarLibreta();
   cerrarCurva();
   cerrarCalor();
   cerrarMaleta();
@@ -7505,6 +7513,7 @@ function pintarRiesgoPendientes() {
 function abrirPendientes() {
   cerrarViajes();
   cerrarPlaneadas();
+  cerrarLibreta();
   cerrarCajero();
   cerrarTramos();
   cerrarCurva();
@@ -7740,6 +7749,118 @@ function cerrarPlaneadas() {
   return true;
 }
 
+// La libreta del viaje. Se escribe a pelo, y al salir de escribir queda limpia.
+let editandoLibreta = false;
+
+function pintarBotonLibreta() {
+  const n = lineasLibreta(viajeActivo(viajes).libreta).length;
+  const boton = el.gastosLibreta;
+  boton.hidden = false;
+  boton.classList.toggle("is-vacio", n === 0);
+  boton.textContent = n ? tr("libreta.boton", { n }) : tr("libreta.invitar");
+  boton.title = tr("libreta.botonTitulo");
+}
+
+function pintarLibreta() {
+  const lineas = lineasLibreta(viajeActivo(viajes).libreta);
+  const escribir = editandoLibreta || lineas.length === 0;
+  el.libreta.classList.toggle("is-escribiendo", escribir);
+  el.libretaTexto.hidden = !escribir;
+  el.libretaNota.hidden = !escribir;
+  el.libretaLista.hidden = escribir;
+  // Vacía, Listo no haría nada: sale en cuanto escribes algo.
+  el.libretaEditar.hidden = lineas.length === 0 && !el.libretaTexto.value.trim();
+  el.libretaEditar.textContent = tr(escribir ? "libreta.listo" : "libreta.editar");
+  if (escribir) return;
+  el.libretaLista.replaceChildren(...lineas.map((l, i) => {
+    const li = document.createElement("li");
+    li.style.setProperty("--i", i);
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "libreta__linea";
+    if (l.etiqueta) {
+      const etiqueta = document.createElement("span");
+      etiqueta.className = "libreta__etiqueta";
+      etiqueta.textContent = l.etiqueta;
+      boton.append(etiqueta);
+    }
+    const valor = document.createElement("span");
+    valor.className = "libreta__valor";
+    valor.textContent = l.valor;
+    const marca = document.createElement("span");
+    marca.className = "libreta__copia";
+    marca.setAttribute("aria-hidden", "true");
+    boton.append(valor, marca);
+    boton.title = tr("libreta.copiar", { que: l.valor });
+    boton.addEventListener("click", () => onCopiarLibreta(l, boton));
+    li.append(boton);
+    return li;
+  }));
+}
+
+function abrirLibreta() {
+  cerrarViajes();
+  cerrarCajero();
+  cerrarTramos();
+  cerrarPendientes();
+  cerrarPlaneadas();
+  cerrarEmpresa();
+  cerrarCurva();
+  cerrarCalor();
+  cerrarMaleta();
+  cerrarHoras();
+  cerrarGente();
+  cerrarCategorias();
+  dejarDeEditarPresupuesto();
+  const arriba = el.gastosSuma.getBoundingClientRect().bottom - el.gastos.getBoundingClientRect().top;
+  el.libreta.style.setProperty("--cajero-arriba", `${Math.round(arriba) + 4}px`);
+  editandoLibreta = false;
+  el.libretaTexto.value = leerLibreta(viajeActivo(viajes).libreta);
+  el.libreta.hidden = false;
+  el.gastosLibreta.setAttribute("aria-expanded", "true");
+  pintarLibreta();
+  (el.libretaTexto.hidden ? el.libretaLista.querySelector("button") : el.libretaTexto)?.focus();
+}
+
+function cerrarLibreta() {
+  if (el.libreta.hidden) return false;
+  guardarLibreta();
+  el.libreta.hidden = true;
+  el.gastosLibreta.setAttribute("aria-expanded", "false");
+  return true;
+}
+
+function guardarLibreta() {
+  const limpia = leerLibreta(el.libretaTexto.value);
+  // Lo de memoria ya puede venir limpio (lo relee el aviso de cambios); lo guardado, aún no.
+  if (limpia === (viajeActivo(viajes).libreta ?? "") && limpia === el.libretaTexto.value) return;
+  viajes = cambiarViaje(viajes, viajes.activo, { libreta: limpia });
+  guardarViajes();
+  pintarBotonLibreta();
+}
+
+function onEditarLibreta() {
+  if (editandoLibreta) {
+    guardarLibreta();
+    editandoLibreta = false;
+  } else {
+    editandoLibreta = true;
+    el.libretaTexto.value = leerLibreta(viajeActivo(viajes).libreta);
+  }
+  pintarLibreta();
+  if (editandoLibreta) {
+    el.libretaTexto.focus();
+    el.libretaTexto.setSelectionRange(el.libretaTexto.value.length, el.libretaTexto.value.length);
+  } else el.libretaLista.querySelector("button")?.focus();
+}
+
+async function onCopiarLibreta(l, boton) {
+  const bien = await copiar(l.valor);
+  boton.classList.toggle("is-fallo", !bien);
+  restartAnimation(boton, "is-copiada");
+  mostrarFlash([bien ? tr("libreta.copiado", { que: l.etiqueta || l.valor }) : tr("compartir.fallo")], 1600);
+}
+
 // En la divisa de arriba, que es la de las tiendas de allí; lo tuyo, en la del
 // presupuesto o en la de abajo.
 function onApuntarPlaneada(event) {
@@ -7942,6 +8063,7 @@ function abrirMaleta() {
   cerrarTramos();
   cerrarPendientes();
   cerrarPlaneadas();
+  cerrarLibreta();
   cerrarEmpresa();
   cerrarHoras();
   cerrarCurva();
@@ -7971,6 +8093,7 @@ function abrirCurva() {
   cerrarTramos();
   cerrarPendientes();
   cerrarPlaneadas();
+  cerrarLibreta();
   cerrarEmpresa();
   cerrarHoras();
   cerrarGente();
@@ -8001,6 +8124,7 @@ function abrirCalor() {
   cerrarTramos();
   cerrarPendientes();
   cerrarPlaneadas();
+  cerrarLibreta();
   cerrarEmpresa();
   cerrarHoras();
   cerrarGente();
@@ -8191,6 +8315,7 @@ function abrirTramos() {
   cerrarCajero();
   cerrarPendientes();
   cerrarPlaneadas();
+  cerrarLibreta();
   cerrarEmpresa();
   cerrarCurva();
   cerrarCalor();
@@ -8288,6 +8413,7 @@ function abrirCajero() {
   cerrarTramos();
   cerrarPendientes();
   cerrarPlaneadas();
+  cerrarLibreta();
   cerrarEmpresa();
   cerrarCurva();
   cerrarCalor();
@@ -8392,6 +8518,7 @@ function pintarGastos() {
   pintarTramo();
   pintarPendiente();
   pintarPlaneada();
+  pintarBotonLibreta();
   pintarEmpresa();
   pintarPersonas();
   pintarPagador();
@@ -10042,6 +10169,7 @@ function abrirViajes() {
   cerrarTramos();
   cerrarPendientes();
   cerrarPlaneadas();
+  cerrarLibreta();
   cerrarEmpresa();
   cerrarCurva();
   cerrarCalor();
@@ -10087,6 +10215,7 @@ function ponerViaje(nuevos) {
   cerrarTramos();
   cerrarPendientes();
   cerrarPlaneadas();
+  cerrarLibreta();
   cerrarEmpresa();
   cerrarCurva();
   cerrarCalor();
@@ -10687,6 +10816,7 @@ function cerrarGastos() {
   cerrarTramos();
   cerrarPendientes();
   cerrarPlaneadas();
+  cerrarLibreta();
   cerrarEmpresa();
   cerrarCurva();
   cerrarCalor();
@@ -14734,6 +14864,19 @@ function bindEvents() {
   el.empresaImprimir.addEventListener("click", onImprimirEmpresa);
   el.pendientesForm.addEventListener("submit", onApuntarPendiente);
   el.gastosPlaneadas.addEventListener("click", () => (el.planeadas.hidden ? abrirPlaneadas() : cerrarPlaneadas()));
+  el.gastosLibreta.addEventListener("click", () => (el.libreta.hidden ? abrirLibreta() : cerrarLibreta()));
+  el.libretaEditar.addEventListener("click", onEditarLibreta);
+  el.libretaTexto.maxLength = LIBRETA_MAX;
+  // Guardo mientras escribes, tal cual: limpiarla ahora te comería el salto de línea.
+  el.libretaTexto.addEventListener("input", () => {
+    viajes = cambiarViaje(viajes, viajes.activo, { libreta: el.libretaTexto.value });
+    guardarViajes();
+    pintarBotonLibreta();
+    if (!editandoLibreta) {
+      editandoLibreta = true;
+      pintarLibreta();
+    }
+  });
   el.planeadasForm.addEventListener("submit", onApuntarPlaneada);
   el.decir.addEventListener("click", onDecir);
   el.ensenarAbrir.addEventListener("click", abrirEnsenar);
@@ -15026,6 +15169,7 @@ function bindEvents() {
       else if (cerrarTramos()) el.gastosTramo.focus();
       else if (cerrarPendientes()) el.gastosPendiente.focus();
       else if (cerrarPlaneadas()) el.gastosPlaneadas.focus();
+      else if (cerrarLibreta()) el.gastosLibreta.focus();
       else if (cerrarEmpresa()) el.gastosEmpresa.focus();
       else if (cerrarCurva()) el.curvaAbrir.focus();
       else if (cerrarCalor()) el.calorAbrir.focus();
@@ -15089,6 +15233,9 @@ function bindEvents() {
     }
     if (!el.planeadas.hidden && !el.planeadas.contains(event.target) && !el.gastosPlaneadas.contains(event.target)) {
       cerrarPlaneadas();
+    }
+    if (!el.libreta.hidden && !el.libreta.contains(event.target) && !el.gastosLibreta.contains(event.target)) {
+      cerrarLibreta();
     }
     if (!el.tramos.hidden && !el.tramos.contains(event.target) && !el.gastosTramo.contains(event.target)) {
       cerrarTramos();

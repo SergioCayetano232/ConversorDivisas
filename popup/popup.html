@@ -1006,6 +1006,7 @@
           <button class="gastos__efectivo gastos__tramo" type="button" id="gastos-tramo" aria-expanded="false" aria-controls="tramos" hidden></button>
           <button class="gastos__efectivo gastos__pendiente" type="button" id="gastos-pendiente" aria-expanded="false" aria-controls="pendientes" hidden></button>
           <button class="gastos__efectivo gastos__planeadas" type="button" id="gastos-planeadas" aria-expanded="false" aria-controls="planeadas" hidden></button>
+          <button class="gastos__efectivo gastos__libreta" type="button" id="gastos-libreta" aria-expanded="false" aria-controls="libreta" hidden></button>
           <button class="gastos__efectivo gastos__empresa" type="button" id="gastos-empresa" aria-expanded="false" aria-controls="empresa" hidden></button>
           <span class="gastos__personas" id="gastos-personas" hidden>
             <button class="gastos__paso" type="button" id="personas-menos" aria-label="Uno menos" data-t-aria-label="cuenta.menos">−</button>
@@ -1225,6 +1226,14 @@
             <input class="presupuesto__fecha" type="date" id="pendientes-vence" aria-label="Qué día toca pagarlo (opcional)" data-t-aria-label="pendientes.venceAria">
           </label>
         </form>
+      </div>
+      <div class="cajero libreta" id="libreta" role="group" aria-labelledby="libreta-titulo" hidden>
+        <p class="cajero__titulo libreta__cabeza"><span id="libreta-titulo" data-t="libreta.titulo">Notas del viaje</span><button class="libreta__editar" type="button" id="libreta-editar"></button></p>
+        <ul class="libreta__lista" id="libreta-lista" aria-live="polite"></ul>
+        <textarea class="gente__nombre libreta__texto" id="libreta-texto" rows="6" spellcheck="false" placeholder="Hotel: Calle Mayor 3, Kioto
+Reserva: XK2J9
+Wifi: sakura2026" data-t-placeholder="libreta.pista" aria-label="Notas del viaje" data-t-aria-label="libreta.titulo" hidden></textarea>
+        <p class="libreta__nota" id="libreta-nota" data-t="libreta.nota">Una cosa por línea. Con «Wifi: clave», al pulsarla se copia solo la clave.</p>
       </div>
       <div class="cajero pendientes planeadas" id="planeadas" role="group" aria-labelledby="planeadas-titulo" hidden>
         <p class="cajero__titulo" id="planeadas-titulo" data-t="planeadas.titulo">Para comprar</p>

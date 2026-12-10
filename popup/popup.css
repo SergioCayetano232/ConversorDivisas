@@ -6558,6 +6558,197 @@ body::after {
   animation: pop var(--mid) var(--ease-spring);
 }
 
+/* La libreta del viaje: un cuaderno con sus rayas y su margen rojo. */
+.gastos__libreta {
+  --tono: var(--brass);
+}
+
+.gastos__libreta.is-vacio {
+  color: var(--muted);
+}
+
+.gastos__libreta::before {
+  display: none;
+}
+
+.libreta__cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.libreta__editar {
+  padding: 1px 7px;
+  font: inherit;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--brass);
+  background: var(--brass-ghost);
+  border: 1px solid var(--brass-dim);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform var(--fast) var(--ease-spring), background var(--fast) var(--ease);
+}
+
+.libreta__editar[hidden] {
+  display: none;
+}
+
+.libreta__editar:hover,
+.libreta__editar:focus-visible {
+  background: color-mix(in srgb, var(--brass) 22%, transparent);
+  outline: none;
+}
+
+.libreta__editar:active {
+  transform: scale(0.94);
+}
+
+.libreta__lista {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.libreta__lista[hidden] {
+  display: none;
+}
+
+.libreta__lista li {
+  animation: enter var(--mid) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+
+.libreta__linea {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  width: 100%;
+  min-height: 22px;
+  padding: 3px 26px 3px 8px;
+  font: inherit;
+  text-align: left;
+  color: var(--mist);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px dashed var(--hairline-strong);
+  border-radius: 5px 5px 0 0;
+  cursor: copy;
+  transition: background var(--fast) var(--ease);
+}
+
+.libreta__linea:hover,
+.libreta__linea:focus-visible {
+  background: var(--brass-ghost);
+  outline: none;
+}
+
+.libreta__etiqueta {
+  flex-shrink: 0;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.libreta__valor {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* El icono de copiar asoma al pasar; sin ratón, siempre a medias. */
+.libreta__copia {
+  position: absolute;
+  right: 7px;
+  top: 50%;
+  width: 9px;
+  height: 10px;
+  border: 1.3px solid currentColor;
+  border-radius: 2px;
+  color: var(--brass);
+  opacity: 0;
+  transform: translateY(-50%);
+  box-shadow: -2.5px 2.5px 0 -1.3px var(--graphite), -2.5px 2.5px 0 0 currentColor;
+  transition: opacity var(--fast) var(--ease);
+}
+
+.libreta__linea:hover .libreta__copia,
+.libreta__linea:focus-visible .libreta__copia {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .libreta__copia { opacity: 0.5; }
+}
+
+/* Copiada: la línea se ilumina en verde y el icono pasa a ser un ✓. */
+.libreta__linea.is-copiada {
+  animation: libreta-copiada 900ms var(--ease-out);
+}
+
+.libreta__linea.is-copiada .libreta__copia {
+  width: 5px;
+  height: 9px;
+  border-width: 0 1.6px 1.6px 0;
+  border-radius: 0;
+  color: var(--jade);
+  opacity: 1;
+  box-shadow: none;
+  transform: translateY(-65%) rotate(45deg);
+}
+
+.libreta__linea.is-copiada.is-fallo {
+  animation: shake var(--mid) var(--ease);
+}
+
+@keyframes libreta-copiada {
+  0% { background: color-mix(in srgb, var(--jade) 24%, transparent); }
+  100% { background: transparent; }
+}
+
+/* El papel: rayas a la altura de cada línea y el margen rojo a la izquierda. */
+.gente__nombre.libreta__texto {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  min-height: 112px;
+  padding: 3px 8px 3px 18px;
+  line-height: 18px;
+  resize: vertical;
+  background:
+    linear-gradient(90deg, transparent 11px, color-mix(in srgb, var(--cinnabar) 45%, transparent) 11px 12px, transparent 12px),
+    repeating-linear-gradient(180deg, transparent 0 17px, var(--hairline-strong) 17px 18px) 0 3px / 100% 18px local,
+    var(--slate);
+}
+
+.libreta__texto[hidden] {
+  display: none;
+}
+
+.libreta__nota {
+  margin: 5px 0 0;
+  font-size: 9.5px;
+  color: var(--muted);
+}
+
+.libreta__nota[hidden] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .libreta__lista li, .libreta__linea.is-copiada { animation: none; }
+}
+
 .gastos__empresa {
   --tono: var(--viaje-azul);
 }

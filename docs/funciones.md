@@ -347,6 +347,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   reducida (una de 4000 px queda en unos 30 KB) en este ordenador, y va en la
   copia de seguridad
 - Lista de compras: con **🛍️ Compras**, debajo del total, apuntas lo que quieres comprar allí con su precio. Cada una dice lo que te cuesta a la tasa de hoy y si llega al tax free ("🧾 Tax free: hasta 6,27 EUR", o "800 JPY más y hay tax free"); con **Comprado** pasa a gasto de compras
+- Notas del viaje: con **📝 Notas**, debajo del total, una libreta con rayas para la dirección del hotel, la reserva o el wifi. Cada línea se copia con un clic, y con "Wifi: sakura2026" se copia solo la clave
 - Lo pendiente de pagar: el hotel que se paga al salir o la cena ya
   reservada. Con **⏳ Pendiente**, debajo del total, lo apuntas con lo que
   vale hoy. No cuenta como gastado, pero sí sale de lo que te queda al día y
