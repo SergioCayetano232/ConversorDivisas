@@ -52,6 +52,9 @@ const el = {
   suscripcionesDivisa: document.getElementById("suscripciones-divisa"),
   suscripcionesPeriodo: document.getElementById("suscripciones-periodo"),
   suscripcionesAlta: document.getElementById("suscripciones-alta"),
+  suscripcionesRegalo: document.getElementById("suscripciones-regalo"),
+  suscripcionesPruebaFila: document.getElementById("suscripciones-prueba-fila"),
+  suscripcionesPrueba: document.getElementById("suscripciones-prueba"),
   suscripcionesNota: document.getElementById("suscripciones-nota"),
   suscripcionesAbrir: document.getElementById("suscripciones-abrir"),
   suscripcionesCerrar: document.getElementById("suscripciones-cerrar"),
@@ -2955,6 +2958,7 @@ function onTeclaVistas(event) {
 let suscripciones = [];
 let tasasSuscripciones = {};
 let periodoNuevo = "mes";
+let conPrueba = false;
 let suscripcionNueva = null;
 // Con el formulario abierto la lista se aparta: no caben los dos en la pestaña.
 let anadiendoSuscripcion = false;
@@ -2999,6 +3003,19 @@ function prepararFormSuscripcion() {
   for (const campo of [el.suscripcionesNombre, el.suscripcionesImporte, el.suscripcionesDivisa]) campo.classList.remove("is-mal");
   notaSuscripcion(null);
   pintarPeriodo();
+  conPrueba = false;
+  pintarRegalo();
+}
+
+// La prueba de un mes es lo más normal: la propongo y la cambias si no.
+function pintarRegalo() {
+  el.suscripcionesRegalo.setAttribute("aria-pressed", String(conPrueba));
+  el.suscripcionesPruebaFila.hidden = !conPrueba;
+  const [a, m, d] = hoy().split("-").map(Number);
+  el.suscripcionesPrueba.min = isoLocal(new Date(a, m - 1, d + 1));
+  if (!el.suscripcionesPrueba.value || el.suscripcionesPrueba.value < el.suscripcionesPrueba.min) {
+    el.suscripcionesPrueba.value = isoLocal(new Date(a, m, d));
+  }
 }
 
 function pintarPeriodo() {
@@ -3097,6 +3114,18 @@ function pintarSuscripciones() {
     proxima.title = tr("suscripciones.proxima", { fecha: diaDeAlta(cobro) });
     if (faltan <= 1) proxima.classList.add("is-ya");
     fila.style.setProperty("--avance", Math.max(0, 1 - faltan / (f.periodo === "anio" ? 365 : 30)).toFixed(3));
+    // En la prueba, la raya va de lo que dura la prueba, y el lazo se suelta al acercarse.
+    if (enPrueba(f)) {
+      fila.classList.add("is-prueba");
+      proxima.classList.add("suscripcion__regalo");
+      proxima.classList.toggle("is-ya", faltan <= PRUEBA_AVISO_DIAS);
+      proxima.textContent = faltan === 0 ? tr("suscripciones.prueba.filaHoy") : faltan === 1 ? tr("suscripciones.prueba.filaManana")
+        : faltan <= PRUEBA_AVISO_DIAS ? tr("suscripciones.prueba.filaPronto", { n: faltan })
+          : tr("suscripciones.prueba.fila", { fecha: fechaSuscripcion(cobro, { day: "numeric", month: "short" }) });
+      proxima.title = tr("suscripciones.prueba.titulo", { fecha: diaDeAlta(cobro), n: PRUEBA_AVISO_DIAS });
+      const dura = Math.max(diasEntre(f.alta, f.prueba), 1);
+      fila.style.setProperty("--avance", Math.min(Math.max(1 - faltan / dura, 0), 1).toFixed(3));
+    }
     que.append(nombre, proxima, precio);
     const cifras = document.createElement("span");
     cifras.className = "suscripcion__cifras";
@@ -3189,7 +3218,8 @@ async function onAnadirSuscripcion(event) {
     return;
   }
   const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-  suscripciones = ponerSuscripcion(suscripciones, { id, nombre, importe, divisa, to, periodo: periodoNuevo, alta, tasa });
+  const prueba = conPrueba && el.suscripcionesPrueba.value > hoy() ? el.suscripcionesPrueba.value : undefined;
+  suscripciones = ponerSuscripcion(suscripciones, { id, nombre, importe, divisa, to, periodo: periodoNuevo, alta, tasa, prueba });
   suscripcionNueva = suscripciones.find((s) => normalizar(s.nombre) === normalizar(nombre))?.id ?? null;
   await guardarSuscripciones();
   anadiendoSuscripcion = false;
@@ -14505,6 +14535,12 @@ function bindEvents() {
     periodoNuevo = periodoNuevo === "mes" ? "anio" : "mes";
     pintarPeriodo();
     restartAnimation(el.suscripcionesPeriodo, "is-cambiado");
+  });
+  el.suscripcionesRegalo.addEventListener("click", () => {
+    conPrueba = !conPrueba;
+    pintarRegalo();
+    restartAnimation(el.suscripcionesRegalo, "is-abierto");
+    if (conPrueba) el.suscripcionesPrueba.focus();
   });
   el.bandejaCerrar.addEventListener("click", () => cerrarBandeja()?.focus());
   el.bandeja.addEventListener("keydown", onTeclaBandeja);

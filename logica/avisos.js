@@ -232,13 +232,19 @@ const SUSCRIPCION_IGUAL = 0.005;
 
 const limpiarNombreSuscripcion = (nombre) => String(nombre ?? "").replace(/\s+/g, " ").trim().slice(0, NOMBRE_SUSCRIPCION_MAX);
 
-function crearSuscripcion({ id, nombre, importe, divisa, to, periodo, alta, tasa }) {
+function crearSuscripcion({ id, nombre, importe, divisa, to, periodo, alta, tasa, prueba }) {
   const limpio = limpiarNombreSuscripcion(nombre);
   if (typeof id !== "string" || !id || !limpio) return null;
   if (!(importe > 0) || !Number.isFinite(importe) || !isValidCode(divisa) || !isValidCode(to) || divisa === to) return null;
   if (!PERIODOS_SUSCRIPCION.includes(periodo) || !esIso(alta) || !(tasa > 0) || !Number.isFinite(tasa)) return null;
-  return { id, nombre: limpio, importe: Math.round(importe * 100) / 100, divisa, to, periodo, alta, tasa };
+  const buena = { id, nombre: limpio, importe: Math.round(importe * 100) / 100, divisa, to, periodo, alta, tasa };
+  // El día que acaba la prueba gratis es el del primer cobro. Una fecha rota o
+  // de antes del alta no vale, y la suscripción se queda como una normal.
+  return esIso(prueba) && prueba > alta ? { ...buena, prueba } : buena;
 }
+
+// Mientras dura la prueba no te han cobrado nada; el último día ya sí.
+const enPrueba = (s, hoyIso = hoy()) => Boolean(s?.prueba && s.prueba >= hoyIso);
 
 function leerSuscripciones(guardado) {
   if (!Array.isArray(guardado)) return [];
@@ -479,7 +485,7 @@ function mensajeSubidas(nuevas) {
 // El día de alta es el primer cobro: luego cada mes, o cada año, ese mismo día.
 // En los meses cortos, el último: la que empezó un 31 cobra el 30 de noviembre.
 function proximoCobro(s, hoyIso = hoy()) {
-  const [a, m, d] = s.alta.split("-").map(Number);
+  const [a, m, d] = (s.prueba ?? s.alta).split("-").map(Number);
   const paso = s.periodo === "anio" ? 12 : 1;
   for (let n = 0; ; n += paso) {
     const ultimo = new Date(a, m + n, 0).getDate();
@@ -493,22 +499,30 @@ function proximoCobro(s, hoyIso = hoy()) {
 const SUSCRIPCION_HORA = 9;
 const claveCobro = (s, fecha) => `${s.id}:${fecha}`;
 
+// Para cancelar una prueba a veces hay que entrar, buscar el botón, que te
+// manden un correo… La víspera puede ser tarde: aviso también tres días antes.
+const PRUEBA_AVISO_DIAS = 3;
+const claveAntesDePrueba = (s) => `${s.id}:${s.prueba}:antes`;
+
 function tocaCobrar(lista, avisados, ahora = new Date()) {
   if (ahora.getHours() < SUSCRIPCION_HORA) return null;
   const hoyIso = isoLocal(ahora);
-  const manana = isoLocal(new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + 1));
+  const dia = (n) => isoLocal(new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + n));
+  const manana = dia(1);
   const ya = new Set(Array.isArray(avisados) ? avisados : []);
-  const cobros = leerSuscripciones(lista)
-    .map((s) => ({ ...s, cobro: proximoCobro(s, hoyIso) }))
-    .filter((s) => (s.cobro === hoyIso || s.cobro === manana) && !ya.has(claveCobro(s, s.cobro)));
-  return cobros.length ? cobros : null;
+  const todas = leerSuscripciones(lista).map((s) => ({ ...s, cobro: proximoCobro(s, hoyIso) }));
+  const cobros = todas.filter((s) => (s.cobro === hoyIso || s.cobro === manana) && !ya.has(claveCobro(s, s.cobro)));
+  const antes = todas.filter((s) => s.prueba === s.cobro && s.cobro > manana && s.cobro <= dia(PRUEBA_AVISO_DIAS)
+    && !ya.has(claveAntesDePrueba(s)));
+  const juntos = [...cobros, ...antes.map((s) => ({ ...s, clave: claveAntesDePrueba(s) }))];
+  return juntos.length ? juntos : null;
 }
 
 // Solo las claves de las que siguen ahí y no han pasado, que la lista no crezca.
 function avisadosCobros(avisados, lista, cobros, hoyIso = hoy()) {
   const vivas = new Set(leerSuscripciones(lista).map((s) => s.id));
   const siguen = (Array.isArray(avisados) ? avisados : []).filter((c) => vivas.has(c.split(":")[0]) && c.split(":")[1] >= hoyIso);
-  return [...new Set([...siguen, ...cobros.map((s) => claveCobro(s, s.cobro))])];
+  return [...new Set([...siguen, ...cobros.map((s) => s.clave ?? claveCobro(s, s.cobro))])];
 }
 
 // "Mañana te cobra Netflix: 15,49 USD ≈ 14,20 EUR". Con lo de hoy si lo tengo; sin
@@ -524,6 +538,15 @@ function mensajeCobros(cobros, tasas = {}, hoyIso = hoy()) {
     const [s] = cobros;
     const tuyo = enTuya(s);
     const importe = `${dinero.format(s.importe)} ${s.divisa}`;
+    if (s.prueba === s.cobro) {
+      const faltan = diasHasta(s.cobro, hoyIso) - 1;
+      return {
+        titulo: faltan === 0 ? tr("suscripciones.prueba.hoy", { nombre: s.nombre })
+          : faltan === 1 ? tr("suscripciones.prueba.manana", { nombre: s.nombre })
+            : tr("suscripciones.prueba.dias", { nombre: s.nombre, n: faltan }),
+        cuerpo: tr("suscripciones.prueba.cuerpo", { importe: tuyo === null ? importe : tr("suscripciones.cobro.cuanto", { importe, tuyo: `${dinero.format(tuyo)} ${s.to}` }) }),
+      };
+    }
     return {
       titulo: tr(`suscripciones.cobro.${cuando}`, { nombre: s.nombre }),
       cuerpo: tuyo === null ? importe : tr("suscripciones.cobro.cuanto", { importe, tuyo: `${dinero.format(tuyo)} ${s.to}` }),

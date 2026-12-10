@@ -142,3 +142,43 @@ test("varias el mismo día, sumadas si son de la misma divisa tuya", () => {
   assert.equal(m.titulo, "Hoy te cobran 2 suscripciones");
   assert.equal(m.cuerpo, "Netflix, Spotify · unos 25,49 EUR al cambio de hoy");
 });
+
+// Prueba de 30 días de Disney+ dada de alta el 1 de diciembre: el primer cobro, el 31.
+const disney = { id: "d", nombre: "Disney+", importe: 13.99, divisa: "USD", to: "EUR", periodo: "mes", alta: "2026-12-01", tasa: 0.9, prueba: "2026-12-31" };
+
+test("la prueba gratis se guarda solo si acaba después del alta", () => {
+  assert.equal(crearSuscripcion(disney).prueba, "2026-12-31");
+  assert.equal(crearSuscripcion({ ...disney, prueba: "2026-11-01" }).prueba, undefined);
+  assert.equal(crearSuscripcion({ ...disney, prueba: "mañana" }).prueba, undefined);
+  assert.equal(leerSuscripciones([disney])[0].prueba, "2026-12-31");
+});
+
+test("con prueba, el primer cobro es el día que acaba y luego cada mes desde ahí", () => {
+  const { enPrueba } = require("../logica.js");
+  assert.equal(proximoCobro(disney, "2026-12-10"), "2026-12-31");
+  assert.equal(proximoCobro(disney, "2027-01-01"), "2027-01-31");
+  assert.equal(proximoCobro(disney, "2027-02-01"), "2027-02-28");
+  assert.equal(enPrueba(disney, "2026-12-31"), true);
+  assert.equal(enPrueba(disney, "2027-01-01"), false);
+  assert.equal(enPrueba(netflix, "2026-12-10"), false);
+});
+
+test("avisa tres días antes de que acabe la prueba, y otra vez la víspera", () => {
+  const tres = tocaCobrar([disney], [], new Date(2026, 11, 28, 10));
+  assert.equal(tres.length, 1);
+  assert.equal(tres[0].clave, "d:2026-12-31:antes");
+  const m = mensajeCobros(tres, { EUR: { USD: 0.9 } }, "2026-12-28");
+  assert.equal(m.titulo, "🎁 En 3 días acaba la prueba de Disney+");
+  assert.equal(m.cuerpo, "Si no la cancelas, te cobra 13,99 USD ≈ 12,59 EUR al cambio de hoy");
+  const avisados = avisadosCobros([], [disney], tres, "2026-12-28");
+  assert.equal(tocaCobrar([disney], avisados, new Date(2026, 11, 29, 10)), null, "el antes no se repite");
+  const vispera = tocaCobrar([disney], avisados, new Date(2026, 11, 30, 10));
+  assert.equal(vispera[0].clave, undefined);
+  assert.equal(mensajeCobros(vispera, {}, "2026-12-30").titulo, "🎁 Mañana acaba la prueba de Disney+");
+  assert.equal(mensajeCobros(vispera, {}, "2026-12-30").cuerpo, "Si no la cancelas, te cobra 13,99 USD");
+});
+
+test("pasada la prueba, los avisos son los de siempre", () => {
+  const enero = tocaCobrar([disney], [], new Date(2027, 0, 30, 10));
+  assert.equal(mensajeCobros(enero, {}, "2027-01-30").titulo, "Mañana te cobra Disney+");
+});

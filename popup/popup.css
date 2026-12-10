@@ -15010,6 +15010,89 @@ button.tramos__dia.is-sin:focus-visible {
   min-width: 0;
 }
 
+.suscripciones__regalo {
+  width: 30px;
+  cursor: pointer;
+  filter: grayscale(1);
+  opacity: 0.6;
+  transition: filter var(--fast) var(--ease), opacity var(--fast) var(--ease), border-color var(--fast) var(--ease);
+}
+
+.suscripciones__regalo:hover {
+  opacity: 0.9;
+}
+
+.suscripciones__regalo[aria-pressed="true"] {
+  filter: none;
+  opacity: 1;
+  border-color: var(--viaje-lila);
+}
+
+.suscripciones__regalo.is-abierto {
+  animation: regalo-abre 520ms var(--ease-spring);
+}
+
+@keyframes regalo-abre {
+  0%, 100% { transform: none; }
+  30% { transform: translateY(-3px) rotate(-12deg) scale(1.15); }
+  60% { transform: rotate(8deg); }
+}
+
+.suscripciones__prueba {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--viaje-lila);
+  animation: enter var(--mid) var(--ease-out);
+}
+
+.suscripciones__prueba[hidden] {
+  display: none;
+}
+
+.suscripciones__prueba input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* La prueba gratis: la fila envuelta como un regalo, con su lazo a la izquierda. */
+.suscripcion.is-prueba {
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--viaje-lila) 55%, transparent) 0 3px, transparent 3px),
+    color-mix(in srgb, var(--viaje-lila) 8%, var(--slate));
+}
+
+.suscripcion.is-prueba::after {
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--viaje-lila) 60%, transparent) 60%, var(--viaje-lila));
+}
+
+.suscripcion__cobro.suscripcion__regalo {
+  color: var(--viaje-lila);
+}
+
+/* A tres días de cobrar ya no es un regalo: en coral, y el paquete tiembla. */
+.suscripcion__cobro.suscripcion__regalo.is-ya {
+  color: var(--cinnabar);
+  animation: regalo-tiembla 1600ms var(--ease) 500ms 3;
+}
+
+.suscripcion.is-prueba:has(.is-ya)::after {
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--cinnabar) 60%, transparent) 60%, var(--cinnabar));
+}
+
+@keyframes regalo-tiembla {
+  0%, 60%, 100% { transform: none; }
+  10%, 30%, 50% { transform: rotate(-3deg); }
+  20%, 40% { transform: rotate(3deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .suscripciones__regalo.is-abierto,
+  .suscripcion__cobro.suscripcion__regalo.is-ya { animation: none; }
+}
+
 .suscripciones__cerrar {
   align-self: center;
 }

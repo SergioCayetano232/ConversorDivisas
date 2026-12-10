@@ -636,7 +636,12 @@
                 data-t-aria-label="suscripciones.importe">
               <select class="tramos__desde suscripciones__divisa" id="suscripciones-divisa" aria-label="En qué divisa te cobran" data-t-aria-label="suscripciones.divisa"></select>
               <button class="tramos__desde suscripciones__periodo" type="button" id="suscripciones-periodo" data-periodo="mes"></button>
+              <button class="tramos__desde suscripciones__regalo" type="button" id="suscripciones-regalo" aria-pressed="false" title="¿Es una prueba gratis? Dime cuándo acaba y te aviso antes de que te cobren" aria-label="¿Es una prueba gratis? Dime cuándo acaba y te aviso antes de que te cobren" data-t-title="suscripciones.prueba.botonTitulo" data-t-aria-label="suscripciones.prueba.botonTitulo">🎁</button>
               <input class="tramos__desde suscripciones__alta" type="date" id="suscripciones-alta" aria-label="Desde cuándo la pagas" title="Desde cuándo la pagas: es el cambio contra el que comparo" data-t-aria-label="suscripciones.alta" data-t-title="suscripciones.altaTitulo">
+              <label class="suscripciones__prueba" id="suscripciones-prueba-fila" hidden>
+                <span data-t="suscripciones.prueba.hasta">La prueba acaba el</span>
+                <input class="tramos__desde" type="date" id="suscripciones-prueba">
+              </label>
               <button class="gastos__apuntar" type="submit" id="suscripciones-anadir" aria-label="Añadir la suscripción" data-t-aria-label="suscripciones.anadir">+</button>
               <button class="gastos__quitar historial__quitar suscripciones__cerrar" type="button" id="suscripciones-cerrar" aria-label="Cancelar" data-t-aria-label="suscripciones.cancelar">✕</button>
             </form>
