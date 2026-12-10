@@ -6918,6 +6918,12 @@ function pintarCuentasGente() {
   const hechos = cuentas.saldados.map((s, i) => {
     const li = linea("gente__pago is-saldado", `✓ ${fraseSaldado(s, gente, cuentas.to)}`, pendientes.length + i);
     if (s.id === saldadoNuevo) li.classList.add("is-nueva");
+    // El sello de tinta: en la que acabas de saldar cae de golpe; en las demás ya está puesto.
+    const sello = document.createElement("span");
+    sello.className = "gente__sello";
+    sello.setAttribute("aria-hidden", "true");
+    sello.textContent = tr("gente.sello");
+    li.append(sello);
     const quitar = document.createElement("button");
     quitar.type = "button";
     quitar.className = "gastos__quitar historial__quitar";
@@ -6928,7 +6934,6 @@ function pintarCuentasGente() {
     li.append(quitar);
     return li;
   });
-  saldadoNuevo = null;
   pintarProxima(cuentas, gente);
   el.gentePagos.replaceChildren(...pendientes, ...hechos);
   el.genteDevuelto.hidden = cuentas.devuelto === 0;
@@ -7051,7 +7056,11 @@ function onSaldar(pago, to) {
   const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   const { saldados } = viajeActivo(viajes);
   viajes = cambiarViaje(viajes, viajes.activo, { saldados: saldarPago(saldados, pago, to, { id }) });
+  // Dura lo que tarda en caer el sello: al guardar se repinta otra vez y si
+  // lo borrase al pintar, la segunda vez ya no caería.
   saldadoNuevo = id;
+  clearTimeout(onSaldar.espera);
+  onSaldar.espera = setTimeout(() => { saldadoNuevo = null; }, 600);
   guardarViajes();
   pintarCuentasGente();
   (el.gentePagos.querySelector(".gente__saldar") ?? el.gentePagos.querySelector(".gastos__quitar"))?.focus();
