@@ -1086,6 +1086,8 @@ function gastoDeLaCuenta(r, { id, from, to, rate, pago, comision, cuando, concep
     valor: alCentimo(conComision(r.cadaUno * rate, suya)),
     categoria: "comida",
     comision: suya,
+    // Tu parte de la propina, en proporción a lo tuyo: con "lo suyo" no es igual para todos.
+    propina: r.total > 0 ? (r.propina * r.cadaUno) / r.total : 0,
   });
 }
 

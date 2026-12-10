@@ -316,6 +316,7 @@ const el = {
   gastosCambio: document.getElementById("gastos-cambio"),
   gastosAhorro: document.getElementById("gastos-ahorro"),
   gastosTaxFree: document.getElementById("gastos-taxfree"),
+  gastosPropinas: document.getElementById("gastos-propinas"),
   gastosEfectivo: document.getElementById("gastos-efectivo"),
   gastosForm: document.getElementById("gastos-form"),
   gastosConcepto: document.getElementById("gastos-concepto"),
@@ -6295,6 +6296,25 @@ function pintarAhorro() {
     : "";
   if (habia && texto && habia !== texto) restartAnimation(el.gastosAhorro, "is-tic");
   pintarTaxFree();
+  pintarPropinas();
+}
+
+// Si sube, la mano da un saltito, como cuando te cae una moneda.
+function pintarPropinas() {
+  const nodo = el.gastosPropinas;
+  const texto = nodo.querySelector(".gastos__propinas-texto");
+  const p = propinasDelViaje(gastos);
+  const habia = Number(nodo.dataset.total) || 0;
+  nodo.hidden = !p;
+  if (!p) {
+    nodo.dataset.total = "";
+    return;
+  }
+  // Sin la divisa, como el tax free: en la columna no cabe. Va en el title.
+  texto.textContent = tr("propinas.linea", { importe: nf.format(p.total) });
+  nodo.title = tr(p.n === 1 ? "propinas.tituloUna" : "propinas.titulo", { n: p.n, importe: `${nf.format(p.total)} ${p.to}`, pct: tr("pct", { n: nfComision.format(Math.round(p.peso * 1000) / 10) }) });
+  nodo.dataset.total = String(p.total);
+  if (habia && p.total > habia) restartAnimation(nodo, "is-tic");
 }
 
 // Solo el país que más da; si el viaje pasa por varios, los otros van en el title.

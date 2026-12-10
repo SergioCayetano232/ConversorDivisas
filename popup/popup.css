@@ -6574,6 +6574,58 @@ body::after {
   display: none;
 }
 
+.gastos__propinas {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--brass) 75%, var(--muted));
+  cursor: help;
+}
+
+.gastos__propinas[hidden] {
+  display: none;
+}
+
+.gastos__propinas-texto {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gastos__propinas-mano {
+  display: inline-block;
+  font-size: 11px;
+  transform-origin: 30% 80%;
+}
+
+/* Una moneda cae en la mano: baja, rebota y brilla el latón. */
+.gastos__propinas.is-tic .gastos__propinas-mano {
+  animation: propina-cae 620ms var(--ease-spring);
+}
+
+.gastos__propinas.is-tic .gastos__propinas-texto {
+  animation: propina-brilla 620ms var(--ease-out);
+}
+
+@keyframes propina-cae {
+  25% { transform: translateY(2px) rotate(-8deg); }
+  55% { transform: translateY(-2px) rotate(4deg); }
+}
+
+@keyframes propina-brilla {
+  30% { color: var(--brass); text-shadow: 0 0 6px color-mix(in srgb, var(--brass) 45%, transparent); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gastos__propinas.is-tic .gastos__propinas-mano,
+  .gastos__propinas.is-tic .gastos__propinas-texto {
+    animation: none;
+  }
+}
+
 .gastos__taxfree.is-tic {
   animation: beat var(--mid) var(--ease-spring);
 }

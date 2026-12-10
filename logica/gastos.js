@@ -412,7 +412,11 @@ function cambiarEntre(gastos, id, entre, personas, partes = null) {
 const NOTA_MAX = 80;
 const limpiarNota = (nota) => String(nota ?? "").replace(/\s+/g, " ").trim().slice(0, NOTA_MAX);
 
-function crearGasto({ id, from, to, cantidad, valor, concepto = "", cuando, categoria, pago, comision, pagador, fijo, nota, entre, partes }) {
+// La parte de propina que lleva el gasto, en la divisa de allí: la cuenta que
+// apuntas desde el tique va con la suya dentro.
+const leerPropinaGasto = (p, cantidad) => (Number.isFinite(p) && p > 0 && cantidad > 0 && p <= cantidad ? Math.round(p * 100) / 100 : 0);
+
+function crearGasto({ id, from, to, cantidad, valor, concepto = "", cuando, categoria, pago, comision, pagador, fijo, nota, entre, partes, propina }) {
   // Al céntimo: con la comisión salía 90,5148 y en el CSV se veía la cola.
   const gasto = {
     id, from, to, cantidad, cuando,
@@ -427,10 +431,32 @@ function crearGasto({ id, from, to, cantidad, valor, concepto = "", cuando, cate
   if (limpiarNota(nota)) gasto.nota = limpiarNota(nota);
   if (leerEntre(entre)) gasto.entre = leerEntre(entre);
   if (leerPartes(partes)) gasto.partes = leerPartes(partes);
+  if (leerPropinaGasto(propina, cantidad)) gasto.propina = leerPropinaGasto(propina, cantidad);
   return esGastoBueno(gasto) && from !== to ? gasto : null;
 }
 
 const esDevolucion = (g) => g.cantidad < 0;
+
+// Las propinas del viaje: la parte de propina de lo que apuntaste desde el
+// tique, y entero lo que se llama "propina" o "tip" (la del guía, la del hotel).
+const ES_PROPINA = /(^|[\s#])(propinas?|tips?|gratuity|trinkgeld|pourboire)($|[\s.,!])/i;
+
+function propinasDelViaje(gastos) {
+  const principal = sumarPorDivisa(gastos)[0];
+  if (!principal) return null;
+  let total = 0;
+  let n = 0;
+  for (const g of gastos) {
+    if (g.to !== principal.to || g.cantidad <= 0) continue;
+    const parte = g.propina > 0 ? g.valor * Math.min(g.propina / g.cantidad, 1)
+      : ES_PROPINA.test(g.concepto ?? "") ? g.valor : 0;
+    if (parte <= 0) continue;
+    total += parte;
+    n += 1;
+  }
+  if (!n) return null;
+  return { total: Math.round(total * 100) / 100, to: principal.to, n, peso: principal.total > 0 ? total / principal.total : 0 };
+}
 
 // Lo que te devuelven: la compra que llevas a la tienda, la fianza del piso. Va
 // en negativo, así resta del total, del día y de su categoría sin tocar nada
@@ -449,7 +475,7 @@ function leerGastos(guardado) {
   if (!Array.isArray(guardado)) return [];
   // Los de antes de las categorías no traen ninguna: la saco del concepto, como
   // al apuntarlos, y si no dice nada van a "otros".
-  return guardado.filter(esGastoBueno).slice(0, GASTOS_MAX).map(({ pagador, fijo, nota, entre, partes, alBce, mixto, vale, cobrado, ...g }) => ({
+  return guardado.filter(esGastoBueno).slice(0, GASTOS_MAX).map(({ pagador, fijo, nota, entre, partes, alBce, mixto, vale, cobrado, propina, ...g }) => ({
     ...g,
     categoria: esCategoria(g.categoria) ? g.categoria : adivinarCategoria(g.concepto) ?? CATEGORIA_POR_DEFECTO,
     pago: leerPago(g.pago),
@@ -460,6 +486,7 @@ function leerGastos(guardado) {
     ...(typeof nota === "string" && limpiarNota(nota) ? { nota: limpiarNota(nota) } : {}),
     ...(leerEntre(entre) ? { entre: leerEntre(entre) } : {}),
     ...(leerPartes(partes) ? { partes: leerPartes(partes) } : {}),
+    ...(leerPropinaGasto(propina, g.cantidad) ? { propina: leerPropinaGasto(propina, g.cantidad) } : {}),
     ...(Number.isFinite(alBce) && Math.sign(alBce) === Math.sign(g.valor) ? { alBce } : {}),
     ...(typeof mixto === "string" && mixto ? { mixto } : {}),
     ...(VALES.includes(vale) ? { vale } : {}),
