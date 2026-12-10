@@ -395,6 +395,12 @@ async function calcular(texto, url = null) {
   const suma = cobro ? null : sumarSeleccion(texto, web);
   // Con la divisa escrita es un precio. Sin ella, "65 mph" en amazon.co.jp no son yenes.
   const medida = cobro || suma || divisaDe(texto) ? null : medidaDeSeleccion(texto);
+  // Una fecha que se lee de dos maneras: las dos, y que elijas tú.
+  const ambigua = cobro || suma ? null : fechaAmbigua(texto);
+  if (ambigua) {
+    const linea = textoFechaAmbigua(ambigua);
+    return { estado: "medida", fecha: true, original: ambigua.original, texto: linea, copia: linea, nota: tr("fechaAmbigua.nota") };
+  }
   if (medida) return { estado: "medida", original: medida.de, texto: medida.a, copia: medida.a, frase: medida.frase, escribir: anadidoConvertido({ texto: medida.a }) };
   const leido = cobro ? { cantidad: cobro.cantidad, divisa: cobro.from } : suma ?? leerSeleccion(texto, web);
   if (!leido) return { estado: "nada", original: texto, mensaje: tr("tarjeta.nada") };
@@ -1320,6 +1326,12 @@ async function sugerirEnBarra(texto, sugerir) {
     chrome.omnibox.setDefaultSuggestion({ description: `<match>${escaparXml(textoRoaming(code))}</match>` });
     return;
   }
+  const ambigua = fechaAmbigua(texto);
+  if (ambigua) {
+    sugerir([]);
+    chrome.omnibox.setDefaultSuggestion({ description: `<match>${escaparXml(textoFechaAmbigua(ambigua))}</match> <dim>· ${escaparXml(tr("fechaAmbigua.nota"))}</dim>` });
+    return;
+  }
   const sol = leerSol(texto);
   if (sol) {
     sugerir([]);
@@ -1773,7 +1785,7 @@ async function abrirDesdeBarra(texto) {
     return;
   }
   // Las medidas ya están en la sugerencia: no hay nada que abrir.
-  if (leerGasolina(texto) || leerMah(texto) || leerHoraZona(texto) || leerTazaDe(texto) || leerCamisa(texto) || leerRopa(texto) || leerAnillo(texto) || leerEmergencias(texto) || leerAgua(texto) || leerConducir(texto) || leerPrefijo(texto) || leerGracias(texto) || leerIva(texto) || leerCajero(texto) || leerLlegar(texto) || leerVisado(texto) || leerRoaming(texto) || leerAduana(texto) || leerSol(texto) || leerSanitaria(texto) || leerTaxi(texto) || leerRegatear(texto) || leerFestivos(texto) || leerHorario(texto) || leerPropina(texto) || leerBilletes(texto) || leerMonedas(texto) || leerEnchufe(texto) || leerGrados(texto) || leerGas(texto) || leerDistancia(texto) || leerRitmo(texto) || leerPeso(texto) || leerOnzas(texto) || leerOnzasTroy(texto) || leerAltura(texto) || leerVelocidad(texto) || leerVolumen(texto) || leerLongitud(texto) || leerSuperficie(texto) || leerMillasCuadradas(texto) || leerYardasCuadradas(texto) || leerConsumo(texto) || leerElectrico(texto) || leerPresion(texto) || leerTazas(texto) || leerCucharadas(texto) || leerSticks(texto) || leerYardas(texto) || leerStone(texto) || leerLibrasYOnzas(texto) || leerOnzasLiquidas(texto) || leerPintas(texto) || leerGills(texto) || leerCuartos(texto) || leerNudos(texto) || leerMetrosPorSegundo(texto) || leerMillasNauticas(texto) || leerBrazas(texto) || leerLeguas(texto) || leerManos(texto) || leerFurlongs(texto) || leerChains(texto) || leerRods(texto) || leerJin(texto) || leerTsubo(texto) || leerJo(texto) || leerLakh(texto) || leerTola(texto) || leerTael(texto) || leerMach(texto) || leerThou(texto) || leerGramaje(texto) || leerMomme(texto) || leerPood(texto) || leerVersta(texto) || leerAnioLuz(texto) || leerManzana(texto) || leerArpent(texto) || leerAcrePie(texto) || leerBigha(texto) || leerMu(texto) || leerMaund(texto) || leerPicul(texto) || leerShaku(texto) || leerTalla(texto) || leerMbps(texto) || leerGlucosa(texto) || leerGo(texto) || leerVara(texto) || leerRi(texto) || leerDram(texto) || leerFanega(texto) || leerCodo(texto) || leerAcres(texto) || leerCalorias(texto) || leerPotencia(texto) || leerBtu(texto) || leerTherms(texto) || leerInHg(texto) || leerPiesCubicos(texto) || leerPulgadasCubicas(texto) || leerBarriles(texto) || leerParMotor(texto) || leerToneladasCortas(texto) || leerYardasCubicas(texto) || leerQuilates(texto) || leerGrains(texto) || leerPennyweight(texto) || leerCwt(texto) || leerCuerdas(texto) || leerBushels(texto) || leerPecks(texto) || leerPulgadasCuadradas(texto)) return;
+  if (leerGasolina(texto) || leerMah(texto) || leerHoraZona(texto) || leerTazaDe(texto) || leerCamisa(texto) || leerRopa(texto) || leerAnillo(texto) || leerEmergencias(texto) || leerAgua(texto) || leerConducir(texto) || leerPrefijo(texto) || leerGracias(texto) || leerIva(texto) || leerCajero(texto) || leerLlegar(texto) || leerVisado(texto) || leerRoaming(texto) || leerAduana(texto) || leerSol(texto) || fechaAmbigua(texto) || leerSanitaria(texto) || leerTaxi(texto) || leerRegatear(texto) || leerFestivos(texto) || leerHorario(texto) || leerPropina(texto) || leerBilletes(texto) || leerMonedas(texto) || leerEnchufe(texto) || leerGrados(texto) || leerGas(texto) || leerDistancia(texto) || leerRitmo(texto) || leerPeso(texto) || leerOnzas(texto) || leerOnzasTroy(texto) || leerAltura(texto) || leerVelocidad(texto) || leerVolumen(texto) || leerLongitud(texto) || leerSuperficie(texto) || leerMillasCuadradas(texto) || leerYardasCuadradas(texto) || leerConsumo(texto) || leerElectrico(texto) || leerPresion(texto) || leerTazas(texto) || leerCucharadas(texto) || leerSticks(texto) || leerYardas(texto) || leerStone(texto) || leerLibrasYOnzas(texto) || leerOnzasLiquidas(texto) || leerPintas(texto) || leerGills(texto) || leerCuartos(texto) || leerNudos(texto) || leerMetrosPorSegundo(texto) || leerMillasNauticas(texto) || leerBrazas(texto) || leerLeguas(texto) || leerManos(texto) || leerFurlongs(texto) || leerChains(texto) || leerRods(texto) || leerJin(texto) || leerTsubo(texto) || leerJo(texto) || leerLakh(texto) || leerTola(texto) || leerTael(texto) || leerMach(texto) || leerThou(texto) || leerGramaje(texto) || leerMomme(texto) || leerPood(texto) || leerVersta(texto) || leerAnioLuz(texto) || leerManzana(texto) || leerArpent(texto) || leerAcrePie(texto) || leerBigha(texto) || leerMu(texto) || leerMaund(texto) || leerPicul(texto) || leerShaku(texto) || leerTalla(texto) || leerMbps(texto) || leerGlucosa(texto) || leerGo(texto) || leerVara(texto) || leerRi(texto) || leerDram(texto) || leerFanega(texto) || leerCodo(texto) || leerAcres(texto) || leerCalorias(texto) || leerPotencia(texto) || leerBtu(texto) || leerTherms(texto) || leerInHg(texto) || leerPiesCubicos(texto) || leerPulgadasCubicas(texto) || leerBarriles(texto) || leerParMotor(texto) || leerToneladasCortas(texto) || leerYardasCubicas(texto) || leerQuilates(texto) || leerGrains(texto) || leerPennyweight(texto) || leerCwt(texto) || leerCuerdas(texto) || leerBushels(texto) || leerPecks(texto) || leerPulgadasCuadradas(texto)) return;
   const par = await leerPar();
   // Con varias divisas no hay un par que poner: el total ya está en la sugerencia.
   if (leerMezcla(texto, par)) return;

@@ -434,6 +434,31 @@ function medidaDeSeleccion(texto) {
   return medidaTalCual(limpio) ?? (desdeElNumero !== limpio && /^\d/.test(desdeElNumero) ? medidaTalCual(desdeElNumero) : null);
 }
 
+// "12/10/2026": en Estados Unidos es el 10 de diciembre y aquí el 12 de
+// octubre. Solo cuando las dos lecturas valen y no son el mismo día; "25/10"
+// ya no tiene duda. El año de dos cifras lo leo como 20xx.
+const FECHA_AMBIGUA = /^\s*(\d{1,2})([/.-])(\d{1,2})\2(\d{2}|\d{4})\s*$/;
+
+function fechaAmbigua(texto) {
+  const m = String(texto ?? "").replace(/[\u00a0\u202f]/g, " ").match(FECHA_AMBIGUA);
+  if (!m) return null;
+  const a = Number(m[1]);
+  const b = Number(m[3]);
+  const anio = m[4].length === 2 ? 2000 + Number(m[4]) : Number(m[4]);
+  if (a === b || a < 1 || b < 1 || a > 12 || b > 12) return null;
+  const iso = (mes, dia) => `${anio}-${String(mes).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
+  return { eeuu: iso(a, b), aqui: iso(b, a), original: m[0].trim() };
+}
+
+function textoFechaAmbigua({ eeuu, aqui }, anoActual = new Date().getFullYear()) {
+  const dia = (iso) => {
+    const [a, m, d] = iso.split("-").map(Number);
+    const opciones = { weekday: "short", day: "numeric", month: "short", ...(a === anoActual ? {} : { year: "numeric" }) };
+    return fechas(opciones).format(new Date(a, m - 1, d)).replace(/\./g, "").replace(",", "");
+  };
+  return `🇺🇸 ${dia(eeuu)} · 🇪🇺 ${dia(aqui)}`;
+}
+
 // El icono de la barra da una vuelta de moneda al convertir desde la web. Por
 // fotograma, lo que se estrecha (el coseno del giro) y si se ve el dorso, que
 // pinto más oscuro. Frena al final, como el resto de animaciones.

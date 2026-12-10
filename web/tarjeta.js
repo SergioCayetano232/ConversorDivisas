@@ -245,6 +245,21 @@
     .is-medida .cifra { flex-wrap: wrap; }
     .is-medida .valor { font-size: 22px; line-height: 1.25; overflow-wrap: anywhere; }
     .is-medida .valor.is-larga { font-size: 15px; letter-spacing: 0; }
+
+    /* Las dos lecturas de una fecha, una por línea: entran como la hoja de un
+       calendario que pasa, la segunda un poco después. */
+    .is-fecha .cifra { perspective: 400px; }
+    .is-fecha .valor { font-size: 17px; line-height: 1.45; }
+    .fecha-linea {
+      display: block;
+      transform-origin: 50% 0;
+      animation: hoja 460ms var(--muelle) both;
+      animation-delay: calc(120ms + var(--i, 0) * 110ms);
+    }
+    .fecha-linea + .fecha-linea { color: var(--texto); text-shadow: none; }
+    @keyframes hoja {
+      from { opacity: 0; transform: rotateX(-80deg); }
+    }
     .is-medida .meta,
     .is-medida .concepto,
     .is-medida .gasto { display: none; }
@@ -1123,6 +1138,7 @@
     tarjeta.classList.toggle("is-cargando", d.estado === "cargando");
     tarjeta.classList.toggle("is-ok", d.estado === "ok" || d.estado === "medida");
     tarjeta.classList.toggle("is-medida", d.estado === "medida");
+    tarjeta.classList.toggle("is-fecha", Boolean(d.fecha));
     tarjeta.classList.toggle("is-error", d.estado === "error" || d.estado === "nada");
     const escribible = Boolean(campo && d.escribir && (d.estado === "ok" || d.estado === "medida"));
     tarjeta.classList.toggle("is-escribible", escribible);
@@ -1147,10 +1163,21 @@
       // Aquí no hay cifra que contar: es un texto, y a veces con dos resultados.
       cuenta++;
       $(".original").textContent = d.original;
-      $(".valor").textContent = d.texto;
-      $(".valor").classList.toggle("is-larga", d.texto.length > 16);
+      const lineas = d.fecha ? d.texto.split(" · ") : [];
+      if (lineas.length) {
+        $(".valor").replaceChildren(...lineas.map((t, i) => {
+          const linea = document.createElement("span");
+          linea.className = "fecha-linea";
+          linea.style.setProperty("--i", i);
+          linea.textContent = t;
+          return linea;
+        }));
+      } else {
+        $(".valor").textContent = d.texto;
+      }
+      $(".valor").classList.toggle("is-larga", !d.fecha && d.texto.length > 16);
       $(".codigo").textContent = "";
-      $(".nota").textContent = "";
+      $(".nota").textContent = d.nota ?? "";
       pintarDcc(null);
       pintarGuardado(null);
       pintarVisto(null);

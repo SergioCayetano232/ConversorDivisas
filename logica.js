@@ -72,7 +72,7 @@ module.exports = {
   nivelPresupuesto, avisosPresupuesto, mensajePresupuesto,
   RECORDATORIO_HORA, RECORDATORIO_HORAS, leerHoraRecordatorio, viajesSinApuntar, tocaRecordar, mensajeRecordatorio, TAX_FREE_HORA, tocaTaxFree, mensajeTaxFree, DEUDAS_HORA, DEUDAS_DIAS, tocaDeudas, mensajeDeudas,
   ATAJOS, atajoPara, textoAtajo, FUNCIONES, FUNCIONES_MAX, buscarFunciones,
-  esPanel, cambioDeFuera, MEDIDAS, medidaDeSeleccion,
+  esPanel, cambioDeFuera, MEDIDAS, medidaDeSeleccion, fechaAmbigua, textoFechaAmbigua,
   numeroDePrecio, precioDeLaPagina, precioComoTexto,
   AVISO_TARJETA_BAJA, maximoSugerido, avisoDesdeTarjeta,
   leerDivisaCasa, tocaBienvenida, parDeBienvenida, atajosDeBienvenida, DEMO_CANTIDAD, divisaDeEjemplo, demoDeBienvenida,
