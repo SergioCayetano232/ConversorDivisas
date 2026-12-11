@@ -50,6 +50,100 @@ function textoPropina(code, cuenta = null) {
   return `${banderaDivisa(code)} ${partes.join(" · ")}`;
 }
 
+// "cd tasa turística", "cd tasa turística lisboa 5": lo que te cobra el hotel
+// aparte por noche. Es de cada ciudad y no del país, así que solo van las que
+// he podido comprobar a diciembre de 2026; Budapest y Praga no las tenía claras.
+// noche: por persona y noche (hasta: según las estrellas, con la de un 4★ al
+// lado); pct: sobre la habitación; una: una vez al entrar o al salir.
+const TASA_TURISTICA = {
+  paris: { code: "EUR", bandera: "🇫🇷", es: "París", en: "Paris", noche: 15.93, hasta: true, cuatro: 8.45 },
+  barcelona: { code: "EUR", bandera: "🇪🇸", es: "Barcelona", en: "Barcelona", noche: 12, hasta: true, cuatro: 8.4 },
+  roma: { code: "EUR", bandera: "🇮🇹", es: "Roma", en: "Rome", noche: 10, hasta: true, cuatro: 7.5, tope: 10 },
+  venecia: { code: "EUR", bandera: "🇮🇹", es: "Venecia", en: "Venice", noche: 5, hasta: true, tope: 5, nota: "venecia" },
+  lisboa: { code: "EUR", bandera: "🇵🇹", es: "Lisboa", en: "Lisbon", noche: 4, tope: 7 },
+  oporto: { code: "EUR", bandera: "🇵🇹", es: "Oporto", en: "Porto", noche: 3, tope: 7 },
+  amsterdam: { code: "EUR", bandera: "🇳🇱", es: "Ámsterdam", en: "Amsterdam", pct: 12.5 },
+  berlin: { code: "EUR", bandera: "🇩🇪", es: "Berlín", en: "Berlin", pct: 7.5 },
+  // Sube al 8 % en julio de 2027.
+  viena: { code: "EUR", bandera: "🇦🇹", es: "Viena", en: "Vienna", pct: 5 },
+  // Por tramos del precio de la habitación: de 200 por debajo de 6.000 a 10.000 desde 100.000.
+  kioto: { code: "JPY", bandera: "🇯🇵", es: "Kioto", en: "Kyoto", noche: 10000, desdeNoche: 200 },
+  japon: { code: "JPY", bandera: "🇯🇵", es: "Al salir de Japón", en: "Leaving Japan", una: 3000, nota: "billete" },
+  edimburgo: { code: "GBP", bandera: "🏴󠁧󠁢󠁳󠁣󠁴󠁿", es: "Edimburgo", en: "Edinburgh", pct: 5, tope: 5 },
+  bali: { code: "IDR", bandera: "🇮🇩", es: "Bali", en: "Bali", una: 150000 },
+  nz: { code: "NZD", bandera: "🇳🇿", es: "Nueva Zelanda", en: "New Zealand", una: 100, nota: "nzeta" },
+  // El impuesto de hotel de Nueva York: un 14,75 % y 3,50 por noche encima.
+  nuevayork: { code: "USD", bandera: "🇺🇸", es: "Nueva York", en: "New York", pct: 14.75, mas: 3.5 },
+};
+
+const NOMBRES_TASA = {
+  paris: "paris", barcelona: "barcelona", bcn: "barcelona", roma: "roma", rome: "roma", venecia: "venecia",
+  venice: "venecia", venezia: "venecia", lisboa: "lisboa", lisbon: "lisboa", oporto: "oporto", porto: "oporto",
+  amsterdam: "amsterdam", berlin: "berlin", viena: "viena", vienna: "viena", wien: "viena", kioto: "kioto",
+  kyoto: "kioto", japon: "japon", japan: "japon", edimburgo: "edimburgo", edinburgh: "edimburgo", bali: "bali",
+  "nueva zelanda": "nz", "new zealand": "nz", "nueva york": "nuevayork", "new york": "nuevayork", nyc: "nuevayork",
+};
+
+const HAY_TASA_TURISTICA = /^\s*(?:tasas?\s+tur[ií]sticas?|ecotasas?|city\s+tax(?:es)?|tourist\s+tax(?:es)?)(?:\s+(.*?))?\s*$/i;
+const NOCHES_TASA_MAX = 60;
+
+function leerTasaTuristica(texto) {
+  const m = String(texto ?? "").match(HAY_TASA_TURISTICA);
+  if (!m) return null;
+  let resto = normalizar(m[1] ?? "").replace(/\s+/g, " ").trim();
+  let noches = null;
+  const conNoches = resto.match(/(?:^| )(\d+)(?: noches?| nights?)?$/);
+  if (conNoches) {
+    noches = Number(conNoches[1]);
+    if (!(noches >= 1 && noches <= NOCHES_TASA_MAX)) return null;
+    resto = resto.slice(0, -conNoches[0].length).trim();
+  }
+  if (!resto) return { ciudad: null, code: null, noches };
+  if (NOMBRES_TASA[resto]) return { ciudad: NOMBRES_TASA[resto], code: null, noches };
+  const code = resto.toUpperCase();
+  return /^[A-Z]{3}$/.test(code) && isValidCode(code) ? { ciudad: null, code, noches } : null;
+}
+
+// Sin decimales si no los tiene, y si los tiene, los dos: "4 EUR", "3,50 USD".
+function cifraTuristica(n, code) {
+  const decimales = Number.isInteger(n) ? 0 : 2;
+  return `${numeros({ minimumFractionDigits: decimales, maximumFractionDigits: decimales }).format(n)} ${code}`;
+}
+
+function cuantoTasa(t) {
+  if (t.una) return tr("tasaTuristica.una", { cifra: cifraTuristica(t.una, t.code) });
+  if (t.pct) {
+    const pct = tr("pct", { n: numeros({ maximumFractionDigits: 2 }).format(t.pct) });
+    return t.mas ? tr("tasaTuristica.pctMas", { pct, mas: cifraTuristica(t.mas, t.code) }) : tr("tasaTuristica.pct", { pct });
+  }
+  if (t.desdeNoche) return tr("tasaTuristica.deA", { de: numeros({ maximumFractionDigits: 0 }).format(t.desdeNoche), a: cifraTuristica(t.noche, t.code) });
+  return tr(t.hasta ? "tasaTuristica.hasta" : "tasaTuristica.noche", { cifra: cifraTuristica(t.noche, t.code) });
+}
+
+// Sin ciudad, todas las de esa divisa en una línea; con ciudad, la suya con
+// los detalles, y con las noches, cuánto te sale por persona.
+function textoTasaTuristica({ ciudad, noches = null }, code = null) {
+  const nombre = (t) => t[idiomaActual()] ?? t.es;
+  if (!ciudad) {
+    const todas = Object.values(TASA_TURISTICA).filter((t) => t.code === code);
+    if (!todas.length) return "";
+    return `${banderaDivisa(code)} 🏨 ${todas.map((t) => `${nombre(t)} ${cuantoTasa(t)}`).join(" · ")}`;
+  }
+  const t = TASA_TURISTICA[ciudad];
+  const partes = [`${nombre(t)}: ${cuantoTasa(t)}`];
+  if (t.cuatro) partes.push(tr("tasaTuristica.cuatro", { cifra: cifraTuristica(t.cuatro, t.code) }));
+  if (t.tope) partes.push(tr("tasaTuristica.tope", { n: t.tope }));
+  if (t.nota) partes.push(tr(`tasaTuristica.nota.${t.nota}`));
+  // Las noches solo cuentan con una cifra fija por noche; con el % depende de la habitación.
+  if (noches && t.noche && !t.desdeNoche) {
+    const cuenta = Math.min(noches, t.tope ?? noches);
+    const total = Math.round(cuenta * t.noche * 100) / 100;
+    const dinero = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    partes.push(tr(t.hasta ? "tasaTuristica.totalHasta" : "tasaTuristica.total", { n: noches, total: `${dinero.format(total)} ${t.code}` }));
+  }
+  return `${t.bandera} 🏨 ${partes.join(" · ")}`;
+}
+
 // "cd enchufe jpy": qué enchufe hay allí y si entra el tuyo. Por la divisa, así
 // que el euro va con el de casi toda la zona y aviso aparte de los de la G.
 // Pongo la C donde el europeo entra aunque no sea el oficial (Suiza, Israel…).
