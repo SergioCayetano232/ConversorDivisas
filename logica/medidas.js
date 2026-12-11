@@ -1179,6 +1179,59 @@ function textoSujetador(leido) {
   return `${nombre} ${dicho} = ${resto.join(" · ")}`;
 }
 
+// "cd cama queen": el colchón de allí en cm y lo que más se le parece en los
+// otros sitios. Ojo con la king: la americana mide 193 y la inglesa 150.
+// [donde, nombre, ancho, largo]; la europea va solo por medidas.
+const CAMAS = [
+  ["us", "Twin", 99, 191], ["us", "Twin XL", 99, 203], ["us", "Full", 137, 191], ["us", "Queen", 152, 203],
+  ["us", "King", 193, 203], ["us", "California King", 183, 213],
+  ["uk", "Single", 90, 190], ["uk", "Small Double", 120, 190], ["uk", "Double", 135, 190], ["uk", "King", 150, 200],
+  ["uk", "Super King", 180, 200],
+  ["eu", null, 90, 190], ["eu", null, 105, 190], ["eu", null, 135, 190], ["eu", null, 150, 190], ["eu", null, 150, 200],
+  ["eu", null, 160, 200], ["eu", null, 180, 200], ["eu", null, 200, 200],
+];
+const BANDERA_CAMA = { us: "🇺🇸", uk: "🇬🇧", eu: "🇪🇺" };
+
+const HAY_CAMA = /^\s*(?:camas?|colch[oó]n(?:es)?|beds?|mattress(?:es)?)\s+(?:(us|uk|eu)\s+)?(super\s*king|california\s+king|cal\s+king|small\s+double|twin\s*xl|twin|full|queen|king|double|single|\d{2,3})(?:\s+(us|uk|eu))?\s*$/i;
+
+function leerCama(texto) {
+  const m = String(texto ?? "").match(HAY_CAMA);
+  if (!m) return null;
+  if (m[1] && m[3]) return null;
+  const donde = (m[1] ?? m[3])?.toLowerCase() ?? null;
+  let dicho = m[2].toLowerCase().replace(/\s+/g, " ").replace(/^cal king$/, "california king").replace(/^twinxl$/, "twin xl").replace(/^superking$/, "super king");
+  // La double americana es la full.
+  if (dicho === "double" && donde === "us") dicho = "full";
+  if (/^\d+$/.test(dicho)) {
+    if (donde && donde !== "eu") return null;
+    const filas = CAMAS.filter((c) => c[0] === "eu" && c[2] === Number(dicho));
+    return filas.length ? { filas: filas.slice(-1) } : null;
+  }
+  const filas = CAMAS.filter((c) => c[1]?.toLowerCase() === dicho && (!donde || c[0] === donde));
+  return filas.length ? { filas } : null;
+}
+
+const medidaCama = ([, , ancho, largo]) => `${ancho}×${largo}`;
+
+function camaParecida(cama, donde) {
+  const [, , ancho, largo] = cama;
+  const distancia = (c) => Math.abs(c[2] - ancho) * 10 + Math.abs(c[3] - largo);
+  return CAMAS.filter((c) => c[0] === donde).reduce((mejor, c) => (distancia(c) < distancia(mejor) ? c : mejor));
+}
+
+function textoCama(leido) {
+  if (!leido) return "";
+  const nombre = (c) => `${BANDERA_CAMA[c[0]]} ${c[1] ? `${c[1]} ` : ""}${medidaCama(c)} cm`;
+  // La king sin decir de dónde: las dos, que no se parecen en nada.
+  if (leido.filas.length > 1) return `🛏️ ${leido.filas.map(nombre).join(" ≠ ")} · ${tr("cama.ojo")}`;
+  const [cama] = leido.filas;
+  const otras = ["us", "uk", "eu"].filter((d) => d !== cama[0]).map((d) => {
+    const c = camaParecida(cama, d);
+    return `${BANDERA_CAMA[d]} ${c[1] ? `${c[1]} ` : ""}${medidaCama(c)}`;
+  });
+  return `🛏️ ${nombre(cama)} ≈ ${otras.join(" · ")}`;
+}
+
 // "cd 100 mbps", para saber si el wifi del hotel da para algo. Megabits, no
 // megabytes: ocho veces menos de lo que parece. El GB, de 1000 MB, como el operador.
 // "cd 20000 mah": si la batería externa puede subir al avión. Las aerolíneas
