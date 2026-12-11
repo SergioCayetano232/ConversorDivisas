@@ -1600,6 +1600,286 @@ function cristalizar(select) {
   return boton;
 }
 
+// El calendario de cristal, en lugar del gris de Chrome. Como con los select,
+// el <input type="date"> sigue mandando: le pongo el .value y le lanzo el
+// change, y escribir la fecha a mano en el campo sigue valiendo igual.
+let calendario = null;
+
+// La ida y la vuelta del presupuesto se eligen seguidas, sin cerrar.
+function parejaDeFecha(campo) {
+  const pareja = [el.presupuestoDesde, el.presupuestoHasta];
+  return pareja.includes(campo) ? pareja : null;
+}
+
+function crearCalendario() {
+  const panel = document.createElement("div");
+  panel.className = "calendario";
+  panel.hidden = true;
+  panel.setAttribute("role", "dialog");
+  panel.innerHTML = `
+    <div class="calendario__cabeza">
+      <button class="calendario__paso" type="button" data-paso="-1"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5"/></svg></button>
+      <span class="calendario__titulo" aria-live="polite"></span>
+      <button class="calendario__paso" type="button" data-paso="1"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6 4.5 9.5"/></svg></button>
+    </div>
+    <div class="calendario__semana" aria-hidden="true"></div>
+    <div class="calendario__rejilla" role="grid"></div>
+    <div class="calendario__pie">
+      <span class="calendario__pista"></span>
+      <button class="calendario__hoy" type="button"></button>
+    </div>`;
+  document.body.append(panel);
+  const [antes, despues] = panel.querySelectorAll(".calendario__paso");
+  calendario = {
+    panel, antes, despues,
+    titulo: panel.querySelector(".calendario__titulo"),
+    semana: panel.querySelector(".calendario__semana"),
+    rejilla: panel.querySelector(".calendario__rejilla"),
+    pista: panel.querySelector(".calendario__pista"),
+    hoy: panel.querySelector(".calendario__hoy"),
+    campo: null, ancla: null, anio: 0, mes: 0, marcado: "",
+  };
+
+  // Como en la lista de cristal: lo de dentro no es "tocar fuera" para las
+  // bandejas de debajo, y el foco no se va del día al pulsar.
+  panel.addEventListener("mousedown", (event) => {
+    event.stopPropagation();
+    event.preventDefault();
+  });
+  panel.addEventListener("click", (event) => {
+    const paso = event.target.closest(".calendario__paso");
+    if (paso && !paso.disabled) return pasarMesCalendario(Number(paso.dataset.paso));
+    if (event.target.closest(".calendario__hoy")) return elegirDiaCalendario(hoy());
+    const dia = event.target.closest(".calendario__dia");
+    if (dia && !dia.disabled) elegirDiaCalendario(dia.dataset.iso);
+  });
+  // Eligiendo la vuelta, el viaje se estira hasta donde tengas el ratón.
+  calendario.rejilla.addEventListener("mouseover", (event) => {
+    const dia = event.target.closest(".calendario__dia");
+    if (dia) rangoCalendario(dia.dataset.iso);
+  });
+  calendario.rejilla.addEventListener("mouseleave", () => rangoCalendario());
+  panel.addEventListener("keydown", (event) => {
+    if (event.key === "Tab") return cerrarCalendario();
+    event.stopPropagation();
+    const { campo, marcado } = calendario;
+    const pasos = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+    if (event.key in pasos) {
+      event.preventDefault();
+      moverCalendario(moverDiaIso(marcado, pasos[event.key], campo.min, campo.max));
+    } else if (event.key === "PageUp" || event.key === "PageDown") {
+      event.preventDefault();
+      pasarMesCalendario(event.key === "PageUp" ? -1 : 1);
+    } else if ((event.key === "Enter" || event.key === " ") && event.target.closest(".calendario__rejilla")) {
+      event.preventDefault();
+      elegirDiaCalendario(marcado);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      cerrarCalendario({ volver: true });
+    }
+  });
+  document.addEventListener("mousedown", (event) => {
+    if (calendario.campo && event.target !== calendario.campo && !calendario.ancla?.contains(event.target)) cerrarCalendario();
+  });
+  addEventListener("scroll", (event) => {
+    const { ancla } = calendario;
+    if (!ancla || panel.contains(event.target)) return;
+    const { top, left } = ancla.getBoundingClientRect();
+    if (Math.abs(top - calendario.top) > 2 || Math.abs(left - calendario.left) > 2) cerrarCalendario();
+  }, { capture: true, passive: true });
+  addEventListener("resize", () => cerrarCalendario());
+  addEventListener("blur", () => cerrarCalendario());
+}
+
+function abrirCalendario(campo, ancla = campo) {
+  if (!calendario) crearCalendario();
+  if (calendario.campo === campo) return cerrarCalendario({ volver: true });
+  cerrarCalendario();
+  cerrarDesplegable();
+  soltarRotulo();
+  Object.assign(calendario, { campo, ancla });
+  const pareja = parejaDeFecha(campo);
+  // Sin fecha, empiezo donde tenga sentido: en la vuelta, desde la ida.
+  const desdeOtro = pareja && campo === pareja[1] ? pareja[0].value : "";
+  const inicio = campo.value || desdeOtro || hoy();
+  calendario.marcado = moverDiaIso(inicio, 0, campo.min, campo.max);
+  const { panel, semana, antes, despues, hoy: botonHoy } = calendario;
+  // Lunes primero, con el nombre del día en el idioma de la extensión.
+  const corto = new Intl.DateTimeFormat(localeActual(), { weekday: "narrow" });
+  semana.replaceChildren(...Array.from({ length: 7 }, (_, i) => {
+    const letra = document.createElement("span");
+    letra.textContent = corto.format(new Date(2026, 10, 30 + i));
+    return letra;
+  }));
+  antes.setAttribute("aria-label", tr("cristalFecha.antes"));
+  despues.setAttribute("aria-label", tr("cristalFecha.despues"));
+  botonHoy.textContent = tr("cristalFecha.hoy");
+  botonHoy.hidden = Boolean((campo.min && hoy() < campo.min) || (campo.max && hoy() > campo.max));
+  panel.setAttribute("aria-label", campo.getAttribute("aria-label") ?? tr("cristalFecha.titulo"));
+  panel.hidden = false;
+  pintarCalendario();
+  colocarCalendario();
+  restartAnimation(panel, "is-entra");
+  calendario.rejilla.querySelector(".is-marcado")?.focus({ preventScroll: true });
+}
+
+// Tiene que caber entero: una lista se puede desplazar por dentro, un mes no.
+// Debajo del campo si cabe; si no, encima, y si tampoco, donde quepa más.
+function colocarCalendario() {
+  const { panel, ancla } = calendario;
+  const rect = ancla.getBoundingClientRect();
+  Object.assign(calendario, { top: rect.top, left: rect.left });
+  const { offsetWidth: ancho, offsetHeight: alto } = panel;
+  const debajo = innerHeight - rect.bottom - 10;
+  const encima = rect.top - 10;
+  const arriba = alto > debajo && encima > debajo;
+  const y = arriba ? Math.max(rect.top - 4 - alto, 6) : Math.min(rect.bottom + 4, innerHeight - alto - 6);
+  const x = Math.min(Math.max(rect.left, 6), innerWidth - ancho - 6);
+  panel.style.translate = `${Math.round(x)}px ${Math.round(Math.max(y, 6))}px`;
+  panel.classList.toggle("is-arriba", arriba);
+}
+
+function pintarCalendario(paso = 0) {
+  const { campo, marcado, titulo, rejilla, antes, despues, pista } = calendario;
+  const [anio, mes] = marcado.split("-").map(Number);
+  Object.assign(calendario, { anio, mes });
+  const nombre = new Intl.DateTimeFormat(localeActual(), { month: "long", year: "numeric" }).format(new Date(anio, mes - 1, 1));
+  titulo.textContent = nombre.charAt(0).toLocaleUpperCase(localeActual()) + nombre.slice(1);
+  const atras = mesVecino(anio, mes, -1);
+  const alante = mesVecino(anio, mes, 1);
+  antes.disabled = !mesConDias(atras.anio, atras.mes, campo.min, campo.max);
+  despues.disabled = !mesConDias(alante.anio, alante.mes, campo.min, campo.max);
+  const largo = new Intl.DateTimeFormat(localeActual(), { weekday: "long", day: "numeric", month: "long" });
+  // Con ida y vuelta mandan los dos extremos del rango, no el día suelto.
+  const elegido = parejaDeFecha(campo) ? "" : campo.value;
+  rejilla.replaceChildren(...rejillaMes(anio, mes, { min: campo.min, max: campo.max, elegido }).map((d, i) => {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "calendario__dia";
+    boton.dataset.iso = d.iso;
+    boton.textContent = d.dia;
+    boton.tabIndex = d.iso === marcado ? 0 : -1;
+    boton.disabled = d.apagado;
+    boton.style.setProperty("--i", i);
+    boton.setAttribute("aria-label", largo.format(new Date(anio, Number(d.iso.slice(5, 7)) - 1, d.dia)));
+    boton.classList.toggle("is-fuera", d.fuera);
+    boton.classList.toggle("is-hoy", d.hoy);
+    boton.classList.toggle("is-elegido", d.elegido);
+    boton.classList.toggle("is-marcado", d.iso === marcado);
+    if (d.elegido) boton.setAttribute("aria-pressed", "true");
+    return boton;
+  }));
+  rangoCalendario();
+  const pareja = parejaDeFecha(campo);
+  pista.textContent = pareja ? tr(campo === pareja[0] ? "cristalFecha.ida" : "cristalFecha.vuelta") : "";
+  if (paso && !sinMovimiento.matches) restartAnimation(rejilla, paso < 0 ? "is-pasa-atras" : "is-pasa-alante");
+}
+
+// El tramo del viaje, de la ida a la vuelta. Pasando el ratón mientras eliges
+// la vuelta, se estira hasta ese día para que veas cómo queda.
+function rangoCalendario(encima = "") {
+  const pareja = parejaDeFecha(calendario.campo);
+  let desde = pareja?.[0].value ?? "";
+  let hasta = pareja?.[1].value ?? "";
+  if (pareja && encima && calendario.campo === pareja[1] && desde && encima >= desde) hasta = encima;
+  const dias = rejillaMes(calendario.anio, calendario.mes, { desde, hasta });
+  for (const [i, boton] of [...calendario.rejilla.children].entries()) {
+    boton.classList.toggle("is-rango", dias[i].enRango);
+    boton.classList.toggle("is-inicio", dias[i].inicio);
+    boton.classList.toggle("is-fin", dias[i].fin);
+  }
+}
+
+function moverCalendario(iso) {
+  if (!iso) return;
+  const mismoMes = iso.slice(0, 7) === calendario.marcado.slice(0, 7);
+  const paso = iso < calendario.marcado ? -1 : 1;
+  calendario.marcado = iso;
+  if (mismoMes) {
+    for (const boton of calendario.rejilla.children) {
+      const es = boton.dataset.iso === iso;
+      boton.classList.toggle("is-marcado", es);
+      boton.tabIndex = es ? 0 : -1;
+    }
+  } else {
+    pintarCalendario(paso);
+  }
+  calendario.rejilla.querySelector(".is-marcado")?.focus({ preventScroll: true });
+}
+
+function pasarMesCalendario(paso) {
+  const { campo, marcado } = calendario;
+  const destino = mesVecino(calendario.anio, calendario.mes, paso);
+  if (!mesConDias(destino.anio, destino.mes, campo.min, campo.max)) return;
+  // El mismo día del otro mes, o el último si no lo tiene (31 de marzo → 30 de abril).
+  const ultimo = new Date(destino.anio, destino.mes, 0).getDate();
+  const dia = Math.min(Number(marcado.slice(8)), ultimo);
+  const iso = `${destino.anio}-${String(destino.mes).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
+  calendario.marcado = moverDiaIso(iso, 0, campo.min, campo.max);
+  pintarCalendario(paso);
+  calendario.rejilla.querySelector(".is-marcado")?.focus({ preventScroll: true });
+}
+
+function elegirDiaCalendario(iso) {
+  const { campo } = calendario;
+  if ((campo.min && iso < campo.min) || (campo.max && iso > campo.max)) return;
+  if (campo.value !== iso) {
+    campo.value = iso;
+    campo.dispatchEvent(new Event("input", { bubbles: true }));
+    campo.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  const pareja = parejaDeFecha(campo);
+  // Puesta la ida, sigo en la vuelta sin cerrar: el panel se queda donde está.
+  if (pareja && campo === pareja[0] && calendario.panel.isConnected) {
+    calendario.campo = pareja[1];
+    calendario.ancla = pareja[1];
+    const vuelta = pareja[1].value;
+    calendario.marcado = moverDiaIso(vuelta && vuelta >= iso ? vuelta : iso, 0, pareja[1].min, pareja[1].max);
+    pintarCalendario();
+    restartAnimation(calendario.pista, "is-cambia");
+    calendario.rejilla.querySelector(".is-marcado")?.focus({ preventScroll: true });
+    return;
+  }
+  const elegido = calendario.rejilla.querySelector(`[data-iso="${iso}"]`);
+  if (!elegido || sinMovimiento.matches) return cerrarCalendario({ volver: true });
+  // Un golpecito en el día antes de cerrar, para que se vea qué has elegido.
+  for (const boton of calendario.rejilla.children) boton.classList.toggle("is-elegido", boton === elegido);
+  restartAnimation(elegido, "is-golpe");
+  setTimeout(() => {
+    if (calendario.campo === campo) cerrarCalendario({ volver: true });
+  }, 170);
+}
+
+function cerrarCalendario({ volver = false } = {}) {
+  const ancla = calendario?.ancla;
+  if (!calendario?.campo) return;
+  calendario.campo = null;
+  calendario.ancla = null;
+  calendario.panel.hidden = true;
+  if (volver && ancla?.isConnected) ancla.focus({ preventScroll: true });
+}
+
+// Para todos los campos de fecha del popup, también los que se crean luego
+// (la tira de días de un gasto, lo pendiente). Escribir a mano sigue igual.
+function esFechaCristal(nodo) {
+  return nodo instanceof HTMLInputElement && nodo.type === "date" && !nodo.disabled && !nodo.readOnly;
+}
+
+document.addEventListener("click", (event) => {
+  if (!esFechaCristal(event.target)) return;
+  event.preventDefault();
+  abrirCalendario(event.target);
+}, true);
+
+document.addEventListener("keydown", (event) => {
+  if (!esFechaCristal(event.target)) return;
+  if ((event.altKey && event.key === "ArrowDown") || event.key === "F4" || event.key === " ") {
+    event.preventDefault();
+    event.stopPropagation();
+    abrirCalendario(event.target);
+  }
+}, true);
+
 // Cada letra va en su pieza para poder girarla sola. Si cambias otra vez a
 // medias, las piezas viejas ya no están en el botón y sus vueltas no pintan nada.
 const PANEL_PASO = 55;
@@ -12650,11 +12930,7 @@ function onHastaAviso() {
   const vuelta = viajeActivo(viajes)?.presupuesto?.hasta;
   el.avisoFecha.min = hoy();
   el.avisoFecha.value = vuelta && vuelta >= hoy() ? vuelta : "";
-  try {
-    el.avisoFecha.showPicker();
-  } catch {
-    el.avisoFecha.focus();
-  }
+  abrirCalendario(el.avisoFecha, el.avisoHasta);
 }
 
 function onFechaAviso() {

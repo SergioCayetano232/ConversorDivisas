@@ -410,6 +410,56 @@ function hoy() {
   return isoLocal(new Date());
 }
 
+// Con new Date(a, m, d + n) y no sumando milisegundos: el día del cambio de
+// hora tiene 23 horas y me saltaba uno.
+function sumarDiasIso(iso, n) {
+  const [a, m, d] = iso.split("-").map(Number);
+  return isoLocal(new Date(a, m - 1, d + n));
+}
+
+function mesVecino(anio, mes, paso) {
+  const f = new Date(anio, mes - 1 + paso, 1);
+  return { anio: f.getFullYear(), mes: f.getMonth() + 1 };
+}
+
+// El calendario de cristal: siempre seis semanas de lunes a domingo, que si
+// no el panel cambia de alto al pasar de mes y el botón de la flecha se escapa.
+function rejillaMes(anio, mes, { min = "", max = "", elegido = "", desde = "", hasta = "", hoyIso = hoy() } = {}) {
+  const primero = new Date(anio, mes - 1, 1);
+  const lunes = sumarDiasIso(isoLocal(primero), -((primero.getDay() + 6) % 7));
+  // Un rango al revés (vuelta antes de la ida) no lo pinto: ya se queja el formulario.
+  const conRango = Boolean(desde && hasta && desde <= hasta);
+  return Array.from({ length: 42 }, (_, i) => {
+    const iso = sumarDiasIso(lunes, i);
+    return {
+      iso,
+      dia: Number(iso.slice(8)),
+      fuera: Number(iso.slice(5, 7)) !== mes,
+      apagado: Boolean((min && iso < min) || (max && iso > max)),
+      hoy: iso === hoyIso,
+      elegido: iso === elegido,
+      enRango: conRango && iso >= desde && iso <= hasta,
+      inicio: conRango && iso === desde,
+      fin: conRango && iso === hasta,
+    };
+  });
+}
+
+// Si el mes entero queda fuera de min/max, la flecha no lleva a ninguna parte.
+function mesConDias(anio, mes, min = "", max = "") {
+  const primero = `${anio}-${String(mes).padStart(2, "0")}-01`;
+  const ultimo = sumarDiasIso(isoLocal(new Date(anio, mes, 1)), -1);
+  return !(max && primero > max) && !(min && ultimo < min);
+}
+
+// Con las flechas: se queda en el borde en vez de saltar a un día que no vale.
+function moverDiaIso(iso, n, min = "", max = "") {
+  const nuevo = sumarDiasIso(iso, n);
+  if (min && nuevo < min) return min;
+  if (max && nuevo > max) return max;
+  return nuevo;
+}
+
 // El BCE saca las tasas una vez al día laborable, sobre las cuatro de la tarde.
 // Guardo el día en que pedí los datos y los doy por buenos mientras siga siendo
 // el mismo día: un TTL de horas me haría pedir de madrugada para nada.
