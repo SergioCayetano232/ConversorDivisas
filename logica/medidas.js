@@ -1232,6 +1232,44 @@ function textoCama(leido) {
   return `🛏️ ${nombre(cama)} ≈ ${otras.join(" · ")}`;
 }
 
+// "cd a4", "cd letter" o "cd papel usd": EE. UU., Canadá y parte de América
+// imprimen en Letter, un poco más ancho y más corto que el A4. Si no lo cambias,
+// la impresora del hotel se queda pidiendo papel.
+const PAPELES = {
+  A3: [297, 420], A4: [210, 297], A5: [148, 210], A6: [105, 148],
+  Letter: [215.9, 279.4], Legal: [215.9, 355.6], Tabloid: [279.4, 431.8],
+};
+const PAPEL_LETTER = new Set(["USD", "CAD", "MXN", "PHP", "CLP", "COP", "VES", "GTQ", "CRC", "DOP"]);
+
+const HAY_PAPEL = /^\s*(?:(?:papel|paper|folio)(?:\s+(a[3-6]|letter|carta|legal|oficio|tabloid))?(?:\s+([a-z]{3}))?|(a[3-6]|letter|legal|tabloid))\s*$/i;
+
+function leerPapel(texto) {
+  const m = String(texto ?? "").match(HAY_PAPEL);
+  if (!m) return null;
+  const dicho = (m[1] ?? m[3])?.toLowerCase() ?? null;
+  const tam = dicho ? { carta: "Letter", oficio: "Legal" }[dicho] ?? Object.keys(PAPELES).find((k) => k.toLowerCase() === dicho) : null;
+  const code = m[2]?.toUpperCase() ?? null;
+  if (code && !isValidCode(code)) return null;
+  if (tam && code) return null;
+  return { tam: tam ?? null, code };
+}
+
+function textoPapel(leido, codeSiNo) {
+  if (!leido) return "";
+  const cifra = (n, d) => n.toLocaleString(localeActual(), { maximumFractionDigits: d });
+  const mm = ([a, l]) => `${cifra(a, 0)}×${cifra(l, 0)} mm`;
+  if (leido.tam) {
+    const [a, l] = PAPELES[leido.tam];
+    const base = `📄 ${leido.tam} = ${mm([a, l])} · ${cifra(a / 25.4, 1)}×${cifra(l / 25.4, 1)} in`;
+    if (leido.tam === "A4") return `${base} · ${tr("papel.enLetter", { medida: mm(PAPELES.Letter) })}`;
+    if (leido.tam === "Letter") return `${base} · ${tr("papel.aquiA4", { medida: mm(PAPELES.A4) })}`;
+    return base;
+  }
+  const code = leido.code ?? codeSiNo;
+  const letter = PAPEL_LETTER.has(code);
+  return `${banderaDivisa(code)} 📄 ${tr(letter ? "papel.usanLetter" : "papel.usanA4", { medida: mm(letter ? PAPELES.Letter : PAPELES.A4) })}`;
+}
+
 // "cd 100 mbps", para saber si el wifi del hotel da para algo. Megabits, no
 // megabytes: ocho veces menos de lo que parece. El GB, de 1000 MB, como el operador.
 // "cd 20000 mah": si la batería externa puede subir al avión. Las aerolíneas
