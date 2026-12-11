@@ -24,6 +24,7 @@ for (const trozo of TROZOS) {
 // Lo que usan los tests. En el navegador no hace falta exportar nada: todo está
 // en el ámbito global, y así no hay que montar un build.
 module.exports = {
+  OFERTA_MAX, leerOferta, nombreOferta, textoOferta,
   datosTarjeta, anadidoConvertido, piezasGrafico,
   preguntaOjo, OJO_CLAVADO, OJO_CERCA, notaOjo, rachaOjo,
   NOTA_MAX, limpiarNota, cambiarNota,

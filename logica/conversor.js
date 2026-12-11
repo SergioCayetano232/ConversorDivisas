@@ -384,6 +384,71 @@ function unidadTamano(u) {
   return "ud";
 }
 
+// "cd 3x2 4,50", "cd 2ª al 50 % 12" o "cd bogo 5 usd": a cuánto sale cada una
+// con la oferta. "3x2" a secas sigue siendo la cuenta, 6: sin precio detrás no
+// sé si es una oferta o una multiplicación. Con "por" no hay duda.
+const OFERTA_MAX = 10;
+
+function leerOferta(texto) {
+  let t = String(texto ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+  let code = null;
+  const conCode = t.match(/ ([a-z]{3})$/);
+  if (conCode && isValidCode(conCode[1].toUpperCase())) {
+    code = conCode[1].toUpperCase();
+    t = t.slice(0, -4);
+  }
+  // "3 por 2" acaba en número y no es un precio: primero lo pruebo entero.
+  let precio = null;
+  let oferta = partesOferta(t, false);
+  const conPrecio = t.match(/ (\d+(?:[.,]\d+)*)$/);
+  if (!oferta && conPrecio) {
+    precio = leerNumero(conPrecio[1]);
+    if (!(precio > 0)) return null;
+    oferta = partesOferta(t.slice(0, -conPrecio[0].length), true);
+  }
+  if (!oferta) return null;
+  const { lleva, paga } = oferta;
+  if (!(paga >= 1 && paga < lleva && lleva <= OFERTA_MAX)) return null;
+  return { lleva, paga, precio, code };
+}
+
+function partesOferta(t, conPrecio) {
+  const nxm = t.match(/^(\d{1,2}) ?(x|×|por|for) ?(\d{1,2})$/);
+  const segunda = t.match(/^(?:2 ?[ªaº]?|segunda)(?: unidad)? al? (\d{1,3}) ?%$/) ?? t.match(/^2nd (?:at )?(\d{1,3}) ?% ?off$/);
+  if (nxm) {
+    if (/^[x×]$/.test(nxm[2]) && !conPrecio) return null;
+    return { lleva: Number(nxm[1]), paga: Number(nxm[3]) };
+  }
+  if (segunda) {
+    // "2ª al 50 %" pagas la segunda a la mitad; "2nd 50% off", igual.
+    const pct = Number(segunda[1]);
+    if (pct >= 100) return null;
+    return { lleva: 2, paga: 1 + (t.startsWith("2nd") ? 100 - pct : pct) / 100 };
+  }
+  return t === "bogo" ? { lleva: 2, paga: 1 } : null;
+}
+
+function nombreOferta({ lleva, paga }) {
+  if (Number.isInteger(paga)) return `${lleva}x${paga}`;
+  return tr("oferta.segunda", { pct: tr("pct", { n: numeros({ maximumFractionDigits: 0 }).format((paga - 1) * 100) }) });
+}
+
+function textoOferta(leido, code = null, tuya = null, tasa = null) {
+  const { lleva, paga, precio } = leido;
+  const menos = tr("pct", { n: numeros({ maximumFractionDigits: 0 }).format((1 - paga / lleva) * 100) });
+  const nombre = nombreOferta(leido);
+  if (!precio) return `🏷️ ${tr("oferta.sinPrecio", { oferta: nombre, menos, n: lleva })}`;
+  const dinero = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const total = Math.round(precio * paga * 100) / 100;
+  const cada = Math.round((total / lleva) * 100) / 100;
+  const partes = [tr("oferta.conPrecio", {
+    oferta: nombre, precio: dinero.format(precio), n: lleva,
+    total: `${dinero.format(total)}${code ? ` ${code}` : ""}`, cada: dinero.format(cada), menos,
+  })];
+  if (code && tuya && code !== tuya && tasa > 0) partes.push(tr("oferta.enLaTuya", { cada: `${dinero.format(cada * tasa)} ${tuya}` }));
+  return `🏷️ ${partes.join(" · ")}`;
+}
+
 // "500 g", "1,5 l", "6 x 330 ml" o "12": sin unidad son unidades, los huevos o
 // las latas. El "6 x" va con la cuenta de siempre.
 function leerTamano(texto) {
