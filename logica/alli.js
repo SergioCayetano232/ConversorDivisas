@@ -50,6 +50,44 @@ function textoPropina(code, cuenta = null) {
   return `${banderaDivisa(code)} ${partes.join(" · ")}`;
 }
 
+// "cd paracetamol", "cd ibuprofeno usd" o "cd farmacia": cómo pedirlos allí.
+// El nombre que pone la caja y la marca que te van a dar. Solo los países que
+// tengo claros; en la zona euro se llaman igual que aquí.
+const MEDICINAS = {
+  USD: { paracetamol: ["Acetaminophen", "Tylenol"], ibuprofeno: ["Ibuprofen", "Advil, Motrin"], nota: "mg" },
+  CAD: { paracetamol: ["Acetaminophen", "Tylenol"], ibuprofeno: ["Ibuprofen", "Advil, Motrin"] },
+  GBP: { paracetamol: ["Paracetamol", "Panadol"], ibuprofeno: ["Ibuprofen", "Nurofen"], nota: "cajas" },
+  AUD: { paracetamol: ["Paracetamol", "Panadol"], ibuprofeno: ["Ibuprofen", "Nurofen"] },
+  NZD: { paracetamol: ["Paracetamol", "Panadol"], ibuprofeno: ["Ibuprofen", "Nurofen"] },
+  JPY: { paracetamol: ["アセトアミノフェン «asetoaminofen»", "Tylenol A"], ibuprofeno: ["イブプロフェン «ibupurofen»", "EVE"] },
+  KRW: { paracetamol: ["아세트아미노펜 «aseteuaminopen»", "타이레놀 Tylenol"], ibuprofeno: ["이부프로펜 «ibupeuropen»", "부루펜 Brufen"] },
+  MXN: { paracetamol: ["Paracetamol", "Tempra, Tylenol"], ibuprofeno: ["Ibuprofeno", "Advil, Motrin"] },
+  INR: { paracetamol: ["Paracetamol", "Crocin, Dolo"], ibuprofeno: ["Ibuprofen", "Brufen"] },
+  EUR: { igual: true },
+};
+
+const HAY_MEDICINA = /^\s*(paracetamol|acetaminophen|ibuprofeno|ibuprofen|farmacia|pharmacy|medicinas?|medicamentos?|medicines?)(?:\s+([a-z]{3}))?\s*$/i;
+
+function leerMedicina(texto) {
+  const m = String(texto ?? "").match(HAY_MEDICINA);
+  if (!m) return null;
+  const code = m[2]?.toUpperCase() ?? null;
+  if (code && !isValidCode(code)) return null;
+  const palabra = m[1].toLowerCase();
+  const cual = /^(paracetamol|acetaminophen)$/.test(palabra) ? "paracetamol" : /^ibuprofen/.test(palabra) ? "ibuprofeno" : null;
+  return { code, cual };
+}
+
+function textoMedicina({ cual = null }, code) {
+  const datos = MEDICINAS[code];
+  if (!datos) return "";
+  if (datos.igual) return `${banderaDivisa(code)} 💊 ${tr("medicina.igual")}`;
+  const cuales = cual ? [cual] : ["paracetamol", "ibuprofeno"];
+  const partes = cuales.map((c) => tr("medicina.linea", { que: tr(`medicina.${c}`), nombre: datos[c][0], marca: datos[c][1] }));
+  if (datos.nota && (!cual || cual === "paracetamol")) partes.push(tr(`medicina.nota.${datos.nota}`));
+  return `${banderaDivisa(code)} 💊 ${partes.join(" · ")}`;
+}
+
 // "cd tasa turística", "cd tasa turística lisboa 5": lo que te cobra el hotel
 // aparte por noche. Es de cada ciudad y no del país, así que solo van las que
 // he podido comprobar a diciembre de 2026; Budapest y Praga no las tenía claras.
