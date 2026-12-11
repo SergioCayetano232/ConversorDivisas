@@ -50,6 +50,46 @@ function textoPropina(code, cuenta = null) {
   return `${banderaDivisa(code)} ${partes.join(" · ")}`;
 }
 
+// "cd alcohol": desde qué edad allí, si se puede beber en la calle y lo que
+// pilla de nuevas (dónde lo venden, a qué horas). calle: true se puede, false
+// no, null depende del sitio. La nota, solo donde hay algo que saber.
+const ALCOHOL = {
+  EUR: ["18", null, "euro"], USD: ["21", false], CAD: ["18-19", false, "canada"], GBP: ["18", true, "zonas"],
+  JPY: ["20", true], KRW: ["19", true], CNY: ["18", true], HKD: ["18", true], TWD: ["18", true],
+  THB: ["20", null, "horas"], VND: ["18", true], PHP: ["18", null], SGD: ["18", null, "noche"],
+  MYR: ["21", false], IDR: ["21", false, "tiendas"], INR: ["18-25", false, "secos"], LKR: ["21", false, "poya"],
+  NPR: ["18", null], AUD: ["18", null, "zonas"], NZD: ["18", null, "zonas"], MXN: ["18", false],
+  BRL: ["18", true], ARS: ["18", null], CLP: ["18", false], PEN: ["18", false, "ley"], COP: ["18", false, "ley"],
+  CRC: ["18", false], DOP: ["18", null], GTQ: ["18", false], UYU: ["18", null], BOB: ["18", false],
+  TRY: ["18", null, "turquia"], ILS: ["18", null], JOD: ["18", false, "licencia"], EGP: ["21", false, "licencia"],
+  MAD: ["18", false, "licencia"], TND: ["18", false, "licencia"], AED: ["21", false, "licencia"],
+  QAR: ["21", false, "licencia"], SAR: [null, false, "prohibido"], ZAR: ["18", false], KES: ["18", false],
+  SEK: ["18-20", false, "systembolaget"], NOK: ["18-20", false, "vinmonopolet"], ISK: ["20", false, "vinbudin"],
+  DKK: ["16-18", true, "dinamarca"], CHF: ["16-18", true, "suiza"], PLN: ["18", false], CZK: ["18", null],
+  HUF: ["18", null], RON: ["18", false], GEL: ["18", true], RSD: ["18", true],
+};
+
+const HAY_ALCOHOL = /^\s*(?:alcohol|beber|bebida|drinking|drinks?|cervezas?|beers?)(?:\s+([a-z]{3}))?\s*$/i;
+
+function leerAlcohol(texto) {
+  const m = String(texto ?? "").match(HAY_ALCOHOL);
+  if (!m) return null;
+  const code = m[1]?.toUpperCase() ?? null;
+  if (code && !isValidCode(code)) return null;
+  return { code };
+}
+
+function textoAlcohol(code) {
+  const datos = ALCOHOL[code];
+  if (!datos) return "";
+  const [edad, calle, nota] = datos;
+  const partes = [];
+  if (edad) partes.push(tr("alcohol.edad", { edad }));
+  if (calle !== null) partes.push(tr(calle ? "alcohol.calleSi" : "alcohol.calleNo"));
+  if (nota) partes.push(tr(`alcohol.nota.${nota}`));
+  return `${banderaDivisa(code)} 🍺 ${partes.join(" · ")}`;
+}
+
 // "cd paracetamol", "cd ibuprofeno usd" o "cd farmacia": cómo pedirlos allí.
 // El nombre que pone la caja y la marca que te van a dar. Solo los países que
 // tengo claros; en la zona euro se llaman igual que aquí.
