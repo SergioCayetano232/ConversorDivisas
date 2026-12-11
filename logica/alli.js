@@ -50,6 +50,49 @@ function textoPropina(code, cuenta = null) {
   return `${banderaDivisa(code)} ${partes.join(" · ")}`;
 }
 
+// "cd planta", "cd planta 3 usd" o "cd floor b1": cómo cuentan las plantas allí.
+// base 1: la de la calle ya es la 1 (EE. UU., Japón, Chile…), así que su 3 es
+// tu 2ª. base 0: como aquí, la baja y luego la 1. Lo que dice el ascensor de
+// allí lo paso a como lo cuentas tú, que es lo que no se entiende al llegar.
+const PLANTAS = {
+  USD: [1, "trece"], CAD: [1, "trece"], JPY: [1], KRW: [1, "coreaF"], CNY: [1, "cuatro"], TWD: [1, "cuatro"],
+  SGD: [1, "cuatro"], HKD: [0, "cuatro"], THB: [1], PHP: [1], CLP: [1], COP: [1], PEN: [1], NOK: [1], ISK: [1],
+  EUR: [0, "euro"], GBP: [0, "uk"], AUD: [0], NZD: [0], INR: [0], MXN: [0, "pb"], ARS: [0, "pb"], BRL: [0, "terreo"],
+  TRY: [0], CHF: [0], DKK: [0], PLN: [0], CZK: [0], HUF: [0], ILS: [0],
+};
+
+const HAY_PLANTA = /^\s*(?:plantas?|floors?)(?:\s+(b?\d{1,3}))?(?:\s+([a-z]{3}))?\s*$/i;
+
+function leerPlanta(texto) {
+  const m = String(texto ?? "").match(HAY_PLANTA);
+  if (!m) return null;
+  const code = m[2]?.toUpperCase() ?? null;
+  if (code && !isValidCode(code)) return null;
+  if (!m[1]) return { code, numero: null, sotano: false };
+  const sotano = /^b/i.test(m[1]);
+  const numero = Number(m[1].replace(/^b/i, ""));
+  if (!(numero >= 1)) return null;
+  return { code, numero, sotano };
+}
+
+function textoPlanta({ numero = null, sotano = false }, code) {
+  const datos = PLANTAS[code];
+  if (!datos) return "";
+  const [base, nota] = datos;
+  const partes = [];
+  if (sotano) {
+    partes.push(tr("planta.sotano", { n: numero, menos: -numero }));
+  } else if (numero === null) {
+    partes.push(tr(base ? "planta.base1" : "planta.base0"));
+  } else {
+    // Con base 1, su 1 es tu baja y su 3, tu 2ª.
+    const tuya = numero - base;
+    partes.push(tuya === 0 ? tr("planta.esLaBaja", { n: numero }) : tr(base ? "planta.esLa" : "planta.igual", { n: numero, tuya }));
+  }
+  if (nota && !sotano) partes.push(tr(`planta.nota.${nota}`));
+  return `${banderaDivisa(code)} 🛗 ${partes.join(" · ")}`;
+}
+
 // "cd alcohol": desde qué edad allí, si se puede beber en la calle y lo que
 // pilla de nuevas (dónde lo venden, a qué horas). calle: true se puede, false
 // no, null depende del sitio. La nota, solo donde hay algo que saber.
