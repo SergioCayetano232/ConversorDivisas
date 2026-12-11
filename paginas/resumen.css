@@ -454,7 +454,7 @@
 .formato {
   position: relative;
   display: inline-grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1fr 1fr;
   padding: 3px;
   border: 1px solid var(--borde);
   border-radius: 999px;
@@ -476,8 +476,28 @@
   pointer-events: none;
 }
 
-.formato.is-historia .formato__marca {
+.formato.is-dos {
+  grid-template-columns: 1fr 1fr;
+}
+
+.formato.is-dos .formato__marca {
+  width: calc(50% - 3px);
+}
+
+.formato .formato__marca {
+  width: calc(100% / 3 - 2px);
+}
+
+.formato[data-elegido="historia"] .formato__marca {
   translate: 100% 0;
+}
+
+.formato[data-elegido="embarque"] .formato__marca {
+  translate: 200% 0;
+}
+
+.formato__opcion[hidden] {
+  display: none;
 }
 
 .formato__opcion {
@@ -525,6 +545,13 @@
   height: 14px;
 }
 
+/* La de embarque: el billete con su troquel a rayas. */
+.formato__forma--embarque {
+  height: 12px;
+  background: linear-gradient(to bottom, transparent 62%, currentColor 62% 70%, transparent 70%) no-repeat;
+  border-top-width: 3px;
+}
+
 .formato__opcion[aria-checked="true"] .formato__forma {
   background: color-mix(in srgb, currentColor 35%, transparent);
   scale: 1.08;
@@ -546,6 +573,19 @@
     radial-gradient(65% 35% at 95% 62%, color-mix(in srgb, var(--tono) 15%, transparent), transparent 70%),
     radial-gradient(60% 34% at 83% 100%, color-mix(in srgb, var(--tono) 19%, transparent), transparent 70%),
     var(--postal-fondo);
+}
+
+/* La de embarque es el mismo canvas de la imagen: sin el padding ni el fondo
+   de la postal, que ya los trae dibujados. */
+.postal--embarque {
+  padding: 0;
+  background: #0B0E13;
+}
+
+.postal__lienzo {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .postal.is-sin-estirar {

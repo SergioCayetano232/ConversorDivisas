@@ -470,8 +470,32 @@ const FORMATOS_TARJETA = { postal: 1350, historia: 1920 };
 
 function medidasTarjeta(formato) {
   const ancho = 1080;
+  // La de embarque mide como la postal, pero es otro dibujo: no se estira.
+  if (formato === "embarque") return { ancho, alto: FORMATOS_TARJETA.postal, arriba: 0, formato };
   const alto = FORMATOS_TARJETA[formato] ?? FORMATOS_TARJETA.postal;
   return { ancho, alto, arriba: (alto - FORMATOS_TARJETA.postal) / 2, formato: alto === FORMATOS_TARJETA.historia ? "historia" : "postal" };
+}
+
+// El código de barras de la tarjeta de embarque: sale del nombre y las fechas,
+// así el mismo viaje lleva siempre el mismo y dos viajes no se parecen. No se
+// lee con nada; con un FNV de 32 bits para que cambie mucho con poco.
+const BARRAS_EMBARQUE = 46;
+
+function barrasEmbarque(semilla, n = BARRAS_EMBARQUE) {
+  let h = 2166136261;
+  const siguiente = () => {
+    h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0;
+    h = Math.imul(h ^ (h >>> 13), 3266489917) >>> 0;
+    return (h ^= h >>> 16) >>> 0;
+  };
+  for (const c of String(semilla ?? "")) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0;
+  // Las de los extremos, finas y juntas, como el arranque de un código de verdad.
+  const borde = [{ barra: 1, hueco: 1 }, { barra: 1, hueco: 2 }];
+  const medio = Array.from({ length: Math.max(n - 4, 0) }, () => {
+    const r = siguiente();
+    return { barra: 1 + (r % 4), hueco: 1 + ((r >>> 8) % 3) };
+  });
+  return [...borde, ...medio, ...borde.slice().reverse()];
 }
 
 // La postal del viaje se ladea hacia donde está el ratón, como una de verdad

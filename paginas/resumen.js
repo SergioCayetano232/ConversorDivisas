@@ -95,6 +95,21 @@ function montarPiezas(t) {
     presupuesto,
     pie,
     matasellos: matasellos(t.nombre, t.hasta),
+    embarque: {
+      de: t.total.to,
+      a: t.destino,
+      deNombre: nombreDe(t.total.to),
+      // El nombre del país ya lleva su bandera; el de la divisa, no.
+      aNombre: t.destino ? nombreDeDestino(t.destino) || `${banderaDivisa(t.destino)} ${nombreDe(t.destino)}` : "",
+      salida: fechaCorta(t.desde),
+      vuelta: fechaCorta(t.hasta),
+      dias: String(t.dias),
+      n: String(t.n),
+      media: t.media ? dinero(t.media.valor, t.media.to) : "—",
+      clase: t.categorias[0] ? `${emojiCategoria(t.categorias[0].categoria)} ${nombreCategoria(t.categorias[0].categoria)}` : "—",
+      semilla: `${t.nombre} ${t.desde} ${t.hasta}`,
+      ref: `CD·${t.total.to}${t.destino ?? ""}·${t.desde.replaceAll("-", "")}`,
+    },
   };
 }
 
@@ -341,31 +356,18 @@ function texto(ctx, cadena, x, y, ancho) {
   ctx.fillText(s, x, y);
 }
 
-// En historia el contenido es el mismo, bajado lo que sobra arriba: lo de
-// dentro sigue contando con ALTO, que es el alto de la postal.
-function dibujar(p, formato = formatoTarjeta) {
-  const m = medidasTarjeta(formato);
-  const lienzo = document.createElement("canvas");
-  lienzo.width = ANCHO;
-  lienzo.height = m.alto;
-  const ctx = lienzo.getContext("2d");
-  const util = ANCHO - MARGEN * 2;
-
+function pintarFondoTarjeta(ctx, alto, color, manchas) {
   ctx.fillStyle = FONDO;
-  ctx.fillRect(0, 0, ANCHO, m.alto);
-  // Las manchas de color, como en el fondo de las páginas. En la historia, una
-  // más abajo del todo, que si no la franja de abajo quedaba en negro.
-  const manchas = [[160, 120, 760, "40"], [1000, 900, 700, "26"], [300, 1400, 600, "1A"]].map(([x, y, r, a]) => [x, y + m.arriba, r, a]);
-  if (m.arriba) manchas.push([900, m.alto - 60, 640, "30"], [120, 40, 420, "1A"]);
+  ctx.fillRect(0, 0, ANCHO, alto);
   for (const [x, y, r, alfa] of manchas) {
     const mancha = ctx.createRadialGradient(x, y, 0, x, y, r);
-    mancha.addColorStop(0, `${p.color}${alfa}`);
-    mancha.addColorStop(1, `${p.color}00`);
+    mancha.addColorStop(0, `${color}${alfa}`);
+    mancha.addColorStop(1, `${color}00`);
     ctx.fillStyle = mancha;
-    ctx.fillRect(0, 0, ANCHO, m.alto);
+    ctx.fillRect(0, 0, ANCHO, alto);
   }
   // Y el grano, para que no parezca una plantilla.
-  const grano = ctx.getImageData(0, 0, ANCHO, m.alto);
+  const grano = ctx.getImageData(0, 0, ANCHO, alto);
   for (let i = 0; i < grano.data.length; i += 4) {
     const ruido = (Math.random() - 0.5) * 14;
     grano.data[i] += ruido;
@@ -373,6 +375,24 @@ function dibujar(p, formato = formatoTarjeta) {
     grano.data[i + 2] += ruido;
   }
   ctx.putImageData(grano, 0, 0);
+}
+
+// En historia el contenido es el mismo, bajado lo que sobra arriba: lo de
+// dentro sigue contando con ALTO, que es el alto de la postal.
+function dibujar(p, formato = formatoTarjeta) {
+  const m = medidasTarjeta(formato);
+  if (m.formato === "embarque" && p.embarque) return dibujarEmbarque(p);
+  const lienzo = document.createElement("canvas");
+  lienzo.width = ANCHO;
+  lienzo.height = m.alto;
+  const ctx = lienzo.getContext("2d");
+  const util = ANCHO - MARGEN * 2;
+
+  // Las manchas de color, como en el fondo de las páginas. En la historia, una
+  // más abajo del todo, que si no la franja de abajo quedaba en negro.
+  const manchas = [[160, 120, 760, "40"], [1000, 900, 700, "26"], [300, 1400, 600, "1A"]].map(([x, y, r, a]) => [x, y + m.arriba, r, a]);
+  if (m.arriba) manchas.push([900, m.alto - 60, 640, "30"], [120, 40, 420, "1A"]);
+  pintarFondoTarjeta(ctx, m.alto, p.color, manchas);
   ctx.translate(0, m.arriba);
 
   ctx.textBaseline = "alphabetic";
@@ -485,6 +505,177 @@ function dibujar(p, formato = formatoTarjeta) {
     texto(ctx, p.banderas, MARGEN, ALTO - MARGEN, util);
   }
   if (p.matasellos) dibujarMatasellos(ctx, p.matasellos, p.color);
+  return lienzo;
+}
+
+// La tarjeta de embarque, como la del móvil: la franja de arriba del color del
+// viaje, de tu divisa a la de allí en grande, los datos en dos filas, el
+// troquel con sus dos mordiscos y, debajo, la tarifa (el total) y el código.
+const PAPEL = "#121821";
+const BILLETE = { x: 60, y: 60, ancho: 960, alto: 1230, radio: 36, franja: 140, troquel: 880, mordisco: 34 };
+
+function dibujarEmbarque(p) {
+  const e = p.embarque;
+  const b = BILLETE;
+  const lienzo = document.createElement("canvas");
+  lienzo.width = ANCHO;
+  lienzo.height = ALTO;
+  const ctx = lienzo.getContext("2d");
+  pintarFondoTarjeta(ctx, ALTO, p.color, [[120, 80, 700, "38"], [1000, 1250, 760, "2A"]]);
+
+  // El billete va en otro lienzo para poder morderle el troquel sin agujerear el fondo.
+  const capa = document.createElement("canvas");
+  capa.width = ANCHO;
+  capa.height = ALTO;
+  const c = capa.getContext("2d");
+  c.fillStyle = PAPEL;
+  c.beginPath();
+  c.roundRect(b.x, b.y, b.ancho, b.alto, b.radio);
+  c.fill();
+  c.fillStyle = p.color;
+  c.beginPath();
+  c.roundRect(b.x, b.y, b.ancho, b.franja, [b.radio, b.radio, 0, 0]);
+  c.fill();
+  c.globalCompositeOperation = "destination-out";
+  for (const x of [b.x, b.x + b.ancho]) {
+    c.beginPath();
+    c.arc(x, b.troquel, b.mordisco, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.globalCompositeOperation = "source-over";
+  ctx.save();
+  ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
+  ctx.shadowBlur = 50;
+  ctx.shadowOffsetY = 18;
+  ctx.drawImage(capa, 0, 0);
+  ctx.restore();
+
+  const izq = b.x + 64;
+  const der = b.x + b.ancho - 64;
+  const util = der - izq;
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = FONDO;
+  ctx.font = `700 30px ${LETRA}`;
+  ctx.letterSpacing = "4px";
+  ctx.fillText(`✈  ${tr("embarque.titulo").toLocaleUpperCase(localeActual())}`, izq, b.y + 84);
+  ctx.textAlign = "right";
+  ctx.globalAlpha = 0.6;
+  ctx.font = `700 22px ${LETRA}`;
+  ctx.fillText("CONVERSORDIVISAS", der, b.y + 82);
+  ctx.globalAlpha = 1;
+  ctx.textAlign = "left";
+  ctx.letterSpacing = "0px";
+
+  // De dónde a dónde: los códigos como los de los aeropuertos.
+  const yRuta = 400;
+  ctx.fillStyle = TEXTO;
+  ctx.font = `700 150px ${MONO}`;
+  ctx.fillText(e.de, izq, yRuta);
+  const anchoDe = ctx.measureText(e.de).width;
+  let anchoA = 0;
+  if (e.a) {
+    ctx.textAlign = "right";
+    ctx.fillText(e.a, der, yRuta);
+    anchoA = ctx.measureText(e.a).width;
+    ctx.textAlign = "left";
+  }
+  // El avión en medio, sobre un arco a rayas, que vuela de una a otra.
+  const x0 = izq + anchoDe + 40;
+  const x1 = e.a ? der - anchoA - 40 : der;
+  const yArco = yRuta - 52;
+  ctx.strokeStyle = `${p.color}99`;
+  ctx.lineWidth = 4;
+  ctx.setLineDash([10, 12]);
+  ctx.beginPath();
+  ctx.moveTo(x0, yArco);
+  ctx.quadraticCurveTo((x0 + x1) / 2, yArco - 70, x1, yArco);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = p.color;
+  ctx.font = `400 60px ${LETRA}`;
+  ctx.textAlign = "center";
+  ctx.fillText("✈", (x0 + x1) / 2, yArco - 14);
+  ctx.textAlign = "left";
+
+  ctx.fillStyle = TENUE;
+  ctx.font = `400 30px ${LETRA}`;
+  texto(ctx, e.deNombre, izq, yRuta + 52, util / 2 - 20);
+  if (e.a) {
+    ctx.textAlign = "right";
+    texto(ctx, e.aNombre, der, yRuta + 52, util / 2 - 20);
+    ctx.textAlign = "left";
+  }
+
+  // Un dato: la etiqueta pequeña y espaciada encima, la cifra debajo.
+  const dato = (etiqueta, valor, x, y, ancho, color = TEXTO, tam = 40) => {
+    ctx.fillStyle = TENUE;
+    ctx.font = `600 22px ${LETRA}`;
+    ctx.letterSpacing = "3px";
+    texto(ctx, etiqueta.toLocaleUpperCase(localeActual()), x, y, ancho);
+    ctx.letterSpacing = "0px";
+    ctx.fillStyle = color;
+    // Encoge un poco antes de cortar: "🏨 Alojamiento" no cabía en su columna.
+    let letra = tam;
+    do {
+      ctx.font = `700 ${letra}px ${LETRA}`;
+      letra -= 2;
+    } while (letra >= tam * 0.7 && ctx.measureText(valor).width > ancho);
+    texto(ctx, valor, x, y + tam + 12, ancho);
+  };
+  dato(tr("embarque.viaje"), p.nombre, izq, 530, util, TEXTO, 52);
+  const col = util / 3;
+  const filas = [
+    [[tr("embarque.salida"), e.salida], [tr("embarque.vuelta"), e.vuelta], [tr("embarque.dias"), e.dias]],
+    [[tr("embarque.gastos"), e.n], [tr("embarque.alDia"), e.media], [tr("embarque.clase"), e.clase]],
+  ];
+  filas.forEach((fila, f) => fila.forEach(([que, valor], i) => dato(que, valor, izq + i * col, 660 + f * 110, col - 20)));
+
+  // El troquel: a rayas de mordisco a mordisco.
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
+  ctx.lineWidth = 3;
+  ctx.setLineDash([12, 12]);
+  ctx.beginPath();
+  ctx.moveTo(b.x + b.mordisco + 14, b.troquel);
+  ctx.lineTo(b.x + b.ancho - b.mordisco - 14, b.troquel);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // La tarifa es el total: lo más grande que quepa, como en la postal.
+  ctx.fillStyle = TENUE;
+  ctx.font = `600 22px ${LETRA}`;
+  ctx.letterSpacing = "3px";
+  ctx.fillText(tr("embarque.tarifa").toLocaleUpperCase(localeActual()), izq, 950);
+  ctx.letterSpacing = "0px";
+  ctx.fillStyle = p.color;
+  let tam = 96;
+  do {
+    ctx.font = `700 ${tam}px ${MONO}`;
+    tam -= 4;
+  } while (tam > 40 && ctx.measureText(p.total).width > util);
+  ctx.fillText(p.total, izq, 1040);
+  if (p.presupuesto) {
+    ctx.fillStyle = p.presupuesto.tono === "bien" ? VERDE : ROJO;
+    ctx.font = `600 28px ${LETRA}`;
+    texto(ctx, p.presupuesto.texto, izq, 1088, util);
+  }
+
+  // El código de barras, a lo ancho, con la referencia debajo.
+  const barras = barrasEmbarque(e.semilla);
+  const unidades = barras.reduce((t, x) => t + x.barra + x.hueco, 0) - barras.at(-1).hueco;
+  const paso = util / unidades;
+  let x = izq;
+  ctx.fillStyle = TEXTO;
+  for (const { barra, hueco } of barras) {
+    ctx.fillRect(x, 1120, barra * paso, 110);
+    x += (barra + hueco) * paso;
+  }
+  ctx.fillStyle = TENUE;
+  ctx.font = `500 20px ${MONO}`;
+  ctx.letterSpacing = "6px";
+  ctx.textAlign = "center";
+  ctx.fillText(e.ref, ANCHO / 2, 1262);
+  ctx.textAlign = "left";
+  ctx.letterSpacing = "0px";
   return lienzo;
 }
 
@@ -613,7 +804,7 @@ function avisar(boton, nodoTexto, clave, vuelta) {
 async function onDescargar() {
   if (!piezas) return;
   const url = URL.createObjectURL(await aImagen(dibujar(piezas), "image/jpeg"));
-  const sufijo = formatoTarjeta === "historia" ? `-${tr("resumen.historiaArchivo")}` : "";
+  const sufijo = formatoTarjeta === "historia" ? `-${tr("resumen.historiaArchivo")}` : formatoTarjeta === "embarque" ? `-${tr("resumen.embarqueArchivo")}` : "";
   const enlace = document.createElement("a");
   enlace.href = url;
   const nombre = normalizar(piezas.nombre).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
@@ -639,6 +830,9 @@ async function volarAlBoton(boton) {
   copia.setAttribute("aria-hidden", "true");
   copia.classList.remove("is-ladeada");
   copia.classList.add("postal--vuela");
+  // Un canvas clonado sale vacío: le copio el dibujo.
+  const lienzo = el.postal.querySelector("canvas");
+  if (lienzo) copia.querySelector("canvas").getContext("2d").drawImage(lienzo, 0, 0);
   Object.assign(copia.style, {
     left: `${origen.left}px`,
     top: `${origen.top}px`,
@@ -703,6 +897,8 @@ async function init() {
     return;
   }
   piezas = anio !== null ? montarPiezasAnio(datos) : montarPiezas(datos);
+  el.formato.querySelector('[data-formato="embarque"]').hidden = !piezas.embarque;
+  el.formato.classList.toggle("is-dos", !piezas.embarque);
   pintarPostal(piezas);
   if (anio !== null) pintarCalor(anio);
   ponerFormato(new URLSearchParams(location.search).get("formato"), false);
@@ -717,14 +913,36 @@ async function init() {
 // Postal o historia. La vista se estira hasta el 9:16 con el contenido en su
 // sitio, que es lo que pasa en la imagen: solo crece el fondo.
 function ponerFormato(formato, animar = true) {
+  const antes = formatoTarjeta;
   formatoTarjeta = medidasTarjeta(formato).formato;
+  // La de embarque solo es del viaje: el año no va de un sitio a otro.
+  if (formatoTarjeta === "embarque" && !piezas?.embarque) formatoTarjeta = "postal";
   const historia = formatoTarjeta === "historia";
+  const embarque = formatoTarjeta === "embarque";
   for (const opcion of el.formato.querySelectorAll("[data-formato]")) {
     const elegida = opcion.dataset.formato === formatoTarjeta;
     opcion.setAttribute("aria-checked", String(elegida));
     opcion.tabIndex = elegida ? 0 : -1;
   }
+  el.formato.dataset.elegido = formatoTarjeta;
   el.formato.classList.toggle("is-historia", historia);
+  // La de embarque se ve como sale, el mismo canvas: dibujarla dos veces en
+  // HTML y en canvas acabaría con alguna diferencia.
+  if (embarque) {
+    const lienzo = dibujar(piezas, "embarque");
+    lienzo.className = "postal__lienzo";
+    lienzo.setAttribute("role", "img");
+    lienzo.setAttribute("aria-label", `${tr("embarque.titulo")}: ${piezas.nombre}, ${piezas.total}`);
+    el.postal.replaceChildren(lienzo);
+  } else if (antes === "embarque") {
+    pintarPostal(piezas);
+  }
+  el.postal.classList.toggle("postal--embarque", embarque);
+  if (embarque && animar && !sinMovimiento.matches) el.postal.animate([
+    { transform: "translateY(-14%) rotate(-3deg)", opacity: 0 },
+    { transform: "translateY(2%) rotate(0.6deg)", opacity: 1, offset: 0.7 },
+    { transform: "none" },
+  ], { duration: 560, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" });
   if (!animar || sinMovimiento.matches) el.postal.classList.add("is-sin-estirar");
   el.postal.classList.toggle("postal--historia", historia);
   if (el.postal.classList.contains("is-sin-estirar")) requestAnimationFrame(() => el.postal.classList.remove("is-sin-estirar"));
@@ -739,7 +957,9 @@ function onFormato(event) {
 function onFormatoTecla(event) {
   if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
   event.preventDefault();
-  const otro = formatoTarjeta === "postal" ? "historia" : "postal";
+  const opciones = [...el.formato.querySelectorAll("[data-formato]:not([hidden])")].map((o) => o.dataset.formato);
+  const paso = event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1;
+  const otro = opciones[(opciones.indexOf(formatoTarjeta) + paso + opciones.length) % opciones.length];
   ponerFormato(otro);
   el.formato.querySelector(`[data-formato="${otro}"]`).focus();
 }

@@ -389,7 +389,19 @@ function datosTarjeta(viaje, hoyIso = hoy()) {
     cambio: cambioDelViaje(gastos),
     cabeza: porPersona(gastos, viaje.personas),
     ruta: paradasTarjeta(viaje, hoyIso),
+    destino: divisaDelDestino(gastos, total.to),
   };
+}
+
+// Adónde fuiste, para la tarjeta de embarque: la divisa de allí que más pesa
+// en lo gastado. Si todo fue en la tuya (una escapada sin cambiar), ninguna.
+function divisaDelDestino(gastos, tuya) {
+  const pesos = new Map();
+  for (const g of gastos) {
+    if (!g.from || g.from === tuya || !(g.valor > 0)) continue;
+    pesos.set(g.from, (pesos.get(g.from) ?? 0) + g.valor);
+  }
+  return [...pesos].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 }
 
 // Por dónde fuiste, si el viaje tiene tramos: cada sitio con lo que gastaste
