@@ -738,6 +738,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   un campo, con `Alt` delante (`⌥` en Mac). En la cantidad, `↑` y `↓` suben o
   bajan 1, y con Shift, 10. La rueda del ratón hace lo mismo, con el cursor puesto en ella. Con
   Alt, por diez o entre diez: de 50 a 500. Y `Esc` la vacía; con ella vacía, otro `Esc` cierra el popup Con `?` salen todos
+- La ayuda de los atajos (`?`) empieza con un teclado dibujado: las teclas que hacen algo, en latón, se encienden una detrás de otra. Pasando por una, o pulsándola de verdad, se hunde, dice qué hace (y con Shift) y se marca su fila en la lista, sin hacerlo. El teclado se queda arriba al bajar por la lista
 - En el panel lateral de Chrome, con el botón que hay al lado del nombre: se
   queda abierto mientras miras otras pestañas, para ir apuntando gastos o
   comparando precios sin que se cierre a cada clic. Ocupa el alto entero, así

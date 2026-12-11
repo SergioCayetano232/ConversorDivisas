@@ -1341,6 +1341,30 @@ function atajoPara({ code, key, altKey, ctrlKey, metaKey, shiftKey, enCampo }) {
   return (shiftKey && CON_SHIFT[accion]) || accion;
 }
 
+// El teclado de la ayuda, por event.code como ATAJOS: así la tecla que se hunde
+// es la que pulsas aunque tu teclado sea AZERTY. Cada fila un pelín corrida a
+// la derecha, como las de verdad. La / va al final de la de abajo, donde está
+// en un teclado inglés; en el español también está ahí el - , pero se lee igual.
+const FILAS_TECLADO = [
+  ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7", "Digit8", "Digit9", "Digit0"],
+  ["KeyQ", "KeyW", "KeyE", "KeyR", "KeyT", "KeyY", "KeyU", "KeyI", "KeyO", "KeyP"],
+  ["KeyA", "KeyS", "KeyD", "KeyF", "KeyG", "KeyH", "KeyJ", "KeyK", "KeyL"],
+  ["KeyZ", "KeyX", "KeyC", "KeyV", "KeyB", "KeyN", "KeyM", "Slash"],
+];
+
+function filasTeclado(atajos = ATAJOS, conShift = CON_SHIFT) {
+  return FILAS_TECLADO.map((fila) => fila.map((code) => {
+    const accion = code === "Slash" ? "buscar" : atajos[code] ?? null;
+    return {
+      code,
+      // La H abre la ayuda con la ?, que es lo que sale en la lista.
+      tecla: accion === "ayuda" ? "?" : code === "Slash" ? "/" : code.replace(/^Key|^Digit/, ""),
+      accion,
+      conShift: (accion && conShift[accion]) || null,
+    };
+  }));
+}
+
 function textoAtajo(code, esMac) {
   const tecla = code.replace(/^Key|^Digit/, "");
   return esMac ? `⌥${tecla}` : `Alt+${tecla}`;

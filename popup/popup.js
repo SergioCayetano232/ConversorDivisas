@@ -486,6 +486,8 @@ const el = {
   ayuda: document.getElementById("ayuda"),
   ayudaCerrar: document.getElementById("ayuda-cerrar"),
   ayudaLista: document.getElementById("ayuda-lista"),
+  ayudaTeclado: document.getElementById("ayuda-teclado"),
+  ayudaPie: document.getElementById("ayuda-pie"),
   ayudaNota: document.getElementById("ayuda-nota"),
   teclaFlash: document.getElementById("tecla-flash"),
   funciones: document.getElementById("funciones"),
@@ -13602,6 +13604,8 @@ function onAtajo(event) {
     if (event.key === "Escape" || event.key === "?") {
       event.preventDefault();
       cerrarAyuda();
+    } else if (!event.ctrlKey && !event.metaKey && !event.repeat && pulsarTeclaAyuda(event.key === "/" ? "Slash" : event.code)) {
+      event.preventDefault();
     }
     return;
   }
@@ -13703,6 +13707,7 @@ function pintarAyuda() {
   el.ayudaLista.replaceChildren(...atajos.map(([code, accion], i) => {
     const fila = document.createElement("li");
     fila.className = "ayuda__fila";
+    fila.dataset.accion = accion;
     fila.style.setProperty("--i", i);
     const kbd = document.createElement("kbd");
     kbd.textContent = accion === "ayuda" ? "?" : code.replace(/^Key|^Digit/, "");
@@ -13711,12 +13716,88 @@ function pintarAyuda() {
     fila.append(kbd, texto);
     return fila;
   }));
+  pintarTecladoAyuda();
   el.ayudaNota.replaceChildren(
     tr("ayuda.nota", { alt }), document.createElement("br"),
     tr("ayuda.flechas"), document.createElement("br"),
     tr("ayuda.idioma"),
   );
   pintarAtajoSeleccion();
+}
+
+// El teclado de encima de la lista. Es un dibujo (aria-hidden): lo que lee el
+// lector de pantalla es la lista, que dice lo mismo.
+function pintarTecladoAyuda() {
+  let n = 0;
+  el.ayudaTeclado.replaceChildren(...filasTeclado().map((fila, f) => {
+    const linea = document.createElement("div");
+    linea.className = "teclado__fila";
+    linea.style.setProperty("--f", f);
+    linea.append(...fila.map((t) => {
+      const tecla = document.createElement("span");
+      tecla.className = "teclado__tecla";
+      tecla.dataset.code = t.code;
+      tecla.textContent = t.tecla;
+      if (t.accion) {
+        tecla.classList.add("is-atajo");
+        // Se encienden una detrás de otra, en diagonal, como al probar un teclado.
+        tecla.style.setProperty("--i", n++);
+      }
+      return tecla;
+    }));
+    return linea;
+  }));
+  contarTeclaAyuda(null);
+}
+
+function teclaDeAyuda(code) {
+  return filasTeclado().flat().find((t) => t.code === code) ?? null;
+}
+
+// Lo que hace la tecla, debajo del teclado, y su fila de la lista encendida.
+function contarTeclaAyuda(code) {
+  const t = code ? teclaDeAyuda(code) : null;
+  for (const tecla of el.ayudaTeclado.querySelectorAll(".is-mirada")) tecla.classList.remove("is-mirada");
+  for (const fila of el.ayudaLista.querySelectorAll(".is-mirada")) fila.classList.remove("is-mirada");
+  if (!t) {
+    el.ayudaPie.replaceChildren(tr("ayuda.teclado"));
+    el.ayudaPie.classList.remove("is-tecla");
+    return;
+  }
+  el.ayudaTeclado.querySelector(`[data-code="${code}"]`)?.classList.add("is-mirada");
+  const kbd = document.createElement("kbd");
+  kbd.textContent = t.tecla;
+  el.ayudaPie.classList.add("is-tecla");
+  if (!t.accion) {
+    el.ayudaPie.replaceChildren(kbd, " ", tr("ayuda.libre"));
+    return;
+  }
+  const que = queHace(t.accion);
+  el.ayudaPie.replaceChildren(kbd, " ", que);
+  // Algunas ya lo dicen entre paréntesis: no lo repito.
+  if (t.conShift && !/shift/i.test(que)) el.ayudaPie.append(document.createElement("br"), tr("ayuda.conShift", { que: queHace(t.conShift) }));
+  restartAnimation(el.ayudaPie, "is-cambia");
+  const fila = el.ayudaLista.querySelector(`[data-accion="${t.accion}"]`);
+  if (!fila) return;
+  fila.classList.add("is-mirada");
+  // A mano y no con scrollIntoView, que movería también el popup de detrás. Lo
+  // de arriba lo tapa el teclado pegado, así que cuento desde debajo de él.
+  const capa = el.ayuda;
+  const tapa = el.ayuda.querySelector(".teclado__caja").getBoundingClientRect().bottom;
+  const { top, bottom } = fila.getBoundingClientRect();
+  if (top < tapa || bottom > capa.clientHeight) {
+    capa.scrollBy({ top: top - (tapa + capa.clientHeight) / 2, behavior: sinMovimiento.matches ? "auto" : "smooth" });
+  }
+}
+
+// Pulsar de verdad una tecla con la ayuda abierta: se hunde y dice qué hace,
+// pero no lo hace, que estás mirando.
+function pulsarTeclaAyuda(code) {
+  const tecla = el.ayudaTeclado.querySelector(`[data-code="${code}"]`);
+  if (!tecla) return false;
+  restartAnimation(tecla, "is-pulsada");
+  contarTeclaAyuda(code);
+  return true;
 }
 
 // El de convertir lo seleccionado es de Chrome y lo puedes cambiar: lo pido en
@@ -15162,6 +15243,15 @@ function bindEvents() {
     }
   });
   el.ayudaCerrar.addEventListener("click", cerrarAyuda);
+  el.ayudaTeclado.addEventListener("mouseover", (event) => {
+    const tecla = event.target.closest(".teclado__tecla");
+    if (tecla && !tecla.classList.contains("is-mirada")) contarTeclaAyuda(tecla.dataset.code);
+  });
+  el.ayudaTeclado.addEventListener("mouseleave", () => contarTeclaAyuda(null));
+  el.ayudaTeclado.addEventListener("click", (event) => {
+    const tecla = event.target.closest(".teclado__tecla");
+    if (tecla) pulsarTeclaAyuda(tecla.dataset.code);
+  });
   el.ayuda.addEventListener("mousedown", (event) => {
     if (event.target !== el.ayuda) return;
     // Sin esto, el propio clic se lleva el foco al body justo después de

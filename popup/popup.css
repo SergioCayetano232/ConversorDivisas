@@ -18853,7 +18853,11 @@ kbd {
   inset: 0;
   z-index: 50;
   display: grid;
-  place-items: center;
+  /* safe: si no cabe, que empiece arriba y se pueda bajar; centrado se cortaba
+     por los dos lados y la lista de atajos no llegaba al final. */
+  place-items: safe center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--s-4);
   background: color-mix(in srgb, var(--graphite) 55%, transparent);
   backdrop-filter: blur(6px);
@@ -18938,6 +18942,136 @@ kbd {
 .ayuda__fila kbd {
   flex-shrink: 0;
   color: var(--brass);
+}
+
+/* El teclado y lo que dice se quedan arriba mientras bajas por la lista. */
+.teclado__caja {
+  position: sticky;
+  top: calc(-1 * var(--s-4));
+  z-index: 1;
+  margin: 0 calc(-1 * var(--s-4));
+  padding: var(--s-2) var(--s-4) 0;
+  background: color-mix(in srgb, var(--graphite) 96%, transparent);
+}
+
+/* El teclado de la ayuda: las teclas con atajo, de latón; las libres, apenas
+   dibujadas. Cada fila un poco más a la derecha, como en uno de verdad. */
+.teclado {
+  --tecla: calc((100% - 9 * 3px) / 10);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: var(--s-2);
+  user-select: none;
+}
+
+.teclado__fila {
+  display: flex;
+  gap: 3px;
+  padding-left: calc(var(--f) * 2.2%);
+}
+
+.teclado__tecla {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--tecla);
+  aspect-ratio: 1 / 0.92;
+  border: 1px solid var(--hairline);
+  border-radius: 5px;
+  background: var(--slate);
+  /* El canto de abajo, que es lo que hace que parezca una tecla y no un cuadro. */
+  box-shadow: 0 2px 0 var(--hairline);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: color-mix(in srgb, var(--muted) 55%, transparent);
+  transition: transform 90ms var(--ease), box-shadow 90ms var(--ease), background-color var(--fast) var(--ease);
+}
+
+.teclado__tecla.is-atajo {
+  border-color: var(--brass-dim);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--brass) 20%, transparent), var(--brass-ghost));
+  box-shadow: inset 0 1px 0 var(--sheen), 0 2px 0 color-mix(in srgb, var(--brass) 45%, transparent);
+  color: var(--brass);
+  font-weight: 600;
+  cursor: pointer;
+  animation: tecla-enciende 420ms var(--ease-out) backwards;
+  animation-delay: calc(120ms + var(--i, 0) * 16ms);
+}
+
+@keyframes tecla-enciende {
+  from {
+    background: var(--slate);
+    border-color: var(--hairline);
+    color: var(--muted);
+    box-shadow: 0 2px 0 var(--hairline);
+  }
+  55% {
+    box-shadow: 0 0 10px var(--brass-glow), 0 2px 0 var(--brass-dim);
+  }
+}
+
+/* La que miras: brilla. La que pulsas: baja al canto y vuelve con rebote. */
+.teclado__tecla.is-mirada {
+  background: var(--brass);
+  border-color: var(--brass);
+  color: var(--graphite);
+  box-shadow: 0 0 12px var(--brass-glow), 0 2px 0 color-mix(in srgb, var(--brass) 60%, black);
+}
+
+.teclado__tecla:not(.is-atajo).is-mirada {
+  background: var(--hairline-strong);
+  border-color: var(--hairline-strong);
+  color: var(--mist);
+  box-shadow: 0 2px 0 var(--hairline-strong);
+}
+
+.teclado__tecla.is-pulsada {
+  animation: tecla-pulsada 260ms var(--ease-spring);
+}
+
+@keyframes tecla-pulsada {
+  30% {
+    transform: translateY(2px);
+    box-shadow: 0 0 0 transparent;
+  }
+}
+
+.teclado__pie {
+  min-height: 34px;
+  margin-bottom: var(--s-3);
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+  background: var(--slate);
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.teclado__pie.is-tecla {
+  font-style: normal;
+  color: var(--mist);
+}
+
+.teclado__pie kbd {
+  color: var(--brass);
+}
+
+.teclado__pie.is-cambia {
+  animation: teclado-pie 220ms var(--ease-out);
+}
+
+@keyframes teclado-pie {
+  from { opacity: 0.3; transform: translateY(3px); }
+}
+
+/* La fila de la tecla que miras, en la lista de debajo. */
+.ayuda__fila.is-mirada {
+  margin: 0 -6px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--brass-ghost);
 }
 
 .ayuda__nota {
