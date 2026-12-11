@@ -1124,6 +1124,61 @@ function textoRopa(leido) {
   return `${nombre} ${todas[leido.de]} = ${resto.join(" · ")} · ${letra}`;
 }
 
+// "cd sujetador 75B": la talla entre Europa, Reino Unido, EE. UU. y Francia. La
+// banda va en cm bajo el pecho (75), en pulgadas fuera (34) y Francia le suma
+// 15 (90). Las copas son iguales hasta la D; luego la E europea es la DD inglesa
+// y americana, y cada uno sigue a su manera.
+// [eu, pulgadas, fr]
+const BANDAS_SUJETADOR = [[65, 30, 80], [70, 32, 85], [75, 34, 90], [80, 36, 95], [85, 38, 100], [90, 40, 105], [95, 42, 110], [100, 44, 115]];
+const COPAS_SUJETADOR = {
+  eu: ["A", "B", "C", "D", "E", "F", "G", "H"],
+  uk: ["A", "B", "C", "D", "DD", "E", "F", "FF"],
+  us: ["A", "B", "C", "D", "DD", "DDD", "G", "H"],
+};
+
+const HAY_SUJETADOR = /^\s*(?:sujetador(?:es)?|sost[eé]n(?:es)?|brasier|corpiños?|bras?)\s+(?:(eu|uk|us|fr)\s*)?(\d{2,3})\s*([a-h]{1,3})\s*$/i;
+
+function leerSujetador(texto) {
+  const m = String(texto ?? "").match(HAY_SUJETADOR);
+  if (!m) return null;
+  const banda = Number(m[2]);
+  const copa = m[3].toUpperCase();
+  // Sin decir de dónde: en pulgadas es inglés o americano, y en cm, europeo.
+  // Los 80-100 franceses chocan con los europeos: Francia hay que decirla.
+  let de = m[1]?.toLowerCase() ?? (banda <= 46 ? "uk" : "eu");
+  // "34DDD" solo es americano; "34E" o "34FF", inglés.
+  if (!m[1] && de === "uk" && !COPAS_SUJETADOR.uk.includes(copa) && COPAS_SUJETADOR.us.includes(copa)) de = "us";
+  const col = { eu: 0, uk: 1, us: 1, fr: 2 }[de];
+  const fila = BANDAS_SUJETADOR.find((f) => f[col] === banda);
+  const copas = de === "fr" ? COPAS_SUJETADOR.eu : COPAS_SUJETADOR[de];
+  const i = copas.indexOf(copa);
+  if (!fila || i < 0) return null;
+  return { de, banda: fila, copa: i };
+}
+
+function textoSujetador(leido) {
+  if (!leido) return "";
+  const nombre = idiomaActual() === "en" ? "Bra" : "Sujetador";
+  const [eu, pulgadas, fr] = leido.banda;
+  const { eu: copaEu, uk, us } = COPAS_SUJETADOR;
+  const i = leido.copa;
+  const todas = {
+    eu: `🇪🇺 ${eu}${copaEu[i]}`,
+    // Si inglés y americano coinciden, van juntos; si no, cada uno con lo suyo.
+    ukus: uk[i] === us[i] ? `🇬🇧🇺🇸 ${pulgadas}${uk[i]}` : `🇬🇧 ${pulgadas}${uk[i]} · 🇺🇸 ${pulgadas}${us[i]}`,
+    fr: `🇫🇷 ${fr}${copaEu[i]}`,
+  };
+  const desde = leido.de === "uk" || leido.de === "us" ? "ukus" : leido.de;
+  const dicho = desde === "ukus" && uk[i] !== us[i] ? `${{ uk: "🇬🇧", us: "🇺🇸" }[leido.de]} ${pulgadas}${COPAS_SUJETADOR[leido.de][i]}` : todas[desde];
+  const resto = Object.keys(todas).filter((k) => k !== desde).map((k) => todas[k]);
+  // Desde UK o US el otro de los dos también sale, si es distinto.
+  if (desde === "ukus" && uk[i] !== us[i]) {
+    const otro = leido.de === "uk" ? `🇺🇸 ${pulgadas}${us[i]}` : `🇬🇧 ${pulgadas}${uk[i]}`;
+    resto.unshift(otro);
+  }
+  return `${nombre} ${dicho} = ${resto.join(" · ")}`;
+}
+
 // "cd 100 mbps", para saber si el wifi del hotel da para algo. Megabits, no
 // megabytes: ocho veces menos de lo que parece. El GB, de 1000 MB, como el operador.
 // "cd 20000 mah": si la batería externa puede subir al avión. Las aerolíneas

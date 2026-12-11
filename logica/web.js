@@ -399,7 +399,7 @@ const MEDIDAS = [
   [leerTola, textoTola], [leerTael, textoTael], [leerMach, textoMach], [leerThou, textoThou], [leerGramaje, textoGramaje],
   [leerMomme, textoMomme], [leerPood, textoPood], [leerVersta, textoVersta], [leerAnioLuz, textoAnioLuz],
   [leerManzana, textoManzana], [leerArpent, textoArpent], [leerAcrePie, textoAcrePie], [leerBigha, textoBigha],
-  [leerMu, textoMu], [leerMaund, textoMaund], [leerPicul, textoPicul], [leerShaku, textoShaku], [leerRopa, textoRopa],
+  [leerMu, textoMu], [leerMaund, textoMaund], [leerPicul, textoPicul], [leerShaku, textoShaku], [leerRopa, textoRopa], [leerSujetador, textoSujetador],
   [leerCamisa, textoCamisa], [leerAnillo, textoAnillo], [leerTalla, textoTalla], [leerMah, textoMah], [leerMbps, textoMbps],
   [leerGlucosa, textoGlucosa], [leerGo, textoGo], [leerVara, textoVara], [leerRi, textoRi], [leerDram, textoDram],
   [leerFanega, textoFanega], [leerCodo, textoCodo], [leerBrazas, textoBrazas], [leerAcres, textoAcres],
