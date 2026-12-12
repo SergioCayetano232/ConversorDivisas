@@ -325,6 +325,32 @@ function textoTemplo(code) {
   return manera ? `${banderaDivisa(code)} 🛕 ${tr(`templo.${manera}`)}` : "";
 }
 
+// "cd baño": lo que pilla de nuevas en el váter de allí, que nadie te cuenta.
+// Solo donde hay algo que saber; los que se parecen comparten texto.
+const BANO = {
+  TRY: "papelera", MXN: "papelera", PEN: "papelera", BOB: "papelera", GTQ: "papelera",
+  CRC: "papelera", DOP: "papelera", EGP: "papelera",
+  EUR: "europa", CHF: "suiza", JPY: "japon", KRW: "corea", CNY: "china",
+  THB: "manguera", VND: "manguera", IDR: "manguera", MYR: "manguera", PHP: "manguera", KHR: "manguera",
+  INR: "india", NPR: "india", LKR: "india",
+  AED: "golfo", QAR: "golfo", SAR: "golfo",
+};
+
+const HAY_BANO = /^\s*(?:ba[nñ]os?|v[aá]ter|wc|aseos?|toilets?|restrooms?|bathrooms?)(?:\s+([a-z]{3}))?\s*$/i;
+
+function leerBano(texto) {
+  const m = String(texto ?? "").match(HAY_BANO);
+  if (!m) return null;
+  const code = m[1]?.toUpperCase() ?? null;
+  if (code && !isValidCode(code)) return null;
+  return { code };
+}
+
+function textoBano(code) {
+  const manera = BANO[code];
+  return manera ? `${banderaDivisa(code)} 🚻 ${tr(`bano.${manera}`)}` : "";
+}
+
 // "cd paracetamol", "cd ibuprofeno usd" o "cd farmacia": cómo pedirlos allí.
 // El nombre que pone la caja y la marca que te van a dar. Solo los países que
 // tengo claros; en la zona euro se llaman igual que aquí.
