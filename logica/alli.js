@@ -406,6 +406,24 @@ function textoSaludo(code) {
   return manera ? `${banderaDivisa(code)} 🤝 ${tr(`saludo.${manera}`)}` : "";
 }
 
+// "cd fumar": dónde no se puede fumar y, sobre todo, dónde vapear te puede
+// salir muy caro. Cada país es distinto, así que el texto va por divisa.
+const FUMAR = ["THB", "SGD", "JPY", "QAR", "INR", "KHR", "MXN", "BRL", "ARS", "AUD", "USD", "GBP", "VND", "HKD", "TWD", "MYR"];
+
+const HAY_FUMAR = /^\s*(?:fumar|tabaco|vapear|vapeo|vaper|vape|vaping|smoking|cigarettes?)(?:\s+([a-z]{3}))?\s*$/i;
+
+function leerFumar(texto) {
+  const m = String(texto ?? "").match(HAY_FUMAR);
+  if (!m) return null;
+  const code = m[1]?.toUpperCase() ?? null;
+  if (code && !isValidCode(code)) return null;
+  return { code };
+}
+
+function textoFumar(code) {
+  return FUMAR.includes(code) ? `${banderaDivisa(code)} 🚭 ${tr(`fumar.${code}`)}` : "";
+}
+
 // "cd paracetamol", "cd ibuprofeno usd" o "cd farmacia": cómo pedirlos allí.
 // El nombre que pone la caja y la marca que te van a dar. Solo los países que
 // tengo claros; en la zona euro se llaman igual que aquí.
