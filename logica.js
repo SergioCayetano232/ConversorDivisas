@@ -27,6 +27,7 @@ module.exports = {
   CAMAS, leerCama, textoCama, PAPELES, leerPapel, textoPapel,
   leerSujetador, textoSujetador,
   PLANTAS, leerPlanta, textoPlanta,
+  dorsoTarjeta,
   FUMAR, leerFumar, textoFumar,
   SALUDO, leerSaludo, textoSaludo,
   GESTOS, leerGestos, textoGestos,

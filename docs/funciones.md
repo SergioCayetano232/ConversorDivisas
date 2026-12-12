@@ -502,6 +502,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   entra ese importe tal cual, sin comisión. Si el viaje abierto tiene presupuesto,
   antes de apuntarlo ya ves lo que se come de lo que te queda ("Se lleva el 19 %
   de lo que te queda · ≈ 1,1 días"), con una barrita a rayas, o en cuánto te pasas
+- La tarjeta se da la vuelta: con la curvita de al lado de la ✕ gira como una carta y por detrás sale el último mes del par, la línea que se dibuja sola (verde si ha subido, roja si ha bajado), lo que se ha movido, la tasa de hoy con un punto que late, y el máximo y el mínimo. Pulsando otra vez vuelve a la conversión
 - Y las medidas, igual: seleccionas "65 mph", "350 °F", "2 cups" o "talla 42"
   en una receta o en una tienda de allí, **Convertir**, y la tarjeta te da los
   km/h, los grados o los mililitros. Son las mismas que entiende `cd`. Con la

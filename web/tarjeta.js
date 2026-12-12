@@ -634,6 +634,130 @@
       outline-offset: 2px;
     }
 
+    /* La vuelta: un botón con una curvita, al lado de la ✕. */
+    .girar {
+      display: none;
+      place-items: center;
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      background: transparent;
+      border: none;
+      border-radius: 50%;
+      color: var(--tenue);
+      transition: color 180ms ease, background-color 180ms ease, transform 260ms var(--muelle);
+    }
+    .is-ok:not(.is-medida) .girar:not([hidden]) { display: grid; }
+    .girar svg {
+      width: 13px;
+      height: 13px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .girar:hover,
+    .girar[aria-pressed="true"] { color: var(--dorado); background: var(--dorado-ghost); }
+    .girar:active { transform: scale(0.85); }
+    .girar:focus-visible { outline: 2px solid var(--dorado); outline-offset: 2px; }
+
+    /* Por detrás, la cara de delante sigue ahí pero invisible: así la tarjeta
+       no cambia de tamaño al darse la vuelta. */
+    .is-dorso > :not(.cabeza, .dorso, .fondo, .flecha) { visibility: hidden; }
+    /* El billete de fondo es de la cara de delante: detrás cruzaba la curva. */
+    .is-dorso .billete,
+    .is-dorso .hilo { visibility: hidden; }
+    .dorso {
+      position: absolute;
+      inset: 40px 14px 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-height: 0;
+    }
+    .dorso[hidden] { display: none; }
+    .dorso p { margin: 0; }
+    .dorso-cabeza {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--tenue);
+    }
+    .dorso-fechas { font-weight: 400; letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums; }
+    .dorso-cambio {
+      font: 600 22px/1.2 var(--mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--dorado);
+    }
+    .dorso[data-sentido="sube"] { --tono: var(--jade); }
+    .dorso[data-sentido="baja"] { --tono: var(--cinabrio); }
+    .dorso[data-sentido="igual"] { --tono: var(--dorado); }
+    .dorso[data-sentido] .dorso-cambio { color: var(--tono); }
+    .dorso-caja {
+      position: relative;
+      flex: 1;
+      min-height: 34px;
+      margin: 4px 0;
+      color: var(--tono, var(--dorado));
+    }
+    .dorso-curva { display: block; width: 100%; height: 100%; overflow: visible; }
+    .dorso-area { fill: currentColor; opacity: 0.12; }
+    .dorso-linea {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.6;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      vector-effect: non-scaling-stroke;
+      stroke-dasharray: 1;
+    }
+    .dorso.is-dibujando .dorso-linea { animation: dorso-traza 900ms var(--suave) 120ms backwards; }
+    .dorso.is-dibujando .dorso-area { animation: dorso-area 600ms ease 500ms backwards; }
+    @keyframes dorso-traza { from { stroke-dashoffset: 1; } }
+    @keyframes dorso-area { from { opacity: 0; } }
+    /* Donde acaba la línea, la tasa de hoy, latiendo. */
+    .dorso-piloto {
+      position: absolute;
+      left: 100%;
+      top: var(--y, 50%);
+      width: 6px;
+      height: 6px;
+      margin: -3px 0 0 -3px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 0 0 currentColor;
+      animation: dorso-late 1.8s ease-out 1s infinite;
+    }
+    .dorso.is-dibujando .dorso-piloto { animation: dorso-llega 300ms var(--muelle) 950ms backwards, dorso-late 1.8s ease-out 1.3s infinite; }
+    @keyframes dorso-llega { from { transform: scale(0); } }
+    @keyframes dorso-late {
+      0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent); }
+      70%, 100% { box-shadow: 0 0 0 7px transparent; }
+    }
+    .dorso-tasa,
+    .dorso-extremos {
+      font: 11px/1.4 var(--mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--tenue);
+    }
+    .dorso-tasa { color: var(--texto); }
+    .dorso.is-cargando .dorso-caja {
+      border-radius: 6px;
+      background: linear-gradient(90deg, transparent, var(--dorado-ghost), transparent) 0 0 / 200% 100%;
+      animation: dorso-carga 1.1s linear infinite;
+    }
+    @keyframes dorso-carga { to { background-position: -200% 0; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .dorso *, .dorso.is-cargando .dorso-caja { animation: none !important; }
+      .girar { transition: none; }
+    }
+
     @keyframes entrar {
       from { opacity: 0; transform: translateY(-8px) scale(0.92); filter: blur(4px); }
       to { opacity: 1; transform: none; filter: none; }
@@ -804,6 +928,7 @@
         <span class="marca"><span class="punto"></span>ConversorDivisas</span>
         <button class="avisar" type="button" aria-expanded="false" hidden>🔔</button>
         <button class="guardar" type="button" aria-pressed="false">📌</button>
+        <button class="girar" type="button" aria-pressed="false" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 11.5l3-3.5 2.5 2 5-6"/><path d="M10 4h3v3"/></svg></button>
         <button class="cerrar" type="button" aria-label="Cerrar">✕</button>
       </div>
       <p class="original"></p>
@@ -827,6 +952,16 @@
       <div class="fuera" hidden>
         <button class="abrir-fuera" type="button" aria-expanded="false"></button>
         <div class="cuenta-fuera"><div><p class="fuera-total"></p><p class="fuera-detalle"></p></div></div>
+      </div>
+      <div class="dorso" aria-live="polite" hidden>
+        <p class="dorso-cabeza"><span class="dorso-titulo"></span><span class="dorso-fechas"></span></p>
+        <p class="dorso-cambio"></p>
+        <div class="dorso-caja">
+          <svg class="dorso-curva" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path class="dorso-area"></path><path class="dorso-linea" pathLength="1"></path></svg>
+          <span class="dorso-piloto"></span>
+        </div>
+        <p class="dorso-tasa"></p>
+        <p class="dorso-extremos"></p>
       </div>
       <p class="aviso" role="alert"></p>
       <div class="pie">
@@ -854,6 +989,8 @@
   let rango = null;
   let campo = null;
   let nace = false;
+  let textosGirar = { girar: "Ver el último mes", volver: "Volver a la conversión" };
+  let pidiendoDorso = 0;
 
   const $ = (sel) => raiz.querySelector(sel);
 
@@ -869,6 +1006,7 @@
     $(".gasto").addEventListener("click", apuntar);
     $(".escribir").addEventListener("click", escribir);
     $(".guardar").addEventListener("click", guardar);
+    $(".girar").addEventListener("click", girar);
     $(".avisar").addEventListener("click", abrirAlerta);
     $(".alerta-ok").addEventListener("click", avisar);
     $(".abrir-fuera").addEventListener("click", (event) => {
@@ -1101,6 +1239,8 @@
     $(".alerta-ok").textContent = d.textos.avisoOk;
     $(".guardar").title = d.textos.guardar;
     $(".guardar").setAttribute("aria-label", d.textos.guardar);
+    textosGirar = { girar: d.textos.girar, volver: d.textos.volver };
+    rotularGirar();
     $(".concepto").placeholder = d.textos.concepto;
     $(".concepto").setAttribute("aria-label", d.textos.concepto);
   }
@@ -1119,6 +1259,8 @@
     const tarjeta = $(".tarjeta");
     tarjeta.classList.remove("is-saliendo");
     datos = d;
+    ponerCara(false);
+    $(".girar").hidden = d.estado !== "ok";
     if (d.estado === "cargando") prepararGasto();
     traducir(d);
     // Mientras carga, con una medida o con un error no hay billete que enseñar.
@@ -1407,6 +1549,92 @@
       void el.offsetWidth;
       el.style.animation = "";
     }
+  }
+
+  function rotularGirar() {
+    const boton = $(".girar");
+    const detras = boton.getAttribute("aria-pressed") === "true";
+    const texto = detras ? textosGirar.volver : textosGirar.girar;
+    boton.title = texto;
+    boton.setAttribute("aria-label", texto);
+  }
+
+  // Sin animar: al llegar otra conversión se vuelve de frente sin más.
+  function ponerCara(detras) {
+    const tarjeta = $(".tarjeta");
+    tarjeta.classList.toggle("is-dorso", detras);
+    $(".dorso").hidden = !detras;
+    $(".girar").setAttribute("aria-pressed", String(detras));
+    rotularGirar();
+  }
+
+  // Media vuelta hasta ponerse de canto, cambio de cara y la otra media. Con
+  // animate y no con una clase: la de entrar está en la propia tarjeta, y al
+  // quitar la clase volvía a entrar entera.
+  function girar() {
+    const tarjeta = $(".tarjeta");
+    const detras = !tarjeta.classList.contains("is-dorso");
+    if (detras) pedirDorso();
+    if (sinMovimiento.matches) {
+      ponerCara(detras);
+      return;
+    }
+    tarjeta.getAnimations().filter((a) => a.id === "girar").forEach((a) => a.cancel());
+    const canto = "perspective(900px) rotateY(90deg) scale(0.96)";
+    const vuelta = tarjeta.animate([
+      { transform: "none", easing: "cubic-bezier(0.55, 0, 0.9, 0.4)" },
+      { transform: canto, offset: 0.5, easing: "cubic-bezier(0.1, 0.6, 0.35, 1.25)" },
+      { transform: "none" },
+    ], { duration: 460, id: "girar" });
+    vuelta.id = "girar";
+    setTimeout(() => {
+      if (raiz && vuelta.playState !== "idle") ponerCara(detras);
+      if (detras && raiz) dibujarDorso();
+    }, 230);
+  }
+
+  function dibujarDorso() {
+    const dorso = $(".dorso");
+    dorso.classList.remove("is-dibujando");
+    void dorso.offsetWidth;
+    dorso.classList.add("is-dibujando");
+  }
+
+  async function pedirDorso() {
+    if (!datos || datos.estado !== "ok") return;
+    const enviados = datos;
+    const dorso = $(".dorso");
+    if (dorso.dataset.par === `${enviados.from}-${enviados.to}`) return;
+    const yo = ++pidiendoDorso;
+    dorso.classList.add("is-cargando");
+    dorso.removeAttribute("data-sentido");
+    for (const sel of [".dorso-titulo", ".dorso-fechas", ".dorso-cambio", ".dorso-tasa", ".dorso-extremos"]) $(sel).textContent = "";
+    $(".dorso-titulo").textContent = textosGirar.girar;
+    let respuesta;
+    try {
+      respuesta = await chrome.runtime.sendMessage({ tipo: "dorsoTarjeta", from: enviados.from, to: enviados.to });
+    } catch (error) {
+      respuesta = null;
+    }
+    if (!raiz || datos !== enviados || yo !== pidiendoDorso) return;
+    dorso.classList.remove("is-cargando");
+    const d = respuesta?.dorso;
+    if (!d) {
+      $(".dorso-extremos").textContent = respuesta?.mensaje ?? "";
+      return;
+    }
+    dorso.dataset.par = `${enviados.from}-${enviados.to}`;
+    dorso.dataset.sentido = d.sentido;
+    $(".dorso-titulo").textContent = d.titulo;
+    $(".dorso-fechas").textContent = d.fechas;
+    $(".dorso-cambio").textContent = d.cambio;
+    $(".dorso-tasa").textContent = d.tasa;
+    $(".dorso-extremos").textContent = d.extremos;
+    $(".dorso-linea").setAttribute("d", d.linea);
+    $(".dorso-area").setAttribute("d", d.area);
+    $(".dorso-piloto").style.setProperty("--y", `${(d.yUltimo / 20) * 100}%`);
+    // Si llega cuando ya está de espaldas, se dibuja ahora.
+    if (!dorso.hidden) dibujarDorso();
   }
 
   function cerrar() {

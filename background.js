@@ -380,6 +380,8 @@ function paraLaTarjeta(datos) {
       concepto: tr("tarjeta.concepto"),
       apuntado: tr("tarjeta.apuntado"),
       noApuntado: tr("tarjeta.noApuntado"),
+      girar: tr("dorso.girar"),
+      volver: tr("dorso.volver"),
     },
   };
 }
@@ -2078,8 +2080,17 @@ async function mirarVisto({ url }, quien) {
   return { visto: datos.visto, cerrar: tr("cerrar") };
 }
 
+// La cara de atrás de la tarjeta: se pide al darle la vuelta, que la mayoría
+// de las veces nadie la mira y no hace falta ir a por el mes.
+async function dorsoDesdeTarjeta({ from, to }) {
+  if (!isValidCode(from) || !isValidCode(to) || from === to) return { ok: false, mensaje: tr("dorso.sinDatos") };
+  await idiomaListo;
+  const dorso = dorsoTarjeta(await serieCorta(from, to, 31), from, to);
+  return dorso ? { ok: true, dorso } : { ok: false, mensaje: tr("dorso.sinDatos") };
+}
+
 chrome.runtime.onMessage.addListener((mensaje, quien, responder) => {
-  const hacer = { apuntarTarjeta: apuntarDesdeTarjeta, guardarTarjeta: guardarDesdeTarjeta, avisarTarjeta: avisarDesdeTarjeta, mirarAlt, mirarVisto }[mensaje?.tipo];
+  const hacer = { apuntarTarjeta: apuntarDesdeTarjeta, guardarTarjeta: guardarDesdeTarjeta, avisarTarjeta: avisarDesdeTarjeta, dorsoTarjeta: dorsoDesdeTarjeta, mirarAlt, mirarVisto }[mensaje?.tipo];
   if (!hacer) return false;
   hacer(mensaje, quien).then(responder, (error) => {
     console.warn("No se pudo hacer desde la tarjeta", error);

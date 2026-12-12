@@ -130,6 +130,29 @@ function trazoMini(valores) {
   return { linea, area: `${linea}L100,20L0,20Z` };
 }
 
+// La cara de atrás de la tarjeta del clic derecho: el último mes del par, ya
+// con los textos puestos, que la tarjeta no tiene ni tr ni formatos.
+function dorsoTarjeta(puntos, from, to) {
+  const buenos = (Array.isArray(puntos) ? puntos : []).filter((p) => p?.valor > 0 && typeof p.fecha === "string");
+  if (buenos.length < 2) return null;
+  const valores = buenos.map((p) => p.valor);
+  const { linea, area } = trazoMini(valores);
+  const cambio = cambioDesde(valores[0], valores.at(-1));
+  const sentido = sentidoDe(cambio);
+  const min = Math.min(...valores);
+  const max = Math.max(...valores);
+  // El último punto, para el piloto que late donde acaba la línea.
+  const yUltimo = Number(linea.split(",").at(-1));
+  return {
+    linea, area, sentido, yUltimo,
+    titulo: tr("dorso.titulo"),
+    cambio: textoCambioDia({ cambio, sentido }),
+    tasa: lineaTasa(valores.at(-1), from, to),
+    extremos: tr("dorso.extremos", { max: tasaLegible(max), min: tasaLegible(min) }),
+    fechas: `${fechaCorta(buenos[0].fecha)} – ${fechaCorta(buenos.at(-1).fecha)}`,
+  };
+}
+
 const CHULETA = [1, 5, 10, 20, 50, 100];
 
 // Con yenes o rupias una tabla de 1 a 100 no sirve para nada (100 JPY son
