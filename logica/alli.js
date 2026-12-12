@@ -300,6 +300,31 @@ function textoDedos(code) {
   return manera ? `${banderaDivisa(code)} ✋ ${tr(`dedos.${manera}`)}` : "";
 }
 
+// "cd templo": dónde hay que descalzarse y qué tapar al entrar en templos,
+// mezquitas e iglesias, para no quedarte en la puerta. Los que se parecen
+// comparten texto.
+const TEMPLO = {
+  JPY: "japon", KRW: "corea", THB: "tailandia", KHR: "camboya",
+  IDR: "bali", INR: "india", LKR: "lanka", NPR: "nepal", VND: "vietnam", MYR: "mezquita",
+  TRY: "mezquita", AED: "emiratos", EGP: "mezquita", JOD: "mezquita", TND: "mezquita",
+  MAD: "marruecos", SAR: "golfo", QAR: "golfo", ILS: "israel", EUR: "iglesia",
+};
+
+const HAY_TEMPLO = /^\s*(?:templos?|mezquitas?|iglesias?|descalzarse|descalzo|temples?|mosques?|churches?|shoes off)(?:\s+([a-z]{3}))?\s*$/i;
+
+function leerTemplo(texto) {
+  const m = String(texto ?? "").match(HAY_TEMPLO);
+  if (!m) return null;
+  const code = m[1]?.toUpperCase() ?? null;
+  if (code && !isValidCode(code)) return null;
+  return { code };
+}
+
+function textoTemplo(code) {
+  const manera = TEMPLO[code];
+  return manera ? `${banderaDivisa(code)} 🛕 ${tr(`templo.${manera}`)}` : "";
+}
+
 // "cd paracetamol", "cd ibuprofeno usd" o "cd farmacia": cómo pedirlos allí.
 // El nombre que pone la caja y la marca que te van a dar. Solo los países que
 // tengo claros; en la zona euro se llaman igual que aquí.
