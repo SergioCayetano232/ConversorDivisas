@@ -378,6 +378,34 @@ function textoGestos(code) {
   return zona ? `${banderaDivisa(code)} 🙅 ${tr(`gestos.${zona}`)}` : "";
 }
 
+// "cd saludo": cómo se saluda allí, con la mano, con besos (¿cuántos?) o con
+// una reverencia. Las palabras van en "cd hola"; esto es lo que haces.
+const SALUDO = {
+  EUR: "europa", CHF: "suiza", SEK: "norte", NOK: "norte", DKK: "norte", ISK: "norte",
+  GBP: "mano", USD: "mano", CAD: "mano", AUD: "mano", NZD: "mano",
+  JPY: "japon", KRW: "corea", THB: "wai", KHR: "wai", INR: "namaste", NPR: "namaste", LKR: "namaste",
+  CNY: "china", TWD: "china", HKD: "china", VND: "vietnam", IDR: "salam", MYR: "salam", PHP: "filipinas",
+  AED: "arabe", QAR: "arabe", SAR: "arabe", JOD: "arabe", EGP: "arabe", MAD: "arabe", TND: "arabe",
+  TRY: "turquia", BRL: "brasil",
+  MXN: "latino", ARS: "rioplatense", UYU: "rioplatense", CLP: "latino", COP: "latino", PEN: "latino",
+  CRC: "latino", DOP: "latino", GTQ: "latino", BOB: "latino", PYG: "latino",
+};
+
+const HAY_SALUDO = /^\s*(?:saludos?|saludar|besos?|greetings?|greet)(?:\s+([a-z]{3}))?\s*$/i;
+
+function leerSaludo(texto) {
+  const m = String(texto ?? "").match(HAY_SALUDO);
+  if (!m) return null;
+  const code = m[1]?.toUpperCase() ?? null;
+  if (code && !isValidCode(code)) return null;
+  return { code };
+}
+
+function textoSaludo(code) {
+  const manera = SALUDO[code];
+  return manera ? `${banderaDivisa(code)} 🤝 ${tr(`saludo.${manera}`)}` : "";
+}
+
 // "cd paracetamol", "cd ibuprofeno usd" o "cd farmacia": cómo pedirlos allí.
 // El nombre que pone la caja y la marca que te van a dar. Solo los países que
 // tengo claros; en la zona euro se llaman igual que aquí.
