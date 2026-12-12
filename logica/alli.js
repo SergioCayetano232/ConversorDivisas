@@ -133,6 +133,102 @@ function textoAlcohol(code) {
   return `${banderaDivisa(code)} 🍺 ${partes.join(" · ")}`;
 }
 
+// "cd temporada": cuándo llueve allí, cuándo hay tifones o huracanes y cuándo
+// va todo lleno. Meses de [desde, hasta]; si desde > hasta, pasa por enero.
+// Solo los sitios donde se nota de verdad, y en los grandes, la zona a la que se va.
+const TEMPORADA = {
+  THB: { lluvia: [[5, 10]], alta: [[11, 2]], nota: "samui" },
+  VND: { lluvia: [[5, 10]], tifones: [[9, 11]], nota: "vietnam" },
+  KHR: { lluvia: [[5, 10]], alta: [[11, 3]] },
+  IDR: { lluvia: [[11, 3]], alta: [[7, 8], [12, 12]], nota: "bali" },
+  PHP: { lluvia: [[6, 10]], tifones: [[7, 10]], alta: [[12, 4]] },
+  SGD: { lluvia: [[11, 1]] },
+  INR: { lluvia: [[6, 9]], alta: [[10, 3]] },
+  LKR: { lluvia: [[5, 9]], alta: [[12, 3]], nota: "esteLanka" },
+  NPR: { lluvia: [[6, 9]], alta: [[3, 4], [10, 11]] },
+  JPY: { lluvia: [[6, 7]], tifones: [[8, 10]], alta: [[4, 4], [11, 11]], nota: "japon" },
+  CNY: { lluvia: [[6, 7]], tifones: [[7, 9]], nota: "china" },
+  HKD: { lluvia: [[5, 9]], tifones: [[7, 9]], alta: [[10, 12]] },
+  TWD: { lluvia: [[5, 6]], tifones: [[7, 9]] },
+  KRW: { lluvia: [[7, 7]], tifones: [[8, 9]], alta: [[4, 5], [10, 10]] },
+  MXN: { lluvia: [[6, 10]], huracanes: [[6, 11]], alta: [[12, 4]], nota: "caribe" },
+  DOP: { huracanes: [[6, 11]], alta: [[12, 4]] },
+  CRC: { lluvia: [[5, 11]], alta: [[12, 4]] },
+  GTQ: { lluvia: [[5, 10]], alta: [[11, 4]] },
+  COP: { lluvia: [[4, 5], [10, 11]], alta: [[12, 1]] },
+  PEN: { lluvia: [[12, 3]], alta: [[6, 8]], nota: "inca" },
+  BOB: { lluvia: [[12, 3]], alta: [[6, 8]], nota: "salar" },
+  BRL: { alta: [[12, 2]], nota: "carnaval" },
+  AUD: { ciclones: [[11, 4]], alta: [[12, 1]], nota: "norteAus" },
+  NZD: { alta: [[12, 2]] },
+  USD: { huracanes: [[6, 11]], alta: [[6, 8]], nota: "florida" },
+  EGP: { alta: [[10, 4]], nota: "calor" },
+  MAD: { alta: [[3, 5], [9, 10]], nota: "calor" },
+  AED: { alta: [[11, 3]], nota: "golfo" },
+  QAR: { alta: [[11, 3]], nota: "golfo" },
+  JOD: { alta: [[3, 5], [9, 11]] },
+  KES: { lluvia: [[3, 5], [11, 11]], alta: [[7, 10]], nota: "migracion" },
+  ZAR: { alta: [[12, 1]], nota: "cabo" },
+  ISK: { alta: [[6, 8]], nota: "auroras" },
+  CHF: { alta: [[12, 3], [7, 8]] },
+  EUR: { alta: [[7, 8]] },
+  GBP: { alta: [[7, 8]] },
+  TRY: { alta: [[6, 9]] },
+};
+
+const HAY_TEMPORADA = /^\s*(?:temporada|estaci[oó]n|lluvias?|monz[oó]n|tifones|huracanes|season|rainy season|monsoon|typhoons?|hurricanes?)(?:\s+([a-z]{3}))?\s*$/i;
+
+function leerTemporada(texto) {
+  const m = String(texto ?? "").match(HAY_TEMPORADA);
+  if (!m) return null;
+  const code = m[1]?.toUpperCase() ?? null;
+  if (code && !isValidCode(code)) return null;
+  return { code };
+}
+
+const enTramo = (mes, [desde, hasta]) => (desde <= hasta ? mes >= desde && mes <= hasta : mes >= desde || mes <= hasta);
+
+// Los meses que toca un viaje, de la salida a la vuelta. Si no sé la salida,
+// solo el de la vuelta.
+function mesesDelViaje(desde, hasta) {
+  const [a1, m1] = (desde ?? hasta).split("-").map(Number);
+  const [a2, m2] = hasta.split("-").map(Number);
+  const meses = new Set();
+  for (let a = a1, m = m1; a < a2 || (a === a2 && m <= m2); m === 12 ? (a++, m = 1) : m++) {
+    meses.add(m);
+    if (meses.size === 12) break;
+  }
+  return [...meses];
+}
+
+// Qué le toca a un viaje de lo de allí: ["lluvia", "tifones"]…, en ese orden.
+function temporadaDelViaje(code, desde, hasta) {
+  const datos = TEMPORADA[code];
+  if (!datos || !hasta) return [];
+  const meses = mesesDelViaje(desde, hasta);
+  return ["lluvia", "tifones", "huracanes", "ciclones", "alta"].filter((clave) =>
+    datos[clave]?.some((tramo) => meses.some((mes) => enTramo(mes, tramo))));
+}
+
+const mesCorto = (mes) => fechas({ month: "short" }).format(new Date(2026, mes - 1, 1)).replace(".", "");
+
+function textoMeses(tramos) {
+  return tramos.map(([desde, hasta]) => (desde === hasta ? mesCorto(desde) : tr("temporada.tramo", { desde: mesCorto(desde), hasta: mesCorto(hasta) })))
+    .join(tr("temporada.y"));
+}
+
+function textoTemporada(code, viaje = null) {
+  const datos = TEMPORADA[code];
+  if (!datos) return "";
+  const claves = ["lluvia", "tifones", "huracanes", "ciclones", "alta"].filter((clave) => datos[clave]);
+  const partes = claves.map((clave) => tr(`temporada.${clave}`, { meses: textoMeses(datos[clave]) }));
+  if (datos.nota) partes.push(tr(`temporada.nota.${datos.nota}`));
+  const toca = viaje ? temporadaDelViaje(code, viaje.desde, viaje.hasta) : [];
+  if (toca.length) partes.push(tr("temporada.tuViaje", { que: toca.map((c) => tr(`temporada.cae.${c}`)).join(tr("temporada.y")) }));
+  const icono = datos.tifones || datos.huracanes || datos.ciclones ? "🌀" : datos.lluvia ? "🌦️" : "🗓️";
+  return `${banderaDivisa(code)} ${icono} ${partes.join(" · ")}`;
+}
+
 // "cd paracetamol", "cd ibuprofeno usd" o "cd farmacia": cómo pedirlos allí.
 // El nombre que pone la caja y la marca que te van a dar. Solo los países que
 // tengo claros; en la zona euro se llaman igual que aquí.
