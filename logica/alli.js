@@ -351,6 +351,33 @@ function textoBano(code) {
   return manera ? `${banderaDivisa(code)} 🚻 ${tr(`bano.${manera}`)}` : "";
 }
 
+// "cd gestos": los que allí ofenden o se entienden al revés. Lo de que la
+// izquierda es la del baño vale para muchos sitios, así que va por zonas.
+const GESTOS = {
+  MAD: "arabe", EGP: "arabe", JOD: "arabe", TND: "arabe", AED: "arabe", QAR: "arabe", SAR: "arabe",
+  INR: "india", NPR: "india", LKR: "india",
+  IDR: "malayo", MYR: "malayo",
+  THB: "tailandia", KHR: "tailandia",
+  JPY: "japon", KRW: "corea", CNY: "china", TWD: "china", HKD: "china", SGD: "china", VND: "vietnam",
+  BRL: "brasil", TRY: "turquia", EUR: "grecia",
+  GBP: "britanico", AUD: "britanico", NZD: "britanico", PHP: "filipinas",
+};
+
+const HAY_GESTOS = /^\s*(?:gestos?|gestures?)(?:\s+([a-z]{3}))?\s*$/i;
+
+function leerGestos(texto) {
+  const m = String(texto ?? "").match(HAY_GESTOS);
+  if (!m) return null;
+  const code = m[1]?.toUpperCase() ?? null;
+  if (code && !isValidCode(code)) return null;
+  return { code };
+}
+
+function textoGestos(code) {
+  const zona = GESTOS[code];
+  return zona ? `${banderaDivisa(code)} 🙅 ${tr(`gestos.${zona}`)}` : "";
+}
+
 // "cd paracetamol", "cd ibuprofeno usd" o "cd farmacia": cómo pedirlos allí.
 // El nombre que pone la caja y la marca que te van a dar. Solo los países que
 // tengo claros; en la zona euro se llaman igual que aquí.
