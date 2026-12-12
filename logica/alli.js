@@ -274,6 +274,32 @@ function textoMetro(code) {
   return `${banderaDivisa(code)} 🚇 ${partes.join(" · ")}`;
 }
 
+// "cd dedos": cómo cuentan con la mano allí, para pedir dos cafés o regatear
+// sin hablar. Varios países cuentan igual, así que va por maneras.
+const DEDOS = {
+  CNY: "china", TWD: "china", HKD: "china",
+  JPY: "japon", KRW: "japon",
+  EUR: "pulgar", CHF: "pulgar",
+  GBP: "indiceV", AUD: "indiceV", NZD: "indiceV",
+  USD: "indice", CAD: "indice",
+  INR: "falanges", NPR: "falanges", LKR: "falanges",
+};
+
+const HAY_DEDOS = /^\s*(?:dedos|contar con (?:la mano|los dedos)|fingers|finger counting)(?:\s+([a-z]{3}))?\s*$/i;
+
+function leerDedos(texto) {
+  const m = String(texto ?? "").match(HAY_DEDOS);
+  if (!m) return null;
+  const code = m[1]?.toUpperCase() ?? null;
+  if (code && !isValidCode(code)) return null;
+  return { code };
+}
+
+function textoDedos(code) {
+  const manera = DEDOS[code];
+  return manera ? `${banderaDivisa(code)} ✋ ${tr(`dedos.${manera}`)}` : "";
+}
+
 // "cd paracetamol", "cd ibuprofeno usd" o "cd farmacia": cómo pedirlos allí.
 // El nombre que pone la caja y la marca que te van a dar. Solo los países que
 // tengo claros; en la zona euro se llaman igual que aquí.
