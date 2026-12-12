@@ -27,6 +27,7 @@ module.exports = {
   CAMAS, leerCama, textoCama, PAPELES, leerPapel, textoPapel,
   leerSujetador, textoSujetador,
   PLANTAS, leerPlanta, textoPlanta,
+  METRO, leerMetro, textoMetro,
   TEMPORADA, leerTemporada, temporadaDelViaje, textoTemporada,
   ALCOHOL, leerAlcohol, textoAlcohol,
   BARRAS_EMBARQUE, barrasEmbarque, divisaDelDestino,

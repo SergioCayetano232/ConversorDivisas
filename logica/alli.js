@@ -229,6 +229,51 @@ function textoTemporada(code, viaje = null) {
   return `${banderaDivisa(code)} ${icono} ${partes.join(" · ")}`;
 }
 
+// "cd metro": la tarjeta del transporte de allí y si en el torno vale la del
+// banco sin contacto. banco: true vale, false no, null según la línea o la
+// ciudad (entonces lo dice la nota). La tarjeta, en los textos: lleva ciudades.
+const METRO = {
+  GBP: { tarjeta: true, banco: true, nota: "londres" },
+  JPY: { tarjeta: true, banco: null, nota: "japon" },
+  KRW: { tarjeta: true, banco: false },
+  HKD: { tarjeta: true, banco: true },
+  SGD: { tarjeta: true, banco: true },
+  TWD: { tarjeta: true, banco: null },
+  CNY: { tarjeta: true, banco: null, nota: "qr" },
+  THB: { tarjeta: true, banco: null, nota: "bangkok" },
+  USD: { tarjeta: true, banco: null, nota: "eeuu" },
+  CAD: { tarjeta: true, banco: null, nota: "canada" },
+  AUD: { tarjeta: true, banco: null, nota: "sidney" },
+  TRY: { tarjeta: true, banco: false },
+  AED: { tarjeta: true, banco: false },
+  MXN: { tarjeta: true, banco: false },
+  ARS: { tarjeta: true, banco: null },
+  CLP: { tarjeta: true, banco: null },
+  EUR: { tarjeta: false, banco: null, nota: "euro" },
+  CHF: { tarjeta: false, banco: null, nota: "suiza" },
+  DKK: { tarjeta: false, banco: null, nota: "dinamarca" },
+};
+
+const HAY_METRO = /^\s*(?:metro|transporte(?: p[uú]blico)?|autob[uú]s|bus|subway|transit|tube|underground)(?:\s+([a-z]{3}))?\s*$/i;
+
+function leerMetro(texto) {
+  const m = String(texto ?? "").match(HAY_METRO);
+  if (!m) return null;
+  const code = m[1]?.toUpperCase() ?? null;
+  if (code && !isValidCode(code)) return null;
+  return { code };
+}
+
+function textoMetro(code) {
+  const datos = METRO[code];
+  if (!datos) return "";
+  const partes = [];
+  if (datos.tarjeta) partes.push(tr(`metro.tarjeta.${code}`));
+  if (datos.banco !== null) partes.push(tr(datos.banco ? "metro.bancoSi" : "metro.bancoNo"));
+  if (datos.nota) partes.push(tr(`metro.nota.${datos.nota}`));
+  return `${banderaDivisa(code)} 🚇 ${partes.join(" · ")}`;
+}
+
 // "cd paracetamol", "cd ibuprofeno usd" o "cd farmacia": cómo pedirlos allí.
 // El nombre que pone la caja y la marca que te van a dar. Solo los países que
 // tengo claros; en la zona euro se llaman igual que aquí.
