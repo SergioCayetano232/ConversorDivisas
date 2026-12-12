@@ -219,6 +219,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   Solo con fecha de vuelta en el presupuesto, y una vez por viaje
 - Las propinas del viaje, debajo del tax free: "🫴 12,57 en propinas". Suma tu parte de propina de las cuentas que apuntas desde dividir la cuenta y los gastos que se llaman propina o tip; en el title, cuántas son y qué parte de lo gastado.
 - La huella del vuelo, debajo de las propinas: "✈ ≈ 2,2 t CO₂", lo que supone ir y volver en turista de tu ciudad a la del viaje (con la zona horaria del ordenador sabe si vives en Madrid o en Lisboa). Pasando el ratón, las ciudades y los km; pulsándola, el avión vuelve a cruzar y el CO₂ sube mientras vuela. Por debajo de 400 km no sale, que eso es tren
+- La nube del viaje, debajo de la huella: si las fechas del viaje caen en la época de lluvias o de tifones de allí, una nubecilla que llueve ("Tifones", con un rayo de vez en cuando si es tormenta). Pasando el ratón, lo de `cd temporada`. Cuando vuelves del viaje se quita
 - A cuánto te ha salido el cambio en el viaje: debajo de las comisiones,
   "⇄ Cambio: 162,9 JPY", lo que te ha dado cada euro de media con la comisión
   dentro. Pasando el ratón, a cuánto te saldría hoy ("un 6 % más barato"), y

@@ -210,6 +210,17 @@ function temporadaDelViaje(code, desde, hasta) {
     datos[clave]?.some((tramo) => meses.some((mes) => enTramo(mes, tramo))));
 }
 
+// La nube del panel del viaje: la peor de lo que le toca (un tifón pesa más que
+// la lluvia) y solo si el viaje aún no ha acabado. La temporada alta no es tiempo.
+const NUBES = ["tifones", "huracanes", "ciclones", "lluvia"];
+
+function nubeDelViaje(code, presupuesto, hoyIso) {
+  if (!presupuesto?.hasta || presupuesto.hasta < hoyIso) return null;
+  const toca = temporadaDelViaje(code, presupuesto.desde, presupuesto.hasta);
+  const clave = NUBES.find((c) => toca.includes(c));
+  return clave ? { clave, tormenta: clave !== "lluvia" } : null;
+}
+
 const mesCorto = (mes) => fechas({ month: "short" }).format(new Date(2026, mes - 1, 1)).replace(".", "");
 
 function textoMeses(tramos) {

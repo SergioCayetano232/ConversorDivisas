@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { leerTemporada, textoTemporada, temporadaDelViaje, TEMPORADA, isValidCode } = require("../logica.js");
+const { leerTemporada, textoTemporada, temporadaDelViaje, nubeDelViaje, TEMPORADA, isValidCode } = require("../logica.js");
 const { ponerIdioma, tr } = require("../comun/textos.js");
 
 test("entiende temporada, lluvias y monzón, con divisa o sin ella", () => {
@@ -57,4 +57,16 @@ test("en inglés", () => {
   ponerIdioma("en");
   assert.equal(textoTemporada("KES"), "🇰🇪 🌦️ Rains Mar-May and Nov · High season Jul-Oct · July to October is the wildebeest migration in the Maasai Mara");
   ponerIdioma("es");
+});
+
+test("la nube del viaje: la peor, y solo si no ha acabado", () => {
+  const agosto = { desde: "2027-08-01", hasta: "2027-08-10" };
+  assert.deepEqual(nubeDelViaje("JPY", agosto, "2027-07-01"), { clave: "tifones", tormenta: true });
+  assert.deepEqual(nubeDelViaje("INR", agosto, "2027-08-05"), { clave: "lluvia", tormenta: false });
+  // Ya ha vuelto.
+  assert.equal(nubeDelViaje("JPY", agosto, "2027-08-11"), null);
+  // La temporada alta sola no es una nube.
+  assert.equal(nubeDelViaje("GBP", agosto, "2027-07-01"), null);
+  assert.equal(nubeDelViaje("JPY", null, "2027-07-01"), null);
+  assert.equal(nubeDelViaje("PLN", agosto, "2027-07-01"), null);
 });

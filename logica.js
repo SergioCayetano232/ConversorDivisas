@@ -36,7 +36,7 @@ module.exports = {
   DEDOS, leerDedos, textoDedos,
   huellaVuelo, textoHuella, tituloHuella, VUELO_MINIMO_KM,
   METRO, leerMetro, textoMetro,
-  TEMPORADA, leerTemporada, temporadaDelViaje, textoTemporada,
+  TEMPORADA, leerTemporada, temporadaDelViaje, textoTemporada, nubeDelViaje,
   ALCOHOL, leerAlcohol, textoAlcohol,
   BARRAS_EMBARQUE, barrasEmbarque, divisaDelDestino,
   MEDICINAS, leerMedicina, textoMedicina,

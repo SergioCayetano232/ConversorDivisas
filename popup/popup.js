@@ -318,6 +318,7 @@ const el = {
   gastosTaxFree: document.getElementById("gastos-taxfree"),
   gastosPropinas: document.getElementById("gastos-propinas"),
   gastosVuelo: document.getElementById("gastos-vuelo"),
+  gastosNube: document.getElementById("gastos-nube"),
   gastosEfectivo: document.getElementById("gastos-efectivo"),
   gastosForm: document.getElementById("gastos-form"),
   gastosConcepto: document.getElementById("gastos-concepto"),
@@ -6581,6 +6582,7 @@ function pintarAhorro() {
   pintarTaxFree();
   pintarPropinas();
   pintarHuella();
+  pintarNube();
 }
 
 // Si sube, la mano da un saltito, como cuando te cae una moneda.
@@ -6616,6 +6618,24 @@ function pintarHuella() {
   if (!h) return;
   nodo.querySelector(".gastos__vuelo-texto").textContent = textoHuella(h);
   nodo.title = tituloHuella(h);
+}
+
+// Si el viaje cae en lluvias o tifones allí, una nube que llueve (y con rayo si
+// es tormenta). El destino, como el de la huella: sin inventármelo.
+function pintarNube() {
+  const nodo = el.gastosNube;
+  const casa = miDivisa();
+  const alli = destinoDelViaje({ ...viajeActivo(viajes), gastos }, { aqui: casa, from: null });
+  const nube = alli ? nubeDelViaje(alli, presupuesto, hoy()) : null;
+  const habia = nodo.dataset.clave ?? "";
+  nodo.hidden = !nube;
+  nodo.dataset.clave = nube?.clave ?? "";
+  if (!nube) return;
+  nodo.classList.toggle("is-tormenta", nube.tormenta);
+  nodo.querySelector(".gastos__nube-texto").textContent = tr(`temporada.cae.${nube.clave}`);
+  nodo.title = textoTemporada(alli, presupuesto);
+  // Al aparecer o cambiar, entra con un pequeño rebote.
+  if (habia !== nube.clave) restartAnimation(nodo, "is-llega");
 }
 
 // Vuelve a pasar el avión de la ruta y, mientras cruza, el CO₂ va subiendo.
