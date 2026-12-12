@@ -317,6 +317,7 @@ const el = {
   gastosAhorro: document.getElementById("gastos-ahorro"),
   gastosTaxFree: document.getElementById("gastos-taxfree"),
   gastosPropinas: document.getElementById("gastos-propinas"),
+  gastosVuelo: document.getElementById("gastos-vuelo"),
   gastosEfectivo: document.getElementById("gastos-efectivo"),
   gastosForm: document.getElementById("gastos-form"),
   gastosConcepto: document.getElementById("gastos-concepto"),
@@ -6579,6 +6580,7 @@ function pintarAhorro() {
   if (habia && texto && habia !== texto) restartAnimation(el.gastosAhorro, "is-tic");
   pintarTaxFree();
   pintarPropinas();
+  pintarHuella();
 }
 
 // Si sube, la mano da un saltito, como cuando te cae una moneda.
@@ -6597,6 +6599,42 @@ function pintarPropinas() {
   nodo.title = tr(p.n === 1 ? "propinas.tituloUna" : "propinas.titulo", { n: p.n, importe: `${nf.format(p.total)} ${p.to}`, pct: tr("pct", { n: nfComision.format(Math.round(p.peso * 1000) / 10) }) });
   nodo.dataset.total = String(p.total);
   if (habia && p.total > habia) restartAnimation(nodo, "is-tic");
+}
+
+// Sin from: si el viaje aún no dice adónde va, no me lo invento por la divisa
+// que tengas arriba, que cambia cada vez que conviertes otra cosa.
+function huellaDelViaje() {
+  const casa = miDivisa();
+  const alli = destinoDelViaje({ ...viajeActivo(viajes), gastos }, { aqui: casa, from: null });
+  return huellaVuelo(casa, alli, Intl.DateTimeFormat().resolvedOptions().timeZone);
+}
+
+function pintarHuella() {
+  const nodo = el.gastosVuelo;
+  const h = huellaDelViaje();
+  nodo.hidden = !h;
+  if (!h) return;
+  nodo.querySelector(".gastos__vuelo-texto").textContent = textoHuella(h);
+  nodo.title = tituloHuella(h);
+}
+
+// Vuelve a pasar el avión de la ruta y, mientras cruza, el CO₂ va subiendo.
+function onVueloViaje() {
+  const h = huellaDelViaje();
+  if (!h || sinMovimiento.matches) return;
+  restartAnimation(el.gastosVuelo, "is-despega");
+  volarRuta(miDivisa(), destinoDelViaje({ ...viajeActivo(viajes), gastos }, { aqui: miDivisa(), from: null }));
+  const texto = el.gastosVuelo.querySelector(".gastos__vuelo-texto");
+  const empieza = performance.now() + 280;
+  const paso = (ahora) => {
+    const t = Math.min(Math.max((ahora - empieza) / 1100, 0), 1);
+    // Frena al final, como el avión al llegar.
+    const k = 1 - (1 - t) ** 3;
+    texto.textContent = textoHuella({ km: Math.round((h.km * k) / 10) * 10, co2: h.co2 * k });
+    if (t < 1) requestAnimationFrame(paso);
+    else texto.textContent = textoHuella(h);
+  };
+  requestAnimationFrame(paso);
 }
 
 // Solo el país que más da; si el viaje pasa por varios, los otros van en el title.
@@ -15385,6 +15423,7 @@ function bindEvents() {
   el.curvaAbrir.addEventListener("click", () => (el.curva.hidden ? abrirCurva() : cerrarCurva()));
   el.calorAbrir.addEventListener("click", () => (el.calor.hidden ? abrirCalor() : cerrarCalor()));
   el.gastosCasa.addEventListener("click", editarCasa);
+  el.gastosVuelo.addEventListener("click", onVueloViaje);
   el.gastosCasaCampo.addEventListener("keydown", (event) => {
     if (event.key === "Enter" || event.key === "Escape") {
       event.preventDefault();

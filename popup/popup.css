@@ -6626,6 +6626,74 @@ body::after {
   }
 }
 
+/* Como las propinas, en pequeño. Es un botón para que se pueda volver a ver el
+   vuelo, pero sin pinta de botón. */
+.gastos__vuelo {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--viaje-azul) 70%, var(--muted));
+  white-space: nowrap;
+  cursor: pointer;
+  animation: aparecer var(--mid) var(--ease-out);
+}
+
+.gastos__vuelo[hidden] {
+  display: none;
+}
+
+.gastos__vuelo-texto {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gastos__vuelo-avion {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  fill: currentColor;
+  transition: transform var(--fast) var(--ease-spring), color var(--fast) var(--ease-out);
+}
+
+.gastos__vuelo:hover,
+.gastos__vuelo:focus-visible {
+  color: var(--viaje-azul);
+}
+
+.gastos__vuelo:hover .gastos__vuelo-avion {
+  transform: translate(1px, -1px) rotate(-12deg);
+}
+
+/* Al pulsar, el avión pequeño se va y vuelve a aparecer mientras el grande cruza. */
+.gastos__vuelo.is-despega .gastos__vuelo-avion {
+  animation: vuelo-despega 1400ms var(--ease) both;
+}
+
+@keyframes vuelo-despega {
+  0% { transform: none; opacity: 1; }
+  25% { transform: translate(10px, -8px) rotate(-20deg) scale(0.6); opacity: 0; }
+  75% { transform: translate(-8px, 0) scale(0.6); opacity: 0; }
+  100% { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gastos__vuelo,
+  .gastos__vuelo.is-despega .gastos__vuelo-avion {
+    animation: none;
+  }
+
+  .gastos__vuelo-avion {
+    transition: none;
+  }
+}
+
 .gastos__taxfree.is-tic {
   animation: beat var(--mid) var(--ease-spring);
 }

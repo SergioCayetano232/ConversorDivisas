@@ -2834,6 +2834,64 @@ function categoriasAlDia(gastos) {
   return new Map(desglose(delDiaADia(gastos)).map((t) => [t.categoria, t.total / media.dias]));
 }
 
+// Dónde vives, si la zona horaria del ordenador lo dice mejor que la divisa: con
+// el euro la ciudad de "cd sol" es París, y desde Madrid a Tokio hay mil km más.
+const CASA_POR_ZONA = {
+  "Europe/Madrid": ["EUR", "Madrid", "Madrid", 40.42, -3.7], "Atlantic/Canary": ["EUR", "Las Palmas", "Las Palmas", 28.12, -15.43],
+  "Europe/Lisbon": ["EUR", "Lisboa", "Lisbon", 38.72, -9.14], "Europe/Rome": ["EUR", "Roma", "Rome", 41.9, 12.5],
+  "Europe/Berlin": ["EUR", "Berlín", "Berlin", 52.52, 13.4], "Europe/Amsterdam": ["EUR", "Ámsterdam", "Amsterdam", 52.37, 4.9],
+  "Europe/Brussels": ["EUR", "Bruselas", "Brussels", 50.85, 4.35], "Europe/Vienna": ["EUR", "Viena", "Vienna", 48.21, 16.37],
+  "Europe/Dublin": ["EUR", "Dublín", "Dublin", 53.35, -6.26], "Europe/Athens": ["EUR", "Atenas", "Athens", 37.98, 23.73],
+  "America/Los_Angeles": ["USD", "Los Ángeles", "Los Angeles", 34.05, -118.24], "America/Chicago": ["USD", "Chicago", "Chicago", 41.88, -87.63],
+};
+
+function ciudadDe(code, zonaHoraria) {
+  const porZona = CASA_POR_ZONA[zonaHoraria];
+  const en = idiomaActual() === "en";
+  if (porZona && porZona[0] === code) return { nombre: en ? porZona[2] : porZona[1], lat: porZona[3], lon: porZona[4] };
+  if (!ZONAS[code] || !COORDENADAS[code]) return null;
+  return { nombre: en ? ZONAS[code][2] : ZONAS[code][1], lat: COORDENADAS[code][0], lon: COORDENADAS[code][1] };
+}
+
+// En línea recta sobre la Tierra; el avión hace algo más, pero para una idea vale.
+function kmEntre(a, b) {
+  const rad = (g) => (g * Math.PI) / 180;
+  const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lon - a.lon) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+
+// Unos 0,1 kg de CO2 por km y pasajero en turista, sin contar las estelas. Las
+// calculadoras dan de 0,07 a 0,2 según lo que cuenten: esto es una idea, no la cuenta.
+const CO2_POR_KM = 0.1;
+// Por debajo, vas en tren o en coche.
+const VUELO_MINIMO_KM = 400;
+
+// Lo que es volar a un viaje y volver: de tu ciudad a la de allí, ida y vuelta.
+function huellaVuelo(casa, alli, zonaHoraria) {
+  if (!casa || !alli || casa === alli) return null;
+  const desde = ciudadDe(casa, zonaHoraria);
+  const hasta = ciudadDe(alli, zonaHoraria);
+  if (!desde || !hasta) return null;
+  const km = Math.round(kmEntre(desde, hasta) / 10) * 10;
+  if (km < VUELO_MINIMO_KM) return null;
+  return { desde: desde.nombre, hasta: hasta.nombre, km, co2: Math.round(km * 2 * CO2_POR_KM) };
+}
+
+// "2,2 t" o "480 kg": las toneladas con un decimal, que más no se sabe.
+function textoCO2(kg) {
+  if (kg < 1000) return tr("huella.kg", { n: numeros({ maximumFractionDigits: 0 }).format(Math.round(kg / 10) * 10) });
+  return tr("huella.t", { n: numeros({ maximumFractionDigits: 1 }).format(Math.round(kg / 100) / 10) });
+}
+
+// En la columna del total solo cabe esto; los km y las ciudades van en el title.
+function textoHuella(h) {
+  return tr("huella.linea", { co2: textoCO2(h.co2) });
+}
+
+function tituloHuella(h) {
+  return tr("huella.titulo", { desde: h.desde, hasta: h.hasta, km: numeros({ maximumFractionDigits: 0 }).format(h.km), co2: textoCO2(h.co2) });
+}
+
 // La ruta que se dibuja al crear un viaje: de la bandera de casa a la de allí,
 // en arco como en los mapas de vuelos. Si las dos son la misma no hay viaje.
 function rutaViaje(casa, alli, ancho, alto) {
