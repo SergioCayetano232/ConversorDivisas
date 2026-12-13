@@ -870,6 +870,24 @@ async function sugerirHoy(sugerir, actual, resumir = resumenHoyBarra, elegir = v
   });
 }
 
+async function viajeDeLaBarra() {
+  const guardado = await chrome.storage.local.get(["viajes", "gastosViaje", "presupuestoViaje"]);
+  return viajeActivo(leerViajes(guardado.viajes, guardado.gastosViaje, guardado.presupuestoViaje));
+}
+
+async function sugerirBuscar({ consulta }, sugerir, actual) {
+  const r = resumenBuscarBarra(await viajeDeLaBarra(), consulta);
+  if (actual !== barraId || !r) return;
+  const detalle = r.n ? [...r.detalle, tr("barra.hoyEnter")] : r.detalle;
+  chrome.omnibox.setDefaultSuggestion({
+    description: `<match>${escaparXml(r.principal)}</match>${detalle.length ? ` <dim>${escaparXml(detalle.map((t) => `· ${t}`).join(" "))}</dim>` : ""}`,
+  });
+  sugerir(r.filas.map((f) => ({
+    content: `buscar ${f.consulta}`,
+    description: `${escaparXml(f.concepto)} <match>${escaparXml(f.texto)}</match>`,
+  })));
+}
+
 async function sugerirTasa(sugerir, actual) {
   sugerir([]);
   try {
@@ -932,6 +950,8 @@ async function sugerirEnBarra(texto, sugerir) {
   if (esViajeBarra(texto)) return sugerirHoy(sugerir, actual, resumenViajeBarra);
   if (esCaroBarra(texto)) return sugerirHoy(sugerir, actual, resumenCaroBarra);
   if (esTodosBarra(texto)) return sugerirHoy(sugerir, actual, resumenTodosBarra, (viajes) => viajes);
+  const buscar = leerBuscarBarra(texto);
+  if (buscar) return sugerirBuscar(buscar, sugerir, actual);
   const conFecha = leerFechaBarra(texto, await leerPar(), await leerCasa());
   if (conFecha) return sugerirFecha(conFecha, sugerir, actual);
   const horaZona = leerHoraZona(texto);
@@ -1911,6 +1931,12 @@ async function abrirDesdeBarra(texto) {
     await abrirConGastos();
     return;
   }
+  const buscar = leerBuscarBarra(texto);
+  if (buscar) {
+    const palabras = resumenBuscarBarra(await viajeDeLaBarra(), buscar.consulta)?.palabras ?? [];
+    await abrirConGastos(palabras.length ? `buscar:${palabras.join(" ")}` : true);
+    return;
+  }
   // Con fecha, a la pestaña del día con ese día puesto y la cantidad arriba.
   const conFecha = leerFechaBarra(texto, await leerPar(), await leerCasa());
   if (conFecha) {
@@ -2652,8 +2678,8 @@ async function irAGastos(viajeId, que = true) {
   await chrome.storage.session.set({ abrirGastos: que });
 }
 
-async function abrirConGastos() {
-  await chrome.storage.session.set({ abrirGastos: true });
+async function abrirConGastos(que = true) {
+  await chrome.storage.session.set({ abrirGastos: que });
   try {
     await chrome.action.openPopup();
   } catch (error) {

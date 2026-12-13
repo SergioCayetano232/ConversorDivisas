@@ -9156,6 +9156,13 @@ function abrirBusqueda() {
   el.buscarCampo.focus();
 }
 
+function buscarEnGastos(texto) {
+  if (el.buscar.hidden) abrirBusqueda();
+  el.buscarCampo.value = texto;
+  busqueda = texto;
+  pintarGastos();
+}
+
 // Sin pintar: quien la cierra ya pinta después.
 function cerrarBusqueda() {
   if (el.buscar.hidden) return false;
@@ -13547,11 +13554,7 @@ function hacerFuncion(accion, funcion = null) {
     // La lupa no sabe de días ni de tramos: le paso lo que buscabas, y si no
     // había palabras, el panel tal cual.
     return enGastos(() => {
-      if (!funcion.pregunta.palabras.length) return;
-      if (el.buscar.hidden) abrirBusqueda();
-      el.buscarCampo.value = funcion.pregunta.palabras.join(" ");
-      busqueda = el.buscarCampo.value;
-      pintarGastos();
+      if (funcion.pregunta.palabras.length) buscarEnGastos(funcion.pregunta.palabras.join(" "));
     });
   }
   cerrarFunciones(false);
@@ -16042,6 +16045,10 @@ async function init() {
   if (abrir) abrirGastos();
   if (abrir === "gente") recordarCuentas();
   if (typeof abrir === "string" && abrir.startsWith("tope:")) recordarTope(abrir.slice(5));
+  if (typeof abrir === "string" && abrir.startsWith("buscar:")) {
+    buscarEnGastos(abrir.slice(7));
+    restartAnimation(el.buscar, "is-traido");
+  }
 }
 
 // Del aviso del tope: los gastos de esa categoría, con su pastilla temblando.

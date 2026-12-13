@@ -88,6 +88,41 @@ function resumenCaroBarra(viaje, hoyIso = hoy()) {
   return { principal: `👑 ${gastoParaCopiar(caro)}`, detalle };
 }
 
+// "cd buscar taxis ayer": lo mismo que se le pregunta a Ctrl+K, sin abrir nada.
+const HAY_BUSCAR = /^\s*(?:buscar?|search|find)(?:\s+(.*?))?\s*$/i;
+const BUSCAR_FILAS = 4;
+
+function leerBuscarBarra(texto) {
+  const m = String(texto ?? "").match(HAY_BUSCAR);
+  return m ? { consulta: m[1] ?? "" } : null;
+}
+
+function resumenBuscarBarra(viaje, consulta, hoyIso = hoy()) {
+  if (!viaje) return null;
+  const nombre = viaje.nombre || tr("viajes.sinNombre");
+  if (!viaje.gastos.length) return { principal: tr("barra.viajeNada", { viaje: nombre }), detalle: [], filas: [], palabras: [] };
+  const r = preguntarGastos(consulta, viaje, hoyIso);
+  if (!r) return { principal: tr("barra.buscarPista"), detalle: [], filas: [], palabras: [] };
+  if (!r.n) return { principal: tr("pregunta.nada"), detalle: [nombre], filas: [], palabras: [] };
+  const detalle = [nombre];
+  const total = r.totales[0];
+  const delViaje = sumarPorDivisa(viaje.gastos).find((t) => t.to === total.to);
+  if (r.n < viaje.gastos.length && total.total > 0 && delViaje?.total > 0) {
+    detalle.push(tr("barra.caroPeso", { pct: tr("pct", { n: Math.round((total.total / delViaje.total) * 100) }) }));
+  }
+  // Debajo, cada concepto. Cuento lo que saldrá al elegirlo, que "Taxi" trae
+  // también el "Taxi al hotel"; y si sale lo mismo que arriba, sobra.
+  const conceptos = new Map(r.lista.filter((g) => g.concepto).map((g) => [normalizar(g.concepto), g.concepto]));
+  const filas = [...conceptos.values()]
+    .map((concepto) => ({ concepto, consulta: `${consulta.trim()} ${concepto}` }))
+    .map((f) => ({ ...f, r: preguntarGastos(f.consulta, viaje, hoyIso) }))
+    .filter((f) => f.r?.n && f.r.n < r.n)
+    .sort((a, b) => b.r.totales[0].total - a.r.totales[0].total)
+    .slice(0, BUSCAR_FILAS)
+    .map((f) => ({ concepto: f.concepto, consulta: f.consulta, texto: textoPregunta(f.r) }));
+  return { principal: `🔎 ${textoPregunta(r)}`, detalle, filas, palabras: r.palabras, n: r.n };
+}
+
 // "cd semana": los últimos siete días contando hoy, no la semana del calendario,
 // que el lunes por la mañana saldría casi vacía. "cd mes", lo mismo con treinta.
 const esSemanaBarra = (texto) => /^\s*(semana|week)\s*$/i.test(String(texto ?? ""));

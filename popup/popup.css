@@ -13794,6 +13794,27 @@ button.tramos__dia.is-sin:focus-visible {
   }
 }
 
+/* Al venir de "cd buscar": la lupa da una pasada por lo que has buscado. */
+.buscar.is-traido {
+  animation: buscar-abre 320ms var(--ease-spring), buscar-aro 1.1s var(--ease-out) 320ms;
+}
+
+.buscar.is-traido .buscar__icono {
+  animation: buscar-pasada 900ms var(--ease-out) 300ms;
+}
+
+@keyframes buscar-aro {
+  40% {
+    box-shadow: 0 0 0 6px var(--brass-dim);
+  }
+}
+
+@keyframes buscar-pasada {
+  45% {
+    transform: translateX(44px) rotate(-14deg) scale(1.7);
+  }
+}
+
 .buscar__icono {
   flex-shrink: 0;
   width: 11px;

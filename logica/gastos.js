@@ -1129,7 +1129,7 @@ function preguntarGastos(consulta, viaje, hoyIso = hoy()) {
     const texto = normalizar(`${g.concepto} ${nombreCategoria(g.categoria)} ${g.nota ?? ""}`);
     return palabras.every((p) => casaPalabra(texto, p));
   });
-  return { n: lista.length, totales: sumarPorDivisa(lista), palabras };
+  return { n: lista.length, totales: sumarPorDivisa(lista), palabras, lista };
 }
 
 function textoPregunta({ n, totales }) {
