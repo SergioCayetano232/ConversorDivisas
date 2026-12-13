@@ -1,6 +1,6 @@
 // El service worker no carga la lógica solo; importScripts sí vale porque no es
 // un módulo, igual que en el popup. Los trozos, en el mismo orden que allí.
-const LOGICA = ["divisas", "conversor", "alli", "leer", "gastos", "viajes", "presupuesto", "copiar", "medidas", "avisos", "datos", "web"]
+const LOGICA = ["divisas", "conversor", "alli", "leer", "gastos", "viajes", "presupuesto", "copiar", "medidas", "avisos", "datos", "web", "mapa"]
   .map((trozo) => `logica/${trozo}.js`);
 importScripts("comun/textos.js", "comun/tema.js", ...LOGICA);
 

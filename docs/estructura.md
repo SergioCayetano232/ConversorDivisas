@@ -21,6 +21,7 @@ logica/            las cuentas y los formatos, sin tocar la pantalla, por temas
   avisos.js        los resúmenes de la barra, las suscripciones, los avisos y los atajos
   datos.js         el CSV del banco, los grupos de otras apps, la copia y la sincronización
   web.js           el nivel de precios, las compras de fuera y el precio de la página
+  mapa.js          el mundo en puntitos del pasaporte
 
 popup/             el popup, que también es el panel lateral (popup.html?panel)
   popup.html       la estructura

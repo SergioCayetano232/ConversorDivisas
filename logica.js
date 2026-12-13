@@ -4,7 +4,7 @@
 // tests, y el navegador no lo carga.
 
 // El orden importa: los de abajo usan al cargar cosas de los de arriba.
-const TROZOS = ["divisas", "conversor", "alli", "leer", "gastos", "viajes", "presupuesto", "copiar", "medidas", "avisos", "datos", "web"];
+const TROZOS = ["divisas", "conversor", "alli", "leer", "gastos", "viajes", "presupuesto", "copiar", "medidas", "avisos", "datos", "web", "mapa"];
 
 const fs = require("node:fs");
 const path = require("node:path");
@@ -29,6 +29,7 @@ module.exports = {
   PLANTAS, leerPlanta, textoPlanta,
   dorsoTarjeta,
   FUMAR, leerFumar, textoFumar,
+  MAPA_DIVISAS, MAPA_ANCHO, MAPA_FILAS, puntoDelMapa, mapaPasaporte,
   REGALO, leerRegalo, textoRegalo,
   MESA, leerMesa, textoMesa,
   SALUDO, leerSaludo, textoSaludo,

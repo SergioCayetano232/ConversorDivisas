@@ -3,6 +3,9 @@
 
 const el = {
   cifras: document.getElementById("cifras"),
+  mapa: document.getElementById("mapa"),
+  mapaMundo: document.getElementById("mapa-mundo"),
+  mapaPie: document.getElementById("mapa-pie"),
   libreta: document.getElementById("libreta"),
   vacio: document.getElementById("vacio"),
   logros: document.getElementById("logros"),
@@ -106,6 +109,50 @@ function pintarCifras({ sellos, dias }) {
   );
 }
 
+// Todos los puntos de un sitio en un solo trazo: rayas de largo cero con la
+// punta redonda. Así el mundo entero son cuatro nodos y no dos mil círculos.
+function trazoDePuntos(puntos, clase) {
+  const trazo = document.createElementNS(SVG_NS, "path");
+  trazo.setAttribute("class", clase);
+  trazo.setAttribute("d", puntos.map(([x, y]) => `M${x + 0.5} ${y + 0.5}h0`).join(""));
+  return trazo;
+}
+
+// El mundo a oscuras y, encendidos, los sitios con sello, en el orden en que los
+// pisaste. Pulsar uno te baja a su sello, que es donde están las fechas.
+function pintarMapa(sellos) {
+  const { tierra, sitios } = mapaPasaporte(sellos);
+  const pieNormal = tr(sitios.length === 1 ? "pasaporte.mapaUno" : "pasaporte.mapaPie", { n: sitios.length });
+  el.mapaMundo.setAttribute("viewBox", `0 0 ${MAPA_ANCHO} ${MAPA_FILAS.length}`);
+  el.mapaMundo.setAttribute("aria-label", tr("pasaporte.mapaAria", { sitios: sitios.map((s) => s.sello.nombre).join(", ") }));
+  el.mapaMundo.replaceChildren(trazoDePuntos(tierra, "mapa__tierra"), ...sitios.map(({ sello, puntos, ciudad }, i) => {
+    const g = document.createElementNS(SVG_NS, "g");
+    g.setAttribute("class", "mapa__sitio");
+    g.style.setProperty("--i", i);
+    if (sello.color) g.dataset.color = sello.color;
+    g.dataset.divisa = sello.divisa;
+    // El de debajo no se ve: es más gordo, para acertar con el ratón en los pequeños.
+    g.append(trazoDePuntos(puntos, "mapa__zona"), trazoDePuntos(puntos, "mapa__puntos"));
+    if (ciudad) {
+      const onda = document.createElementNS(SVG_NS, "circle");
+      onda.setAttribute("class", "mapa__onda");
+      onda.setAttribute("cx", ciudad[0] + 0.5);
+      onda.setAttribute("cy", ciudad[1] + 0.5);
+      onda.setAttribute("r", 5);
+      g.append(onda);
+    }
+    const dias = sello.dias === 1 ? tr("pasaporte.unDia") : tr("pasaporte.nDias", { n: sello.dias });
+    g.addEventListener("pointerenter", () => {
+      el.mapaPie.textContent = `${sello.bandera} ${sello.nombre} · ${dias} · ${fechaDe(sello.desde, { month: "short", year: "numeric" })}`.trim();
+    });
+    g.addEventListener("pointerleave", () => { el.mapaPie.textContent = pieNormal; });
+    g.addEventListener("click", () => marcarNuevo(sello.divisa, "is-brillo"));
+    return g;
+  }));
+  el.mapaPie.textContent = pieNormal;
+  el.mapa.hidden = !sitios.length;
+}
+
 function pintarLibreta(sellos) {
   const paginas = [];
   for (let i = 0; i < sellos.length; i += POR_PAGINA) paginas.push(sellos.slice(i, i + POR_PAGINA));
@@ -199,16 +246,20 @@ async function init() {
     return;
   }
   pintarCifras(resumen);
+  pintarMapa(resumen.sellos);
   pintarLibreta(resumen.sellos);
   marcarNuevo(new URLSearchParams(location.search).get("sello"));
 }
 
 // Si vienes del popup por un sello recién ganado, la página se va a ese y le
 // da un brillo cuando cae, para que no tengas que buscarlo.
-function marcarNuevo(divisa) {
+function marcarNuevo(divisa, clase = "is-nuevo") {
   const sello = divisa && el.libreta.querySelector(`.sello[data-divisa="${CSS.escape(divisa)}"]`);
   if (!sello) return;
-  sello.classList.add("is-nuevo");
+  // Desde el mapa ya está en la hoja: brilla sin volver a caer, las veces que pulses.
+  sello.classList.remove("is-nuevo", "is-brillo");
+  void sello.offsetWidth;
+  sello.classList.add(clase);
   const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
   sello.scrollIntoView({ block: "center", behavior: quieto ? "auto" : "smooth" });
 }
