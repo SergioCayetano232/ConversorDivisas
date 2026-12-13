@@ -472,6 +472,11 @@ const el = {
   ensenarPrecio: document.getElementById("ensenar-precio"),
   ensenarFrase: document.getElementById("ensenar-frase"),
   ensenarTuyo: document.getElementById("ensenar-tuyo"),
+  cuadritos: document.getElementById("trend-cuadritos"),
+  cuadritosCuenta: document.getElementById("cuadritos-cuenta"),
+  cuadritosRejilla: document.getElementById("cuadritos-rejilla"),
+  cuadritosMeses: document.getElementById("cuadritos-meses"),
+  cuadritosTexto: document.getElementById("cuadritos-texto"),
   abanico: document.getElementById("trend-abanico"),
   abanicoRango: document.getElementById("abanico-rango"),
   abanicoDinero: document.getElementById("abanico-dinero"),
@@ -2104,6 +2109,7 @@ function hideTrend() {
   pintarMomento(null);
   pintarDiaSemana(null);
   parDeLaSerie = "";
+  pintarCuadritos(null);
   pintarAbanico(null);
   pintarCambioDia();
 }
@@ -2366,6 +2372,7 @@ function renderTrend(puntos) {
   pintarMomento(values);
   pintarDiaSemana(puntos);
   parDeLaSerie = `${el.from.value}-${el.to.value}`;
+  pintarCuadritos(puntos);
   pintarAbanico(puntos);
   pintarCambioDia(true);
   mirarUltimaVez();
@@ -2665,6 +2672,60 @@ function pintarDiaSemana(puntos) {
   el.semanaTexto.textContent = textoDiaSemana(r);
   el.semana.title = tr("semana.titulo", { semanas: r.semanas });
   el.semana.dataset.igual = r.igual;
+}
+
+// Solo con el periodo de un año: con menos son cuatro columnas y con cinco no caben.
+let cuadritos = null;
+
+function pintarCuadritos(puntos) {
+  cuadritos = puntos && dias === 365 ? cuadritosTasa(puntos) : null;
+  el.cuadritos.hidden = !cuadritos;
+  if (!cuadritos) return;
+  const { semanas, filas, meses, suben, bajan } = cuadritos;
+  el.cuadritos.style.setProperty("--semanas", semanas.length);
+  el.cuadritosRejilla.style.setProperty("--filas", filas);
+  el.cuadritosRejilla.replaceChildren(...semanas.flatMap((semana, s) => semana.map((dia) => {
+    const celda = document.createElement("span");
+    celda.className = "cuadrito";
+    celda.style.setProperty("--s", s);
+    if (!dia) return celda;
+    celda.dataset.i = dia.i;
+    celda.dataset.sentido = dia.sentido;
+    celda.dataset.nivel = dia.nivel;
+    return celda;
+  })));
+  // El que empieza en las dos últimas no cabe y se cortaba.
+  el.cuadritosMeses.replaceChildren(...meses.filter((m) => m.semana < semanas.length - 2).map(({ semana, mes }) => {
+    const nombre = document.createElement("span");
+    nombre.style.gridColumnStart = semana + 1;
+    nombre.textContent = fechas({ month: "short" }).format(new Date(`${mes}-01T12:00`)).replace(".", "").slice(0, 3);
+    return nombre;
+  }));
+  const sube = document.createElement("span");
+  sube.className = "is-up";
+  sube.textContent = `▲ ${suben}`;
+  const baja = document.createElement("span");
+  baja.className = "is-down";
+  baja.textContent = `▼ ${bajan}`;
+  el.cuadritosCuenta.replaceChildren(sube, baja);
+  el.cuadritosCuenta.title = tr("cuadritos.cuenta", { suben, bajan });
+  mirarCuadrito(null);
+  el.cuadritosRejilla.setAttribute("aria-label", `${tr("cuadritos.cuenta", { suben, bajan })}. ${el.cuadritosTexto.textContent}`);
+}
+
+// El día que señalas se ve también en la línea de arriba, que es el mismo.
+function mirarCuadrito(celda) {
+  el.cuadritosRejilla.querySelector(".is-mirado")?.classList.remove("is-mirado");
+  if (!celda) {
+    const { mayor } = cuadritos;
+    el.cuadritosTexto.textContent = tr("cuadritos.mayor", { fecha: fechaCorta(mayor.fecha), cambio: textoCuadrito(mayor) });
+    return;
+  }
+  celda.classList.add("is-mirado");
+  const dia = cuadritos.semanas.flat().find((d) => d?.i === Number(celda.dataset.i));
+  el.cuadritosTexto.textContent = [fechaCorta(dia.fecha), textoCuadrito(dia)].filter(Boolean).join(" · ");
+  quitarMedida();
+  mirar(dia.i);
 }
 
 // La barra va a escala fija, de −10 % a +10 %, y no ajustada a cada par: así un
@@ -15285,6 +15346,17 @@ function bindEvents() {
     if (serie.length >= 2 && mirando === null) mirar(serie.length - 1);
   });
   el.lienzo.addEventListener("blur", dejarDeMirar);
+  el.cuadritosRejilla.addEventListener("pointerover", (event) => {
+    const celda = event.target.closest(".cuadrito[data-i]");
+    if (celda) mirarCuadrito(celda);
+  });
+  el.cuadritosRejilla.addEventListener("pointerleave", () => {
+    if (cuadritos) mirarCuadrito(null);
+    dejarDeMirar();
+  });
+  el.cuadritosRejilla.addEventListener("click", (event) => {
+    if (event.target.closest(".cuadrito[data-i]")) irAlDia(false);
+  });
   for (const boton of el.botonesVista) {
     boton.addEventListener("click", () => cambiarVista(boton.dataset.vista));
   }

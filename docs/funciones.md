@@ -617,6 +617,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   tres de cada cuatro días del periodo del gráfico, y cuánto se aparta de la
   media. En el gráfico, la media es la línea de puntos
 - Buen momento para cambiar antes de salir: con el viaje a dos semanas o menos y sabiendo adónde vas, si un día te dan más que tres de cada cuatro de los últimos tres meses, te salta una notificación ("🇯🇵 Buen momento para cambiar a JPY · Faltan 6 días para Japón y 1 EUR da 165,90 JPY…"). Una vez por viaje; pulsándola se abre ese par con el gráfico de tres meses y el "Buen momento" latiendo
+- El año en cuadritos, debajo del gráfico de un año: cada día en verde si la tasa subió o en rojo si bajó, más fuerte cuanto más se movió. Al pasar por uno ves cuánto ("12 mar · ▲ 1,02 %") y se marca en la línea; pulsándolo, la conversión de ese día
 - Si esperas un mes, cuánto te juegas: debajo del gráfico (de 1 mes, 3 meses o
   un año) sale entre qué tasas estará 8 de cada 10 veces ("entre 0,8895 y
   0,9267, ±2,1 %") y lo que serían tus cantidades ("Tus 1.000,00 USD serían de

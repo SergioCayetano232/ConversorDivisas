@@ -18021,6 +18021,103 @@ button.tramos__dia.is-sin:focus-visible {
   line-height: 1.35;
 }
 
+/* El año en cuadritos: una columna por semana. Se encienden de izquierda a
+   derecha, como si pasara el año. */
+.trend__cuadritos {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--hairline);
+  font-size: 10px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  animation: fade 600ms var(--ease-out) backwards;
+  animation-delay: 900ms;
+}
+
+.trend__cuadritos[hidden] {
+  display: none;
+}
+
+.cuadritos__cabeza {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 6px;
+}
+
+.cuadritos__cuenta {
+  display: flex;
+  gap: 8px;
+  font-family: var(--font-mono);
+}
+
+.cuadritos__cuenta .is-up { color: var(--jade); }
+.cuadritos__cuenta .is-down { color: var(--cinnabar); }
+
+.cuadritos__rejilla {
+  display: grid;
+  grid-template-rows: repeat(var(--filas, 5), auto);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  cursor: pointer;
+}
+
+/* El hueco va por dentro, para que al pasar el ratón no haya rendijas. */
+.cuadrito {
+  aspect-ratio: 1;
+  border: 0.5px solid transparent;
+  border-radius: 2px;
+  background: var(--hairline) padding-box;
+  animation: cuadrito-enciende 420ms var(--ease-spring) backwards;
+  animation-delay: calc(950ms + var(--s, 0) * 14ms);
+}
+
+.cuadrito:not([data-i]) {
+  opacity: 0.45;
+}
+
+.cuadrito[data-sentido="sube"] { --tono: var(--jade); }
+.cuadrito[data-sentido="baja"] { --tono: var(--cinnabar); }
+.cuadrito[data-nivel="1"] { background-color: color-mix(in srgb, var(--tono) 32%, transparent); }
+.cuadrito[data-nivel="2"] { background-color: color-mix(in srgb, var(--tono) 62%, transparent); }
+.cuadrito[data-nivel="3"] { background-color: var(--tono); }
+
+.cuadrito.is-mirado {
+  position: relative;
+  z-index: 1;
+  border-radius: 1px;
+  outline: 1.5px solid var(--brass);
+  transform: scale(1.5);
+}
+
+@keyframes cuadrito-enciende {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+
+.cuadritos__meses {
+  display: grid;
+  grid-template-columns: repeat(var(--semanas, 53), minmax(0, 1fr));
+  height: 11px;
+  margin-top: 2px;
+  font-size: 8px;
+  line-height: 11px;
+}
+
+.cuadritos__meses span {
+  grid-row: 1;
+  width: 0;
+  white-space: nowrap;
+}
+
+.cuadritos__texto {
+  margin: 3px 0 0;
+  line-height: 1.35;
+}
+
 /* Si esperas un mes: la franja dorada es dónde caerá la tasa 8 de cada 10
    veces, sobre una pista que va de −10 % a +10 %. La raya del centro es hoy. */
 .trend__abanico {
@@ -20418,6 +20515,8 @@ select.is-cristal {
   .suscripcion.is-nueva,
   .indice__viaje::after,
   .semana__barra,
+  .trend__cuadritos,
+  .cuadrito,
   .trend__abanico,
   .abanico__franja,
   .decir__onda,

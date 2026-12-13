@@ -909,6 +909,58 @@ function abanicoTasa(serie) {
   return { actual, bajo: actual * Math.exp(-ancho), alto: actual * Math.exp(ancho), pct: Math.exp(ancho) - 1 };
 }
 
+// El año en cuadritos: una columna por semana y cada día según lo que subió o
+// bajó desde la tasa anterior. Los tonos van contra el día que hace el 90 %, que
+// con un solo susto los demás se quedaban todos pálidos.
+const CUADRITOS_TONOS = 3;
+
+function cuadritosTasa(serie) {
+  if (!Array.isArray(serie)) return null;
+  const dias = [];
+  let antes = null;
+  serie.forEach(({ fecha, valor }, i) => {
+    if (!esIso(fecha) || !(valor > 0)) return;
+    const cambio = antes === null ? null : (valor - antes) / antes;
+    dias.push({ i, fecha, cambio, sentido: sentidoDe(cambio) });
+    antes = valor;
+  });
+  const movidos = dias.filter((d) => d.sentido !== "igual");
+  if (!movidos.length) return null;
+  const saltos = movidos.map((d) => Math.abs(d.cambio)).sort((a, b) => a - b);
+  const tope = saltos[Math.floor((saltos.length - 1) * 0.9)];
+  const porFecha = new Map(dias.map((d) => [d.fecha, {
+    ...d, nivel: d.sentido === "igual" ? 0 : Math.min(CUADRITOS_TONOS, Math.ceil((Math.abs(d.cambio) / tope) * CUADRITOS_TONOS)),
+  }]));
+  const deLaSemana = (fecha) => (new Date(`${fecha}T12:00`).getDay() + 6) % 7;
+  // Las del BCE no tienen fin de semana: dos filas vacías no pintan nada.
+  const filas = dias.some((d) => deLaSemana(d.fecha) > 4) ? 7 : 5;
+  const [a, m, d] = dias[0].fecha.split("-").map(Number);
+  const lunes = d - deLaSemana(dias[0].fecha);
+  const ultimo = dias.at(-1).fecha;
+  const semanas = [];
+  const meses = [];
+  for (let s = 0; isoLocal(new Date(a, m - 1, lunes + s * 7)) <= ultimo; s += 1) {
+    const semana = Array.from({ length: filas }, (_, f) => isoLocal(new Date(a, m - 1, lunes + s * 7 + f)));
+    // El mes se escribe en la semana en la que cae su día 1.
+    const uno = isoLocal(new Date(a, m - 1, lunes + s * 7 + 6)).slice(0, 7);
+    if (s > 0 && uno !== isoLocal(new Date(a, m - 1, lunes + s * 7 - 1)).slice(0, 7)) meses.push({ semana: s, mes: uno });
+    semanas.push(semana.map((fecha) => porFecha.get(fecha) ?? null));
+  }
+  return {
+    semanas, filas, meses,
+    suben: movidos.filter((x) => x.sentido === "sube").length,
+    bajan: movidos.filter((x) => x.sentido === "baja").length,
+    mayor: movidos.reduce((x, y) => (Math.abs(y.cambio) > Math.abs(x.cambio) ? y : x)),
+  };
+}
+
+// "▲ 0,42 %": la flecha ya dice el lado, así que el número va sin signo.
+function textoCuadrito({ cambio, sentido }) {
+  if (cambio === null) return "";
+  const pct = porCiento(numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(cambio) * 100));
+  return `${{ sube: "▲", baja: "▼", igual: "=" }[sentido]} ${pct}`;
+}
+
 // Las tasas con los decimales de la línea de arriba, para que se puedan comparar.
 function cifraTasa(valor) {
   const decimales = valor >= 1 ? 4 : Math.min(Math.max(4, 3 - Math.floor(Math.log10(valor))), 8);
