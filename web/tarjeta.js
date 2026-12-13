@@ -133,6 +133,11 @@
       transform: rotate(45deg);
     }
 
+    /* Suelta ya no está al lado del precio: la flecha se mete para dentro. */
+    .flecha { transition: opacity 180ms ease, transform 260ms var(--suave); }
+    .is-suelta .flecha { opacity: 0; transform: translateY(6px) rotate(45deg) scale(0.4); }
+    .is-suelta.arriba .flecha { transform: translateY(-6px) rotate(45deg) scale(0.4); }
+
     .arriba .flecha {
       top: auto;
       bottom: -6px;
@@ -141,11 +146,25 @@
       border-top: none;
     }
 
+    /* Se coge por arriba, como una ventana. Llega hasta los bordes de la
+       tarjeta, que con el alto del texto había que atinar. */
     .cabeza {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      margin: -12px -14px 0 -16px;
+      padding: 12px 14px 0 16px;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
     }
+
+    .cabeza:hover .punto { animation-duration: 1s; }
+    .tarjeta.is-cogida .cabeza { cursor: grabbing; }
+
+    .tarjeta { transition: box-shadow 260ms var(--suave); }
+    .tarjeta.is-cogida { box-shadow: inset 0 1px 0 var(--sheen), 0 34px 70px rgba(0, 0, 0, 0.42), 0 0 0 1px var(--dorado-dim); }
 
     .marca {
       display: flex;
@@ -991,6 +1010,8 @@
   let nace = false;
   let textosGirar = { girar: "Ver el último mes", volver: "Volver a la conversión" };
   let pidiendoDorso = 0;
+  let suelta = null;
+  let agarre = null;
 
   const $ = (sel) => raiz.querySelector(sel);
 
@@ -1001,6 +1022,11 @@
     raiz.innerHTML = HTML;
     $(".cerrar").addEventListener("click", cerrar);
     $(".tarjeta").addEventListener("pointermove", moverHolo);
+    $(".cabeza").addEventListener("pointerdown", coger);
+    $(".cabeza").addEventListener("pointermove", arrastrar);
+    $(".cabeza").addEventListener("pointerup", soltar);
+    $(".cabeza").addEventListener("pointercancel", soltar);
+    $(".cabeza").addEventListener("dblclick", devolver);
     $(".copiar").addEventListener("click", copiar);
     $(".cifra").addEventListener("dblclick", copiar);
     $(".gasto").addEventListener("click", apuntar);
@@ -1113,6 +1139,11 @@
   function colocar() {
     const tarjeta = $(".tarjeta");
     const alto = tarjeta.offsetHeight;
+    // Si la has movido tú, ahí se queda; solo la meto si se sale.
+    if (suelta) {
+      ponerSuelta(suelta.x, suelta.y);
+      return;
+    }
     const cabeAbajo = ancla.abajo - scrollY + HUECO + alto < innerHeight;
     const arriba = !cabeAbajo && ancla.arriba - scrollY - HUECO - alto > 0;
 
@@ -1126,6 +1157,65 @@
     tarjeta.classList.toggle("arriba", arriba);
     const flecha = Math.min(Math.max(ancla.centro - left, 18), ANCHO - 18);
     tarjeta.style.setProperty("--flecha", `${flecha}px`);
+  }
+
+  function ponerSuelta(x, y) {
+    const alto = $(".tarjeta").offsetHeight;
+    const maxX = scrollX + document.documentElement.clientWidth - ANCHO - 8;
+    const maxY = scrollY + innerHeight - alto - 8;
+    suelta = { x: Math.max(Math.min(x, maxX), scrollX + 8), y: Math.max(Math.min(y, maxY), scrollY + 8) };
+    host.style.left = `${suelta.x}px`;
+    host.style.top = `${suelta.y}px`;
+  }
+
+  // Mover la tarjeta cuando tapa lo que querías leer. Hasta los cuatro píxeles
+  // no la levanto, que un clic con mal pulso la despegaba del precio.
+  function coger(event) {
+    if (event.button !== 0 || event.target.closest("button")) return;
+    agarre = {
+      dx: event.pageX - parseFloat(host.style.left),
+      dy: event.pageY - parseFloat(host.style.top),
+      x: event.pageX,
+      y: event.pageY,
+      giro: 0,
+      movida: false,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function arrastrar(event) {
+    if (!agarre) return;
+    if (!agarre.movida && Math.hypot(event.pageX - agarre.x, event.pageY - agarre.y) < 4) return;
+    agarre.movida = true;
+    $(".tarjeta").classList.add("is-cogida", "is-suelta");
+    ponerSuelta(event.pageX - agarre.dx, event.pageY - agarre.dy);
+    if (sinMovimiento.matches) return;
+    // Cuelga un poco hacia atrás, según lo rápido que vaya.
+    agarre.giro = agarre.giro * 0.8 + Math.max(-4, Math.min(4, event.movementX * 0.35)) * 0.2;
+    host.style.transformOrigin = `${agarre.dx}px ${agarre.dy}px`;
+    host.style.transition = "transform 120ms ease-out";
+    host.style.transform = `rotate(${agarre.giro.toFixed(2)}deg) scale(1.02)`;
+  }
+
+  function soltar() {
+    if (!agarre) return;
+    agarre = null;
+    $(".tarjeta").classList.remove("is-cogida");
+    host.style.transition = "transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1)";
+    host.style.transform = "";
+  }
+
+  // Con doble clic vuelve con su precio, por el camino corto.
+  function devolver(event) {
+    if (!suelta || event.target.closest("button")) return;
+    const antes = { x: parseFloat(host.style.left), y: parseFloat(host.style.top) };
+    suelta = null;
+    $(".tarjeta").classList.remove("is-suelta");
+    colocar();
+    if (sinMovimiento.matches) return;
+    const dx = antes.x - parseFloat(host.style.left);
+    const dy = antes.y - parseFloat(host.style.top);
+    host.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
   }
 
   // El precio, en las coordenadas de la tarjeta. Sin nada seleccionado no mide
@@ -1228,6 +1318,7 @@
     if (!d.textos) return;
     $(".tarjeta").setAttribute("aria-label", d.textos.dialogo);
     $(".cerrar").setAttribute("aria-label", d.textos.cerrar);
+    $(".marca").title = d.textos.mover;
     const copiar = $(".copiar");
     if (!copiar.classList.contains("is-hecho")) copiar.textContent = d.textos.copiar;
     const gasto = $(".gasto");
@@ -1268,6 +1359,8 @@
 
     if (d.estado === "cargando") {
       ancla = medirSeleccion();
+      suelta = null;
+      tarjeta.classList.remove("is-suelta");
       campo = campoEditable();
       subrayar();
       // Si ya había una abierta, que vuelva a entrar en su sitio nuevo.
@@ -1651,6 +1744,8 @@
       host = null;
       raiz = null;
       ancla = null;
+      suelta = null;
+      agarre = null;
       campo = null;
       quitarSubrayado();
     };

@@ -366,6 +366,7 @@ function paraLaTarjeta(datos) {
     textos: {
       dialogo: tr("tarjeta"),
       cerrar: tr("cerrar"),
+      mover: tr("tarjeta.mover"),
       copiar: tr("copiar"),
       copiado: tr("copiado"),
       fallo: tr("copiar.fallo"),

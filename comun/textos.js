@@ -1752,6 +1752,7 @@ const TEXTOS = {
 
     "tarjeta": "Conversión de divisa",
     "tarjeta.cita": "«{texto}»",
+    "tarjeta.mover": "Arrástrala si tapa algo; con doble clic vuelve a su sitio",
     "tarjeta.sinDivisa": "Sin divisa en el texto: uso {from}",
     "pregunta.nada": "Ningún gasto así",
     "pregunta.uno": "1 gasto: {total}",
@@ -4006,6 +4007,7 @@ const TEXTOS = {
 
     "tarjeta": "Currency conversion",
     "tarjeta.cita": "“{texto}”",
+    "tarjeta.mover": "Drag it if it's in the way; double-click puts it back",
     "tarjeta.sinDivisa": "No currency in the text: using {from}",
     "pregunta.nada": "No expenses like that",
     "pregunta.uno": "1 expense: {total}",
