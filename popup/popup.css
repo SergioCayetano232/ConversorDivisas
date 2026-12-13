@@ -4196,7 +4196,7 @@ body::after {
   transition: transform var(--mid) var(--ease-spring);
 }
 
-.cartera:hover .cartera__moneda {
+.billetera:hover .cartera__moneda {
   transform: translateY(-1.5px) scale(1.3);
 }
 

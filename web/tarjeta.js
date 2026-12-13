@@ -1373,7 +1373,7 @@
     tarjeta.classList.toggle("is-cargando", d.estado === "cargando");
     tarjeta.classList.toggle("is-ok", d.estado === "ok" || d.estado === "medida");
     tarjeta.classList.toggle("is-medida", d.estado === "medida");
-    tarjeta.classList.toggle("is-fecha", Boolean(d.fecha));
+    tarjeta.classList.toggle("is-fecha", d.estado === "medida" && Boolean(d.fecha));
     tarjeta.classList.toggle("is-error", d.estado === "error" || d.estado === "nada");
     const escribible = Boolean(campo && d.escribir && (d.estado === "ok" || d.estado === "medida"));
     tarjeta.classList.toggle("is-escribible", escribible);
