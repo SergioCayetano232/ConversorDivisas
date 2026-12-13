@@ -378,6 +378,23 @@ function lineasLibreta(texto) {
   });
 }
 
+// "Wifi: Sakura_Guest / sakura2026": con la red y la clave da para el QR que
+// conecta el móvil. Una WPA tiene entre 8 y 63 letras; con otra cosa el QR
+// saldría igual, pero el móvil no se conectaría. Sin nada tras la barra, abierta.
+function wifiDeLibreta({ etiqueta, valor }) {
+  if (!/^wi-?fi\b/i.test(etiqueta)) return null;
+  const m = valor.match(/^(.+?)\s+\/(?:\s+(.+))?$/);
+  if (!m) return null;
+  const [, red, clave = ""] = m;
+  if (clave && (clave.length < 8 || clave.length > 63)) return null;
+  return { red, clave };
+}
+
+function textoQRWifi({ red, clave }) {
+  const limpio = (t) => t.replace(/[\\;,:"]/g, "\\$&");
+  return clave ? `WIFI:T:WPA;S:${limpio(red)};P:${limpio(clave)};;` : `WIFI:T:nopass;S:${limpio(red)};;`;
+}
+
 // Una línea por día, para acordarte de qué fue ("Playa en Kamakura"). Por la
 // fecha, que los gastos se mueven de día y la nota es del día, no de ellos.
 const NOTA_DIA_MAX = 60;

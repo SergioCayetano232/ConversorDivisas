@@ -6977,6 +6977,10 @@ body::after {
 }
 
 .libreta__lista li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
   animation: enter var(--mid) var(--ease-out) backwards;
   animation-delay: calc(var(--i, 0) * 40ms);
 }
@@ -6986,7 +6990,8 @@ body::after {
   display: flex;
   align-items: baseline;
   gap: 7px;
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   min-height: 22px;
   padding: 3px 26px 3px 8px;
   font: inherit;
@@ -7048,6 +7053,63 @@ body::after {
   .libreta__copia { opacity: 0.5; }
 }
 
+/* El QR del wifi: las ondas se encienden de abajo arriba, como cogiendo señal. */
+.libreta__wifi {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  color: var(--brass);
+  background: var(--brass-ghost);
+  border: 1px solid var(--brass-dim);
+  border-radius: 7px;
+  cursor: pointer;
+  transition: transform var(--fast) var(--ease-spring), background var(--fast) var(--ease);
+}
+
+.libreta__wifi:hover,
+.libreta__wifi:focus-visible {
+  background: color-mix(in srgb, var(--brass) 24%, transparent);
+  outline: none;
+  transform: scale(1.08);
+}
+
+.libreta__wifi:active {
+  transform: scale(0.94);
+}
+
+.libreta__wifi svg {
+  width: 14px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.libreta__wifi circle {
+  fill: currentColor;
+  stroke: none;
+}
+
+.libreta__wifi path {
+  animation: wifi-senal 420ms var(--ease) backwards;
+}
+
+.libreta__wifi path:nth-of-type(1) { animation-delay: 180ms; }
+.libreta__wifi path:nth-of-type(2) { animation-delay: 330ms; }
+.libreta__wifi path:nth-of-type(3) { animation-delay: 480ms; }
+
+/* Con otro nombre, que si no al pasar el ratón no volvería a empezar. */
+.libreta__wifi:hover path {
+  animation-name: wifi-senal-otra;
+}
+
+@keyframes wifi-senal { from { opacity: 0.15; } }
+@keyframes wifi-senal-otra { from { opacity: 0.15; } }
+
 /* Copiada: la línea se ilumina en verde y el icono pasa a ser un ✓. */
 .libreta__linea.is-copiada {
   animation: libreta-copiada 900ms var(--ease-out);
@@ -7104,7 +7166,7 @@ body::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .libreta__lista li, .libreta__linea.is-copiada { animation: none; }
+  .libreta__lista li, .libreta__linea.is-copiada, .libreta__wifi path { animation: none; }
 }
 
 .gastos__empresa {

@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { leerLibreta, lineasLibreta, leerViajes, LIBRETA_MAX, LIBRETA_LINEAS } = require("../logica.js");
+const { leerLibreta, lineasLibreta, wifiDeLibreta, textoQRWifi, leerViajes, LIBRETA_MAX, LIBRETA_LINEAS } = require("../logica.js");
 
 test("se limpia: sin líneas vacías ni espacios de más", () => {
   assert.equal(leerLibreta("  Hotel:   Calle Mayor 3 \r\n\r\n\n Wifi: abc  "), "Hotel: Calle Mayor 3\nWifi: abc");
@@ -30,4 +30,23 @@ test("va con el viaje, y los de antes no la traen", () => {
   const { lista } = leerViajes({ activo: "a", lista: [{ id: "a", gastos: [], libreta: "Reserva: XK2J" }, { id: "b", gastos: [] }] });
   assert.equal(lista[0].libreta, "Reserva: XK2J");
   assert.equal("libreta" in lista[1], false);
+});
+
+test("del wifi con red y clave sale el QR", () => {
+  const [l] = lineasLibreta("Wifi: Sakura_Guest / sakura2026");
+  assert.deepEqual(wifiDeLibreta(l), { red: "Sakura_Guest", clave: "sakura2026" });
+  assert.equal(textoQRWifi(wifiDeLibreta(l)), "WIFI:T:WPA;S:Sakura_Guest;P:sakura2026;;");
+  assert.deepEqual(wifiDeLibreta(lineasLibreta("Wi-Fi hotel: Red 5G / abc/def:123")[0]), { red: "Red 5G", clave: "abc/def:123" });
+});
+
+test("los signos del formato van escapados, y sin clave es una red abierta", () => {
+  assert.equal(textoQRWifi({ red: "Bar;Luis", clave: 'a:b,c\\d"e' }), 'WIFI:T:WPA;S:Bar\\;Luis;P:a\\:b\\,c\\\\d\\"e;;');
+  assert.deepEqual(wifiDeLibreta(lineasLibreta("Wifi: Aeropuerto /")[0]), { red: "Aeropuerto", clave: "" });
+  assert.equal(textoQRWifi({ red: "Aeropuerto", clave: "" }), "WIFI:T:nopass;S:Aeropuerto;;");
+});
+
+test("sin red, con una clave imposible o si no es el wifi, no hay QR", () => {
+  for (const linea of ["Wifi: sakura2026", "Wifi: Casa / corta", "Hotel: Calle 3 / piso segundo", "Casa / sakura2026"]) {
+    assert.equal(wifiDeLibreta(lineasLibreta(linea)[0]), null, linea);
+  }
 });

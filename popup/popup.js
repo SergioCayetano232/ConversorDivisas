@@ -8226,11 +8226,25 @@ function pintarLibreta() {
     marca.className = "libreta__copia";
     marca.setAttribute("aria-hidden", "true");
     boton.append(valor, marca);
-    boton.title = tr("libreta.copiar", { que: l.valor });
-    boton.addEventListener("click", () => onCopiarLibreta(l, boton));
+    const wifi = wifiDeLibreta(l);
+    const copia = wifi?.clave ? { ...l, valor: wifi.clave } : l;
+    boton.title = tr("libreta.copiar", { que: copia.valor });
+    boton.addEventListener("click", () => onCopiarLibreta(copia, boton));
     li.append(boton);
+    if (wifi) li.append(crearBotonWifi(wifi));
     return li;
   }));
+}
+
+function crearBotonWifi(wifi) {
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.className = "libreta__wifi";
+  boton.title = tr("libreta.wifi", { red: wifi.red });
+  boton.setAttribute("aria-label", boton.title);
+  boton.innerHTML = '<svg viewBox="0 0 16 13" aria-hidden="true"><circle cx="8" cy="11" r="1.3"/><path d="M5.4 8.4a3.7 3.7 0 0 1 5.2 0"/><path d="M3.2 6a6.8 6.8 0 0 1 9.6 0"/><path d="M1 3.6a9.9 9.9 0 0 1 14 0"/></svg>';
+  boton.addEventListener("click", () => abrirQrWifi(wifi, boton));
+  return boton;
 }
 
 function abrirLibreta() {
@@ -11170,6 +11184,19 @@ function abrirQrCobro(pago, to, boton) {
   el.qrCodigo.hidden = !codigo;
   el.qrCodigo.setAttribute("aria-label", tr("cobro.qrAria"));
   el.qrPista.textContent = codigo ? tr("cobro.qrPista", { enlace: enlace.replace(/^https?:\/\//, "") }) : tr("cobro.qrNoCabe");
+  el.qr.hidden = false;
+  el.qr.focus();
+}
+
+function abrirQrWifi(wifi, boton) {
+  const codigo = codigoQR(textoQRWifi(wifi));
+  if (!codigo) return;
+  focoAntesDeQr = boton;
+  el.qrTitulo.textContent = `📶 ${wifi.red}`;
+  el.qrCodigo.innerHTML = svgQR(codigo);
+  el.qrCodigo.hidden = false;
+  el.qrCodigo.setAttribute("aria-label", tr("libreta.wifiAria"));
+  el.qrPista.textContent = wifi.clave ? tr("libreta.wifiPista", { clave: wifi.clave }) : tr("libreta.wifiAbierta");
   el.qr.hidden = false;
   el.qr.focus();
 }
