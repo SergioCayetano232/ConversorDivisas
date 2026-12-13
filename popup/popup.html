@@ -1535,6 +1535,19 @@ Wifi: Sakura_Guest / sakura2026" data-t-placeholder="libreta.pista" aria-label="
       </div>
     </div>
 
+    <div class="tique recibo" id="recibo" role="dialog" aria-modal="true" aria-labelledby="recibo-titulo" tabindex="-1" hidden>
+      <p class="tique__titulo" id="recibo-titulo"></p>
+      <div class="recibo__salida" id="recibo-salida" tabindex="0">
+        <span class="recibo__ranura" aria-hidden="true"></span>
+        <div class="recibo__hueco" id="recibo-hueco"></div>
+      </div>
+      <div class="tique__pie">
+        <button class="gente__saldar" type="button" id="recibo-copiar" data-t="recibo.copiar">Copiar imagen</button>
+        <button class="gente__saldar" type="button" id="recibo-bajar" data-t="recibo.bajar">Descargar</button>
+        <button class="gastos__cerrar" type="button" id="recibo-cerrar" aria-label="Cerrar" data-t-aria-label="cerrar">✕</button>
+      </div>
+    </div>
+
   </div>
 
   <script src="../comun/luz.js"></script>

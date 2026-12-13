@@ -509,6 +509,12 @@ const el = {
   trendAnios: document.getElementById("trend-anios"),
   trendFoto: document.getElementById("trend-foto"),
   trendCsv: document.getElementById("trend-csv"),
+  recibo: document.getElementById("recibo"),
+  reciboTitulo: document.getElementById("recibo-titulo"),
+  reciboHueco: document.getElementById("recibo-hueco"),
+  reciboCopiar: document.getElementById("recibo-copiar"),
+  reciboBajar: document.getElementById("recibo-bajar"),
+  reciboCerrar: document.getElementById("recibo-cerrar"),
   gastosMismoDia: document.getElementById("gastos-mismo-dia"),
   gastosMismoDiaTexto: document.getElementById("gastos-mismo-dia-texto"),
   trendArea: document.getElementById("trend-area"),
@@ -6254,6 +6260,7 @@ function crearDiaGastos({ dia, gastos: suyos, totales }, peso, d) {
     if (suyos.some((g) => g.id === gastoNuevo)) n.classList.add("is-nueva");
     nombre.append(n);
   }
+  nombre.append(crearBotonRecibo(dia));
   const ultimo = dia === hoy() ? ultimoDeHoy(suyos) : null;
   if (ultimo) {
     const hace = document.createElement("span");
@@ -11278,6 +11285,179 @@ function abrirQrWifi(wifi, boton) {
   el.qr.focus();
 }
 
+// El tique del día. El papel es un canvas: lo que ves es lo que se copia.
+let reciboAbierto = null;
+
+function crearBotonRecibo(dia) {
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.className = "gastos__dia-recibo";
+  boton.innerHTML = '<svg viewBox="0 0 10 12" aria-hidden="true"><path d="M1.5 1h7v10l-1.4-1.1L5.7 11 4.3 9.9 2.9 11 1.5 9.9z"/><path d="M3.3 3.7h3.4M3.3 6h3.4"/></svg>';
+  boton.title = tr("recibo.ver");
+  boton.setAttribute("aria-label", tr("recibo.de", { dia: nombreDia(dia) }));
+  boton.addEventListener("click", () => abrirRecibo(dia));
+  return boton;
+}
+
+const RECIBO_ANCHO = 320;
+const RECIBO_ESCALA = 3;
+const RECIBO_PAPEL = "#FBF8F0";
+const RECIBO_TINTA = "#2B2A27";
+const RECIBO_FLOJA = "#7A766C";
+
+function dibujarRecibo(r) {
+  const lienzo = document.createElement("canvas");
+  const ctx = lienzo.getContext("2d");
+  const m = 24;
+  const ancho = RECIBO_ANCHO - m * 2;
+  const centro = RECIBO_ANCHO / 2;
+  const letra = (peso, tam) => `${peso} ${tam}px ${FOTO_MONO}`;
+  const cortar = (texto, hasta) => {
+    if (ctx.measureText(texto).width <= hasta) return texto;
+    const letras = [...texto];
+    while (letras.length && ctx.measureText(`${letras.join("").trimEnd()}…`).width > hasta) letras.pop();
+    return `${letras.join("").trimEnd()}…`;
+  };
+  const enLineas = (texto, hasta) => texto.split(/\s+/).reduce((lineas, palabra) => {
+    const junta = lineas.length ? `${lineas.at(-1)} ${palabra}` : palabra;
+    if (lineas.length && ctx.measureText(junta).width <= hasta) lineas[lineas.length - 1] = junta;
+    else lineas.push(cortar(palabra, hasta));
+    return lineas;
+  }, []);
+
+  // Dos pasadas: la primera mide, la segunda pinta con el alto ya sabido.
+  const pintar = () => {
+    let y = 34;
+    const medio = (texto, fuente, color, salto) => {
+      ctx.font = fuente;
+      ctx.fillStyle = color;
+      ctx.textAlign = "center";
+      ctx.fillText(cortar(texto, ancho), centro, y);
+      y += salto;
+    };
+    const linea = (izq, der, fuente, color, salto) => {
+      ctx.font = fuente;
+      ctx.fillStyle = color;
+      ctx.textAlign = "right";
+      ctx.fillText(der, RECIBO_ANCHO - m, y);
+      const queda = ancho - ctx.measureText(der).width - 12;
+      ctx.textAlign = "left";
+      ctx.fillText(cortar(izq, queda), m, y);
+      y += salto;
+    };
+    const raya = () => {
+      ctx.strokeStyle = RECIBO_FLOJA;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(m, y - 8);
+      ctx.lineTo(RECIBO_ANCHO - m, y - 8);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      y += 12;
+    };
+
+    ctx.letterSpacing = "3px";
+    medio("CONVERSORDIVISAS", letra(600, 10), RECIBO_FLOJA, 24);
+    ctx.letterSpacing = "0px";
+    medio(r.viaje, letra(700, 19), RECIBO_TINTA, 18);
+    medio(r.fecha, letra(400, 11), RECIBO_FLOJA, 24);
+    raya();
+    for (const fila of r.filas) {
+      linea(fila.concepto, fila.valor, letra(600, 13), RECIBO_TINTA, 14);
+      linea(fila.alli, "", letra(400, 10.5), RECIBO_FLOJA, 19);
+    }
+    raya();
+    y += 6;
+    r.totales.forEach((total, i) => linea(i ? "" : tr("recibo.total"), total, letra(700, 18), RECIBO_TINTA, 24));
+    r.pagos.forEach(([como, cuanto]) => linea(como, cuanto, letra(400, 11), RECIBO_FLOJA, 16));
+    y += 4;
+    if (r.nota) {
+      raya();
+      ctx.font = letra(400, 12);
+      for (const trozo of enLineas(idiomaActual() === "en" ? `“${r.nota}”` : `«${r.nota}»`, ancho)) medio(trozo, letra(400, 12), RECIBO_TINTA, 16);
+      y += 8;
+    }
+    // El código de barras, de orilla a orilla del texto.
+    const barras = barrasRecibo(r.codigo);
+    const paso = (ancho * 0.8) / barras.reduce((a, b) => a + b, 0);
+    let x = centro - (ancho * 0.8) / 2;
+    ctx.fillStyle = RECIBO_TINTA;
+    barras.forEach((b, i) => {
+      if (i % 2 === 0) ctx.fillRect(x, y - 4, b * paso, 34);
+      x += b * paso;
+    });
+    y += 44;
+    ctx.letterSpacing = "3px";
+    medio(r.codigo, letra(400, 10), RECIBO_FLOJA, 22);
+    ctx.letterSpacing = "0px";
+    medio([tr("recibo.gracias"), r.animo].filter(Boolean).join(" "), letra(600, 11), RECIBO_TINTA, 24);
+    return y;
+  };
+
+  const alto = Math.ceil(pintar());
+  lienzo.width = RECIBO_ANCHO * RECIBO_ESCALA;
+  lienzo.height = alto * RECIBO_ESCALA;
+  ctx.scale(RECIBO_ESCALA, RECIBO_ESCALA);
+  // El papel, cortado abajo a dientes, como lo deja la impresora.
+  const dientes = 32;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(RECIBO_ANCHO, 0);
+  for (let i = dientes * 2; i >= 0; i -= 1) ctx.lineTo((RECIBO_ANCHO / (dientes * 2)) * i, alto - (i % 2 ? 0 : 6));
+  ctx.closePath();
+  ctx.fillStyle = RECIBO_PAPEL;
+  ctx.fill();
+  pintar();
+  return lienzo;
+}
+
+function abrirRecibo(dia) {
+  const r = reciboDelDia({ ...viajeActivo(viajes), gastos }, dia);
+  if (!r) return;
+  const lienzo = dibujarRecibo(r);
+  lienzo.className = "recibo__papel";
+  lienzo.setAttribute("role", "img");
+  lienzo.setAttribute("aria-label", [r.viaje, r.fecha, ...r.filas.map((f) => `${f.concepto}: ${f.valor}`), `${tr("recibo.total")}: ${r.totales.join(" · ")}`, r.nota].filter(Boolean).join(". "));
+  reciboAbierto = { dia, lienzo };
+  el.reciboTitulo.textContent = tr("recibo.de", { dia: nombreDia(dia) });
+  el.reciboHueco.replaceChildren(lienzo);
+  el.recibo.classList.toggle("is-discreto", discreto);
+  el.reciboCopiar.textContent = tr("recibo.copiar");
+  el.reciboBajar.textContent = tr("recibo.bajar");
+  el.recibo.hidden = false;
+  el.recibo.focus();
+}
+
+function cerrarRecibo() {
+  if (el.recibo.hidden) return;
+  const { dia } = reciboAbierto;
+  el.recibo.hidden = true;
+  el.reciboHueco.replaceChildren();
+  reciboAbierto = null;
+  (el.gastosLista.querySelector(`.gastos__dia[data-dia="${dia}"] .gastos__dia-recibo`) ?? el.gastos).focus({ preventScroll: true });
+}
+
+async function onCopiarRecibo() {
+  const { lienzo } = reciboAbierto;
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": fotoEnPng(lienzo) })]);
+    el.reciboCopiar.textContent = `✓ ${tr("recibo.copiado")}`;
+    restartAnimation(lienzo, "is-copiado");
+  } catch (error) {
+    console.warn("No se pudo copiar el tique", error);
+    el.reciboCopiar.textContent = tr("compartir.fallo");
+  }
+}
+
+async function onBajarRecibo() {
+  const { dia, lienzo } = reciboAbierto;
+  bajarFoto(await fotoEnPng(lienzo), `conversordivisas-${dia}`);
+  el.reciboBajar.textContent = `✓ ${tr("recibo.bajado")}`;
+}
+
+// Desde Ctrl+K, el último día con algo apuntado, que casi siempre es hoy.
+const diaDelRecibo = () => gastosPorDia(delDiaADia(gastos)).map((d) => d.dia).sort().at(-1) ?? null;
+
 function cerrarQr() {
   if (el.qr.hidden) return;
   el.qr.hidden = true;
@@ -13536,6 +13716,7 @@ function funcionPosible(accion) {
   if (accion === "anio") return aniosConGastos(todosLosViajes(viajes)).length > 0;
   if (accion === "calendario") return Boolean(calendarioViaje(viajeActivo(viajes)));
   if (accion === "diario") return Boolean(diarioDelViaje(viajeActivo(viajes)));
+  if (accion === "recibo") return Boolean(diaDelRecibo());
   if (accion === "tiques") return Boolean(galeriaTiques(gastos, deEmpresa(), conTique));
   if (accion === "archivados") return (viajes.archivados ?? []).length > 0;
   if (accion === "indiceCafe") return indiceCafe(todosLosViajes(viajes)).length > 0;
@@ -13677,6 +13858,7 @@ function hacerFuncion(accion, funcion = null) {
     enGastos(abrirViajes);
     ({ indiceCafe: el.viajesAbrirIndice, cajon: el.viajesAbrirCajon }[accion] ?? el.viajesAbrirArchivo).click();
   } else if (accion === "tarjetaViaje") abrirPestana(`/paginas/resumen.html?viaje=${encodeURIComponent(viajes.activo)}`);
+  else if (accion === "recibo") enGastos(() => abrirRecibo(diaDelRecibo()));
   else if (accion === "tiques") enGastos(abrirGaleria);
   else if (accion === "diario") abrirPestana(`/paginas/diario.html?viaje=${encodeURIComponent(viajes.activo)}`);
   else if (accion === "anio") abrirPestana(`/paginas/resumen.html?anio=${aniosConGastos(todosLosViajes(viajes))[0]}`);
@@ -15451,6 +15633,18 @@ function bindEvents() {
   el.historialCsv.addEventListener("click", () => descargarCsv(csvHistorial(historial), tr("csv.archivoHistorial"), el.historialCsv));
   el.gastosCompartir.addEventListener("click", onCompartir);
   el.gastosQr.addEventListener("click", abrirQr);
+  el.reciboCopiar.addEventListener("click", onCopiarRecibo);
+  el.reciboBajar.addEventListener("click", onBajarRecibo);
+  el.reciboCerrar.addEventListener("click", cerrarRecibo);
+  el.recibo.addEventListener("click", (event) => {
+    if (event.target === el.recibo) cerrarRecibo();
+  });
+  el.recibo.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    cerrarRecibo();
+  });
   el.qrCerrar.addEventListener("click", cerrarQr);
   el.qr.addEventListener("click", (event) => {
     if (event.target === el.qr) cerrarQr();
@@ -15909,7 +16103,7 @@ function bindEvents() {
   });
   document.addEventListener("mousedown", (event) => {
     // El tique va por encima de todo: lo que se toca ahí no es tocar fuera de los paneles.
-    if (el.tique.contains(event.target) || el.qr.contains(event.target) || el.galeria.contains(event.target)) return;
+    if (el.tique.contains(event.target) || el.qr.contains(event.target) || el.recibo.contains(event.target) || el.galeria.contains(event.target)) return;
     if (!el.bandeja.hidden && !el.bandeja.contains(event.target)) cerrarBandeja();
     // La pastilla se cierra a sí misma con su clic; si la cerrara aquí, el clic
     // la volvería a abrir.

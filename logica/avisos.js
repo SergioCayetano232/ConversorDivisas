@@ -1299,6 +1299,7 @@ const FUNCIONES = [
   { accion: "archivados", claves: "archivo viejos acabados archive old" },
   { accion: "tarjetaViaje", claves: "imagen foto compartir postal image share card" },
   { accion: "tiques", claves: "tiques fotos recibos galeria facturas receipts photos gallery invoices" },
+  { accion: "recibo", claves: "tique ticket recibo hoy dia papel impresora receipt day today paper printer" },
   { accion: "diario", claves: "diario cuaderno recuerdo imprimir pdf notas dias journal diary print notebook" },
   { accion: "anio", claves: "año resumen anual wrapped year annual" },
   { accion: "calendario", claves: "calendario ics google agenda fechas recordatorio calendar dates reminder" },

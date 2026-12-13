@@ -1441,6 +1441,84 @@ body::after {
   align-self: stretch;
 }
 
+/* El tique del día: el papel sale por la ranura a tirones, línea a línea. */
+.recibo {
+  align-items: center;
+}
+
+.recibo .tique__titulo,
+.recibo .tique__pie {
+  align-self: stretch;
+}
+
+.recibo__salida {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+}
+
+.recibo__salida:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+
+.recibo__ranura {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: block;
+  width: min(100%, 300px);
+  height: 9px;
+  margin: 0 auto;
+  border-radius: 999px;
+  background: linear-gradient(#0B0C0E, #33363C);
+  box-shadow: 0 1px 0 var(--sheen), 0 3px 8px rgba(0, 0, 0, 0.35);
+}
+
+.recibo__hueco {
+  width: min(100% - 24px, 276px);
+  margin: -5px auto 0;
+  padding-bottom: 16px;
+  /* Solo recorta por arriba, donde la ranura: con overflow se cortaba la sombra. */
+  clip-path: inset(0 -20px -20px);
+}
+
+.recibo__papel {
+  display: block;
+  width: 100%;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.28));
+  animation: recibo-sale 1500ms steps(26) backwards 150ms;
+}
+
+@keyframes recibo-sale {
+  from {
+    transform: translateY(-101%);
+  }
+}
+
+/* Copiado: un tirón, como si lo arrancaras, y vuelve. */
+.recibo__papel.is-copiado {
+  animation: recibo-tiron 520ms var(--ease-spring);
+}
+
+@keyframes recibo-tiron {
+  35% {
+    transform: translateY(10px) rotate(1.6deg);
+  }
+}
+
+.recibo.is-discreto .recibo__papel {
+  filter: blur(6px);
+}
+
+.recibo.is-discreto .recibo__papel:hover {
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.28));
+}
+
 /* En la fila, pegado al concepto: dice que hay foto sin quitarle sitio a la cifra. */
 .gastos__tique {
   flex-shrink: 0;
@@ -9593,6 +9671,49 @@ body::after {
   }
 }
 
+/* El papelito del tique, que también se asoma solo al pasar por el día. */
+.gastos__dia-recibo {
+  padding: 1px 3px;
+  line-height: 1;
+  vertical-align: -2px;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  opacity: 0;
+  cursor: pointer;
+  transition: transform var(--mid) var(--ease-spring), opacity var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+
+.gastos__dia-recibo svg {
+  display: block;
+  width: 9px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.gastos__dia:hover .gastos__dia-recibo,
+.gastos__dia-recibo:focus-visible {
+  opacity: 0.8;
+}
+
+.gastos__dia .gastos__dia-recibo:hover {
+  color: var(--brass);
+  opacity: 1;
+  transform: translateY(1.5px);
+}
+
+@media (hover: none) {
+  .gastos__dia-recibo {
+    opacity: 0.6;
+  }
+}
+
+.gastos__dia-recibo:focus-visible,
 .gastos__dia-animo:focus-visible {
   outline: 2px solid var(--brass);
   outline-offset: 1px;
@@ -20515,6 +20636,8 @@ select.is-cristal {
   .suscripcion.is-nueva,
   .indice__viaje::after,
   .semana__barra,
+  .recibo__papel,
+  .recibo__papel.is-copiado,
   .trend__cuadritos,
   .cuadrito,
   .trend__abanico,

@@ -1460,6 +1460,47 @@ function gastosPorDia(gastos) {
   return [...dias].map(([dia, lista]) => ({ dia, gastos: lista, totales: sumarPorDivisa(lista) }));
 }
 
+// El tique de un día: lo que apuntaste, de lo primero a lo último, como si te lo
+// diera una caja. Lo pagado aparte (el hotel, el vuelo) no es de ese día y no va.
+function reciboDelDia(viaje, dia) {
+  const gastos = delDiaADia(viaje?.gastos ?? []).filter((g) => isoLocal(new Date(g.cuando)) === dia)
+    .sort((a, b) => a.cuando - b.cuando);
+  if (!gastos.length) return null;
+  const nf = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const totales = sumarPorDivisa(gastos);
+  // Con todo en la misma, la divisa solo hace falta en el total.
+  const dinero = (valor, to) => (totales.length > 1 ? `${nf.format(valor)} ${to}` : nf.format(valor));
+  const efectivo = gastos.filter((g) => g.pago === "efectivo");
+  const tarjeta = gastos.filter((g) => g.pago !== "efectivo");
+  const suma = (lista) => sumarPorDivisa(lista).map(({ to, total }) => `${nf.format(total)} ${to}`).join(" · ");
+  return {
+    viaje: viaje.nombre || tr("gastos"),
+    dia,
+    fecha: fechas({ weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date(`${dia}T12:00`)),
+    filas: gastos.map((g) => ({
+      concepto: g.concepto || nombreCategoria(g.categoria),
+      alli: `${nf.format(g.cantidad)} ${g.from}`,
+      valor: dinero(g.valor, g.to),
+    })),
+    totales: totales.map(({ to, total }) => `${nf.format(total)} ${to}`),
+    // Cómo pagaste, solo si hubo de los dos.
+    pagos: efectivo.length && tarjeta.length
+      ? [[tr("recibo.tarjeta"), suma(tarjeta)], [tr("recibo.efectivo"), suma(efectivo)]] : [],
+    nota: leerNotasDia(viaje.notasDia)[dia] ?? "",
+    animo: EMOJI_ANIMO[leerAnimosDia(viaje.animosDia)[dia]] ?? "",
+    codigo: `${dia.replaceAll("-", "")}${String(gastos.length).padStart(3, "0")}`,
+  };
+}
+
+// Las barras de abajo, de adorno: salen del número, así el mismo día lleva
+// siempre las mismas. Alterna barra y hueco, de uno a tres de ancho.
+function barrasRecibo(codigo) {
+  return [1, 1, 1, ...[...codigo].flatMap((c) => {
+    const n = Number(c);
+    return [1 + (n % 3), 1 + (Math.floor(n / 3) % 2), 1 + ((n + 1) % 2), 1 + (n % 2)];
+  }), 1, 1];
+}
+
 // El más caro de cada día, en la divisa que más suma en el viaje. Con uno solo
 // no hay con qué compararlo, y si empatan los dos primeros no marco ninguno:
 // dos cafés iguales no tienen rey.
