@@ -1327,6 +1327,7 @@ const FUNCIONES = [
   { accion: "comision", claves: "comision banco tarjeta impuesto iva cafes horas fee bank tax" },
   { accion: "vista:evolucion", claves: "grafico historico tendencia chart trend" },
   { accion: "rango", claves: "periodo semana mes año period week month" },
+  { accion: "csvGrafico", claves: "excel hoja exportar descargar tasas historico grafico export download spreadsheet rates chart" },
   { accion: "vista:extras", claves: "otras divisas varias monedas other currencies" },
   { accion: "extras", claves: "otras divisas whatsapp other currencies" },
   { accion: "vista:avisos", claves: "alerta notificacion avisame alert notify" },

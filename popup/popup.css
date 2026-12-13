@@ -18283,6 +18283,7 @@ button.tramos__dia.is-sin:focus-visible {
 .comparar__elegir {
   position: relative;
   display: inline-flex;
+  min-width: 0;
   align-items: center;
   gap: 4px;
   padding: 2px 8px;
@@ -18378,6 +18379,11 @@ button.tramos__dia.is-sin:focus-visible {
   transform: scale(1.2);
 }
 
+/* Con la leyenda de las dos divisas ya no cabe todo en una fila. */
+.trend__comparar:has(.comparar__leyenda:not([hidden])) {
+  flex-wrap: wrap;
+}
+
 /* La cámara, siempre a la derecha; si está la ✕ de comparar, va pegada a ella. */
 .trend__foto {
   display: inline-grid;
@@ -18429,6 +18435,36 @@ button.tramos__dia.is-sin:focus-visible {
 @keyframes foto-dispara {
   0% { transform: scale(0.8); }
   45% { transform: scale(1.25) rotate(-8deg); }
+  100% { transform: none; }
+}
+
+/* Si falta sitio, que encoja "Comparar con…" y no los iconos. */
+.trend__comparar > button,
+.comparar__icono {
+  flex-shrink: 0;
+}
+
+.comparar__elegir .desplegable,
+.comparar__elegir .desplegable__boton {
+  min-width: 0;
+}
+
+/* El de bajar va pegado a la cámara, y la flecha cae en la bandeja. */
+.trend__bajar {
+  margin-left: -4px;
+}
+
+.trend__bajar.is-hecho {
+  animation: none;
+}
+
+.trend__bajar.is-hecho .trend__flecha {
+  animation: csv-cae 620ms var(--ease-spring);
+}
+
+@keyframes csv-cae {
+  0% { transform: translateY(-9px); opacity: 0; }
+  55% { transform: translateY(2px); opacity: 1; }
   100% { transform: none; }
 }
 
@@ -20361,6 +20397,7 @@ select.is-cristal {
   .trend__aviso,
   .trend__aviso-texto,
   .trend__foto.is-hecho,
+  .trend__bajar.is-hecho .trend__flecha,
   .gastos__mismo-dia.is-nuevo .mismo-dia__barra,
   .trend.is-foto .trend__lienzo::after,
   .presupuesto__de-mas.is-tic .presupuesto__palmera,

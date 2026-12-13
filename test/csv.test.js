@@ -1,7 +1,7 @@
 const { test, afterEach } = require("node:test");
 const assert = require("node:assert");
 const { ponerIdioma } = require("../comun/textos.js");
-const { celdaCsv, csvHistorial, csvGastos, csvViajes, tablaGastos } = require("../logica.js");
+const { celdaCsv, csvHistorial, csvGastos, csvViajes, tablaGastos, csvGrafico } = require("../logica.js");
 
 afterEach(() => ponerIdioma("es"));
 
@@ -112,4 +112,24 @@ test("en inglés, punto decimal; y sin gastos no hay tabla", () => {
   ponerIdioma("en");
   assert.ok(tablaGastos(gastos).texto.includes("\t45.00\tUSD\t39.83\t"));
   assert.equal(tablaGastos([]), null);
+});
+
+const dias = [{ fecha: "2026-12-09", valor: 1.0855 }, { fecha: "2026-12-10", valor: 1.09 }, { fecha: "2026-12-11", valor: 1.082 }];
+
+test("el gráfico, un día por fila y con la tasa entera", () => {
+  assert.equal(csvGrafico(dias, { from: "EUR", to: "USD" }), "Fecha;EUR/USD\r\n2026-12-09;1,0855\r\n2026-12-10;1,09\r\n2026-12-11;1,082");
+  assert.ok(csvGrafico([{ fecha: "2026-12-09", valor: 0.0000005 }, dias[1]], { from: "IDR", to: "EUR" }).includes("2026-12-09;0,0000005"));
+});
+
+test("con lo que tengas encima, por fecha, y vacío donde falta", () => {
+  ponerIdioma("en");
+  const otra = { code: "GBP", puntos: [{ fecha: "2026-12-11", valor: 0.87 }, { fecha: "2026-12-09", valor: 0.86 }] };
+  assert.equal(
+    csvGrafico(dias, { from: "EUR", to: "USD", otra, pasada: [1.05, null, 1.06] }),
+    "Date,EUR/USD,EUR/GBP,EUR/USD a year ago\r\n2026-12-09,1.0855,0.86,1.05\r\n2026-12-10,1.09,,\r\n2026-12-11,1.082,0.87,1.06",
+  );
+});
+
+test("sin serie no hay nada que bajar", () => {
+  assert.equal(csvGrafico([], { from: "EUR", to: "USD" }), "");
 });

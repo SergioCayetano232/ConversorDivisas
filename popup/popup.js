@@ -503,6 +503,7 @@ const el = {
   trendLine: document.getElementById("trend-line"),
   trendAnios: document.getElementById("trend-anios"),
   trendFoto: document.getElementById("trend-foto"),
+  trendCsv: document.getElementById("trend-csv"),
   gastosMismoDia: document.getElementById("gastos-mismo-dia"),
   gastosMismoDiaTexto: document.getElementById("gastos-mismo-dia-texto"),
   trendArea: document.getElementById("trend-area"),
@@ -2550,6 +2551,18 @@ async function onFotoGrafico(event) {
   if (!copiada) bajarFoto(await blob, `conversordivisas-${p.archivo}`);
   restartAnimation(el.trendFoto, "is-hecho");
   avisar(tr(copiada ? "fotoGrafico.copiada" : "fotoGrafico.bajada"), true);
+}
+
+const serieAlDia = () => serie.length > 1 && parDeLaSerie === `${el.from.value}-${el.to.value}`;
+
+function onCsvGrafico() {
+  if (!serieAlDia()) return;
+  const from = el.from.value;
+  const to = el.to.value;
+  const otra = otraEnSerie() ? { code: compararCon, puntos: serieEncima.puntos } : null;
+  bajarCsv(csvGrafico(serie, { from, to, otra, pasada: pasadaEnSerie() }), `${from}-${to}-${dias}`.toLowerCase());
+  restartAnimation(el.trendCsv, "is-hecho");
+  avisar(tr("csvGrafico.bajado", { n: serie.length }), true);
 }
 
 let transformando = null;
@@ -5239,7 +5252,7 @@ function descargarCalendario() {
   mostrarFlash([`📅 ${tr("calendario.descargado")}`], 2400);
 }
 
-function descargarCsv(texto, nombre, boton) {
+function bajarCsv(texto, nombre) {
   const url = URL.createObjectURL(new Blob(["\uFEFF", texto], { type: "text/csv;charset=utf-8" }));
   const enlace = document.createElement("a");
   enlace.href = url;
@@ -5248,7 +5261,10 @@ function descargarCsv(texto, nombre, boton) {
   enlace.click();
   enlace.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
+function descargarCsv(texto, nombre, boton) {
+  bajarCsv(texto, nombre);
   boton.textContent = tr("csv.hecho");
   restartAnimation(boton, "is-hecho");
   clearTimeout(boton.vuelta);
@@ -13462,6 +13478,7 @@ function funcionPosible(accion) {
   if (accion === "tiques") return Boolean(galeriaTiques(gastos, deEmpresa(), conTique));
   if (accion === "archivados") return (viajes.archivados ?? []).length > 0;
   if (accion === "indiceCafe") return indiceCafe(todosLosViajes(viajes)).length > 0;
+  if (accion === "csvGrafico") return serieAlDia();
   if (accion === "cajon") return Boolean(cajonDeDivisas(viajes, null, miDivisa()));
   if (["copiarTasa", "chuleta", "imprimirChuleta", "copiarSimbolo", "copiar"].includes(accion)) return rate !== null;
   return true;
@@ -13586,7 +13603,8 @@ function hacerFuncion(accion, funcion = null) {
   }
   cerrarFunciones(false);
   const abrirPestana = (url) => chrome.tabs.create({ url });
-  if (accion === "presupuesto") enGastos(() => (el.presupuestoAnadir.hidden ? el.presupuestoVer.click() : editarPresupuesto()));
+  if (accion === "csvGrafico") onCsvGrafico();
+  else if (accion === "presupuesto") enGastos(() => (el.presupuestoAnadir.hidden ? el.presupuestoVer.click() : editarPresupuesto()));
   else if (accion === "tramos") enGastos(abrirTramos);
   else if (accion === "cajero") enGastos(abrirCajero);
   else if (accion === "pendientes") enGastos(abrirPendientes);
@@ -15244,6 +15262,7 @@ function bindEvents() {
   el.compararCon.addEventListener("change", () => ponerComparar(el.compararCon.value));
   el.compararQuitar.addEventListener("click", () => ponerComparar(null));
   el.trendFoto.addEventListener("click", onFotoGrafico);
+  el.trendCsv.addEventListener("click", onCsvGrafico);
   el.lienzo.addEventListener("pointermove", onPunteroGrafico);
   el.lienzo.addEventListener("pointerdown", empezarMedida);
   el.lienzo.addEventListener("pointerup", soltarMedida);

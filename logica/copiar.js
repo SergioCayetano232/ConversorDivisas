@@ -76,6 +76,21 @@ function csvViajes(lista) {
   );
 }
 
+// Las tasas enteras, que a dos decimales un yen se queda en 0,01. El toFixed
+// es por las muy pequeñas, que solas saldrían como 5e-7.
+const tasaCsv = (n) => (n > 0 ? n.toFixed(10).replace(/\.?0+$/, "").replace(".", separadorDecimal()) : "");
+
+// Lo del gráfico, un día por fila, con las líneas que tengas puestas encima.
+// Van por fecha: si un día falta en una, esa celda se queda vacía.
+function csvGrafico(puntos, { from, to, otra = null, pasada = null }) {
+  if (!Array.isArray(puntos) || puntos.length < 2) return "";
+  const deLaOtra = new Map((otra?.puntos ?? []).map((p) => [p.fecha, p.valor]));
+  return filasCsv(
+    [tr("csv.fecha"), `${from}/${to}`, ...(otra ? [`${from}/${otra.code}`] : []), ...(pasada ? [`${from}/${to} ${tr("csv.haceUnAnio")}`] : [])],
+    puntos.map((p, i) => [p.fecha, tasaCsv(p.valor), ...(otra ? [tasaCsv(deLaOtra.get(p.fecha))] : []), ...(pasada ? [tasaCsv(pasada[i])] : [])]),
+  );
+}
+
 // El número a secas, sin código ni separador de miles: lo normal es que acabe
 // pegado en una hoja de cálculo y ahí estorba. El decimal, el del idioma.
 // Con Shift, la frase entera, para mandársela a alguien. Esa sí con los miles,
