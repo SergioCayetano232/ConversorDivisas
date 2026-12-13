@@ -29,6 +29,7 @@ module.exports = {
   PLANTAS, leerPlanta, textoPlanta,
   dorsoTarjeta,
   FUMAR, leerFumar, textoFumar,
+  REGALO, leerRegalo, textoRegalo,
   MESA, leerMesa, textoMesa,
   SALUDO, leerSaludo, textoSaludo,
   GESTOS, leerGestos, textoGestos,

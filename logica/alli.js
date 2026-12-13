@@ -444,6 +444,32 @@ function textoMesa(code) {
   return manera ? `${banderaDivisa(code)} 🥢 ${tr(`mesa.${manera}`)}` : "";
 }
 
+// "cd regalo": qué no llevar cuando te invitan a una casa, que unas flores pueden
+// ser de funeral y un reloj, un mal deseo.
+const REGALO = {
+  JPY: "japon", KRW: "corea", CNY: "china", TWD: "china", HKD: "china", VND: "vietnam", THB: "tailandia",
+  INR: "india", NPR: "india",
+  MAD: "musulman", TND: "musulman", EGP: "musulman", JOD: "musulman", AED: "musulman", QAR: "musulman", SAR: "saudi",
+  IDR: "musulman", MYR: "musulman", TRY: "turquia",
+  EUR: "euro", CHF: "lirios", GBP: "lirios", PLN: "impar", CZK: "impar", HUF: "impar", RON: "impar",
+  SEK: "norte", NOK: "norte", ISK: "norte", USD: "usa", CAD: "usa", MXN: "mexico", BRL: "brasil",
+};
+
+const HAY_REGALO = /^\s*(?:regalos?|regalar|gifts?|presents?)(?:\s+([a-z]{3}))?\s*$/i;
+
+function leerRegalo(texto) {
+  const m = String(texto ?? "").match(HAY_REGALO);
+  if (!m) return null;
+  const code = m[1]?.toUpperCase() ?? null;
+  if (code && !isValidCode(code)) return null;
+  return { code };
+}
+
+function textoRegalo(code) {
+  const manera = REGALO[code];
+  return manera ? `${banderaDivisa(code)} 🎁 ${tr(`regalo.${manera}`)}` : "";
+}
+
 // "cd fumar": dónde no se puede fumar y, sobre todo, dónde vapear te puede
 // salir muy caro. Cada país es distinto, así que el texto va por divisa.
 const FUMAR = ["THB", "SGD", "JPY", "QAR", "INR", "KHR", "MXN", "BRL", "ARS", "AUD", "USD", "GBP", "VND", "HKD", "TWD", "MYR"];
