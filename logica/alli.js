@@ -417,6 +417,33 @@ function textoSaludo(code) {
   return manera ? `${banderaDivisa(code)} 🤝 ${tr(`saludo.${manera}`)}` : "";
 }
 
+// "cd mesa": cómo se come allí, que en "cd horario" ya va a qué hora. Lo de los
+// palillos en el arroz está en "cd gestos" y aquí no lo repito.
+const MESA = {
+  JPY: "japon", KRW: "corea", CNY: "china", TWD: "china", HKD: "hongkong", VND: "vietnam",
+  THB: "cuchara", KHR: "cuchara", PHP: "filipinas", IDR: "malayo", MYR: "malayo",
+  INR: "india", NPR: "india", LKR: "india",
+  MAD: "marruecos", TND: "derecha", EGP: "derecha", JOD: "golfo", AED: "golfo", QAR: "golfo", SAR: "golfo",
+  TRY: "turquia", EUR: "euro", CHF: "suiza", HUF: "hungria", SEK: "norte", NOK: "norte", DKK: "norte",
+  GBP: "rondas", AUD: "rondas", NZD: "rondas", USD: "usa", CAD: "usa",
+  MXN: "mexico", ARS: "asado", UYU: "asado", BRL: "brasil", PEN: "peru", CLP: "chile",
+};
+
+const HAY_MESA = /^\s*(?:(?:en la )?mesa|palillos|modales|table manners|manners|chopsticks)(?:\s+([a-z]{3}))?\s*$/i;
+
+function leerMesa(texto) {
+  const m = String(texto ?? "").match(HAY_MESA);
+  if (!m) return null;
+  const code = m[1]?.toUpperCase() ?? null;
+  if (code && !isValidCode(code)) return null;
+  return { code };
+}
+
+function textoMesa(code) {
+  const manera = MESA[code];
+  return manera ? `${banderaDivisa(code)} 🥢 ${tr(`mesa.${manera}`)}` : "";
+}
+
 // "cd fumar": dónde no se puede fumar y, sobre todo, dónde vapear te puede
 // salir muy caro. Cada país es distinto, así que el texto va por divisa.
 const FUMAR = ["THB", "SGD", "JPY", "QAR", "INR", "KHR", "MXN", "BRL", "ARS", "AUD", "USD", "GBP", "VND", "HKD", "TWD", "MYR"];
