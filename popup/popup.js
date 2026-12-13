@@ -5873,10 +5873,10 @@ function pintarBotonHoras(despues) {
   boton.setAttribute("aria-expanded", String(!el.horas.hidden));
   boton.addEventListener("click", () => (el.horas.hidden ? abrirHoras() : cerrarHoras()));
   el.desglose.append(boton);
-  if (!el.horas.hidden) pintarHoras();
+  if (!el.horas.hidden) pintarFranjas();
 }
 
-function pintarHoras() {
+function pintarFranjas() {
   const r = porFranja(gastos);
   if (!r) return cerrarHoras();
   const mas = r.franjas.find((f) => f.id === r.mas);
@@ -5928,7 +5928,7 @@ function abrirHoras() {
   el.horas.style.setProperty("--cajero-arriba", `${Math.round(arriba) + 4}px`);
   el.horas.hidden = false;
   boton?.setAttribute("aria-expanded", "true");
-  pintarHoras();
+  pintarFranjas();
 }
 
 function cerrarHoras() {
