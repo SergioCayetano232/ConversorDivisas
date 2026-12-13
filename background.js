@@ -875,6 +875,15 @@ async function viajeDeLaBarra() {
   return viajeActivo(leerViajes(guardado.viajes, guardado.gastosViaje, guardado.presupuestoViaje));
 }
 
+async function sugerirDeudas(sugerir, actual) {
+  sugerir([]);
+  const r = resumenDeudasBarra(await viajeDeLaBarra());
+  if (actual !== barraId || !r) return;
+  chrome.omnibox.setDefaultSuggestion({
+    description: `<match>${escaparXml(r.principal)}</match> <dim>${escaparXml([...r.detalle, tr("barra.deudasEnter")].map((t) => `· ${t}`).join(" "))}</dim>`,
+  });
+}
+
 async function sugerirBuscar({ consulta }, sugerir, actual) {
   const r = resumenBuscarBarra(await viajeDeLaBarra(), consulta);
   if (actual !== barraId || !r) return;
@@ -952,6 +961,7 @@ async function sugerirEnBarra(texto, sugerir) {
   if (esTodosBarra(texto)) return sugerirHoy(sugerir, actual, resumenTodosBarra, (viajes) => viajes);
   const buscar = leerBuscarBarra(texto);
   if (buscar) return sugerirBuscar(buscar, sugerir, actual);
+  if (esDeudasBarra(texto)) return sugerirDeudas(sugerir, actual);
   const conFecha = leerFechaBarra(texto, await leerPar(), await leerCasa());
   if (conFecha) return sugerirFecha(conFecha, sugerir, actual);
   const horaZona = leerHoraZona(texto);
@@ -1929,6 +1939,10 @@ async function abrirDesdeBarra(texto) {
   }
   if (esHoyBarra(texto) || esAyerBarra(texto) || esAnteayerBarra(texto) || esSemanaBarra(texto) || esMesBarra(texto) || esViajeBarra(texto) || esCaroBarra(texto) || esTodosBarra(texto)) {
     await abrirConGastos();
+    return;
+  }
+  if (esDeudasBarra(texto)) {
+    await abrirConGastos("gente");
     return;
   }
   const buscar = leerBuscarBarra(texto);

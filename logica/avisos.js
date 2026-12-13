@@ -1198,6 +1198,23 @@ function mensajeDeudas({ viaje, pagos, to }) {
   };
 }
 
+// "cd deudas": quién le debe a quién, sin abrir las cuentas. Lo tuyo va delante.
+const esDeudasBarra = (texto) => /^\s*(deudas?|qui[eé]n debe|debts?|who owes)\s*$/i.test(String(texto ?? ""));
+
+function resumenDeudasBarra(viaje) {
+  if (!viaje) return null;
+  const nombre = viaje.nombre || tr("viajes.sinNombre");
+  if (!viaje.gastos.length) return { principal: tr("barra.viajeNada", { viaje: nombre }), detalle: [] };
+  const cuentas = cuentasViaje(viaje.gastos, viaje.personas, viaje.saldados, viaje.bote);
+  if (!cuentas) return { principal: tr("barra.deudasSolo", { viaje: nombre }), detalle: [] };
+  if (!cuentas.pagos.length) return { principal: tr("gente.enPaz"), detalle: [nombre] };
+  const mia = (p) => p.de === 0 || p.a === 0;
+  const orden = [...cuentas.pagos].sort((x, y) => mia(y) - mia(x) || (y.a === 0) - (x.a === 0) || y.importe - x.importe);
+  const frases = orden.slice(0, DEUDAS_LINEAS).map((p) => frasePago(p, viaje.gente, cuentas.to));
+  if (orden.length > DEUDAS_LINEAS) frases.push(tr("deudas.aviso.mas", { n: orden.length - DEUDAS_LINEAS }));
+  return { principal: `💸 ${frases.join(" · ")}`, detalle: [nombre] };
+}
+
 // Por event.code y no por event.key: en Mac, Opción+S escribe "ß", y en otros
 // teclados la tecla de la S puede traer otra letra.
 const ATAJOS = {
