@@ -16204,9 +16204,9 @@ button.tramos__dia.is-sin:focus-visible {
 
 .suscripcion {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto 16px;
+  grid-template-columns: minmax(0, 1fr) auto auto 16px 16px;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   flex-shrink: 0;
   height: 19px;
   padding: 0 2px 0 7px;
@@ -16263,10 +16263,24 @@ button.tramos__dia.is-sin:focus-visible {
   animation: pop var(--mid) var(--ease-spring);
 }
 
+/* El precio, entero o nada: si no cabe, baja a una segunda línea que no se ve. */
 .suscripcion__que {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  height: 15px;
+  line-height: 15px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* Si va justo se recorta el nombre, nunca el día del cobro. */
+.suscripcion__cabeza {
   display: flex;
   align-items: baseline;
   gap: 6px;
+  max-width: 100%;
   min-width: 0;
 }
 
@@ -16275,8 +16289,7 @@ button.tramos__dia.is-sin:focus-visible {
 }
 
 .suscripcion__nombre {
-  flex-shrink: 0;
-  max-width: 55%;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -16338,9 +16351,48 @@ button.tramos__dia.is-sin:focus-visible {
   background: color-mix(in srgb, var(--tono) 14%, transparent);
 }
 
+/* En su columna aunque falte el cambio, que si no se corren a la izquierda. */
 .suscripcion .gastos__quitar {
+  grid-column: 5;
   width: 16px;
   height: 16px;
+}
+
+.suscripcion .suscripcion__pausar {
+  grid-column: 4;
+}
+
+.suscripcion__pausar svg {
+  width: 9px;
+  height: 9px;
+  fill: currentColor;
+}
+
+.suscripcion .suscripcion__pausar:is(:hover, :focus-visible) {
+  color: var(--brass);
+  border-color: var(--brass-dim);
+}
+
+/* En pausa: rayada y apagada, con el ▶ encendido para volver. */
+.suscripcion.is-pausada {
+  background: repeating-linear-gradient(-45deg, transparent 0 5px, var(--brass-ghost) 5px 10px), var(--slate);
+}
+
+.suscripcion.is-pausada :is(.suscripcion__nombre, .suscripcion__tuyo) {
+  color: var(--muted);
+}
+
+.suscripcion.is-pausada .suscripcion__tuyo {
+  text-decoration: line-through;
+}
+
+.suscripcion.is-pausada .suscripcion__pausar {
+  color: var(--jade);
+}
+
+.suscripcion.is-tocada,
+.suscripcion.is-tocada .suscripcion__pausar {
+  animation: pop var(--mid) var(--ease-spring);
 }
 
 .suscripciones__nueva {

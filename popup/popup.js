@@ -3360,6 +3360,7 @@ let tasasSuscripciones = {};
 let periodoNuevo = "mes";
 let conPrueba = false;
 let suscripcionNueva = null;
+let suscripcionTocada = null;
 // Con el formulario abierto la lista se aparta: no caben los dos en la pestaña.
 let anadiendoSuscripcion = false;
 
@@ -3525,7 +3526,7 @@ function pintarSuscripciones() {
     // Con muchas el cambio se corta: entero, al pasar por encima.
     el.suscripcionesTotal.title = `${linea} · ${cambio.textContent}`;
   } else {
-    el.suscripcionesTotal.textContent = suscripciones.length ? "" : tr("suscripciones.vacio");
+    el.suscripcionesTotal.textContent = suscripciones.length ? (suscripciones.every((s) => s.pausada) ? tr("suscripciones.todasEnPausa") : "") : tr("suscripciones.vacio");
     el.suscripcionesTotal.removeAttribute("title");
   }
   el.suscripcionesTotal.classList.toggle("is-vacio", !totales.length);
@@ -3546,6 +3547,7 @@ function pintarSuscripciones() {
     precio.textContent = tr("suscripciones.desde", {
       importe: `${nf.format(f.importe)} ${f.divisa}${tr(`suscripciones.${f.periodo}`)}`, fecha: mesYAnio(f.alta),
     });
+    nombre.title = `${f.nombre} · ${precio.textContent}`;
     // Cuándo te cobran, y una raya abajo que se llena según se acerca.
     const cobro = proximoCobro(f);
     const faltan = diasHasta(cobro) - 1;
@@ -3567,14 +3569,27 @@ function pintarSuscripciones() {
       const dura = Math.max(diasEntre(f.alta, f.prueba), 1);
       fila.style.setProperty("--avance", Math.min(Math.max(1 - faltan / dura, 0), 1).toFixed(3));
     }
-    que.append(nombre, proxima, precio);
+    if (f.pausada) {
+      fila.classList.remove("is-prueba");
+      fila.classList.add("is-pausada");
+      fila.style.setProperty("--avance", 0);
+      proxima.className = "suscripcion__cobro";
+      proxima.textContent = tr("suscripciones.enPausa");
+      proxima.title = f.alMes === null ? "" : tr("suscripciones.enPausaTitulo", { valor: `${nf.format(f.alMes)} ${f.to}` });
+    }
+    if (f.id === suscripcionTocada) fila.classList.add("is-tocada");
+    const cabeza = document.createElement("span");
+    cabeza.className = "suscripcion__cabeza";
+    cabeza.append(nombre, proxima);
+    que.append(cabeza, precio);
     const cifras = document.createElement("span");
     cifras.className = "suscripcion__cifras";
     const tuyo = document.createElement("span");
     tuyo.className = "suscripcion__tuyo";
     tuyo.textContent = f.alMes === null ? "—" : `${nf.format(f.alMes)} ${f.to}${tr("suscripciones.mes")}`;
     cifras.append(tuyo);
-    if (f.cambio !== null) {
+    // En pausa no pagas, así que el cambio da igual: deja el sitio a "en pausa".
+    if (f.cambio !== null && !f.pausada) {
       const marca = document.createElement("span");
       marca.className = "suscripcion__cambio";
       marca.dataset.tono = f.cambio > 0 ? "sube" : f.cambio < 0 ? "baja" : "igual";
@@ -3593,10 +3608,20 @@ function pintarSuscripciones() {
     quitar.textContent = "✕";
     quitar.setAttribute("aria-label", tr("suscripciones.quitar", { nombre: f.nombre }));
     quitar.addEventListener("click", () => onQuitarSuscripcion(f.id));
-    fila.append(que, cifras, quitar);
+    const pausar = document.createElement("button");
+    pausar.type = "button";
+    pausar.className = "gastos__quitar historial__quitar suscripcion__pausar";
+    pausar.innerHTML = f.pausada
+      ? '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1.8v6.4L8.2 5z"/></svg>'
+      : '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2.6 2h1.6v6H2.6zM5.8 2h1.6v6H5.8z"/></svg>';
+    pausar.title = tr(f.pausada ? "suscripciones.reanudar" : "suscripciones.pausar", { nombre: f.nombre });
+    pausar.setAttribute("aria-label", pausar.title);
+    pausar.addEventListener("click", () => onPausarSuscripcion(f.id));
+    fila.append(que, cifras, pausar, quitar);
     return fila;
   }));
   suscripcionNueva = null;
+  suscripcionTocada = null;
   const lleno = suscripciones.length >= SUSCRIPCIONES_MAX;
   if (lleno) anadiendoSuscripcion = false;
   el.suscripciones.classList.toggle("is-anadiendo", anadiendoSuscripcion);
@@ -3670,11 +3695,22 @@ async function onAnadirSuscripcion(event) {
   el.suscripcionesAbrir.focus();
 }
 
+function onPausarSuscripcion(id) {
+  suscripciones = pausarSuscripcion(suscripciones, id);
+  suscripcionTocada = id;
+  guardarSuscripciones();
+  pintarSuscripciones();
+  // Cambia de sitio en la lista: el foco se va con ella.
+  const fila = el.suscripcionesLista.querySelector(`[data-id="${CSS.escape(id)}"]`);
+  fila?.scrollIntoView({ block: "nearest" });
+  fila?.querySelector(".suscripcion__pausar").focus({ preventScroll: true });
+}
+
 function onQuitarSuscripcion(id) {
   suscripciones = quitarSuscripcion(suscripciones, id);
   guardarSuscripciones();
   pintarSuscripciones();
-  (el.suscripcionesLista.querySelector(".gastos__quitar") ?? el.suscripcionesAbrir).focus();
+  (el.suscripcionesLista.querySelector(".gastos__quitar:not(.suscripcion__pausar)") ?? el.suscripcionesAbrir).focus();
 }
 
 // Lo que hay arriba, lo hayas escrito tú o salga de lo que tecleas abajo.

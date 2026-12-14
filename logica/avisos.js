@@ -267,12 +267,12 @@ const SUSCRIPCION_IGUAL = 0.005;
 
 const limpiarNombreSuscripcion = (nombre) => String(nombre ?? "").replace(/\s+/g, " ").trim().slice(0, NOMBRE_SUSCRIPCION_MAX);
 
-function crearSuscripcion({ id, nombre, importe, divisa, to, periodo, alta, tasa, prueba }) {
+function crearSuscripcion({ id, nombre, importe, divisa, to, periodo, alta, tasa, prueba, pausada }) {
   const limpio = limpiarNombreSuscripcion(nombre);
   if (typeof id !== "string" || !id || !limpio) return null;
   if (!(importe > 0) || !Number.isFinite(importe) || !isValidCode(divisa) || !isValidCode(to) || divisa === to) return null;
   if (!PERIODOS_SUSCRIPCION.includes(periodo) || !esIso(alta) || !(tasa > 0) || !Number.isFinite(tasa)) return null;
-  const buena = { id, nombre: limpio, importe: Math.round(importe * 100) / 100, divisa, to, periodo, alta, tasa };
+  const buena = { id, nombre: limpio, importe: Math.round(importe * 100) / 100, divisa, to, periodo, alta, tasa, ...(pausada === true ? { pausada } : {}) };
   // El día que acaba la prueba gratis es el del primer cobro. Una fecha rota o
   // de antes del alta no vale, y la suscripción se queda como una normal.
   return esIso(prueba) && prueba > alta ? { ...buena, prueba } : buena;
@@ -302,6 +302,11 @@ function ponerSuscripcion(lista, nueva) {
 }
 
 const quitarSuscripcion = (lista, id) => leerSuscripciones(lista).filter((s) => s.id !== id);
+
+// En pausa se queda en la lista, pero ni cuenta en los totales ni avisa.
+const pausarSuscripcion = (lista, id) => leerSuscripciones(lista)
+  .map((s) => (s.id === id ? crearSuscripcion({ ...s, pausada: !s.pausada }) : s));
+const enMarcha = (lista) => leerSuscripciones(lista).filter((s) => !s.pausada);
 
 // Tu divisa, la de casa: la de tus gastos de viaje, que es en la que cuentas. Sin
 // viajes, la de tu idioma ("es-ES" → EUR), y si no, la de abajo del par.
@@ -465,11 +470,11 @@ function cuentaSuscripciones(lista, tasas = {}) {
       // Lo que pagas de más (o de menos) al año contra lo que pagabas al darte de alta.
       diferenciaAnio: ((hoy - antes) * 12) / meses,
     };
-  }).sort((a, b) => (b.alMes ?? -1) - (a.alMes ?? -1));
+  }).sort((a, b) => Boolean(a.pausada) - Boolean(b.pausada) || (b.alMes ?? -1) - (a.alMes ?? -1));
   // Los totales por tu divisa: si cambiaste de casa, no se mezclan.
   const totales = new Map();
   for (const f of filas) {
-    if (f.alMes === null) continue;
+    if (f.alMes === null || f.pausada) continue;
     const t = totales.get(f.to) ?? { to: f.to, alMes: 0, alAnio: 0, diferenciaAnio: 0, n: 0 };
     totales.set(f.to, { ...t, alMes: t.alMes + f.alMes, alAnio: t.alAnio + f.alAnio, diferenciaAnio: t.diferenciaAnio + f.diferenciaAnio, n: t.n + 1 });
   }
@@ -483,9 +488,9 @@ const SUBIDA_SUSCRIPCION = 0.05;
 function subidasSuscripciones(lista, tasas = {}, avisadas = []) {
   const { filas } = cuentaSuscripciones(lista, tasas);
   const ya = new Set(Array.isArray(avisadas) ? avisadas : []);
-  const suben = filas.filter((f) => f.cambio !== null && f.cambio >= SUBIDA_SUSCRIPCION);
-  // Sin tasa hoy no sé si bajó: me la guardo como estaba.
-  const sinSaber = filas.filter((f) => f.cambio === null && ya.has(f.id));
+  const suben = filas.filter((f) => !f.pausada && f.cambio !== null && f.cambio >= SUBIDA_SUSCRIPCION);
+  // Sin tasa hoy (o en pausa) no sé si bajó: me la guardo como estaba.
+  const sinSaber = filas.filter((f) => (f.cambio === null || f.pausada) && ya.has(f.id));
   return {
     nuevas: suben.filter((f) => !ya.has(f.id)),
     avisadas: [...suben, ...sinSaber].map((f) => f.id),
@@ -534,7 +539,7 @@ function proximoCobro(s, hoyIso = hoy()) {
 function cobrosDelMes(lista, tasas = {}, hoyIso = hoy()) {
   const mes = hoyIso.slice(0, 7);
   const [a, m] = mes.split("-").map(Number);
-  const cobros = cuentaSuscripciones(lista, tasas).filas
+  const cobros = cuentaSuscripciones(enMarcha(lista), tasas).filas
     .map((s) => ({ id: s.id, nombre: s.nombre, to: s.to, cobro: proximoCobro(s, `${mes}-01`), prueba: s.prueba, tuyo: s.alMes === null ? null : s.alMes * (s.periodo === "mes" ? 1 : 12) }))
     .filter((s) => s.cobro.startsWith(mes))
     .sort((x, y) => x.cobro.localeCompare(y.cobro));
@@ -576,7 +581,7 @@ function tocaCobrar(lista, avisados, ahora = new Date()) {
   const dia = (n) => isoLocal(new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + n));
   const manana = dia(1);
   const ya = new Set(Array.isArray(avisados) ? avisados : []);
-  const todas = leerSuscripciones(lista).map((s) => ({ ...s, cobro: proximoCobro(s, hoyIso) }));
+  const todas = enMarcha(lista).map((s) => ({ ...s, cobro: proximoCobro(s, hoyIso) }));
   const cobros = todas.filter((s) => (s.cobro === hoyIso || s.cobro === manana) && !ya.has(claveCobro(s, s.cobro)));
   const antes = todas.filter((s) => s.prueba === s.cobro && s.cobro > manana && s.cobro <= dia(PRUEBA_AVISO_DIAS)
     && !ya.has(claveAntesDePrueba(s)));

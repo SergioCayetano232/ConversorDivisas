@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const {
-  SUSCRIPCIONES_MAX, crearSuscripcion, leerSuscripciones, ponerSuscripcion, quitarSuscripcion, cuentaSuscripciones, proximoCobro, tocaCobrar, avisadosCobros, mensajeCobros, cobrosDelMes,
+  SUSCRIPCIONES_MAX, crearSuscripcion, leerSuscripciones, ponerSuscripcion, quitarSuscripcion, cuentaSuscripciones, proximoCobro, tocaCobrar, avisadosCobros, mensajeCobros, cobrosDelMes, pausarSuscripcion, subidasSuscripciones,
 } = require("../logica.js");
 
 const netflix = { id: "n", nombre: "Netflix", importe: 15.49, divisa: "USD", to: "EUR", periodo: "mes", alta: "2024-03-01", tasa: 0.92 };
@@ -213,4 +213,33 @@ test("sin tasa salen los días, pero no la cifra", () => {
   const mes = cobrosDelMes([netflix], {}, "2026-12-01");
   assert.equal(mes.puntos.length, 1);
   assert.equal(mes.queda, null);
+});
+
+test("en pausa sigue en la lista, al final, pero no suma", () => {
+  const tasas = { EUR: { USD: 0.9, GBP: 1.2 } };
+  const lista = pausarSuscripcion([netflix, icloud], "n");
+  assert.equal(lista[0].pausada, true);
+  const { filas, totales } = cuentaSuscripciones(lista, tasas);
+  assert.deepEqual(filas.map((f) => f.id), ["i", "n"]);
+  assert.deepEqual([totales[0].n, totales[0].alAnio], [1, 99 * 1.2]);
+  assert.deepEqual(cuentaSuscripciones(pausarSuscripcion([netflix], "n"), tasas).totales, []);
+});
+
+test("en pausa ni avisa, ni sale en el mes, ni dice que sube", () => {
+  const lista = pausarSuscripcion([netflix], "n");
+  const vispera = new Date(2026, 11, 31, 10);
+  assert.equal(tocaCobrar([netflix], [], vispera).length, 1);
+  assert.equal(tocaCobrar(lista, [], vispera), null);
+  assert.equal(cobrosDelMes(lista, {}, "2026-12-14"), null);
+  const cara = { EUR: { USD: 1.2 } };
+  assert.equal(subidasSuscripciones([netflix], cara).nuevas.length, 1);
+  assert.deepEqual(subidasSuscripciones(lista, cara), { nuevas: [], avisadas: [] });
+  assert.deepEqual(subidasSuscripciones(lista, cara, ["n"]).avisadas, ["n"], "si ya avisé, al volver no repito");
+});
+
+test("reanudar la deja como estaba, y lo guardado de antes no cambia", () => {
+  const [antes] = leerSuscripciones([netflix]);
+  assert.equal("pausada" in antes, false);
+  assert.deepEqual(pausarSuscripcion(pausarSuscripcion([netflix], "n"), "n"), [antes]);
+  assert.equal("pausada" in leerSuscripciones([{ ...netflix, pausada: "si" }])[0], false);
 });

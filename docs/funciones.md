@@ -578,6 +578,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   antes, a partir de las nueve, te salta una notificación con lo que será en la
   tuya al cambio de hoy ("Mañana te cobra Netflix: 15,49 USD ≈ 14,14 EUR")
 - El mes de cobros: encima de las suscripciones, una tira del 1 al 31 con un punto por cobro (en verde los que ya pasaron, con un número si coinciden varios) y lo que falta ("quedan 23,40 EUR"). Pulsando un punto, la lista va a esa
+- Pausar una suscripción, con el ⏸ de su fila: se queda al final de la lista, rayada, pero no cuenta en los totales ni en el mes de cobros y no te avisa de nada. Con ▶ vuelve como estaba
 - Las pruebas gratis: al apuntar una suscripción, con el 🎁 dices hasta cuándo es gratis. La fila va envuelta en lila con el día que acaba ("🎁 4 ene", en coral los tres últimos días), el primer cobro es ese día y te avisa tres días antes y la víspera: "🎁 En 3 días acaba la prueba de Disney+ · Si no la cancelas, te cobra 13,99 USD ≈ 12,59 EUR"
 - Si una suscripción te sube por el cambio: el día que pasa de un 5 % más cara que al darte de alta, te salta una notificación ("📈 Netflix te sale un 15,2 % más cara · … Al año, 22,30 EUR más"). Una vez cada vez que lo pasa; pulsándola se abre la pestaña con esa latiendo
 - Color de acento: latón (el de siempre), cobre o plata, en el menú del icono (Tema) o con Ctrl+K "color". Se funde al cambiar, va en la copia y a tus otros ordenadores; con alto contraste manda su paleta
