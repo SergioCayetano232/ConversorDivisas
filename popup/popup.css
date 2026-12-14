@@ -6076,7 +6076,9 @@ body::after {
 .viajes.is-indice #viajes-lista,
 .viajes.is-indice .viajes__nuevo,
 .viajes.is-indice .viajes__lleno,
-.viajes.is-indice #viajes-archivo {
+.viajes.is-indice #viajes-archivo,
+.viajes.is-indice #viajes-frente,
+.viajes.is-archivo #viajes-frente {
   display: none;
 }
 
@@ -6208,11 +6210,183 @@ body::after {
   animation-delay: calc(var(--i, 0) * 50ms + 120ms);
 }
 
+/* Cara a cara: como el índice, abierto ocupa el sitio de la lista. Las barras
+   salen del centro, cada una hacia su lado. */
+.viajes.is-frente #viajes-lista,
+.viajes.is-frente .viajes__nuevo,
+.viajes.is-frente .viajes__lleno,
+.viajes.is-frente #viajes-archivo,
+.viajes.is-frente #viajes-indice {
+  display: none;
+}
+
+.viajes.is-frente .viajes__frente {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.viajes__frente[hidden],
+.frente[hidden] {
+  display: none;
+}
+
+.frente {
+  padding: 6px 6px 2px;
+}
+
+.frente__cabeza {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 6px;
+}
+
+.frente__lado {
+  --color: var(--color-a);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding: 6px 8px;
+  background: color-mix(in srgb, var(--color) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color) 32%, transparent);
+  border-radius: var(--r-sm);
+  corner-shape: var(--forma);
+  animation: frente-a 420ms var(--ease-spring) backwards;
+}
+
+.frente__lado--b {
+  --color: var(--color-b);
+  align-items: flex-end;
+  text-align: right;
+  animation-name: frente-b;
+}
+
+@keyframes frente-a {
+  from { opacity: 0; transform: translateX(-18px); }
+}
+
+@keyframes frente-b {
+  from { opacity: 0; transform: translateX(18px); }
+}
+
+.frente__elegir {
+  max-width: 100%;
+  padding: 0;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--mist);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.frente__elegir:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.frente__media {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--mist);
+}
+
+.frente__dias {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.frente__media.is-menos,
+.frente__cifra.is-menos {
+  color: var(--jade);
+}
+
+.frente__vs {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--muted);
+  animation: pop var(--slow) var(--ease-spring) 160ms backwards;
+}
+
+.frente__filas {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.frente__fila {
+  display: grid;
+  grid-template-columns: 46px 1fr 18px 1fr 46px;
+  align-items: center;
+  gap: 5px;
+}
+
+.frente__cifra {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mist);
+}
+
+.frente__cifra:first-child {
+  text-align: right;
+}
+
+.frente__que {
+  font-size: 12px;
+  line-height: 1;
+  text-align: center;
+}
+
+.frente__barra {
+  position: relative;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--hairline);
+}
+
+.frente__barra::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: calc(var(--peso) * 100%);
+  border-radius: inherit;
+  background: linear-gradient(to left, var(--color-a), color-mix(in srgb, var(--color-a) 55%, transparent));
+  transform-origin: right;
+  animation: crecer 520ms var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms + 140ms);
+}
+
+.frente__barra--b::after {
+  inset: 0 auto 0 0;
+  background: linear-gradient(to right, var(--color-b), color-mix(in srgb, var(--color-b) 55%, transparent));
+  transform-origin: left;
+}
+
+.frente__pie {
+  margin-top: 8px;
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--muted);
+  text-wrap: balance;
+}
+
 /* El cajón: como el índice, abierto ocupa el sitio de la lista. */
 .viajes.is-cajon #viajes-lista,
 .viajes.is-cajon .viajes__nuevo,
 .viajes.is-cajon .viajes__lleno,
 .viajes.is-cajon #viajes-archivo,
+.viajes.is-cajon #viajes-frente,
 .viajes.is-cajon #viajes-indice {
   display: none;
 }

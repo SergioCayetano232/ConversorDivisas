@@ -299,6 +299,17 @@ const el = {
   viajesIndice: document.getElementById("viajes-indice"),
   viajesAbrirIndice: document.getElementById("viajes-abrir-indice"),
   viajesIndiceLista: document.getElementById("viajes-indice-lista"),
+  viajesFrente: document.getElementById("viajes-frente"),
+  viajesAbrirFrente: document.getElementById("viajes-abrir-frente"),
+  viajesFrenteCuerpo: document.getElementById("viajes-frente-cuerpo"),
+  frenteA: document.getElementById("frente-a"),
+  frenteB: document.getElementById("frente-b"),
+  frenteMediaA: document.getElementById("frente-media-a"),
+  frenteMediaB: document.getElementById("frente-media-b"),
+  frenteDiasA: document.getElementById("frente-dias-a"),
+  frenteDiasB: document.getElementById("frente-dias-b"),
+  frenteFilas: document.getElementById("frente-filas"),
+  frentePie: document.getElementById("frente-pie"),
   viajesCajon: document.getElementById("viajes-cajon"),
   viajesAbrirCajon: document.getElementById("viajes-abrir-cajon"),
   viajesCajonCuerpo: document.getElementById("viajes-cajon-cuerpo"),
@@ -10665,6 +10676,81 @@ function crearFilaCajon(f, i, to) {
 
 // Como el índice: abierto ocupa el sitio de la lista. El total sale ya en el
 // botón, que es lo que uno quiere saber sin abrir nada.
+// Dos viajes cara a cara. Se abre con el que tienes puesto contra el anterior;
+// si eliges el mismo en los dos lados, se cambian el sitio.
+let frenteAbierto = false;
+let frenteIds = [null, null];
+
+const rivales = () => todosLosViajes(viajes).filter((v) => (comparacion.get(v.id)?.peso ?? null) !== null);
+
+const cuandoAcabo = (v) => v.gastos.reduce((m, g) => Math.max(m, g.cuando), 0);
+
+function crearFilaFrente(f, i, nombres) {
+  const fila = document.createElement("li");
+  fila.className = "frente__fila";
+  fila.style.setProperty("--i", i);
+  const trozo = (clase, texto = "") => {
+    const nodo = document.createElement("span");
+    nodo.className = clase;
+    nodo.textContent = texto;
+    return nodo;
+  };
+  const barra = (lado, peso) => {
+    const nodo = trozo(`frente__barra frente__barra--${lado}`);
+    nodo.style.setProperty("--peso", peso.toFixed(3));
+    return nodo;
+  };
+  const cifra = (valor, otro) => {
+    const nodo = trozo("frente__cifra", valor ? nf.format(valor) : "—");
+    if (valor && valor < otro * 0.95) nodo.classList.add("is-menos");
+    return nodo;
+  };
+  fila.append(cifra(f.a, f.b), barra("a", f.pesoA), trozo("frente__que", emojiCategoria(f.categoria)), barra("b", f.pesoB), cifra(f.b, f.a));
+  fila.title = tr("frente.fila", { categoria: nombreCategoria(f.categoria), a: nf.format(f.a), b: nf.format(f.b), nombreA: nombres[0], nombreB: nombres[1] });
+  return fila;
+}
+
+function pintarFrente() {
+  const posibles = rivales();
+  el.viajesFrente.hidden = posibles.length < 2;
+  if (posibles.length < 2) frenteAbierto = false;
+  el.viajesAbrirFrente.setAttribute("aria-expanded", String(frenteAbierto));
+  el.viajesFrenteCuerpo.hidden = !frenteAbierto;
+  el.viajes.classList.toggle("is-frente", frenteAbierto);
+  if (!frenteAbierto) return;
+  const hay = (id) => posibles.some((v) => v.id === id);
+  if (!hay(frenteIds[0])) frenteIds[0] = hay(viajes.activo) ? viajes.activo : posibles[0].id;
+  if (!hay(frenteIds[1]) || frenteIds[1] === frenteIds[0]) {
+    frenteIds[1] = posibles.filter((v) => v.id !== frenteIds[0]).sort((x, y) => cuandoAcabo(y) - cuandoAcabo(x))[0].id;
+  }
+  const [a, b] = frenteIds.map((id) => posibles.find((v) => v.id === id));
+  for (const [select, elegido] of [[el.frenteA, a], [el.frenteB, b]]) {
+    select.replaceChildren(...posibles.map((v) => new Option(nombreViaje(v), v.id)));
+    select.value = elegido.id;
+  }
+  const r = frenteAFrente(a, b);
+  el.viajesFrenteCuerpo.style.setProperty("--color-a", `var(--viaje-${a.color})`);
+  // Con el mismo color no se sabría de quién es cada barra.
+  el.viajesFrenteCuerpo.style.setProperty("--color-b", a.color === b.color ? "var(--muted)" : `var(--viaje-${b.color})`);
+  el.frenteMediaA.textContent = tr("frente.dia", { media: nf.format(r.a.media) });
+  el.frenteMediaB.textContent = tr("frente.dia", { media: nf.format(r.b.media) });
+  el.frenteMediaA.classList.toggle("is-menos", r.barato === "a");
+  el.frenteMediaB.classList.toggle("is-menos", r.barato === "b");
+  const enDias = (n) => (n === 1 ? tr("frente.dias1") : tr("frente.dias", { n }));
+  el.frenteDiasA.textContent = enDias(r.a.dias);
+  el.frenteDiasB.textContent = enDias(r.b.dias);
+  const nombres = [nombreViaje(a), nombreViaje(b)];
+  el.frenteFilas.replaceChildren(...r.filas.map((f, i) => crearFilaFrente(f, i, nombres)));
+  el.frentePie.textContent = textoFrente(r, ...nombres);
+}
+
+function onElegirFrente(lado, id) {
+  const otro = 1 - lado;
+  if (frenteIds[otro] === id) frenteIds[otro] = frenteIds[lado];
+  frenteIds[lado] = id;
+  pintarFrente();
+}
+
 function pintarCajon() {
   const to = miDivisa();
   if (!tasasArchivo.has(to)) {
@@ -10695,6 +10781,7 @@ function pintarViajes() {
   el.viajesLista.replaceChildren(...viajes.lista.map(crearFilaViaje));
   pintarArchivo();
   pintarIndice();
+  pintarFrente();
   pintarCajon();
   const lleno = viajes.lista.length >= VIAJES_MAX;
   el.viajesNuevo.hidden = lleno;
@@ -10760,6 +10847,8 @@ function cerrarViajes() {
   archivoAbierto = false;
   indiceAbierto = false;
   cajonAbierto = false;
+  frenteAbierto = false;
+  frenteIds = [null, null];
   el.viajes.hidden = true;
   el.viaje.setAttribute("aria-expanded", "false");
   noBorrarViaje();
@@ -13881,6 +13970,7 @@ function funcionPosible(accion) {
   if (accion === "archivados") return (viajes.archivados ?? []).length > 0;
   if (accion === "indiceCafe") return indiceCafe(todosLosViajes(viajes)).length > 0;
   if (accion === "csvGrafico") return serieAlDia();
+  if (accion === "frente") return compararViajes(todosLosViajes(viajes)).filter((f) => (f.peso ?? null) !== null).length > 1;
   if (accion === "cajon") return Boolean(cajonDeDivisas(viajes, null, miDivisa()));
   if (["copiarTasa", "chuleta", "imprimirChuleta", "copiarSimbolo", "copiar"].includes(accion)) return rate !== null;
   return true;
@@ -14014,9 +14104,9 @@ function hacerFuncion(accion, funcion = null) {
   else if (accion === "gente") enGastos(abrirGente);
   else if (accion === "curva") enGastos(abrirCurva);
   else if (accion === "horas") enGastos(abrirHoras);
-  else if (accion === "indiceCafe" || accion === "archivados" || accion === "cajon") {
+  else if (accion === "indiceCafe" || accion === "archivados" || accion === "cajon" || accion === "frente") {
     enGastos(abrirViajes);
-    ({ indiceCafe: el.viajesAbrirIndice, cajon: el.viajesAbrirCajon }[accion] ?? el.viajesAbrirArchivo).click();
+    ({ indiceCafe: el.viajesAbrirIndice, cajon: el.viajesAbrirCajon, frente: el.viajesAbrirFrente }[accion] ?? el.viajesAbrirArchivo).click();
   } else if (accion === "tarjetaViaje") abrirPestana(`/paginas/resumen.html?viaje=${encodeURIComponent(viajes.activo)}`);
   else if (accion === "recibo") enGastos(() => abrirRecibo(diaDelRecibo()));
   else if (accion === "papelera") enGastos(abrirPapelera);
@@ -15616,7 +15706,7 @@ function bindEvents() {
   document.addEventListener("paste", onPegarFuera);
   document.addEventListener("dragover", sobreSoltar);
   crearRotulo();
-  for (const select of [el.compararCon, el.suscripcionesDivisa, el.tramosDivisa]) cristalizar(select);
+  for (const select of [el.compararCon, el.suscripcionesDivisa, el.tramosDivisa, el.frenteA, el.frenteB]) cristalizar(select);
   document.addEventListener("pointerover", onRotuloEncima);
   document.addEventListener("pointerout", onRotuloFuera);
   document.addEventListener("focusin", onRotuloFoco);
@@ -15839,27 +15929,46 @@ function bindEvents() {
     archivoAbierto = !archivoAbierto;
     indiceAbierto = false;
     cajonAbierto = false;
+    frenteAbierto = false;
     noBorrarViaje();
     pintarArchivo();
     pintarIndice();
+    pintarFrente();
     pintarCajon();
   });
   el.viajesAbrirIndice.addEventListener("click", () => {
     indiceAbierto = !indiceAbierto;
     archivoAbierto = false;
     cajonAbierto = false;
+    frenteAbierto = false;
     noBorrarViaje();
     pintarArchivo();
     pintarIndice();
+    pintarFrente();
     pintarCajon();
   });
+  el.viajesAbrirFrente.addEventListener("click", () => {
+    frenteAbierto = !frenteAbierto;
+    archivoAbierto = false;
+    indiceAbierto = false;
+    cajonAbierto = false;
+    noBorrarViaje();
+    pintarArchivo();
+    pintarIndice();
+    pintarFrente();
+    pintarCajon();
+  });
+  el.frenteA.addEventListener("change", () => onElegirFrente(0, el.frenteA.value));
+  el.frenteB.addEventListener("change", () => onElegirFrente(1, el.frenteB.value));
   el.viajesAbrirCajon.addEventListener("click", () => {
     cajonAbierto = !cajonAbierto;
     archivoAbierto = false;
     indiceAbierto = false;
+    frenteAbierto = false;
     noBorrarViaje();
     pintarArchivo();
     pintarIndice();
+    pintarFrente();
     pintarCajon();
   });
   el.viajesAbrirArchivo.addEventListener("animationend", () => el.viajesAbrirArchivo.classList.remove("is-nuevo"));

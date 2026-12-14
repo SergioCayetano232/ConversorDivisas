@@ -1125,6 +1125,26 @@
           <button class="viajes__abrirArchivo" type="button" id="viajes-abrir-indice" aria-expanded="false" aria-controls="viajes-indice-lista"></button>
           <ul class="indice" id="viajes-indice-lista" hidden></ul>
         </div>
+        <div class="viajes__archivo viajes__frente" id="viajes-frente" hidden>
+          <button class="viajes__abrirArchivo" type="button" id="viajes-abrir-frente" aria-expanded="false" aria-controls="viajes-frente-cuerpo" data-t="frente.abrir">🆚 Dos viajes cara a cara</button>
+          <div class="frente" id="viajes-frente-cuerpo" hidden>
+            <div class="frente__cabeza">
+              <div class="frente__lado frente__lado--a">
+                <select class="frente__elegir" id="frente-a" aria-label="El viaje de la izquierda" data-t-aria-label="frente.uno"></select>
+                <span class="frente__media" id="frente-media-a"></span>
+                <span class="frente__dias" id="frente-dias-a"></span>
+              </div>
+              <span class="frente__vs" aria-hidden="true">VS</span>
+              <div class="frente__lado frente__lado--b">
+                <select class="frente__elegir" id="frente-b" aria-label="El viaje de la derecha" data-t-aria-label="frente.otro"></select>
+                <span class="frente__media" id="frente-media-b"></span>
+                <span class="frente__dias" id="frente-dias-b"></span>
+              </div>
+            </div>
+            <ul class="frente__filas" id="frente-filas"></ul>
+            <p class="frente__pie" id="frente-pie" role="status"></p>
+          </div>
+        </div>
         <div class="viajes__archivo viajes__cajon" id="viajes-cajon" hidden>
           <button class="viajes__abrirArchivo" type="button" id="viajes-abrir-cajon" aria-expanded="false" aria-controls="viajes-cajon-cuerpo"></button>
           <div class="cajon" id="viajes-cajon-cuerpo" hidden>

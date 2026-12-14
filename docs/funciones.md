@@ -143,6 +143,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   caro, y cuántas veces más ("×3,7"). Va con lo normal de cada viaje y no con
   la media, que un "café" de cuatro no te suba el de Lisboa. Los cinco que
   salen en más viajes
+- Dos viajes cara a cara: en la lista de viajes, **🆚 Dos viajes cara a cara** enfrenta dos, los que elijas, categoría por categoría y siempre al día, con las barras saliendo del centro. Abajo, el resumen: "En Lisboa gastaste un 45 % menos al día, sobre todo en 🏨 Alojamiento (−50,00)". Cuentan también los archivados, pero no lo pagado aparte
 - Cada viaje con su color (dorado, azul, coral, turquesa, lila o rosa): el panel
   de los gastos se tiñe del suyo, así sabes de un vistazo en cuál apuntas. Se
   cambia pulsando el puntito de delante del nombre, y el nuevo coge uno libre

@@ -910,6 +910,53 @@ function compararViajes(lista) {
   });
 }
 
+// Dos viajes frente a frente: lo de cada categoría, al día, que una semana
+// siempre suma más que un finde. Sin lo pagado aparte, como en la lista.
+const FRENTE_IGUAL = 0.05;
+
+function frenteAFrente(a, b) {
+  const lado = (viaje, to) => {
+    const gastos = delDiaADia(viaje?.gastos ?? []).filter((g) => !to || g.to === to);
+    const [total] = sumarPorDivisa(gastos);
+    if (!total || total.total <= 0) return null;
+    const dias = gastosPorDia(gastos).map((d) => d.dia).sort();
+    const n = diasHasta(dias.at(-1), dias[0]);
+    const porCategoria = new Map(desglose(gastos.filter((g) => g.to === total.to)).map((d) => [d.categoria, d.total / n]));
+    return { id: viaje.id, to: total.to, dias: n, media: total.total / n, porCategoria };
+  };
+  const uno = lado(a);
+  const otro = uno && lado(b, uno.to);
+  if (!otro || uno.id === otro.id) return null;
+  const todas = [...new Set([...uno.porCategoria.keys(), ...otro.porCategoria.keys()])];
+  const filas = todas
+    .map((categoria) => ({ categoria, a: uno.porCategoria.get(categoria) ?? 0, b: otro.porCategoria.get(categoria) ?? 0 }))
+    .sort((x, y) => Math.max(y.a, y.b) - Math.max(x.a, x.b));
+  const max = Math.max(...filas.flatMap((f) => [f.a, f.b]));
+  const diferencia = otro.media - uno.media;
+  const pct = Math.abs(diferencia) / Math.max(uno.media, otro.media);
+  const barato = pct < FRENTE_IGUAL ? null : diferencia > 0 ? "a" : "b";
+  // Dónde está la diferencia: la categoría que más tira hacia ese lado.
+  const porQue = barato
+    ? [...filas].sort((x, y) => (barato === "a" ? (y.b - y.a) - (x.b - x.a) : (y.a - y.b) - (x.a - x.b)))[0]
+    : null;
+  const resumir = ({ porCategoria: _, ...resto }) => resto;
+  return {
+    to: uno.to, a: resumir(uno), b: resumir(otro), barato, pct,
+    porQue: porQue ? { categoria: porQue.categoria, cuanto: Math.abs(porQue.a - porQue.b) } : null,
+    filas: filas.map((f) => ({ ...f, pesoA: f.a / max, pesoB: f.b / max })),
+  };
+}
+
+function textoFrente(r, nombreA, nombreB) {
+  if (!r.barato) return tr("frente.igual");
+  return tr("frente.menos", {
+    nombre: r.barato === "a" ? nombreA : nombreB,
+    pct: tr("pct", { n: Math.round(r.pct * 100) }),
+    categoria: `${emojiCategoria(r.porQue.categoria)} ${nombreCategoria(r.porQue.categoria)}`,
+    cuanto: numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(r.porQue.cuanto),
+  });
+}
+
 // Cómo vas contra el último viaje cuando llevaba los mismos días que este: la
 // media del viaje entero no vale, que los primeros días siempre se gasta más.
 // Solo mientras estás de viaje (algo apuntado hace dos días o menos), y desde el
