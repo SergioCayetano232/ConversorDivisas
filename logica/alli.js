@@ -521,6 +521,24 @@ function textoFumar(code) {
   return FUMAR.includes(code) ? `${banderaDivisa(code)} 🚭 ${tr(`fumar.${code}`)}` : "";
 }
 
+// "cd multas": lo que aquí no es nada y allí se paga. Las cifras están miradas en
+// diciembre de 2026; donde no las encontré claras, el texto va sin ellas.
+const MULTAS = ["SGD", "JPY", "THB", "HKD", "TWD", "KRW", "AED", "EUR", "GBP", "CHF", "ISK", "AUD", "NZD"];
+
+const HAY_MULTAS = /^\s*(?:multas?|fines?)(?:\s+([a-z]{3}))?\s*$/i;
+
+function leerMultas(texto) {
+  const m = String(texto ?? "").match(HAY_MULTAS);
+  if (!m) return null;
+  const code = m[1]?.toUpperCase() ?? null;
+  if (code && !isValidCode(code)) return null;
+  return { code };
+}
+
+function textoMultas(code) {
+  return MULTAS.includes(code) ? `${banderaDivisa(code)} 👮 ${tr(`multas.${code}`)}` : "";
+}
+
 // "cd paracetamol", "cd ibuprofeno usd" o "cd farmacia": cómo pedirlos allí.
 // El nombre que pone la caja y la marca que te van a dar. Solo los países que
 // tengo claros; en la zona euro se llaman igual que aquí.
