@@ -72,7 +72,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   el martes. Hasta 200, y para vaciarlo hay que darle dos veces. Si
   quitas uno o los vacías todos sin querer, tienes cinco segundos para
   deshacerlo. También se quita arrastrándolo a la izquierda: se va tiñendo de
-  rojo y, pasado un tercio de la fila (o lanzándolo rápido), sale volando
+  rojo y, pasado un tercio de la fila (o lanzándolo rápido), sale volando. A la derecha, en verde, se vuelve a apuntar hoy
 - La papelera: lo que quitas de un viaje (uno, varios o con **Vaciar**) se queda 30 días debajo de la lista, en **Papelera · 3**. Dentro, cada uno con los días que le quedan, y con ↩ vuelve a su sitio por fecha, con su nota y su foto. Va en la copia de seguridad, pero no en el archivo que le pasas al grupo
 - Varios gastos a la vez, con la casilla de al lado de ordenar: tocas los que quieras (con Shift, todo el tramo) y abajo te dice cuántos y cuánto suman, para cambiarles la categoría, llevarlos a otro viaje o quitarlos de golpe. Todo se puede deshacer, y con `Esc` dejas de elegir
 - La nota del día: pasando por el nombre de un día sale "✎ ¿Qué tal el día?",

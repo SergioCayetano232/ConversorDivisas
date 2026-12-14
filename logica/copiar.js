@@ -429,10 +429,11 @@ function umbralDeslizar(ancho) {
   return Math.max(DESLIZAR_MIN, (Number.isFinite(ancho) ? ancho : 0) * DESLIZAR_PARTE);
 }
 
-// Hacia la derecha no va: tira un poco, con resistencia, para que se note que
-// por ahí no es.
-function tirarGasto(dx, ancho) {
+// A la derecha se vuelve a apuntar hoy. Los que no se repiten (una devolución)
+// tiran un poco, con resistencia, para que se note que por ahí no es.
+function tirarGasto(dx, ancho, repetible = false) {
   if (!Number.isFinite(dx)) return { x: 0, progreso: 0 };
+  if (dx > 0 && repetible) return { x: Math.round(dx), progreso: Math.min(1, dx / umbralDeslizar(ancho)) };
   if (dx >= 0) return { x: Math.round(Math.sqrt(dx) * 2), progreso: 0 };
   return { x: Math.round(dx), progreso: Math.min(1, -dx / umbralDeslizar(ancho)) };
 }
@@ -443,6 +444,8 @@ function quitarAlSoltar(dx, ancho, velocidad = 0) {
   if (-dx >= umbralDeslizar(ancho)) return true;
   return velocidad <= -DESLIZAR_RAPIDO && -dx >= DESLIZAR_RAPIDO_MIN;
 }
+
+const repetirAlSoltar = (dx, ancho, velocidad = 0) => quitarAlSoltar(-dx, ancho, -velocidad);
 
 // La roseta de guilloche de la marca de agua del resultado, como la de los
 // billetes. Cada divisa saca la suya del código, así que el yen siempre tiene

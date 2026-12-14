@@ -13257,7 +13257,7 @@ function onQuitarGasto(id, fila, yaFuera = false) {
   fila.addEventListener("animationend", quitar, { once: true });
 }
 
-// Arrastrar un gasto a la izquierda para quitarlo. No empieza hasta que se ve
+// Arrastrar un gasto: a la izquierda se quita, a la derecha se repite hoy. No empieza hasta que se ve
 // claro que vas de lado, que la fila está llena de botones y la lista se
 // desplaza en vertical.
 const DESLIZAR_ARRANQUE = 8;
@@ -13270,6 +13270,7 @@ function empezarDeslizar(event) {
   const x0 = event.clientX;
   const y0 = event.clientY;
   const ancho = fila.offsetWidth;
+  const repetible = Boolean(fila.querySelector(".gastos__repetir:not(.is-nada)"));
   let tirando = false;
   let dx = 0;
   let ultimo = { x: x0, t: event.timeStamp };
@@ -13282,7 +13283,7 @@ function empezarDeslizar(event) {
     const dy = e.clientY - y0;
     if (!tirando) {
       if (Math.abs(dy) > DESLIZAR_ARRANQUE && Math.abs(dy) > Math.abs(dx)) return fin.abort();
-      if (dx > -DESLIZAR_ARRANQUE || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      if (Math.abs(dx) < DESLIZAR_ARRANQUE || Math.abs(dx) < Math.abs(dy) * 1.5) return;
       tirando = true;
       fila.setPointerCapture(e.pointerId);
       getSelection()?.removeAllRanges();
@@ -13296,7 +13297,8 @@ function empezarDeslizar(event) {
     const dt = e.timeStamp - ultimo.t;
     if (dt > 0) velocidad = 0.6 * ((e.clientX - ultimo.x) / dt) + 0.4 * velocidad;
     ultimo = { x: e.clientX, t: e.timeStamp };
-    const { x, progreso } = tirarGasto(dx, ancho);
+    const { x, progreso } = tirarGasto(dx, ancho, repetible);
+    fila.classList.toggle("is-a-repetir", x > 0);
     fila.style.translate = `${x}px 0`;
     fila.style.setProperty("--tirar", progreso.toFixed(3));
     fila.classList.toggle("is-listo", progreso >= 1);
@@ -13312,14 +13314,19 @@ function empezarDeslizar(event) {
     setTimeout(() => removeEventListener("click", tragarClic, true), 0);
     fila.classList.remove("is-tirando");
     if (e.type === "pointerup" && quitarAlSoltar(dx, ancho, velocidad)) return barrerGasto(fila);
+    const repite = repetible && e.type === "pointerup" && repetirAlSoltar(dx, ancho, velocidad);
     fila.classList.remove("is-listo");
     fila.classList.add("is-vuelve");
     fila.style.removeProperty("translate");
     fila.style.removeProperty("--tirar");
     // Fuera al acabar, que su fondo taparía la barra de lo que pesa.
-    const volver = () => fila.classList.remove("is-vuelve");
+    const volver = () => fila.classList.remove("is-vuelve", "is-a-repetir");
     fila.addEventListener("transitionend", (t) => t.propertyName === "translate" && volver(), { once: true });
     setTimeout(volver, 600);
+    if (!repite) return;
+    // Que se la vea volver antes de que arriba caiga la nueva.
+    const gasto = gastos.find((g) => g.id === fila.dataset.id);
+    setTimeout(() => gasto && onRepetirGasto(gasto), sinMovimiento.matches ? 0 : 180);
   };
 
   addEventListener("pointermove", mover, { signal: fin.signal });

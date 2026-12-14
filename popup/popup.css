@@ -10357,6 +10357,44 @@ body::after {
   50% { scale: 1.55; }
 }
 
+/* Hacia la derecha, en verde y con la flecha de repetir dando la vuelta. */
+.gastos__fila:is(.is-tirando, .is-vuelve).is-a-repetir .gastos__texto {
+  background: color-mix(in srgb, var(--jade) calc(var(--tirar, 0) * 22%), var(--slate));
+  border-color: color-mix(in srgb, var(--jade) calc(var(--tirar, 0) * 70%), var(--hairline));
+}
+
+.gastos__fila.is-tirando.is-a-repetir .gastos__quitar {
+  color: inherit;
+  scale: none;
+  animation: none;
+}
+
+.gastos__fila.is-tirando.is-a-repetir .gastos__repetir {
+  opacity: 1;
+  color: var(--jade);
+  rotate: calc(var(--tirar, 0) * 360deg);
+  scale: calc(1 + var(--tirar, 0) * 0.25);
+}
+
+.gastos__fila.is-listo.is-a-repetir .gastos__repetir {
+  animation: listo-quitar 260ms var(--ease-spring);
+}
+
+/* El hueco que deja a la izquierda dice lo que va a pasar. */
+.gastos__fila.is-a-repetir::before {
+  content: "↻";
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  width: 34px;
+  font-size: 15px;
+  line-height: 1;
+  text-align: center;
+  color: var(--jade);
+  opacity: var(--tirar, 0);
+  transform: translateY(-50%) rotate(calc(var(--tirar, 0) * 360deg));
+}
+
 .gastos__fila.is-vuelve {
   transition: translate 420ms var(--ease-spring);
 }
