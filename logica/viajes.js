@@ -496,6 +496,44 @@ function tranquilosDelHueco(hueco, tranquilos) {
   return diasDelHueco(hueco).filter((dia) => marcados.has(dia)).length;
 }
 
+// Lo que quitas se queda un mes en la papelera del viaje, por si te das cuenta
+// tarde. Va dentro del viaje, así entra en la copia y se va si borras el viaje.
+const PAPELERA_DIAS = 30;
+const PAPELERA_MAX = 100;
+
+function leerPapelera(guardado, ahora = Date.now()) {
+  return leerGastos(guardado)
+    .filter((g) => Number.isFinite(g.quitadoEl) && ahora - g.quitadoEl < PAPELERA_DIAS * 86400000)
+    .sort((a, b) => b.quitadoEl - a.quitadoEl)
+    .slice(0, PAPELERA_MAX);
+}
+
+const conPapelera = ({ papelera: _, ...viaje }, papelera) => (papelera.length ? { ...viaje, papelera } : viaje);
+
+function tirarAPapelera(viaje, quitados, ahora = Date.now()) {
+  const ids = new Set(quitados.map((g) => g.id));
+  const antes = (viaje.papelera ?? []).filter((g) => !ids.has(g.id));
+  return conPapelera(viaje, leerPapelera([...quitados.map((g) => ({ ...g, quitadoEl: ahora })), ...antes], ahora));
+}
+
+// Lo que ha vuelto a los gastos, por Deshacer o desde la papelera, ya no está tirado.
+function limpiarPapelera(viaje) {
+  if (!viaje.papelera) return viaje;
+  const vivos = new Set([...viaje.gastos, ...(viaje.empresa ?? [])].map((g) => g.id));
+  return conPapelera(viaje, viaje.papelera.filter((g) => !vivos.has(g.id)));
+}
+
+// Vuelve al sitio que le toca por fecha. Con el viaje lleno se queda en la papelera.
+function recuperarGasto(viaje, id) {
+  const tirado = viaje.papelera?.find((g) => g.id === id);
+  if (!tirado || viaje.gastos.length >= GASTOS_MAX) return viaje;
+  const { quitadoEl: _, ...gasto } = tirado;
+  const i = viaje.gastos.findIndex((g) => g.cuando <= gasto.cuando);
+  return limpiarPapelera({ ...viaje, gastos: devolverGasto(viaje.gastos, gasto, i === -1 ? viaje.gastos.length : i) });
+}
+
+const diasEnPapelera = (g, ahora = Date.now()) => Math.max(1, PAPELERA_DIAS - Math.floor((ahora - g.quitadoEl) / 86400000));
+
 const leerViaje = (v) => ({
   id: v.id, nombre: limpiarNombreViaje(v.nombre), gastos: leerGastos(v.gastos), presupuesto: leerPresupuesto(v.presupuesto),
   cajero: leerRetiradas(v.cajero), personas: leerPersonas(v.personas), color: leerColorViaje(v.color),
@@ -507,6 +545,7 @@ const leerViaje = (v) => ({
   ...(leerPendientes(v.pendientes).length ? { pendientes: leerPendientes(v.pendientes) } : {}),
   ...(leerPlaneadas(v.planeadas).length ? { planeadas: leerPlaneadas(v.planeadas) } : {}),
   ...(leerGastos(v.empresa).length ? { empresa: leerGastos(v.empresa) } : {}),
+  ...(leerPapelera(v.papelera).length ? { papelera: leerPapelera(v.papelera) } : {}),
   ...(leerListo(v.listo).length ? { listo: leerListo(v.listo) } : {}),
   ...(Object.keys(leerNotasDia(v.notasDia)).length ? { notasDia: leerNotasDia(v.notasDia) } : {}),
   ...(Object.keys(leerAnimosDia(v.animosDia)).length ? { animosDia: leerAnimosDia(v.animosDia) } : {}),

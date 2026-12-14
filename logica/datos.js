@@ -613,7 +613,7 @@ const TIQUE_EN_COPIA = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/
 // Solo las de gastos que van en la copia, y solo si son imágenes de verdad.
 function tiquesDeCopia(tiques, viajes) {
   if (!tiques || typeof tiques !== "object" || Array.isArray(tiques)) return {};
-  const ids = new Set(todosLosViajes(viajes).flatMap((v) => [...v.gastos, ...(v.empresa ?? [])].map((g) => g.id)));
+  const ids = new Set(todosLosViajes(viajes).flatMap((v) => [...v.gastos, ...(v.empresa ?? []), ...(v.papelera ?? [])].map((g) => g.id)));
   return Object.fromEntries(Object.entries(tiques).filter(([id, url]) => ids.has(id) && typeof url === "string" && TIQUE_EN_COPIA.test(url)));
 }
 

@@ -343,6 +343,15 @@ const el = {
   tiqueCambiar: document.getElementById("tique-cambiar"),
   tiqueQuitar: document.getElementById("tique-quitar"),
   tiqueCerrar: document.getElementById("tique-cerrar"),
+  papeleraAbrir: document.getElementById("papelera-abrir"),
+  papeleraCuantos: document.getElementById("papelera-cuantos"),
+  papelera: document.getElementById("papelera"),
+  papeleraTitulo: document.getElementById("papelera-titulo"),
+  papeleraCerrar: document.getElementById("papelera-cerrar"),
+  papeleraNota: document.getElementById("papelera-nota"),
+  papeleraLista: document.getElementById("papelera-lista"),
+  papeleraVaciar: document.getElementById("papelera-vaciar"),
+  papeleraTodos: document.getElementById("papelera-todos"),
   galeriaAbrir: document.getElementById("galeria-abrir"),
   galeriaCuantos: document.getElementById("galeria-cuantos"),
   galeria: document.getElementById("galeria"),
@@ -1121,8 +1130,10 @@ async function cargarReparto() {
   }
 }
 
+const conElActivo = (v, cambiar) => ({ ...v, lista: v.lista.map((viaje) => (viaje.id === v.activo ? cambiar(viaje) : viaje)) });
+
 async function guardarViajes() {
-  viajes = cambiarViaje(viajes, viajes.activo, { gastos, presupuesto, cajero });
+  viajes = conElActivo(viajes, (v) => limpiarPapelera({ ...v, gastos, presupuesto, cajero }));
   try {
     await chrome.storage.local.set({ [VIAJES_KEY]: viajes });
     // Lo suelto de antes se borra cuando ya está a salvo dentro del primer viaje.
@@ -9150,6 +9161,7 @@ function pintarGastos() {
   if (el.calorAbrir.hidden) cerrarCalor();
   else if (!el.calor.hidden) pintarCalor();
   pintarBotonGaleria();
+  pintarBotonPapelera();
   el.gastosVaciar.hidden = n === 0;
   el.gastosCsv.hidden = n === 0;
   el.gastosTabla.hidden = n === 0;
@@ -11863,6 +11875,136 @@ function cerrarGaleria() {
   if (!el.galeriaAbrir.hidden) el.galeriaAbrir.focus();
 }
 
+// La papelera: lo que has quitado de este viaje en el último mes. El botón va
+// debajo de la lista, que con el viaje vacío es cuando más falta hace.
+let papeleraVaciarId = null;
+
+const tirados = () => leerPapelera(viajeActivo(viajes).papelera);
+
+function aLaPapelera(quitados) {
+  viajes = conElActivo(viajes, (v) => tirarAPapelera(v, quitados));
+  restartAnimation(el.papeleraAbrir, "is-traga");
+}
+
+function pintarBotonPapelera() {
+  const n = tirados().length;
+  el.papeleraAbrir.hidden = n === 0 || gastosElegidos !== null;
+  el.papeleraCuantos.textContent = tr("papelera.abrir", { n });
+  if (n === 0) cerrarPapelera();
+}
+
+function crearFilaPapelera(gasto, i) {
+  const concepto = gasto.concepto || tr("gastos.sinConcepto");
+  const valor = `${nf.format(gasto.valor)} ${gasto.to}`;
+  const quedan = diasEnPapelera(gasto);
+  const fila = document.createElement("li");
+  fila.className = "papelera__fila";
+  fila.dataset.id = gasto.id;
+  fila.dataset.cat = gasto.categoria;
+  fila.style.setProperty("--i", i);
+  const aro = document.createElement("span");
+  aro.className = "papelera__aro";
+  aro.style.setProperty("--queda", (quedan / PAPELERA_DIAS).toFixed(3));
+  aro.innerHTML = iconoCategoria(gasto.categoria);
+  const que = document.createElement("span");
+  que.className = "papelera__que";
+  que.textContent = concepto;
+  const cuando = document.createElement("span");
+  cuando.className = "papelera__cuando";
+  cuando.textContent = `${fechaCorta(isoLocal(new Date(gasto.cuando)))} · ⌛ ${quedan === 1 ? tr("papelera.queda1") : tr("papelera.quedan", { n: quedan })}`;
+  cuando.title = tr("papelera.quedanTitulo", { fecha: fechaCorta(isoLocal(new Date(gasto.quitadoEl))) });
+  if (quedan <= 3) cuando.classList.add("is-ya");
+  const cifra = document.createElement("span");
+  cifra.className = "papelera__valor";
+  cifra.textContent = valor;
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.className = "papelera__recuperar";
+  boton.textContent = "↩";
+  boton.title = tr("papelera.recuperar");
+  boton.setAttribute("aria-label", tr("papelera.recuperarUno", { concepto, valor }));
+  boton.addEventListener("click", () => recuperarDePapelera([gasto.id]));
+  fila.append(aro, que, cuando, cifra, boton);
+  return fila;
+}
+
+function pintarPapelera() {
+  const lista = tirados();
+  el.papeleraTitulo.textContent = tr("papelera.abrir", { n: lista.length });
+  el.papeleraNota.textContent = tr("papelera.nota");
+  el.papeleraNota.classList.remove("is-mal");
+  el.papeleraLista.replaceChildren(...lista.map(crearFilaPapelera));
+  el.papeleraTodos.hidden = lista.length < 2;
+}
+
+function abrirPapelera() {
+  if (!tirados().length) return;
+  noVaciarPapelera();
+  pintarPapelera();
+  el.papelera.hidden = false;
+  (el.papeleraLista.querySelector("button") ?? el.papelera).focus();
+}
+
+function cerrarPapelera() {
+  if (el.papelera.hidden) return;
+  el.papelera.hidden = true;
+  el.papeleraLista.replaceChildren();
+  noVaciarPapelera();
+  (el.papeleraAbrir.hidden ? el.gastosConcepto : el.papeleraAbrir).focus();
+}
+
+function recuperarDePapelera(ids) {
+  const antes = gastos.length;
+  viajes = cambiarViaje(viajes, viajes.activo, { gastos, presupuesto, cajero });
+  for (const id of ids) viajes = conElActivo(viajes, (v) => recuperarGasto(v, id));
+  ({ gastos } = viajeActivo(viajes));
+  const quedan = new Set(tirados().map((g) => g.id));
+  if (gastos.length === antes) {
+    el.papeleraNota.textContent = tr("papelera.lleno", { n: GASTOS_MAX });
+    restartAnimation(el.papeleraNota, "is-mal");
+    return;
+  }
+  olvidarDeshacer();
+  guardarViajes();
+  // Las filas salen volando hacia la lista antes de repintar lo que queda.
+  const vuelven = [...el.papeleraLista.children].filter((fila) => !quedan.has(fila.dataset.id));
+  const acabar = () => {
+    if (ids.length === 1) gastoNuevo = ids[0];
+    else cascadaGastos = true;
+    filtroCategoria = null;
+    pintarGastos();
+    if (el.papelera.hidden) return;
+    pintarPapelera();
+    (el.papeleraLista.querySelector("button") ?? el.papelera).focus();
+  };
+  if (sinMovimiento.matches || !vuelven.length) return acabar();
+  vuelven.forEach((fila, i) => {
+    fila.style.setProperty("--i", Math.min(i, 8));
+    fila.classList.add("is-vuelve");
+  });
+  vuelven.at(-1).addEventListener("animationend", acabar, { once: true });
+}
+
+function noVaciarPapelera() {
+  clearTimeout(papeleraVaciarId);
+  el.papeleraVaciar.classList.remove("is-seguro");
+  el.papeleraVaciar.textContent = tr("papelera.vaciar");
+}
+
+// Esto ya no se deshace, así que pregunta antes.
+function onVaciarPapelera() {
+  if (!el.papeleraVaciar.classList.contains("is-seguro")) {
+    el.papeleraVaciar.textContent = tr("papelera.seguro");
+    restartAnimation(el.papeleraVaciar, "is-seguro");
+    papeleraVaciarId = setTimeout(noVaciarPapelera, 3000);
+    return;
+  }
+  viajes = conElActivo(viajes, (v) => conPapelera(v, []));
+  olvidarDeshacer();
+  guardarViajes();
+  pintarGastos();
+}
+
 async function onQuitarTique() {
   const gasto = tiqueAbierto;
   if (!gasto) return;
@@ -12630,6 +12772,7 @@ function quitarElegidos() {
   despedirFilas(ids, () => {
     const { lista, quitados } = quitarVarios(gastos, ids);
     gastos = lista;
+    aLaPapelera(quitados.map((q) => q.gasto));
     guardarViajes();
     pintarGastos();
     const n = quitados.length === 1 ? tr("gastos.uno") : tr("gastos.n", { n: quitados.length });
@@ -12867,6 +13010,7 @@ function onQuitarGasto(id, fila, yaFuera = false) {
     if (indice === -1) return;
     const gasto = gastos[indice];
     gastos = quitarGasto(gastos, id);
+    aLaPapelera([gasto]);
     guardarViajes();
     pintarGastos();
     ofrecerDeshacer({ gasto, indice });
@@ -13117,6 +13261,7 @@ function onVaciarGastos() {
   const { saldados } = viajeActivo(viajes);
   const vaciar = () => {
     gastos = [];
+    aLaPapelera(todos);
     // Sin gastos lo pagado no cuadra con nada; con deshacer vuelve.
     viajes = cambiarViaje(viajes, viajes.activo, { saldados: [] });
     guardarViajes();
@@ -13731,6 +13876,7 @@ function funcionPosible(accion) {
   if (accion === "calendario") return Boolean(calendarioViaje(viajeActivo(viajes)));
   if (accion === "diario") return Boolean(diarioDelViaje(viajeActivo(viajes)));
   if (accion === "recibo") return Boolean(diaDelRecibo());
+  if (accion === "papelera") return tirados().length > 0;
   if (accion === "tiques") return Boolean(galeriaTiques(gastos, deEmpresa(), conTique));
   if (accion === "archivados") return (viajes.archivados ?? []).length > 0;
   if (accion === "indiceCafe") return indiceCafe(todosLosViajes(viajes)).length > 0;
@@ -13873,6 +14019,7 @@ function hacerFuncion(accion, funcion = null) {
     ({ indiceCafe: el.viajesAbrirIndice, cajon: el.viajesAbrirCajon }[accion] ?? el.viajesAbrirArchivo).click();
   } else if (accion === "tarjetaViaje") abrirPestana(`/paginas/resumen.html?viaje=${encodeURIComponent(viajes.activo)}`);
   else if (accion === "recibo") enGastos(() => abrirRecibo(diaDelRecibo()));
+  else if (accion === "papelera") enGastos(abrirPapelera);
   else if (accion === "tiques") enGastos(abrirGaleria);
   else if (accion === "diario") abrirPestana(`/paginas/diario.html?viaje=${encodeURIComponent(viajes.activo)}`);
   else if (accion === "anio") abrirPestana(`/paginas/resumen.html?anio=${aniosConGastos(todosLosViajes(viajes))[0]}`);
@@ -15874,6 +16021,19 @@ function bindEvents() {
     });
   }
   el.tiqueCerrar.addEventListener("click", cerrarTique);
+  el.papeleraAbrir.addEventListener("click", abrirPapelera);
+  el.papeleraCerrar.addEventListener("click", cerrarPapelera);
+  el.papeleraVaciar.addEventListener("click", onVaciarPapelera);
+  el.papeleraTodos.addEventListener("click", () => recuperarDePapelera(tirados().map((g) => g.id)));
+  el.papelera.addEventListener("click", (event) => {
+    if (event.target === el.papelera) cerrarPapelera();
+  });
+  el.papelera.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    cerrarPapelera();
+  });
   el.galeriaAbrir.addEventListener("click", abrirGaleria);
   el.galeriaCerrar.addEventListener("click", cerrarGaleria);
   el.galeria.addEventListener("click", (event) => {
@@ -16121,7 +16281,7 @@ function bindEvents() {
   });
   document.addEventListener("mousedown", (event) => {
     // El tique va por encima de todo: lo que se toca ahí no es tocar fuera de los paneles.
-    if (el.tique.contains(event.target) || el.qr.contains(event.target) || el.recibo.contains(event.target) || el.galeria.contains(event.target)) return;
+    if (el.tique.contains(event.target) || el.qr.contains(event.target) || el.recibo.contains(event.target) || el.galeria.contains(event.target) || el.papelera.contains(event.target)) return;
     if (!el.bandeja.hidden && !el.bandeja.contains(event.target)) cerrarBandeja();
     // La pastilla se cierra a sí misma con su clic; si la cerrara aquí, el clic
     // la volvería a abrir.
