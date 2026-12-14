@@ -769,7 +769,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   restaurarlos arrastrándolo. Antes de restaurar te enseña qué trae la copia,
   porque sustituye lo que tienes. Las fotos de los tiques van también, en el
   mismo archivo ("🧾 Con 2 fotos de tiques"). Como la extensión se carga a
-  mano, si borras la carpeta lo perderías todo
+  mano, si borras la carpeta lo perderías todo. Si hace un mes de la última y hay gastos nuevos, el escudo se enciende y, pasando el ratón, dice cuántos se perderían ("Última copia hace 34 días · 12 gastos sin guardar")
 - Los gastos del banco, en esa misma página: sueltas el CSV de movimientos de
   tu banco (BBVA, Santander, CaixaBank, ING… el que da los importes en euros)
   y los cargos de las fechas del viaje pasan a sus gastos, con la cantidad en

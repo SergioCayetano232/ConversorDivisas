@@ -11,6 +11,7 @@ const el = {
   previa: document.getElementById("previa"),
   previaFecha: document.getElementById("previa-fecha"),
   previaCifras: document.getElementById("previa-cifras"),
+  ahoraEstado: document.getElementById("ahora-estado"),
   ahoraTiques: document.getElementById("ahora-tiques"),
   previaTiques: document.getElementById("previa-tiques"),
   restaurar: document.getElementById("restaurar"),
@@ -156,7 +157,13 @@ async function leerTiques() {
 }
 
 async function pintarAhora() {
-  const { datos } = crearCopia(await leerTodo());
+  const todo = await leerTodo();
+  const { datos } = crearCopia(todo);
+  const estado = estadoCopia(datos.viajes, todo.ultimaCopia);
+  const texto = textoEstadoCopia(estado);
+  el.ahoraEstado.hidden = !texto;
+  el.ahoraEstado.textContent = texto;
+  el.ahoraEstado.dataset.tono = estado.toca ? "toca" : estado.nuevos ? "" : "bien";
   pintarCifras(el.cifras, resumenCopia(datos));
   // Solo las de gastos que siguen ahí: son las que van a ir en la copia.
   const claves = await fotos.claves().catch(() => []);
@@ -176,7 +183,9 @@ function bajarJson(objeto, nombre) {
 }
 
 async function onDescargar() {
-  bajarJson(crearCopia(await leerTodo(), new Date(), await leerTiques()), `${tr("copia.archivo")}-${hoy()}.json`);
+  const ahora = new Date();
+  bajarJson(crearCopia(await leerTodo(), ahora, await leerTiques()), `${tr("copia.archivo")}-${hoy()}.json`);
+  chrome.storage.local.set({ ultimaCopia: ahora.getTime() }).catch((error) => console.warn("No se pudo guardar cuándo fue la copia", error));
 
   el.descargarTexto.textContent = tr("copia.descargada");
   reiniciar(el.descargar, "is-hecho");
@@ -223,7 +232,8 @@ async function onRestaurar() {
   if (!pendiente) return;
   try {
     await chrome.storage.local.remove(CLAVES_COPIA);
-    await chrome.storage.local.set(pendiente);
+    // Lo restaurado ya está en un archivo tuyo: cuenta como copia de ahora.
+    await chrome.storage.local.set({ ...pendiente, ultimaCopia: Date.now() });
   } catch (error) {
     console.warn("No se pudo restaurar la copia", error);
     return mostrarError("copia.error.guardar");

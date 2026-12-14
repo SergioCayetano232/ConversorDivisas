@@ -9000,8 +9000,22 @@ function onSacar(event) {
   el.cajeroCantidad.focus();
 }
 
+// El escudo del pie se enciende si hace un mes de la última copia y hay gastos
+// que se perderían. Hasta saber cuándo fue la última no digo nada.
+let ultimaCopia;
+
+function pintarEscudo() {
+  if (ultimaCopia === undefined) return;
+  const estado = estadoCopia(viajes, ultimaCopia);
+  const texto = estado.toca ? textoEstadoCopia(estado) : tr("copia.abrir");
+  el.abrirCopia.classList.toggle("is-toca", estado.toca);
+  el.abrirCopia.title = texto;
+  el.abrirCopia.setAttribute("aria-label", estado.toca ? `${tr("copia.abrir")}. ${texto}` : texto);
+}
+
 function pintarGastos() {
   const n = gastos.length;
+  pintarEscudo();
   el.gastosCuenta.hidden = n === 0;
   el.gastosCuenta.textContent = n;
   el.abrirGastos.setAttribute("aria-label", n ? tr("gastos.cuenta", { n }) : tr("gastos"));
@@ -16045,6 +16059,10 @@ function bindEvents() {
       saltados = leerSaltados(cambios[SALTADOS_KEY].newValue);
       pintarAvisos();
     }
+    if (cambios.ultimaCopia) {
+      ultimaCopia = cambios.ultimaCopia.newValue ?? null;
+      pintarEscudo();
+    }
     if (cambios[VIAJES_KEY] && cambioDeFuera(cambios[VIAJES_KEY].newValue, viajes)) {
       const antes = viajes.activo;
       viajes = leerViajes(cambios[VIAJES_KEY].newValue);
@@ -16293,6 +16311,10 @@ async function init() {
   ({ gastos, presupuesto, cajero } = viajeActivo(viajes));
   pintarCategoriaNueva();
   pintarGastos();
+  chrome.storage.local.get("ultimaCopia").then((guardado) => {
+    ultimaCopia = guardado.ultimaCopia ?? null;
+    pintarEscudo();
+  }).catch((error) => console.warn("No se pudo leer cuándo fue la última copia", error));
   pintarRecuerdo();
   // Cuando ya se ha colocado todo, que si no se posarían donde no hay nada.
   setTimeout(nevar, 700);

@@ -731,6 +731,39 @@ function juntarGastos(viaje, nuevos, personas) {
   return { gastos: [...nuevos, ...viaje.gastos].sort((a, b) => b.cuando - a.cuando), personas: Math.max(leerPersonas(viaje.personas), personas) };
 }
 
+// Cada cuánto conviene bajarse otra copia. Menos de un mes sería dar la lata.
+const COPIA_CADA_DIAS = 30;
+
+// Cuándo se apuntó, no de qué día es: la cena de la semana pasada que metes hoy
+// tampoco está en la copia de ayer. El id empieza por la hora a la que se creó,
+// con una "b" o una "s" delante si vino del banco o de Splitwise.
+function apuntadoEn(gasto, ahora = Date.now()) {
+  for (const desde of [0, 1]) {
+    const trozo = String(gasto.id).slice(desde, desde + 8);
+    const cuando = /^[0-9a-z]{8}$/.test(trozo) ? parseInt(trozo, 36) : NaN;
+    if (cuando > Date.UTC(2020, 0, 1) && cuando <= ahora + 86400000) return cuando;
+  }
+  return gasto.cuando;
+}
+
+// Cuántos días hace de la última copia y qué se perdería hoy. Si nunca has
+// hecho ninguna, cuenta desde lo primero que apuntaste.
+function estadoCopia(viajes, ultima, ahora = Date.now()) {
+  const hecha = Number.isFinite(ultima) && ultima > 0 ? ultima : null;
+  const cuandos = todosLosViajes(viajes).flatMap((v) => [...v.gastos, ...(v.empresa ?? [])]).map((g) => apuntadoEn(g, ahora));
+  const nuevos = hecha === null ? cuandos.length : cuandos.filter((c) => c > hecha).length;
+  const desde = hecha ?? cuandos.reduce((a, b) => Math.min(a, b), ahora);
+  const dias = Math.max(0, Math.floor((ahora - desde) / 86400000));
+  return { hecha, dias, nuevos, toca: nuevos > 0 && dias >= COPIA_CADA_DIAS };
+}
+
+function textoEstadoCopia({ hecha, dias, nuevos }) {
+  const sin = nuevos === 1 ? tr("copia.sinGuardar1") : tr("copia.sinGuardar", { n: numeros({ maximumFractionDigits: 0 }).format(nuevos) });
+  if (hecha === null) return nuevos ? `${tr("copia.nunca")} · ${sin}` : "";
+  const cuando = dias === 0 ? tr("copia.ultimaHoy") : dias === 1 ? tr("copia.ultimaAyer") : tr("copia.ultima", { n: dias });
+  return `${cuando} · ${nuevos ? sin : tr("copia.alDia")}`;
+}
+
 function resumenCopia(datos) {
   return {
     viajes: todosLosViajes(datos.viajes).length,

@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { COPIA_APP, COPIA_VERSION, CLAVES_COPIA, limpiarCopia, crearCopia, leerCopia, resumenCopia } = require("../logica.js");
+const { COPIA_APP, COPIA_VERSION, CLAVES_COPIA, limpiarCopia, crearCopia, leerCopia, resumenCopia, apuntadoEn, estadoCopia, textoEstadoCopia } = require("../logica.js");
 
 const gasto = (id) => ({ id, from: "USD", to: "EUR", cantidad: 12, valor: 10, concepto: "", cuando: 1, categoria: "otros", pago: "tarjeta", comision: 0 });
 const viajes = {
@@ -102,4 +102,44 @@ test("el idioma automático también se guarda", () => {
 test("el resumen cuenta viajes, gastos, avisos y conversiones", () => {
   assert.deepEqual(resumenCopia(crearCopia(guardado).datos), { viajes: 2, gastos: 3, avisos: 1, conversiones: 0 });
   assert.deepEqual(resumenCopia(crearCopia({}).datos), { viajes: 1, gastos: 0, avisos: 0, conversiones: 0 });
+});
+
+const DIA = 86400000;
+const ahora = Date.UTC(2026, 11, 14, 12);
+const apuntado = (haceDias, extra = {}) => ({ ...gasto(`${(ahora - haceDias * DIA).toString(36)}abcd`), cuando: ahora - haceDias * DIA, ...extra });
+const conGastos = (...gastos) => ({ activo: "j", lista: [{ ...viajes.lista[0], gastos }] });
+
+test("toca copia al mes de la última, y solo si hay gastos nuevos", () => {
+  const lista = conGastos(apuntado(2), apuntado(3), apuntado(50));
+  assert.deepEqual(estadoCopia(lista, ahora - 34 * DIA, ahora), { hecha: ahora - 34 * DIA, dias: 34, nuevos: 2, toca: true });
+  assert.equal(estadoCopia(lista, ahora - 29 * DIA, ahora).toca, false);
+  assert.equal(estadoCopia(conGastos(apuntado(50)), ahora - 40 * DIA, ahora).toca, false);
+});
+
+test("sin ninguna copia, cuenta desde el primer gasto", () => {
+  assert.equal(estadoCopia(conGastos(apuntado(5)), undefined, ahora).toca, false);
+  const estado = estadoCopia(conGastos(apuntado(5), apuntado(31)), undefined, ahora);
+  assert.equal(estado.toca, true);
+  assert.equal(estado.nuevos, 2);
+  assert.equal(estadoCopia({ lista: [] }, null, ahora).toca, false);
+});
+
+test("un gasto de hace dos meses apuntado hoy tampoco está en la copia", () => {
+  const atrasado = apuntado(0, { cuando: ahora - 60 * DIA });
+  assert.equal(apuntadoEn(atrasado, ahora), ahora);
+  assert.equal(apuntadoEn({ ...atrasado, id: `b${ahora.toString(36)}0` }, ahora), ahora);
+  assert.equal(apuntadoEn({ id: "a1", cuando: 7 }, ahora), 7);
+});
+
+test("los de empresa y los viajes archivados también se perderían", () => {
+  const lista = { activo: "j", lista: [{ ...viajes.lista[0], gastos: [], empresa: [apuntado(1)] }], archivados: [{ ...viajes.lista[1], gastos: [apuntado(2)] }] };
+  assert.equal(estadoCopia(lista, ahora - 31 * DIA, ahora).nuevos, 2);
+});
+
+test("lo que dice de la última copia", () => {
+  ponerIdioma("es");
+  assert.equal(textoEstadoCopia({ hecha: 1, dias: 34, nuevos: 12 }), "Última copia hace 34 días · 12 gastos sin guardar");
+  assert.equal(textoEstadoCopia({ hecha: 1, dias: 0, nuevos: 0 }), "Última copia hoy · todo guardado");
+  assert.equal(textoEstadoCopia({ hecha: null, dias: 40, nuevos: 1 }), "Aún no tienes ninguna copia · 1 gasto sin guardar");
+  assert.equal(textoEstadoCopia({ hecha: null, dias: 0, nuevos: 0 }), "");
 });

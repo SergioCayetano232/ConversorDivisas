@@ -769,6 +769,49 @@ body::after {
   display: none;
 }
 
+/* Cuándo fue la última, con su punto: verde al día, dorado si ya toca. */
+.copia__estado {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: -8px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--tenue);
+}
+
+.copia__estado[hidden] {
+  display: none;
+}
+
+.copia__estado::before {
+  content: "";
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  transition: background-color var(--lento) var(--suave), box-shadow var(--lento) var(--suave);
+}
+
+.copia__estado[data-tono="bien"]::before {
+  background: var(--jade);
+  box-shadow: 0 0 8px var(--jade);
+}
+
+.copia__estado[data-tono="toca"] {
+  color: var(--dorado);
+}
+
+.copia__estado[data-tono="toca"]::before {
+  box-shadow: 0 0 8px var(--dorado-halo);
+  animation: copia-toca 1.8s var(--suave) 3;
+}
+
+@keyframes copia-toca {
+  50% { transform: scale(1.6); }
+}
+
 .tarjeta__nota {
   margin-top: -8px;
   font-size: 13px;
