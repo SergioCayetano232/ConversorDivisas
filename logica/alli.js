@@ -50,6 +50,39 @@ function textoPropina(code, cuenta = null) {
   return `${banderaDivisa(code)} ${partes.join(" · ")}`;
 }
 
+// "cd dividir 120 4", "cd dividir 120 usd entre 4" o "cd split 120 by 4": lo que
+// pone cada uno, con la propina de allí ya dentro.
+const HAY_DIVIDIR = /^\s*(?:dividir|divide|split)\s+(\d+(?:[.,]\d+)*)(?:\s*([a-z]{3}))?(?:\s+(?:entre|between|by)?\s*(\d{1,3})(?:\s+([a-z]{3}))?)?\s*$/i;
+
+function leerDividir(texto) {
+  const m = String(texto ?? "").match(HAY_DIVIDIR);
+  if (!m || (m[2] && m[4])) return null;
+  const code = (m[2] ?? m[4])?.toUpperCase() ?? null;
+  if (code && !isValidCode(code)) return null;
+  const cuenta = leerNumero(m[1]);
+  if (!(cuenta > 0)) return null;
+  const personas = Number(m[3]);
+  // Mientras escribes aún no está el cuántos: se lo pido en vez de callarme.
+  return { code, cuenta, personas: personas >= 2 && personas <= PERSONAS_MAX ? personas : null };
+}
+
+function textoDividir({ cuenta, personas }, code, tuya = null, tasa = null) {
+  if (!personas) return `🧾 ${tr("dividir.cuantos", { max: PERSONAS_MAX })}`;
+  const dinero = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const pct = propinaHabitual(code) ?? 0;
+  const propina = Math.round(cuenta * pct) / 100;
+  const cadaUno = alCentimo((cuenta + propina) / personas);
+  const enLaTuya = tuya && tuya !== code && tasa > 0 ? ` ≈ ${dinero.format(cadaUno * tasa)} ${tuya}` : "";
+  const partes = [
+    tr("dividir.cada", { n: personas, cada: `${dinero.format(cadaUno)} ${code}${enLaTuya}` }),
+    pct
+      ? tr("propina.conCuenta", { pct: tr("pct", { n: numeros({ maximumFractionDigits: 2 }).format(pct) }), cuenta: dinero.format(cuenta), propina: dinero.format(propina), total: `${dinero.format(cuenta + propina)} ${code}` })
+      : tr(propinaHabitual(code) === 0 ? "cuenta.habitualNada" : "dividir.sinPropina"),
+  ];
+  if (code === "GBP") partes.push(tr("propina.servicio"));
+  return `${banderaDivisa(code)} 🧾 ${partes.join(" · ")}`;
+}
+
 // "cd planta", "cd planta 3 usd" o "cd floor b1": cómo cuentan las plantas allí.
 // base 1: la de la calle ya es la 1 (EE. UU., Japón, Chile…), así que su 3 es
 // tu 2ª. base 0: como aquí, la baja y luego la 1. Lo que dice el ascensor de
