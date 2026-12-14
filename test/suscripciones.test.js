@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const {
-  SUSCRIPCIONES_MAX, crearSuscripcion, leerSuscripciones, ponerSuscripcion, quitarSuscripcion, cuentaSuscripciones, proximoCobro, tocaCobrar, avisadosCobros, mensajeCobros,
+  SUSCRIPCIONES_MAX, crearSuscripcion, leerSuscripciones, ponerSuscripcion, quitarSuscripcion, cuentaSuscripciones, proximoCobro, tocaCobrar, avisadosCobros, mensajeCobros, cobrosDelMes,
 } = require("../logica.js");
 
 const netflix = { id: "n", nombre: "Netflix", importe: 15.49, divisa: "USD", to: "EUR", periodo: "mes", alta: "2024-03-01", tasa: 0.92 };
@@ -181,4 +181,36 @@ test("avisa tres días antes de que acabe la prueba, y otra vez la víspera", ()
 test("pasada la prueba, los avisos son los de siempre", () => {
   const enero = tocaCobrar([disney], [], new Date(2027, 0, 30, 10));
   assert.equal(mensajeCobros(enero, {}, "2027-01-30").titulo, "Mañana te cobra Disney+");
+});
+
+const tasasMes = { EUR: { USD: 0.9, GBP: 1.2 } };
+const spotify = { ...netflix, id: "s", nombre: "Spotify", importe: 10, alta: "2024-05-31" };
+
+test("el mes de cobros: lo pasado, lo de hoy y lo que queda", () => {
+  const mes = cobrosDelMes([netflix, spotify, icloud], tasasMes, "2026-11-30");
+  assert.equal(mes.dias, 30);
+  assert.deepEqual(mes.puntos.map((p) => [p.dia, p.estado]), [[1, "pagado"], [30, "hoy"]], "el 31 cae en 30, y la anual no toca");
+  assert.equal(mes.pendientes, 1);
+  assert.equal(mes.queda.toFixed(2), "9.00");
+  assert.equal(mes.total.toFixed(2), "22.94");
+});
+
+test("la anual sale entera en su mes", () => {
+  const mes = cobrosDelMes([icloud], tasasMes, "2027-01-05");
+  assert.deepEqual(mes.puntos.map((p) => [p.dia, p.estado]), [[10, "falta"]]);
+  assert.equal(mes.queda.toFixed(2), "118.80");
+  assert.equal(cobrosDelMes([icloud], tasasMes, "2027-02-05"), null);
+});
+
+test("dos el mismo día van en un punto, y la prueba cobra al acabar", () => {
+  const disney = { ...netflix, id: "d", nombre: "Disney+", alta: "2026-11-20", prueba: "2026-12-20" };
+  const mes = cobrosDelMes([netflix, { ...spotify, alta: "2025-01-01" }, disney], tasasMes, "2026-12-14");
+  assert.deepEqual(mes.puntos.map((p) => [p.dia, p.cobros.length, p.prueba]), [[1, 2, false], [20, 1, true]]);
+  assert.equal(cobrosDelMes([disney], tasasMes, "2026-11-25"), null);
+});
+
+test("sin tasa salen los días, pero no la cifra", () => {
+  const mes = cobrosDelMes([netflix], {}, "2026-12-01");
+  assert.equal(mes.puntos.length, 1);
+  assert.equal(mes.queda, null);
 });

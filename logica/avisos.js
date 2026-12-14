@@ -529,6 +529,37 @@ function proximoCobro(s, hoyIso = hoy()) {
   }
 }
 
+// Los cobros de este mes, día a día, y lo que queda por pagar. El de hoy aún
+// cuenta como pendiente, que no sé a qué hora pasan el cargo.
+function cobrosDelMes(lista, tasas = {}, hoyIso = hoy()) {
+  const mes = hoyIso.slice(0, 7);
+  const [a, m] = mes.split("-").map(Number);
+  const cobros = cuentaSuscripciones(lista, tasas).filas
+    .map((s) => ({ id: s.id, nombre: s.nombre, to: s.to, cobro: proximoCobro(s, `${mes}-01`), prueba: s.prueba, tuyo: s.alMes === null ? null : s.alMes * (s.periodo === "mes" ? 1 : 12) }))
+    .filter((s) => s.cobro.startsWith(mes))
+    .sort((x, y) => x.cobro.localeCompare(y.cobro));
+  if (!cobros.length) return null;
+  const dias = new Map();
+  for (const c of cobros) dias.set(c.cobro, [...(dias.get(c.cobro) ?? []), c]);
+  // En la divisa de la mayoría: si cambiaste de casa, no mezclo las dos.
+  const suma = (los) => sumarPorDivisa(los.filter((c) => c.tuyo !== null).map((c) => ({ to: c.to, valor: c.tuyo })));
+  const [principal] = suma(cobros);
+  const total = (los) => suma(los).find((t) => t.to === principal?.to)?.total ?? 0;
+  return {
+    dias: new Date(a, m, 0).getDate(),
+    hoy: Number(hoyIso.slice(8)),
+    puntos: [...dias].map(([iso, los]) => ({
+      iso, dia: Number(iso.slice(8)), cobros: los,
+      estado: iso < hoyIso ? "pagado" : iso === hoyIso ? "hoy" : "falta",
+      prueba: los.some((c) => c.prueba === iso),
+    })),
+    to: principal?.to ?? null,
+    queda: principal ? total(cobros.filter((c) => c.cobro >= hoyIso)) : null,
+    total: principal ? principal.total : null,
+    pendientes: cobros.filter((c) => c.cobro >= hoyIso).length,
+  };
+}
+
 // Como lo pendiente, a las nueve. El día antes, para que no te pille; y si ese
 // día no abriste Chrome, el mismo día del cobro.
 const SUSCRIPCION_HORA = 9;

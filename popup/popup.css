@@ -16020,6 +16020,139 @@ button.tramos__dia.is-sin:focus-visible {
   background: color-mix(in srgb, var(--brass) 14%, transparent);
 }
 
+/* Los cobros del mes en una tira: lo que ya pasó, apagado; hoy, una raya. */
+.cobros {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 18px;
+}
+
+.cobros[hidden],
+.cobros__queda[hidden],
+.suscripciones.is-anadiendo .cobros {
+  display: none;
+}
+
+.cobros__tira {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  margin: 0 5px;
+}
+
+.cobros__tira::before {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 1px) -5px auto;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--jade) 55%, transparent) var(--x), var(--hairline-strong) 0);
+}
+
+.cobros__hoy {
+  position: absolute;
+  left: var(--x);
+  top: 2px;
+  bottom: 2px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 999px;
+  background: var(--mist);
+}
+
+.cobros__punto {
+  position: absolute;
+  left: var(--x);
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  padding: 0;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--graphite);
+  background: var(--brass);
+  border: 1.5px solid var(--graphite);
+  border-radius: 50%;
+  box-shadow: 0 0 5px var(--brass-glow);
+  cursor: pointer;
+  transition: transform var(--mid) var(--ease-spring);
+  animation: cobros-cae 420ms var(--ease-spring) calc(var(--i, 0) * 60ms) backwards;
+}
+
+/* El blanco del ratón, más grande que el punto. */
+.cobros__punto::after {
+  content: "";
+  position: absolute;
+  inset: -5px -3px;
+}
+
+.cobros__punto:hover,
+.cobros__punto:focus-visible {
+  z-index: 1;
+  transform: scale(1.35);
+  outline: none;
+}
+
+.cobros__punto:focus-visible {
+  box-shadow: 0 0 0 2px var(--brass);
+}
+
+.cobros__punto.is-prueba {
+  background: var(--viaje-lila);
+  box-shadow: 0 0 5px color-mix(in srgb, var(--viaje-lila) 50%, transparent);
+}
+
+.cobros__punto[data-estado="pagado"] {
+  background: var(--jade);
+  box-shadow: none;
+  scale: 0.8;
+}
+
+.cobros__punto[data-estado="hoy"] {
+  animation: cobros-cae 420ms var(--ease-spring) calc(var(--i, 0) * 60ms) backwards, cobros-late 1400ms var(--ease) 700ms 3;
+}
+
+@keyframes cobros-cae {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes cobros-late {
+  40% {
+    box-shadow: 0 0 0 5px var(--brass-glow);
+  }
+}
+
+.cobros__queda {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--brass);
+}
+
+.cobros__queda.is-pagado {
+  color: var(--jade);
+}
+
+.suscripcion.is-senalada {
+  animation: cobros-senala 1.2s var(--ease-out);
+}
+
+@keyframes cobros-senala {
+  from {
+    background: color-mix(in srgb, var(--brass) 32%, transparent);
+  }
+}
+
 .suscripciones__lista {
   display: flex;
   flex-direction: column;

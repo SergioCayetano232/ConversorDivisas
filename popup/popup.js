@@ -44,6 +44,9 @@ const el = {
   rinde: document.getElementById("rinde"),
   rindeLista: document.getElementById("rinde-lista"),
   rindePie: document.getElementById("rinde-pie"),
+  suscripcionesMes: document.getElementById("suscripciones-mes"),
+  suscripcionesTira: document.getElementById("suscripciones-tira"),
+  suscripcionesQueda: document.getElementById("suscripciones-queda"),
   suscripcionesTotal: document.getElementById("suscripciones-total"),
   suscripcionesLista: document.getElementById("suscripciones-lista"),
   suscripcionesForm: document.getElementById("suscripciones-form"),
@@ -3458,7 +3461,47 @@ chrome.storage.session.get("subidasNuevas").then(({ subidasNuevas }) => {
   pintarSuscripciones();
 }).catch(() => {});
 
+// El mes en una tira: un punto por día de cobro, y hoy con su raya. Pulsando
+// uno, la lista va a esa suscripción.
+function pintarCobrosMes() {
+  const mes = cobrosDelMes(suscripciones, tasasSuscripciones);
+  el.suscripcionesMes.hidden = !mes;
+  if (!mes) return;
+  const sitio = (dia) => `${(((dia - 0.5) / mes.dias) * 100).toFixed(2)}%`;
+  const ahora = document.createElement("span");
+  ahora.className = "cobros__hoy";
+  ahora.style.setProperty("--x", sitio(mes.hoy));
+  const puntos = mes.puntos.map((p, i) => {
+    const punto = document.createElement("button");
+    punto.type = "button";
+    punto.className = "cobros__punto";
+    punto.dataset.estado = p.estado;
+    punto.classList.toggle("is-prueba", p.prueba && p.estado !== "pagado");
+    punto.style.setProperty("--x", sitio(p.dia));
+    punto.style.setProperty("--i", i);
+    punto.textContent = p.cobros.length > 1 ? p.cobros.length : "";
+    const cobros = p.cobros.map((c) => (c.tuyo === null ? c.nombre : `${c.nombre} ${nf.format(c.tuyo)} ${c.to}`)).join(", ");
+    punto.title = tr("suscripciones.mesPunto", { fecha: fechaSuscripcion(p.iso, { day: "numeric", month: "short" }), cobros });
+    punto.setAttribute("aria-label", punto.title);
+    punto.addEventListener("click", () => {
+      const filas = p.cobros.map((c) => el.suscripcionesLista.querySelector(`[data-id="${c.id}"]`)).filter(Boolean);
+      filas[0]?.scrollIntoView({ block: "nearest", behavior: sinMovimiento.matches ? "auto" : "smooth" });
+      for (const fila of filas) restartAnimation(fila, "is-senalada");
+    });
+    return punto;
+  });
+  el.suscripcionesTira.style.setProperty("--x", sitio(mes.hoy));
+  el.suscripcionesTira.replaceChildren(ahora, ...puntos);
+  el.suscripcionesQueda.hidden = mes.to === null;
+  if (mes.to === null) return;
+  const dinero = (n) => `${nf.format(n)} ${mes.to}`;
+  el.suscripcionesQueda.textContent = mes.pendientes ? tr("suscripciones.mesQueda", { valor: dinero(mes.queda) }) : tr("suscripciones.mesPagado", { valor: dinero(mes.total) });
+  el.suscripcionesQueda.classList.toggle("is-pagado", mes.pendientes === 0);
+  el.suscripcionesQueda.title = tr("suscripciones.mesTitulo", { total: dinero(mes.total), n: mes.pendientes });
+}
+
 function pintarSuscripciones() {
+  pintarCobrosMes();
   const { filas, totales } = cuentaSuscripciones(suscripciones, tasasSuscripciones);
   if (totales.length) {
     const linea = totales.map((t) => tr("suscripciones.total", { mes: `${nf.format(t.alMes)} ${t.to}`, anio: nf.format(t.alAnio) })).join(" + ");
@@ -3486,6 +3529,7 @@ function pintarSuscripciones() {
   el.suscripcionesLista.replaceChildren(...filas.map((f, i) => {
     const fila = document.createElement("li");
     fila.className = "suscripcion";
+    fila.dataset.id = f.id;
     fila.style.setProperty("--i", i);
     if (f.id === suscripcionNueva) fila.classList.add("is-nueva");
     const que = document.createElement("span");
