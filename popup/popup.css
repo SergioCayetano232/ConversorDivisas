@@ -4292,6 +4292,85 @@ body::after {
   from { opacity: 0; transform: scale(2.4) rotate(-40deg); }
 }
 
+/* Los de las pestañas van al lado del texto, que encima no hay sitio, y solo
+   mientras no haya nada puesto. */
+.vacio:is(.vacio--renueva, .vacio--casa) {
+  display: none;
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  margin: 0 4px 0 0;
+}
+
+.is-sin-nada .vacio:is(.vacio--renueva, .vacio--casa) {
+  display: block;
+}
+
+/* Un capítulo detrás de otro: las flechas dan una vuelta y salta el play. */
+.vacio__play {
+  fill: color-mix(in srgb, var(--brass) 30%, transparent);
+  stroke: var(--brass);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: vacio-brota 420ms var(--ease-spring) 1.5s backwards;
+}
+
+.vacio__vuelta {
+  stroke: var(--brass);
+  transform-box: view-box;
+  transform-origin: 24px 24px;
+  animation: vacio-vuelta 1.3s var(--ease-out) 600ms backwards;
+}
+
+@keyframes vacio-brota {
+  from { opacity: 0; transform: scale(0.2); }
+}
+
+@keyframes vacio-vuelta {
+  from { opacity: 0; transform: rotate(-300deg); }
+}
+
+/* La ventanilla: cae el toldo y la moneda llega botando al mostrador. */
+.timo {
+  position: relative;
+}
+
+.vacio.vacio--casa {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  margin: 0;
+}
+
+.timo.is-sin-nada .timo__nota {
+  padding-right: 56px;
+}
+
+.vacio__toldo {
+  fill: color-mix(in srgb, var(--brass) 18%, transparent);
+  transform-box: fill-box;
+  transform-origin: top;
+  animation: vacio-toldo 460ms var(--ease-spring) 700ms backwards;
+}
+
+.vacio__moneda {
+  fill: color-mix(in srgb, var(--brass) 45%, transparent);
+  stroke: var(--brass);
+  animation: vacio-moneda 620ms var(--ease-out) 1.3s backwards;
+}
+
+@keyframes vacio-toldo {
+  from { opacity: 0; transform: scaleY(0); }
+}
+
+@keyframes vacio-moneda {
+  0% { opacity: 0; transform: translateY(-14px); }
+  45% { opacity: 1; transform: none; }
+  65% { transform: translateY(-5px); }
+  85% { transform: none; }
+  93% { transform: translateY(-1.5px); }
+}
+
 /* Los tres ejemplos, en pastillas que llegan una detrás de otra cuando la
    maleta ya está hecha. */
 .vacio-ejemplos {

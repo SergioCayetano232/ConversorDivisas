@@ -3530,6 +3530,7 @@ function pintarSuscripciones() {
     el.suscripcionesTotal.removeAttribute("title");
   }
   el.suscripcionesTotal.classList.toggle("is-vacio", !totales.length);
+  el.suscripciones.classList.toggle("is-sin-nada", !suscripciones.length);
 
   el.suscripcionesLista.replaceChildren(...filas.map((f, i) => {
     const fila = document.createElement("li");
@@ -4556,6 +4557,7 @@ function pintarVentanillas(r = null) {
   el.ventanillaGuardar.disabled = lleno;
   el.ventanillaNombre.placeholder = lleno ? tr("ventanilla.lleno", { n: VENTANILLAS_MAX }) : tr("ventanilla.donde");
   el.ventanillas.hidden = !filas.length;
+  el.timo.classList.toggle("is-sin-nada", !r && !filas.length && from !== to);
   el.ventanillas.replaceChildren(...filas.map(crearFilaVentanilla));
   ventanillaNueva = null;
 }
