@@ -95,6 +95,10 @@ const el = {
   timoPerdida: document.getElementById("timo-perdida"),
   timoMargen: document.getElementById("timo-margen"),
   timoNota: document.getElementById("timo-nota"),
+  ventanilla: document.getElementById("ventanilla"),
+  ventanillaNombre: document.getElementById("ventanilla-nombre"),
+  ventanillaGuardar: document.getElementById("ventanilla-guardar"),
+  ventanillas: document.getElementById("ventanillas"),
   timoUsar: document.getElementById("timo-usar"),
   abrirHistorial: document.getElementById("abrir-historial"),
   abrirGastos: document.getElementById("abrir-gastos"),
@@ -4441,6 +4445,103 @@ function pintarUsarPropia(r) {
   boton.disabled = usando;
 }
 
+// Las ofertas de otras ventanillas. Se guardan las del par que tienes puesto y
+// se ordenan solas cada vez que cambias la cantidad.
+let ventanillas = [];
+let ventanillaNueva = null;
+const VENTANILLAS_KEY = "ventanillas";
+
+chrome.storage.local.get(VENTANILLAS_KEY).then((guardado) => {
+  ventanillas = leerVentanillas(guardado[VENTANILLAS_KEY]);
+  pintarVentanillas();
+}).catch((error) => console.warn("No se pudieron leer las ofertas", error));
+
+function guardarVentanillas() {
+  chrome.storage.local.set({ [VENTANILLAS_KEY]: ventanillas }).catch((error) => console.warn("No se pudieron guardar las ofertas", error));
+}
+
+function crearFilaVentanilla(v, i) {
+  const to = el.to.value;
+  const nombre = v.tarjeta ? tr("ventanilla.tarjeta") : v.nombre;
+  const valor = `${v.perdida > 0 ? "−" : "+"}${nf.format(Math.abs(v.perdida))} ${to}`;
+  const fila = document.createElement("li");
+  fila.className = "ventanillas__fila";
+  fila.style.setProperty("--peso", v.peso.toFixed(3));
+  fila.classList.toggle("is-mejor", v.mejor);
+  fila.classList.toggle("is-nueva", v.id === ventanillaNueva);
+  fila.dataset.id = v.id;
+  const puesto = document.createElement("span");
+  puesto.className = "ventanillas__puesto";
+  puesto.textContent = v.mejor ? "🏆" : i + 1;
+  const que = document.createElement(v.tarjeta ? "span" : "button");
+  que.className = "ventanillas__que";
+  que.textContent = `${v.tarjeta ? "💳 " : ""}${nombre}`;
+  const tasa = document.createElement("span");
+  tasa.className = "ventanillas__tasa";
+  tasa.textContent = v.tarjeta ? `+${tr("pct", { n: nfComision.format(comision) })}` : `${nfRate.format(v.tasa)}${v.fija ? ` + ${nf.format(v.fija)}` : ""}`;
+  const pierdes = document.createElement("span");
+  pierdes.className = "ventanillas__pierdes";
+  pierdes.textContent = valor;
+  fila.append(puesto, que, tasa, pierdes);
+  if (v.tarjeta) return fila;
+  que.type = "button";
+  que.title = tr("ventanilla.fila", { nombre, valor: `${nf.format(Math.max(v.perdida, 0))} ${to}` });
+  que.addEventListener("click", () => {
+    // Sin puntos de miles, que el campo los podría leer como decimales.
+    const aCampo = (n) => numeros({ maximumSignificantDigits: 8, useGrouping: false }).format(n);
+    el.timoCampo.value = aCampo(v.tasa);
+    el.timoFija.value = v.fija ? aCampo(v.fija) : "";
+    pintarTimo();
+  });
+  const quitar = document.createElement("button");
+  quitar.type = "button";
+  quitar.className = "gastos__quitar historial__quitar";
+  quitar.textContent = "✕";
+  quitar.setAttribute("aria-label", tr("ventanilla.quitar", { nombre }));
+  quitar.addEventListener("click", () => {
+    ventanillas = ventanillas.filter((x) => x.id !== v.id);
+    guardarVentanillas();
+    pintarTimo();
+    el.timoCampo.focus();
+  });
+  fila.append(quitar);
+  return fila;
+}
+
+function pintarVentanillas(r = null) {
+  const from = el.from.value;
+  const to = el.to.value;
+  const filas = compararVentanillas(ventanillas, { from, to, real: rate, cantidad: cantidadOrigen() || 1, comision });
+  const guardadas = filas.filter((f) => !f.tarjeta);
+  const yaEsta = r && guardadas.some((f) => Math.abs(f.tasa / r.tasa - 1) < 1e-6 && f.fija === r.fija);
+  const lleno = guardadas.length >= VENTANILLAS_MAX;
+  el.ventanilla.hidden = !r || yaEsta;
+  el.ventanillaNombre.disabled = lleno;
+  el.ventanillaGuardar.disabled = lleno;
+  el.ventanillaNombre.placeholder = lleno ? tr("ventanilla.lleno", { n: VENTANILLAS_MAX }) : tr("ventanilla.donde");
+  el.ventanillas.hidden = !filas.length;
+  el.ventanillas.replaceChildren(...filas.map(crearFilaVentanilla));
+  ventanillaNueva = null;
+}
+
+function onGuardarVentanilla(event) {
+  event.preventDefault();
+  const r = analisisTimo();
+  if (!r) return;
+  const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  ventanillas = ponerVentanilla(ventanillas, {
+    id, nombre: el.ventanillaNombre.value, from: el.from.value, to: el.to.value, tasa: r.tasa, fija: r.fija, sentido: r.sentido, cuando: Date.now(),
+  });
+  ventanillaNueva = ventanillas.at(-1)?.id ?? null;
+  guardarVentanillas();
+  // Campos limpios para la siguiente, que es lo que vas a hacer.
+  el.ventanillaNombre.value = "";
+  el.timoCampo.value = "";
+  el.timoFija.value = "";
+  pintarTimo();
+  el.timoCampo.focus();
+}
+
 function pintarTimo() {
   const from = el.from.value;
   const to = el.to.value;
@@ -4462,6 +4563,7 @@ function pintarTimo() {
   const r = hay ? analisisTimo() : null;
   el.timo.classList.toggle("con-fija", Boolean(r?.fija));
   pintarUsarPropia(r);
+  pintarVentanillas(r);
 
   // Si la has escrito al revés, giro los códigos para que se lea como la pusiste.
   const [de, a] = r?.invertida ? [to, from] : [from, to];
@@ -16300,6 +16402,7 @@ function bindEvents() {
   });
   el.fechaValor.addEventListener("animationend", () => el.fechaValor.classList.remove("is-tic"));
   el.fechaCambio.addEventListener("animationend", () => el.fechaCambio.classList.remove("is-nueva"));
+  el.ventanilla.addEventListener("submit", onGuardarVentanilla);
   el.timoCampo.addEventListener("input", pintarTimo);
   el.timoFija.addEventListener("input", pintarTimo);
   el.avisoHasta.addEventListener("click", onHastaAviso);

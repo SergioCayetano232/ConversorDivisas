@@ -661,6 +661,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   que la escribas al derecho o al revés (`1 EUR = 1,10 USD` o `1 USD = 0,91
   EUR`), la entiende igual. Si tienes puesta la comisión de tu tarjeta, te dice
   qué te sale mejor. Y si cobran algo fijo por operación, al lado de la tasa lo pones ("+ 3") y cuenta en lo que pierdes y en el veredicto, con desde cuánto compensa ("Compensa desde 183 EUR; si no, tu tarjeta")
+- Varias casas de cambio: en esa misma pestaña, con **📌 Guardar** apuntas la oferta de cada ventanilla ("Aeropuerto", "Centro") y salen ordenadas de la que menos te quita a la que más, con tu cantidad y tu tarjeta compitiendo. Hasta cuatro por par, y a la semana se borran solas
 - Tu propia tasa, para el dólar blue o lo que te dio la casa de cambio: en la pestaña de la lupa, con **✋ Convertir con esta**, las conversiones y los gastos de ese par van con ella y no con la oficial (también al revés, desde la barra y en las webs). Arriba sale "✋ Tu tasa · +20 % vs. la oficial", y pulsándola vuelves a la oficial. El gráfico sigue con la oficial
 - La hora que es allí, al lado de la divisa de origen, con un relojito que la
   marca de verdad: si es de noche sale una luna, que estará todo cerrado.

@@ -1728,6 +1728,57 @@ function analizarCambio(numero, real, cantidad, comision = 0, fija = 0) {
   };
 }
 
+// Las ofertas que vas apuntando de ventanilla en ventanilla, para ver cuál gana.
+// A la semana se borran, que esa pizarra ya habrá cambiado.
+const VENTANILLAS_MAX = 4;
+const VENTANILLA_DIAS = 7;
+const VENTANILLA_NOMBRE_MAX = 20;
+const limpiarVentanilla = (nombre) => String(nombre ?? "").replace(/\s+/g, " ").trim().slice(0, VENTANILLA_NOMBRE_MAX);
+
+function leerVentanillas(guardado, ahora = Date.now()) {
+  if (!Array.isArray(guardado)) return [];
+  return guardado.filter((v) => v && typeof v.id === "string" && limpiarVentanilla(v.nombre)
+    && isValidCode(v.from) && isValidCode(v.to) && v.from !== v.to && Number.isFinite(v.tasa) && v.tasa > 0
+    && Number.isFinite(v.cuando) && ahora - v.cuando < VENTANILLA_DIAS * 86400000)
+    .map((v) => ({
+      id: v.id, nombre: limpiarVentanilla(v.nombre), from: v.from, to: v.to, tasa: v.tasa,
+      fija: Number.isFinite(v.fija) && v.fija > 0 ? v.fija : 0, sentido: v.sentido === "compras" ? "compras" : "vendes", cuando: v.cuando,
+    }));
+}
+
+// Comprar y vender no tienen la misma tasa en la pizarra, así que cada oferta
+// vale solo para el par en el sentido en que la apuntaste.
+const ventanillasDe = (lista, from, to) => lista.filter((v) => v.from === from && v.to === to);
+
+// El mismo sitio otra vez es que ha cambiado la tasa, no otro sitio.
+function ponerVentanilla(lista, nueva) {
+  const iguales = ventanillasDe(lista, nueva.from, nueva.to);
+  let nombre = limpiarVentanilla(nueva.nombre);
+  for (let n = 1; !nombre; n += 1) {
+    const libre = tr("ventanilla.casa", { n });
+    if (!iguales.some((v) => v.nombre === libre)) nombre = libre;
+  }
+  const antes = iguales.find((v) => normalizar(v.nombre) === normalizar(nombre));
+  if (!antes && iguales.length >= VENTANILLAS_MAX) return lista;
+  const limpia = leerVentanillas([{ ...nueva, nombre, id: antes?.id ?? nueva.id }], nueva.cuando);
+  return limpia.length ? [...lista.filter((v) => v !== antes), ...limpia] : lista;
+}
+
+// De la que menos te quita a la que más, con tu cantidad: lo fijo pesa mucho en
+// 50 euros y nada en 1.000. Si tienes comisión, tu tarjeta también compite.
+function compararVentanillas(lista, { from, to, real, cantidad, comision = 0 }) {
+  if (!(real > 0) || !(cantidad > 0)) return [];
+  const justo = cantidad * real;
+  const filas = ventanillasDe(lista, from, to).map((v) => ({
+    ...v, perdida: (v.sentido === "vendes" ? justo - cantidad * v.tasa : cantidad * v.tasa - justo) + v.fija,
+  }));
+  if (!filas.length) return [];
+  if (comision > 0) filas.push({ id: "tarjeta", tarjeta: true, perdida: (justo * comision) / 100 });
+  filas.sort((a, b) => a.perdida - b.perdida);
+  const max = Math.max(...filas.map((f) => f.perdida));
+  return filas.map((f, i) => ({ ...f, mejor: i === 0 && filas.length > 1, peso: max > 0 ? Math.max(f.perdida, 0) / max : 0 }));
+}
+
 // Dónde cae cada divisa en el globo del buscador, en [latitud, longitud]. Más o
 // menos el centro del país, que a 30 px no se distingue una capital de otra.
 // El euro, en el centro de la zona.

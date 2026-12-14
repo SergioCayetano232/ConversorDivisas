@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { tasaOfrecida, analizarCambio } = require("../logica.js");
+const { tasaOfrecida, analizarCambio, VENTANILLAS_MAX, VENTANILLA_DIAS, leerVentanillas, ponerVentanilla, compararVentanillas } = require("../logica.js");
 
 const cerca = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-9, `${msg ?? ""} ${a} ≠ ${b}`);
 
@@ -131,4 +131,52 @@ test("si lo fijo se come todo, no se rompe", () => {
   const r = analizarCambio(0.99, 1, 1, 0, 5);
   assert.equal(r.veredicto, "timo");
   assert.ok(r.efectivo > 1);
+});
+
+const ahoraV = Date.UTC(2026, 11, 14);
+const oferta = (id, nombre, tasa, extra = {}) => ({ id, nombre, from: "EUR", to: "USD", tasa, fija: 0, sentido: "vendes", cuando: ahoraV, ...extra });
+const guardar = (...ofertas) => ofertas.reduce((lista, o) => ponerVentanilla(lista, o), []);
+const par = { from: "EUR", to: "USD", real: 1.1, cantidad: 100 };
+
+test("las ofertas, de la que menos quita a la que más", () => {
+  const filas = compararVentanillas(guardar(oferta("a", "Aeropuerto", 0.99), oferta("c", "Centro", 1.08)), par);
+  assert.deepEqual(filas.map((f) => [f.nombre, f.mejor]), [["Centro", true], ["Aeropuerto", false]]);
+  cerca(filas[0].perdida, 2);
+  cerca(filas[1].perdida, 11);
+  assert.equal(filas[1].peso, 1);
+});
+
+test("lo fijo cambia quién gana según la cantidad", () => {
+  const lista = guardar(oferta("a", "Sin fijo", 1.05), oferta("b", "Con fijo", 1.09, { fija: 5 }));
+  assert.equal(compararVentanillas(lista, { ...par, cantidad: 50 })[0].nombre, "Sin fijo");
+  assert.equal(compararVentanillas(lista, { ...par, cantidad: 1000 })[0].nombre, "Con fijo");
+});
+
+test("tu tarjeta compite si tiene comisión, pero no sola", () => {
+  const filas = compararVentanillas(guardar(oferta("a", "Centro", 1.05)), { ...par, comision: 3 });
+  assert.deepEqual(filas.map((f) => f.id), ["tarjeta", "a"]);
+  cerca(filas[0].perdida, 3.3);
+  assert.deepEqual(compararVentanillas([], { ...par, comision: 3 }), []);
+});
+
+test("comprando, pierde quien más te cobra", () => {
+  const lista = guardar(oferta("a", "Cara", 1.2, { sentido: "compras" }), oferta("b", "Buena", 1.12, { sentido: "compras" }));
+  assert.equal(compararVentanillas(lista, par)[0].nombre, "Buena");
+});
+
+test("el mismo sitio se actualiza, sin nombre se numera y caben cuatro por par", () => {
+  const dos = guardar(oferta("a", "Centro", 1.05), oferta("b", "centro ", 1.07));
+  assert.deepEqual(dos.map((v) => [v.id, v.tasa]), [["a", 1.07]]);
+  const llena = guardar(...["1", "2", "3", "4", "5"].map((id) => oferta(id, "", 1)));
+  assert.equal(llena.length, VENTANILLAS_MAX);
+  assert.equal(new Set(llena.map((v) => v.nombre)).size, VENTANILLAS_MAX);
+  assert.equal(ponerVentanilla(llena, oferta("x", "Otra", 1, { to: "GBP" })).length, VENTANILLAS_MAX + 1);
+});
+
+test("no valen al revés del par, y a la semana se van", () => {
+  const lista = guardar(oferta("a", "Centro", 1.05));
+  assert.deepEqual(compararVentanillas(lista, { ...par, from: "USD", to: "EUR", real: 0.9 }), []);
+  assert.equal(leerVentanillas(lista, ahoraV + (VENTANILLA_DIAS - 1) * 86400000).length, 1);
+  assert.equal(leerVentanillas(lista, ahoraV + VENTANILLA_DIAS * 86400000).length, 0);
+  assert.deepEqual(leerVentanillas([{ id: "z" }, null, oferta("m", "Mal", -1)], ahoraV), []);
 });

@@ -742,6 +742,11 @@
               <span class="timo__nota" id="timo-nota"></span>
               <button class="timo__usar" type="button" id="timo-usar" title="Las conversiones y los gastos de este par irán con esta tasa y no con la oficial, hasta que la quites" data-t-title="propia.usarTitulo" hidden></button>
             </div>
+            <form class="ventanilla" id="ventanilla" novalidate hidden>
+              <input class="timo__campo ventanilla__nombre" type="text" id="ventanilla-nombre" maxlength="20" autocomplete="off" spellcheck="false" placeholder="¿Dónde? Aeropuerto, centro…" aria-label="El nombre de la casa de cambio" data-t-placeholder="ventanilla.donde" data-t-aria-label="ventanilla.dondeAria">
+              <button class="timo__usar" type="submit" id="ventanilla-guardar" title="Guardar esta oferta para compararla con otras" data-t="ventanilla.guardar" data-t-title="ventanilla.guardarTitulo">📌 Guardar</button>
+            </form>
+            <ol class="ventanillas" id="ventanillas" aria-label="Las ofertas guardadas, de mejor a peor" data-t-aria-label="ventanilla.lista" hidden></ol>
           </div>
         </div>
       </section>
