@@ -3149,7 +3149,7 @@ function pintarLeyendaEncima() {
   // Rehago las opciones solo si cambia el par, que si no se cierra el desplegable.
   if (lista.dataset.par !== `${el.from.value}-${el.to.value}-${idiomaActual()}`) {
     lista.dataset.par = `${el.from.value}-${el.to.value}-${idiomaActual()}`;
-    const ninguna = new Option(tr("comparar.elegir"), "");
+    const ninguna = new Option(tr("comparar.corto"), "");
     lista.replaceChildren(ninguna, ...CURRENCIES.filter(({ code }) => !fuera.has(code)).map(({ code }) => new Option(`${banderaDivisa(code)} ${code}`, code)));
   }
   const activa = comparaDeVerdad();
@@ -6603,7 +6603,9 @@ function crearFilaGasto(gasto, i, peso, rey = false) {
   que.addEventListener("click", () => editarConcepto(gasto, que));
   const de = document.createElement("span");
   de.className = "gastos__de";
-  de.textContent = `${nf.format(gasto.cantidad)} ${gasto.from}`;
+  // De mil para arriba, el ",00" solo le quita sitio al concepto.
+  const sinCentimos = Math.abs(gasto.cantidad) >= 1000 && Number.isInteger(gasto.cantidad);
+  de.textContent = `${(sinCentimos ? nfEntero : nf).format(gasto.cantidad)} ${gasto.from}`;
   // Sin los días como cabecera, el día va en la fila en vez de lo pagado, que
   // con los dos no le quedaba sitio al concepto.
   if (peso !== undefined) {
