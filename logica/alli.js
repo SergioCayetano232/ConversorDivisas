@@ -539,6 +539,24 @@ function textoMultas(code) {
   return MULTAS.includes(code) ? `${banderaDivisa(code)} 👮 ${tr(`multas.${code}`)}` : "";
 }
 
+// "cd timos": el engaño que te van a intentar allí, para reconocerlo a tiempo.
+// Solo los que he encontrado contados en varios sitios.
+const TIMOS = ["EUR", "USD", "GBP", "JPY", "THB", "CNY", "IDR", "INR", "TRY", "CZK", "HUF", "MXN", "BRL", "ZAR"];
+
+const HAY_TIMOS = /^\s*(?:timos?|estafas?|scams?)(?:\s+([a-z]{3}))?\s*$/i;
+
+function leerTimos(texto) {
+  const m = String(texto ?? "").match(HAY_TIMOS);
+  if (!m) return null;
+  const code = m[1]?.toUpperCase() ?? null;
+  if (code && !isValidCode(code)) return null;
+  return { code };
+}
+
+function textoTimos(code) {
+  return TIMOS.includes(code) ? `${banderaDivisa(code)} 🎭 ${tr(`timos.${code}`)}` : "";
+}
+
 // "cd paracetamol", "cd ibuprofeno usd" o "cd farmacia": cómo pedirlos allí.
 // El nombre que pone la caja y la marca que te van a dar. Solo los países que
 // tengo claros; en la zona euro se llaman igual que aquí.

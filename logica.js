@@ -28,7 +28,7 @@ module.exports = {
   leerSujetador, textoSujetador,
   PLANTAS, leerPlanta, textoPlanta,
   dorsoTarjeta,
-  FUMAR, leerFumar, textoFumar, MULTAS, leerMultas, textoMultas,
+  FUMAR, leerFumar, textoFumar, MULTAS, leerMultas, textoMultas, TIMOS, leerTimos, textoTimos,
   cuadritosTasa, textoCuadrito,
   reciboDelDia, barrasRecibo,
   MAPA_DIVISAS, MAPA_ANCHO, MAPA_FILAS, puntoDelMapa, mapaPasaporte,
