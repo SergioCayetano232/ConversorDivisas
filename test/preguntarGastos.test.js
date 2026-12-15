@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { preguntarGastos, textoPregunta, buscarGastos, trozosResaltados } = require("../logica.js");
+const { leerDiaBusqueda, textoFiltroDia, preguntarGastos, textoPregunta, buscarGastos, trozosResaltados } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 const el = (dia, hora = 12) => {
@@ -93,4 +93,55 @@ test("la lupa también entiende el plural, y marca lo que hay", () => {
   assert.equal(buscarGastos(viaje.gastos, "taxis").length, 4);
   assert.deepEqual(trozosResaltados("Taxi al hotel", "taxis"), [{ texto: "Taxi", resaltado: true }, { texto: " al hotel", resaltado: false }]);
   assert.deepEqual(trozosResaltados("Hotel", "hoteles"), [{ texto: "Hotel", resaltado: true }]);
+});
+
+// El 19 de noviembre de 2026 es jueves.
+const ids = (consulta) => buscarGastos(viaje.gastos, consulta, HOY).map((x) => x.id).join("");
+
+test("la lupa busca por día", () => {
+  assert.equal(ids("hoy"), "12");
+  assert.equal(ids("ayer"), "7");
+  assert.equal(ids("16 nov"), "3");
+  assert.equal(ids("el 12 de noviembre"), "5");
+  assert.equal(ids("Nov 12"), "5");
+  assert.equal(ids("del 11 al 15 nov"), "456");
+  assert.equal(ids("11-15 nov"), "456");
+  assert.equal(ids("esta semana"), "1237");
+  assert.equal(ids("semana pasada"), "456");
+});
+
+test("un día de la semana son todos, y el último solo si lo dices", () => {
+  assert.equal(ids("jueves"), "125");
+  assert.equal(ids("jueves pasado"), "5");
+  assert.equal(ids("finde"), "4");
+  assert.equal(ids("weekends"), "4");
+});
+
+test("el día con palabras y con importe", () => {
+  assert.equal(ids("taxi hoy"), "1");
+  assert.equal(ids("taxis de esta semana"), "13");
+  assert.equal(ids("hoy >20"), "2");
+  assert.equal(ids("18-30 esta semana"), "3");
+});
+
+test("lo que lleva el día en el nombre sigue saliendo", () => {
+  const lista = [...viaje.gastos, g("9", "Tour Santo Domingo", 5, "2026-11-17")];
+  assert.deepEqual(buscarGastos(lista, "domingo", HOY).map((x) => x.id), ["4", "9"]);
+  assert.equal(leerDiaBusqueda("hoyo 19", HOY).dia, null);
+  assert.equal(leerDiaBusqueda("31 feb", HOY).dia, null);
+});
+
+test("la pregunta entiende los mismos días y se los pasa a la lupa", () => {
+  const r = preguntarGastos("¿cuánto en taxis el 11-16 nov?", viaje, HOY);
+  assert.equal(r.n, 3);
+  assert.equal(buscarGastos(viaje.gastos, r.busqueda, HOY).length, 3);
+  assert.equal(preguntarGastos("taxi el jueves", viaje, HOY).busqueda, "taxi jueves");
+});
+
+test("lo que pone la pastilla", () => {
+  const texto = (c) => textoFiltroDia(leerDiaBusqueda(c, HOY).dia, HOY);
+  assert.equal(texto("ayer"), "📅 ayer");
+  assert.equal(texto("domingo"), "📅 domingo");
+  assert.equal(texto("finde"), "📅 finde");
+  assert.match(texto("esta semana"), /^📅 16\s?[–-]\s?22 nov/);
 });

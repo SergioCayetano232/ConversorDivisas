@@ -6657,7 +6657,7 @@ function crearFilaGasto(gasto, i, peso, rey = false) {
   }
   cuanto.addEventListener("dblclick", () => onCopiarGasto(gasto, cuanto));
   // Buscando por importe, la cifra que lo cumple se marca como las palabras.
-  const filtroImporte = busqueda ? leerImporteBusqueda(busqueda).importe : null;
+  const filtroImporte = busqueda ? leerImporteBusqueda(leerDiaBusqueda(busqueda).resto).importe : null;
   if (filtroImporte) (filtroImporte.code && peso === undefined ? de : cuanto).classList.add("is-en-rango");
   const texto = document.createElement("span");
   texto.className = "gastos__texto";
@@ -9536,9 +9536,10 @@ function pintarEtiquetas() {
 
 function pintarBusqueda(visibles) {
   pintarEtiquetas();
-  // Con ">50" sale la pastilla con el filtro, que salta cuando cambia.
-  const importe = el.buscar.hidden ? null : leerImporteBusqueda(busqueda).importe;
-  const filtro = importe ? textoFiltroImporte(importe) : "";
+  // Con ">50" o "ayer" sale la pastilla con el filtro, que salta cuando cambia.
+  const { dia, resto } = leerDiaBusqueda(el.buscar.hidden ? "" : busqueda);
+  const { importe } = leerImporteBusqueda(resto);
+  const filtro = [dia && textoFiltroDia(dia), importe && textoFiltroImporte(importe)].filter(Boolean).join(" · ");
   if (el.buscarImporte.textContent !== filtro) {
     el.buscarImporte.textContent = filtro;
     el.buscarImporte.hidden = !filtro;
@@ -14366,10 +14367,10 @@ function hacerFuncion(accion, funcion = null) {
   if (accion === "pregunta") {
     if (funcion.pregunta.n === 0) return restartAnimation(el.funcionesBuscar, "is-mal");
     cerrarFunciones(false);
-    // La lupa no sabe de días ni de tramos: le paso lo que buscabas, y si no
-    // había palabras, el panel tal cual.
+    // La lupa no sabe de tramos ni de cómo pagaste: le paso lo demás, y si no
+    // queda nada, el panel tal cual.
     return enGastos(() => {
-      if (funcion.pregunta.palabras.length) buscarEnGastos(funcion.pregunta.palabras.join(" "));
+      if (funcion.pregunta.busqueda) buscarEnGastos(funcion.pregunta.busqueda);
     });
   }
   cerrarFunciones(false);

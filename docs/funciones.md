@@ -108,6 +108,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   el botón de las tres barras, del más caro al más barato, con una barra de
   fondo en cada uno que dice lo que pesa al lado del que más
 - Buscar por importe en la lupa: ">50", "<20", "más de 30", "18-30" (o "over 50"), solo o junto a palabras ("taxi >20"). Sale una pastilla con el filtro y la cifra que lo cumple marcada; con la divisa detrás (">5000 jpy") va contra lo pagado allí.
+- Buscar por día en la lupa: "ayer", "12 dic", "del 8 al 12 dic", "esta semana", "finde" o "lunes" (todos los lunes), solo o con lo demás ("taxi ayer", "finde >20"). Vale igual en `Ctrl+K` y en `cd buscar`
 - Etiquetas para lo que no es una categoría sino un plan: escribes "Cena
   #cumpleAna" o "Taxi #boda" (en el concepto o en la nota) y la etiqueta sale
   como una pastilla. Al abrir la lupa salen todas, con cuántos gastos llevan, y

@@ -120,7 +120,7 @@ function resumenBuscarBarra(viaje, consulta, hoyIso = hoy()) {
     .sort((a, b) => b.r.totales[0].total - a.r.totales[0].total)
     .slice(0, BUSCAR_FILAS)
     .map((f) => ({ concepto: f.concepto, consulta: f.consulta, texto: textoPregunta(f.r) }));
-  return { principal: `🔎 ${textoPregunta(r)}`, detalle, filas, palabras: r.palabras, n: r.n };
+  return { principal: `🔎 ${textoPregunta(r)}`, detalle, filas, palabras: r.palabras, busqueda: r.busqueda, n: r.n };
 }
 
 // "cd semana": los últimos siete días contando hoy, no la semana del calendario,

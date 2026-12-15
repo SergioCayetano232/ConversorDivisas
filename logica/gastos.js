@@ -1042,13 +1042,16 @@ function textoFiltroImporte({ min, max, justo, code }) {
 
 // Tienen que estar todas las palabras, en el concepto o en el nombre de la
 // categoría: así "comida" encuentra la cena aunque no lo pusieras.
-function buscarGastos(gastos, consulta) {
-  const { resto, importe } = leerImporteBusqueda(consulta);
+function buscarGastos(gastos, consulta, hoyIso = hoy()) {
+  const { dia, resto: sinDia } = leerDiaBusqueda(consulta, hoyIso);
+  const { resto, importe } = leerImporteBusqueda(sinDia);
   const palabras = resto.split(/\s+/).filter(Boolean);
-  if (palabras.length === 0 && !importe) return gastos;
+  if (palabras.length === 0 && !importe && !dia) return gastos;
   return gastos.filter((g) => {
     if (importe && !pasaImporte(g, importe)) return false;
     const texto = normalizar(`${g.concepto} ${nombreCategoria(g.categoria)} ${g.nota ?? ""}`);
+    // "domingo" también trae la excursión a Santo Domingo, caiga el día que caiga.
+    if (dia && !esDeEseDia(g, dia) && !texto.includes(dia.dicho)) return false;
     // Una etiqueta entera: "#cumple" no debe traer los de "#cumpleAna".
     const suyas = etiquetasDe(`${g.concepto} ${g.nota ?? ""}`).map((e) => e.clave);
     return palabras.every((p) => (p.startsWith("#") && p.length > 1 ? suyas.includes(p.slice(1)) : casaPalabra(texto, p)));
@@ -1137,6 +1140,55 @@ function diaDicho(trozo, hoyIso = hoy()) {
   return isoLocal(new Date(Number(fecha.slice(0, 4)), mes - 1, dia)) === fecha ? fecha : null;
 }
 
+const TRAMO_DICHO = `(\\d{1,2})\\s*(?:al?|to|-)\\s*(\\d{1,2})\\s+(?:de\\s+)?(${MES_DICHO})`;
+const DIA_BUSQUEDA = new RegExp(`(?:^|\\s)(?:(?:el|del|de|los|on|from)\\s+)?(?:${TRAMO_DICHO}|(esta semana|this week)|(semana pasada|last week)|(finde|fin de semana|weekend)s?|(${DIA_DICHO})s?)(?=\\s|$)`);
+
+// Los días dentro de la búsqueda: "ayer", "12 dic", "del 8 al 12 dic", "esta
+// semana", "finde". Un "lunes" a secas son todos los lunes del viaje.
+function leerDiaBusqueda(consulta, hoyIso = hoy()) {
+  const plano = normalizar(String(consulta ?? ""));
+  const x = plano.match(DIA_BUSQUEDA);
+  if (!x) return { resto: plano, dia: null };
+  const [entero, de, a, mes, esta, pasada, finde, suelto] = x;
+  let dia = null;
+  if (mes) {
+    const hasta = diaDicho(`${a} ${mes}`, hoyIso);
+    const desde = diaDicho(`${de} ${mes}`, hasta ?? hoyIso);
+    if (desde && hasta) dia = { desde, hasta };
+  } else if (esta || pasada) {
+    const [y, m, d] = hoyIso.split("-").map(Number);
+    const lunes = otroDia(hoyIso, -((new Date(y, m - 1, d).getDay() + 6) % 7) - (pasada ? 7 : 0));
+    dia = { desde: lunes, hasta: otroDia(lunes, 6) };
+  } else if (finde) {
+    dia = { semana: [6, 0] };
+  } else if (suelto in SEMANA_DICHA) {
+    dia = { semana: [SEMANA_DICHA[suelto]] };
+  } else {
+    const uno = diaDicho(suelto, hoyIso);
+    if (uno) dia = { desde: uno, hasta: uno };
+  }
+  if (!dia) return { resto: plano, dia: null };
+  const dicho = entero.trim().replace(/^(?:el|del|de|los|on|from)\s+/, "");
+  return { resto: plano.replace(entero, " ").replace(/\s+/g, " ").trim(), dia: { ...dia, dicho } };
+}
+
+function esDeEseDia(gasto, { desde, hasta, semana }) {
+  const cuando = new Date(gasto.cuando);
+  if (semana) return semana.includes(cuando.getDay());
+  const d = isoLocal(cuando);
+  return d >= desde && d <= hasta;
+}
+
+// Lo que pone la pastilla de la lupa.
+function textoFiltroDia({ desde, hasta, semana }, hoyIso = hoy()) {
+  if (semana?.length > 1) return `📅 ${tr("buscar.finde")}`;
+  // El 4 de enero de 1970 fue domingo.
+  if (semana) return `📅 ${fechas({ weekday: "long" }).format(new Date(1970, 0, 4 + semana[0]))}`;
+  if (desde === hasta) return `📅 ${nombreDia(desde, hoyIso).toLocaleLowerCase(localeActual())}`;
+  const [de, a] = [desde, hasta].map((d) => new Date(...d.split("-").map((n, i) => Number(n) - (i === 1 ? 1 : 0))));
+  return `📅 ${fechas({ day: "numeric", month: "short" }).formatRange(de, a)}`;
+}
+
 // "cena ayer" o "taxi el 12 dic": el día va al final, que en medio puede ser el
 // nombre de algo ("Domingo's Pizza").
 function diaAlFinal(texto, hoyIso = hoy()) {
@@ -1146,11 +1198,10 @@ function diaAlFinal(texto, hoyIso = hoy()) {
   return dia ? { dia, resto: limpio.slice(0, x.index) } : { dia: null, resto: limpio };
 }
 
-const DIAS_PREGUNTA = { hoy: 0, today: 0, ayer: 1, yesterday: 1, anteayer: 2 };
 const PAGO_PREGUNTA = { efectivo: "efectivo", cash: "efectivo", metalico: "efectivo", tarjeta: "tarjeta", tarjetas: "tarjeta", card: "tarjeta" };
 
 function preguntarGastos(consulta, viaje, hoyIso = hoy()) {
-  let resto = ` ${normalizar(String(consulta ?? "")).replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim()} `;
+  let resto = ` ${normalizar(String(consulta ?? "")).replace(/(\d)\s*-\s*(\d)/g, "$1 al $2").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim()} `;
   if (!resto.trim() || !viaje?.gastos?.length) return null;
   // El tramo primero, que su nombre puede tener varias palabras ("San Francisco").
   const tramos = leerTramos(viaje.tramos);
@@ -1163,25 +1214,27 @@ function preguntarGastos(consulta, viaje, hoyIso = hoy()) {
       break;
     }
   }
-  let dia = null;
+  const { dia, resto: sinDia } = leerDiaBusqueda(resto, hoyIso);
+  resto = sinDia;
   let pago = null;
   const palabras = [];
   for (const p of resto.split(" ").filter(Boolean)) {
-    if (p in DIAS_PREGUNTA) dia = otroDia(hoyIso, -DIAS_PREGUNTA[p]);
-    else if (p in PAGO_PREGUNTA) pago = PAGO_PREGUNTA[p];
+    if (p in PAGO_PREGUNTA) pago = PAGO_PREGUNTA[p];
     else if (!RELLENO_PREGUNTA.has(p)) palabras.push(p);
   }
   // Sin nada por lo que filtrar no es una pregunta: "cuánto" a secas es el total.
   if (!tramo && !dia && !pago && !palabras.length) return null;
   const lista = viaje.gastos.filter((g) => {
     const d = isoLocal(new Date(g.cuando));
-    if (dia && d !== dia) return false;
+    if (dia && !esDeEseDia(g, dia)) return false;
     if (tramo && (d < tramo.desde || (tramo.hasta && d >= tramo.hasta))) return false;
     if (pago && g.pago !== pago) return false;
     const texto = normalizar(`${g.concepto} ${nombreCategoria(g.categoria)} ${g.nota ?? ""}`);
     return palabras.every((p) => casaPalabra(texto, p));
   });
-  return { n: lista.length, totales: sumarPorDivisa(lista), palabras, lista };
+  // Para la lupa, que de tramos no sabe pero de días sí.
+  const busqueda = [...palabras, ...(dia ? [dia.dicho] : [])].join(" ");
+  return { n: lista.length, totales: sumarPorDivisa(lista), palabras, busqueda, lista };
 }
 
 function textoPregunta({ n, totales }) {
@@ -1195,7 +1248,7 @@ function textoPregunta({ n, totales }) {
 // letra a letra para que las posiciones casen: "é" sigue ocupando una.
 function trozosResaltados(texto, consulta) {
   // El importe no está en el texto: ">50" no tiene nada que marcar.
-  const palabras = leerImporteBusqueda(consulta).resto.split(/\s+/).filter(Boolean);
+  const palabras = leerImporteBusqueda(leerDiaBusqueda(consulta).resto).resto.split(/\s+/).filter(Boolean);
   const plano = [...texto].map((c) => normalizar(c).charAt(0) || c).join("");
   const marcadas = new Array(plano.length).fill(false);
   for (const palabra of palabras) {

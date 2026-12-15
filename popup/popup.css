@@ -14633,14 +14633,16 @@ button.tramos__dia.is-sin:focus-visible {
 
 .buscar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  height: 24px;
+  justify-content: flex-end;
+  gap: 0 6px;
+  min-height: 24px;
   margin: -2px 0 var(--s-2);
   padding: 0 4px 0 8px;
   background: var(--slate);
   border: 1px solid var(--brass-dim);
-  border-radius: 999px;
+  border-radius: 12px;
   box-shadow: 0 0 0 3px var(--brass-ghost);
   transform-origin: right center;
 }
@@ -14687,10 +14689,11 @@ button.tramos__dia.is-sin:focus-visible {
   stroke-linecap: round;
 }
 
+/* Con el día y el total al lado, si no se lee lo que escribes bajan de línea. */
 .buscar__campo {
-  flex: 1;
+  flex: 1 0 104px;
   min-width: 0;
-  height: 100%;
+  height: 22px;
   padding: 0;
   background: transparent;
   border: 0;

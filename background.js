@@ -2030,8 +2030,8 @@ async function abrirDesdeBarra(texto) {
   }
   const buscar = leerBuscarBarra(texto);
   if (buscar) {
-    const palabras = resumenBuscarBarra(await viajeDeLaBarra(), buscar.consulta)?.palabras ?? [];
-    await abrirConGastos(palabras.length ? `buscar:${palabras.join(" ")}` : true);
+    const busqueda = resumenBuscarBarra(await viajeDeLaBarra(), buscar.consulta)?.busqueda;
+    await abrirConGastos(busqueda ? `buscar:${busqueda}` : true);
     return;
   }
   // Con fecha, a la pestaña del día con ese día puesto y la cantidad arriba.
