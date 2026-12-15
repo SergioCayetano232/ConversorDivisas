@@ -1415,6 +1415,19 @@ Wifi: Sakura_Guest / sakura2026" data-t-placeholder="libreta.pista" aria-label="
       <div class="cajero maleta" id="maleta" role="group" aria-labelledby="maleta-titulo" hidden>
         <p class="cajero__titulo" id="maleta-titulo"></p>
         <ul class="maleta__lista" id="maleta-lista"></ul>
+        <form class="cajero__nuevo maleta__nueva" id="maleta-form" novalidate>
+          <input
+            class="gastos__concepto"
+            type="text"
+            id="maleta-campo"
+            maxlength="120"
+            autocomplete="off"
+            placeholder="Cargador, gafas…"
+            aria-label="Añadir algo a la maleta"
+            data-t-placeholder="maleta.pista"
+            data-t-aria-label="maleta.anadir">
+          <button class="gastos__apuntar" type="submit" aria-label="Añadir a la maleta" data-t-aria-label="maleta.anadir">+</button>
+        </form>
         <p class="maleta__pie" id="maleta-pie" aria-live="polite"></p>
       </div>
       <div class="buscar" id="buscar" hidden>

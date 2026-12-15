@@ -12047,6 +12047,77 @@ button.tramos__dia.is-sin:focus-visible {
   animation: none;
 }
 
+/* Las tuyas, con su raya dorada al lado, que se distingan de los consejos. */
+.maleta__cosa.is-mia {
+  display: flex;
+  align-items: center;
+  border-radius: 6px;
+  box-shadow: inset 2px 0 0 var(--brass-dim);
+}
+
+.maleta__cosa.is-mia label {
+  flex: 1;
+  min-width: 0;
+  padding-left: 8px;
+  overflow-wrap: anywhere;
+}
+
+.maleta__quitar {
+  opacity: 0.55;
+}
+
+.maleta__cosa:hover .maleta__quitar,
+.maleta__quitar:focus-visible {
+  opacity: 1;
+}
+
+.maleta__cosa.is-quieta {
+  animation: none;
+}
+
+.maleta__cosa.is-cae {
+  animation: cosa-cae 460ms var(--ease-spring) calc(var(--i, 0) * 80ms) backwards;
+}
+
+.maleta__cosa.is-saliendo {
+  opacity: 0;
+  transform: translateX(14px);
+  transition: opacity 180ms var(--ease), transform 180ms var(--ease);
+}
+
+.maleta__nueva {
+  margin-top: 6px;
+}
+
+.maleta__nueva[hidden] {
+  display: none;
+}
+
+.maleta__nueva .gastos__concepto {
+  flex: 1;
+  min-width: 0;
+}
+
+.presupuesto__maleta-abrir.is-traga {
+  animation: maleta-traga 460ms var(--ease-spring);
+}
+
+@keyframes cosa-cae {
+  from { opacity: 0; transform: translateY(-16px) rotate(-3deg) scale(0.94); }
+}
+
+@keyframes maleta-traga {
+  35% { transform: scale(1.12, 0.86) translateY(2px); }
+  65% { transform: scale(0.95, 1.08); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .maleta__cosa.is-cae,
+  .presupuesto__maleta-abrir.is-traga {
+    animation: none;
+  }
+}
+
 .maleta__pie {
   margin-top: 6px;
   padding-top: 6px;

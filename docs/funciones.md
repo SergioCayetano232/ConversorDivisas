@@ -311,7 +311,9 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   horas o más de diferencia, el jet lag: hacia dónde mover el sueño las tres
   noches de antes y cuántos días tardarás en hacerte ("Jet lag de +8 h…"). Solo lo que pide
   hacer algo, y lo vas marcando. El destino lo saca del primer tramo, de los
-  gastos o, si aún no hay nada, de la divisa de arriba
+  gastos o, si aún no hay nada, de la divisa de arriba. Debajo metes lo tuyo
+  ("cargador, gafas" son dos), que también cuenta, y si duplicas el viaje se
+  viene sin marcar
 - Cómo va el gasto día a día: con la curva que hay al lado de la barra del
   presupuesto se abre un gráfico con lo que llevas gastado, la línea de ir
   parejo hasta el último día y, a puntos, adónde llegas a este ritmo (en rojo

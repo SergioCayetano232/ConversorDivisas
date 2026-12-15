@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { destinoDelViaje, antesDeSalir, leerListo, marcarListo, progresoMaleta, leerViajes, CURRENCIES } = require("../logica.js");
+const { destinoDelViaje, antesDeSalir, leerListo, marcarListo, progresoMaleta, leerViajes, duplicarViaje, leerCosasMias, apuntarCosasMias, marcarCosaMia, quitarCosaMia, COSAS_MIAS_MAX, CURRENCIES } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 const claves = (alli, aqui) => antesDeSalir(alli, aqui).map((c) => c.clave);
@@ -92,4 +92,31 @@ test("lo guardado raro se limpia, y los viajes de antes salen sin lista", () => 
   const viajes = leerViajes({ activo: "a", lista: [{ id: "a", nombre: "Japón", gastos: [] }, { id: "b", nombre: "Roma", gastos: [], listo: ["visado"] }] });
   assert.equal("listo" in viajes.lista[0], false);
   assert.deepEqual(viajes.lista[1].listo, ["visado"]);
+});
+
+test("lo tuyo: separado por comas, sin repetir y sin huecos", () => {
+  const una = apuntarCosasMias(undefined, " Cargador ,gafas  de sol,, ", "a");
+  assert.deepEqual(una, [{ id: "a-0", texto: "Cargador", hecha: false }, { id: "a-1", texto: "gafas de sol", hecha: false }]);
+  assert.deepEqual(apuntarCosasMias(una, "CARGADOR, libro", "b").map((c) => c.texto), ["Cargador", "gafas de sol", "libro"]);
+  assert.deepEqual(apuntarCosasMias(una, "  ,", "b"), una);
+});
+
+test("lo tuyo se marca, se quita y cuenta en el total", () => {
+  const lista = marcarCosaMia(apuntarCosasMias([], "libro, gorra", "a"), "a-0");
+  assert.deepEqual(lista.map((c) => c.hecha), [true, false]);
+  assert.deepEqual(quitarCosaMia(lista, "a-0").map((c) => c.texto), ["gorra"]);
+  const cosas = [{ clave: "visado" }, ...lista.map((c) => ({ clave: c.id, hecha: c.hecha }))];
+  assert.deepEqual(progresoMaleta(cosas, ["visado"]), { hechas: 2, total: 3 });
+});
+
+test("lo tuyo se guarda con el viaje, con tope y sin lo roto", () => {
+  const muchas = Array.from({ length: 50 }, (_, i) => ({ id: `x${i}`, texto: `cosa ${i}` }));
+  assert.equal(leerCosasMias(muchas).length, COSAS_MIAS_MAX);
+  assert.deepEqual(leerCosasMias([null, { id: "a" }, { texto: "x" }, { id: 3, texto: "x" }]), []);
+  const cosasMias = [{ id: "a", texto: "libro", hecha: true }];
+  const viajes = leerViajes({ activo: "v", lista: [{ id: "v", nombre: "Roma", gastos: [], cosasMias }, { id: "w", gastos: [] }] });
+  assert.deepEqual(viajes.lista[0].cosasMias, cosasMias);
+  assert.equal("cosasMias" in viajes.lista[1], false, "los viajes de antes, como estaban");
+  const copia = duplicarViaje(viajes, "v", "z").lista.at(-1);
+  assert.deepEqual(copia.cosasMias, [{ id: "a", texto: "libro", hecha: false }], "al repetirlo, por hacer");
 });

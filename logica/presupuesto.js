@@ -322,8 +322,34 @@ function marcarListo(listo, clave) {
 
 function progresoMaleta(cosas, listo) {
   const hechas = new Set(leerListo(listo));
-  return { hechas: cosas.filter((c) => hechas.has(c.clave)).length, total: cosas.length };
+  return { hechas: cosas.filter((c) => c.hecha || hechas.has(c.clave)).length, total: cosas.length };
 }
+
+// Lo que añades tú a la maleta. Va con su propia marca y no en listo, que ahí
+// las claves son las de los consejos.
+const COSAS_MIAS_MAX = 30;
+const COSA_MIA_LARGO = 60;
+
+function leerCosasMias(guardado) {
+  const vistas = new Set();
+  return (Array.isArray(guardado) ? guardado : [])
+    .map((c) => ({ id: c?.id, texto: typeof c?.texto === "string" ? c.texto.replace(/\s+/g, " ").trim().slice(0, COSA_MIA_LARGO) : "", hecha: c?.hecha === true }))
+    .filter((c) => typeof c.id === "string" && c.id && c.texto && !vistas.has(c.id) && vistas.add(c.id))
+    .slice(0, COSAS_MIAS_MAX);
+}
+
+// "cargador, gafas" son dos. Las que ya están no se repiten.
+function apuntarCosasMias(lista, texto, id) {
+  const tengo = leerCosasMias(lista);
+  const usadas = new Set(tengo.map((c) => normalizar(c.texto)));
+  const nuevas = String(texto ?? "").split(/[,;\n]/).map((t) => t.replace(/\s+/g, " ").trim())
+    .filter((t) => t && !usadas.has(normalizar(t)) && usadas.add(normalizar(t)))
+    .map((t, i) => ({ id: `${id}-${i}`, texto: t, hecha: false }));
+  return leerCosasMias([...tengo, ...nuevas]);
+}
+
+const marcarCosaMia = (lista, id) => leerCosasMias(lista).map((c) => (c.id === id ? { ...c, hecha: !c.hecha } : c));
+const quitarCosaMia = (lista, id) => leerCosasMias(lista).filter((c) => c.id !== id);
 
 // Cuánto apartar cada semana hasta salir para llegar con el presupuesto. Lo ya
 // pagado (el vuelo, el hotel reservado) ya no hay que ahorrarlo; lo pendiente sí,

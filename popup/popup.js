@@ -262,6 +262,8 @@ const el = {
   maletaTitulo: document.getElementById("maleta-titulo"),
   maletaLista: document.getElementById("maleta-lista"),
   maletaPie: document.getElementById("maleta-pie"),
+  maletaForm: document.getElementById("maleta-form"),
+  maletaCampo: document.getElementById("maleta-campo"),
   horas: document.getElementById("horas"),
   horasFrase: document.getElementById("horas-frase"),
   horasBarras: document.getElementById("horas-barras"),
@@ -8761,7 +8763,8 @@ function cosasMaleta() {
   if (cuentaAtras(presupuesto) === null) return null;
   const aqui = presupuesto.to;
   const destino = destinoDelViaje(viajeActivo(viajes), { aqui, from: el.from.value });
-  const cosas = antesDeSalir(destino, aqui, horaAlli(destino)?.diferencia);
+  const mias = leerCosasMias(viajeActivo(viajes).cosasMias).map(({ id, texto, hecha }) => ({ clave: id, texto, hecha, mia: true }));
+  const cosas = [...antesDeSalir(destino, aqui, horaAlli(destino)?.diferencia), ...mias];
   return cosas.length ? { destino, cosas } : null;
 }
 
@@ -8784,19 +8787,31 @@ function pintarMaleta({ destino, cosas }) {
   const listo = new Set(leerListo(viajeActivo(viajes).listo));
   const pais = nombreDeDestino(destino) || `${banderaDivisa(destino)} ${nombreDe(destino)}`;
   el.maletaTitulo.textContent = tr("maleta.titulo", { destino: pais });
-  el.maletaLista.replaceChildren(...cosas.map(({ clave, texto }) => {
+  el.maletaForm.hidden = cosas.filter((c) => c.mia).length >= COSAS_MIAS_MAX;
+  el.maletaLista.replaceChildren(...cosas.map(({ clave, texto, hecha, mia }) => {
+    const ya = hecha || listo.has(clave);
     const li = document.createElement("li");
     li.className = "maleta__cosa";
-    li.classList.toggle("is-hecha", listo.has(clave));
+    li.classList.toggle("is-hecha", ya);
     const label = document.createElement("label");
     const caja = document.createElement("input");
     caja.type = "checkbox";
-    caja.checked = listo.has(clave);
+    caja.checked = ya;
     caja.dataset.clave = clave;
     const frase = document.createElement("span");
     frase.textContent = texto;
     label.append(caja, frase);
     li.append(label);
+    if (mia) {
+      li.classList.add("is-mia");
+      const quitar = document.createElement("button");
+      quitar.type = "button";
+      quitar.className = "gastos__quitar maleta__quitar";
+      quitar.textContent = "✕";
+      quitar.setAttribute("aria-label", tr("maleta.quitar", { cosa: texto }));
+      quitar.addEventListener("click", () => onQuitarCosaMia(clave, li));
+      li.append(quitar);
+    }
     return li;
   }));
   pintarPieMaleta(cosas);
@@ -8816,14 +8831,55 @@ function onMarcarMaleta(event) {
   const maleta = cosasMaleta();
   if (!clave || !maleta) return;
   const antes = progresoMaleta(maleta.cosas, viajeActivo(viajes).listo);
-  viajes = cambiarViaje(viajes, viajes.activo, { listo: marcarListo(viajeActivo(viajes).listo, clave) });
+  const viaje = viajeActivo(viajes);
+  const esMia = maleta.cosas.some((c) => c.mia && c.clave === clave);
+  viajes = cambiarViaje(viajes, viajes.activo, esMia ? { cosasMias: marcarCosaMia(viaje.cosasMias, clave) } : { listo: marcarListo(viaje.listo, clave) });
   guardarViajes();
   const li = caja.closest(".maleta__cosa");
   li.classList.toggle("is-hecha", caja.checked);
   if (caja.checked) restartAnimation(li, "is-marcada");
   else li.classList.remove("is-marcada");
   pintarMaletaBoton();
-  if (pintarPieMaleta(maleta.cosas) && antes.hechas < antes.total) restartAnimation(el.maletaPie, "is-fiesta");
+  // Las mías llevan la marca dentro, así que hay que volver a pedirlas.
+  if (pintarPieMaleta(cosasMaleta().cosas) && antes.hechas < antes.total) restartAnimation(el.maletaPie, "is-fiesta");
+}
+
+// Cada una cae en la maleta y la maleta lo nota.
+function onMeterEnMaleta(event) {
+  event.preventDefault();
+  const antes = leerCosasMias(viajeActivo(viajes).cosasMias);
+  const cosasMias = apuntarCosasMias(antes, el.maletaCampo.value, `m${Date.now().toString(36)}`);
+  if (cosasMias.length === antes.length) {
+    restartAnimation(el.maletaCampo, "is-mal");
+    return;
+  }
+  viajes = cambiarViaje(viajes, viajes.activo, { cosasMias });
+  guardarViajes();
+  el.maletaCampo.value = "";
+  pintarMaletaBoton();
+  pintarMaleta(cosasMaleta());
+  const filas = [...el.maletaLista.children];
+  filas.forEach((fila, i) => {
+    const nueva = i - (filas.length - (cosasMias.length - antes.length));
+    fila.classList.add(nueva >= 0 ? "is-cae" : "is-quieta");
+    fila.style.setProperty("--i", Math.max(nueva, 0));
+  });
+  el.maletaLista.scrollTo({ top: el.maletaLista.scrollHeight, behavior: sinMovimiento.matches ? "auto" : "smooth" });
+  restartAnimation(el.maletaAbrir, "is-traga");
+  el.maletaCampo.focus();
+}
+
+function onQuitarCosaMia(id, fila) {
+  viajes = cambiarViaje(viajes, viajes.activo, { cosasMias: quitarCosaMia(viajeActivo(viajes).cosasMias, id) });
+  guardarViajes();
+  pintarMaletaBoton();
+  const { cosas } = cosasMaleta();
+  el.maletaForm.hidden = false;
+  pintarPieMaleta(cosas);
+  el.maletaCampo.focus();
+  if (sinMovimiento.matches) return fila.remove();
+  fila.classList.add("is-saliendo");
+  setTimeout(() => fila.remove(), 200);
 }
 
 function abrirMaleta() {
@@ -16264,6 +16320,7 @@ function bindEvents() {
   el.gastosCasaCampo.addEventListener("blur", () => dejarCasa(true));
   el.maletaAbrir.addEventListener("click", () => (el.maleta.hidden ? abrirMaleta() : cerrarMaleta()));
   el.maletaLista.addEventListener("change", onMarcarMaleta);
+  el.maletaForm.addEventListener("submit", onMeterEnMaleta);
   el.curvaSvg.addEventListener("pointermove", (event) => {
     const caja = el.curvaSvg.getBoundingClientRect();
     mirarCurva((event.clientX - caja.left) / caja.width);

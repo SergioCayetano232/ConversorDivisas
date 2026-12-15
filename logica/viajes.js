@@ -547,6 +547,7 @@ const leerViaje = (v) => ({
   ...(leerGastos(v.empresa).length ? { empresa: leerGastos(v.empresa) } : {}),
   ...(leerPapelera(v.papelera).length ? { papelera: leerPapelera(v.papelera) } : {}),
   ...(leerListo(v.listo).length ? { listo: leerListo(v.listo) } : {}),
+  ...(leerCosasMias(v.cosasMias).length ? { cosasMias: leerCosasMias(v.cosasMias) } : {}),
   ...(Object.keys(leerNotasDia(v.notasDia)).length ? { notasDia: leerNotasDia(v.notasDia) } : {}),
   ...(Object.keys(leerAnimosDia(v.animosDia)).length ? { animosDia: leerAnimosDia(v.animosDia) } : {}),
   ...(leerTranquilos(v.tranquilos).length ? { tranquilos: leerTranquilos(v.tranquilos) } : {}),
@@ -626,6 +627,8 @@ function duplicarViaje(viajes, id, nuevoId, { nombre = "", hoyIso = hoy() } = {}
     presupuesto,
     personas: origen.personas,
     ...(origen.gente?.length ? { gente: origen.gente } : {}),
+    // La misma maleta, pero por hacer.
+    ...(leerCosasMias(origen.cosasMias).length ? { cosasMias: leerCosasMias(origen.cosasMias).map((c) => ({ ...c, hecha: false })) } : {}),
   };
   return { ...viajes, activo: nuevoId, lista: [...viajes.lista, copia] };
 }
