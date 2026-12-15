@@ -69,7 +69,7 @@ test("días y, pasada la semana, la fecha", () => {
 
 test("el texto para copiar va con coma y sin miles", () => {
   assert.equal(textoParaCopiar(1234.5), "1234,50");
-  assert.equal(textoParaCopiar(0.056), "0,06");
+  assert.equal(textoParaCopiar(0.056), "0,056");
 });
 
 test("quitar una conversión deja las demás como estaban", () => {

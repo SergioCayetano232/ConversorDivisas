@@ -419,13 +419,13 @@ async function calcular(texto, url = null) {
       ...(await conLoGuardado({ cantidad: leido.cantidad, from, web: url }, resultado, to)),
       ...paraAvisar(resultado, from, to),
       estado: "ok",
-      original: `${nf.format(leido.cantidad)} ${from}`,
+      original: `${cifraConversion(leido.cantidad)} ${from}`,
       nota: notaDeLaTarjeta({ suma, leido, from, url }),
       resultado,
       copia: textoParaCopiar(resultado),
       frase: fraseParaCopiar({ cantidad: leido.cantidad, from, valor: resultado, to }),
       escribir: anadidoConvertido({ valor: resultado, to }),
-      texto: nf.format(resultado),
+      texto: cifraConversion(resultado),
       from,
       to,
       tasa: `1 ${from} = ${nfRate.format(rate)} ${to}`,
@@ -1935,7 +1935,7 @@ async function sugerirEnBarra(texto, sugerir) {
   }
 
   const { cantidad, from, to } = leido;
-  const de = `${nf.format(cantidad)} ${from}`;
+  const de = `${cifraConversion(cantidad)} ${from}`;
   try {
     const rates = await tasasDe(from);
     const { divisasExtra } = await chrome.storage.local.get("divisasExtra");
@@ -1952,7 +1952,7 @@ async function sugerirEnBarra(texto, sugerir) {
       return;
     }
     chrome.omnibox.setDefaultSuggestion({
-      description: `<match>${escaparXml(`${de} = ${nf.format(cantidad * rate)} ${to}`)}</match>`
+      description: `<match>${escaparXml(`${de} = ${cifraConversion(cantidad * rate)} ${to}`)}</match>`
         + ` <dim>${escaparXml(`· 1 ${from} = ${nfRate.format(rate)} ${to} · ${tr("barra.enter")}`)}</dim>`,
     });
     // Debajo, tus otras divisas. Lo que va en content es lo que se vuelve a
@@ -1961,7 +1961,7 @@ async function sugerirEnBarra(texto, sugerir) {
       .filter((code) => code !== from && code !== to && typeof rates[code] === "number")
       .map((code) => ({
         content: `${textoParaCopiar(cantidad)} ${from} ${code}`,
-        description: `${escaparXml(`${de} =`)} <match>${escaparXml(`${nf.format(cantidad * rates[code])} ${code}`)}</match>`,
+        description: `${escaparXml(`${de} =`)} <match>${escaparXml(`${cifraConversion(cantidad * rates[code])} ${code}`)}</match>`,
       })));
   } catch (error) {
     if (actual !== barraId) return;

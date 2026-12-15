@@ -8,7 +8,8 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   más de los sitios a los que se viaja (Vietnam, Marruecos, Perú, Argentina…)
 - Escribes en cualquiera de las dos cantidades y calcula la otra. Si el
   redondeo a dos decimales se come algo (100 yenes son 0,57 EUR), pasando el
-  ratón por la cifra la ves entera: 0,565012 EUR
+  ratón por la cifra la ves entera: 0,565012 EUR. Y por debajo de diez céntimos salen
+  los decimales que hagan falta: 3 yenes son 0,0172 EUR, no 0,02
 - Puedes escribir una cuenta en vez de un número: `20+15`, `3*12,50`,
   `(40+60)/4` o `100-15%`. Mientras escribes te enseña el total, y al darle a
   Enter se queda con él. `2k` son dos mil y `1,5m`, millón y medio. Con la palabra también: `20 mil`,

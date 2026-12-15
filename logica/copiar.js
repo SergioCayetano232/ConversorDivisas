@@ -27,7 +27,7 @@ const horaLocal = (cuando) => {
 function csvHistorial(lista) {
   return filasCsv(
     [tr("csv.fecha"), tr("csv.hora"), tr("csv.cantidad"), tr("csv.de"), tr("csv.resultado"), tr("csv.a")],
-    lista.map((e) => [isoLocal(new Date(e.cuando)), horaLocal(e.cuando), numeroCsv(e.cantidad), e.from, numeroCsv(e.resultado), e.to]),
+    lista.map((e) => [isoLocal(new Date(e.cuando)), horaLocal(e.cuando), numeroCsv(e.cantidad), e.from, textoParaCopiar(e.resultado), e.to]),
   );
 }
 
@@ -97,7 +97,7 @@ function csvGrafico(puntos, { from, to, otra = null, pasada = null }) {
 // que la va a leer una persona y no una hoja de cálculo.
 function fraseParaCopiar({ cantidad, from, valor, to }) {
   if (![cantidad, valor].every(Number.isFinite) || !isValidCode(from) || !isValidCode(to)) return "";
-  const dinero = (n, code) => `${numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)} ${code}`;
+  const dinero = (n, code) => `${cifraConversion(n)} ${code}`;
   return `${dinero(cantidad, from)} = ${dinero(valor, to)}`;
 }
 
@@ -153,14 +153,17 @@ function hoyParaCopiar(viaje, hoyIso = hoy()) {
 // texto: "50 USD" se queda en "50 USD (≈ 43,10 EUR)". Con una medida, igual.
 function anadidoConvertido({ valor, to, texto } = {}) {
   if (Number.isFinite(valor) && isValidCode(to)) {
-    return `(≈ ${numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(valor)} ${to})`;
+    return `(≈ ${cifraConversion(valor)} ${to})`;
   }
   const limpio = String(texto ?? "").trim();
   return limpio ? `(≈ ${limpio})` : "";
 }
 
 function textoParaCopiar(valor) {
-  return valor.toFixed(2).replace(".", separadorDecimal());
+  // Number() quita los ceros de la cola: 0,0570 es 0,057.
+  const decimales = decimalesConversion(valor);
+  const texto = decimales > 2 ? String(Number(valor.toFixed(decimales))) : valor.toFixed(2);
+  return texto.replace(".", separadorDecimal());
 }
 
 // Con su símbolo, para pegarlo en un mensaje o en un formulario: "42,79 $" o
@@ -184,7 +187,7 @@ function simboloDe(code) {
 
 function textoConSimbolo(valor, code) {
   if (!Number.isFinite(valor) || !isValidCode(code)) return "";
-  const partes = numeros({ style: "currency", currency: code, currencyDisplay: "narrowSymbol" }).formatToParts(valor);
+  const partes = numeros({ style: "currency", currency: code, currencyDisplay: "narrowSymbol", ...(decimalesConversion(valor) > 2 ? { maximumFractionDigits: decimalesConversion(valor) } : {}) }).formatToParts(valor);
   const texto = partes.map((p) => (p.type === "currency" ? simboloDe(code) : p.value)).join("");
   // En inglés el símbolo va pegado, y "SGD1,234.50" no se lee: con letras, espacio.
   return texto.replace(/^([A-Za-z]+)(\d)/, "$1\u00a0$2");

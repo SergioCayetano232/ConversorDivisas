@@ -267,9 +267,8 @@ const rachaOjo = (racha, nota) => (nota && nota.tono !== "lejos" ? racha + 1 : 0
 function chuletaParaCompartir(filas, from, to, comision = 0) {
   if (filas.length === 0 || filas.some((f) => f.valor === null)) return "";
   const entero = numeros({ maximumFractionDigits: 0 });
-  const dinero = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const izquierda = filas.map((f) => `${entero.format(f.cantidad)} ${from}`);
-  const derecha = filas.map((f) => `${dinero.format(f.valor)} ${to}`);
+  const derecha = filas.map((f) => `${cifraConversion(f.valor)} ${to}`);
   const ancho = (lista) => Math.max(...lista.map((t) => t.length));
   const lineas = filas.map((_, i) => `${izquierda[i].padStart(ancho(izquierda))} = ${derecha[i].padStart(ancho(derecha))}`);
   const texto = [`*💱 ${tr("chuleta.titulo", { from, to })}*`, "```", ...lineas, "```"];
@@ -281,10 +280,9 @@ function chuletaParaCompartir(filas, from, to, comision = 0) {
 // código: los emojis ocupan lo que quieren y la columna no cuadraría igual.
 function extrasParaCompartir(cantidad, from, filas, comision = 0) {
   if (!(cantidad > 0) || filas.length === 0 || filas.some((f) => f.valor === null)) return "";
-  const dinero = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const texto = [
-    `*💱 ${tr("extras.compartirTitulo", { cantidad: `${dinero.format(cantidad)} ${from}` })}*`,
-    ...filas.map((f) => `${banderaDivisa(f.code)} ${dinero.format(f.valor)} ${f.code}`),
+    `*💱 ${tr("extras.compartirTitulo", { cantidad: `${cifraConversion(cantidad)} ${from}` })}*`,
+    ...filas.map((f) => `${banderaDivisa(f.code)} ${cifraConversion(f.valor)} ${f.code}`),
   ];
   if (comision > 0) texto.push(`_${tr("chuleta.conComision", { pct: tr("pct", { n: numeros({ maximumFractionDigits: 2 }).format(comision) }) })}_`);
   return texto.join("\n");

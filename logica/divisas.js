@@ -382,6 +382,16 @@ function pasosRueda(acumulado, delta) {
 
 // Con 100 yenes salen 0,57 EUR y el redondeo se come media cifra. Seis cifras
 // de verdad bastan; si con dos decimales ya está, no hay nada que enseñar.
+// Tres yenes son 0,0172 EUR: con dos decimales salía "0,02", y de uno, "0,01".
+// Por debajo de diez céntimos, tres cifras que digan algo.
+function decimalesConversion(valor) {
+  const n = Math.abs(valor);
+  if (!(n > 0) || n >= 0.1) return 2;
+  return Math.min(2 - Math.floor(Math.log10(n)), 8);
+}
+
+const cifraConversion = (valor) => numeros({ minimumFractionDigits: 2, maximumFractionDigits: decimalesConversion(valor) }).format(valor);
+
 function cifraCompleta(valor) {
   if (!Number.isFinite(valor) || valor === 0) return null;
   const enteras = Math.max(Math.floor(Math.log10(Math.abs(valor))) + 1, 0);
@@ -972,13 +982,12 @@ function textoAbanico(r, { cantidad, from, to } = {}) {
   const pct = porCiento(numeros({ maximumFractionDigits: 1 }).format(r.pct * 100));
   const rango = tr("abanico.rango", { bajo: cifraTasa(r.bajo), alto: cifraTasa(r.alto), pct });
   if (!(cantidad > 0) || !from || !to) return { rango, dinero: "" };
-  const dinero = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return {
     rango,
     dinero: tr("abanico.dinero", {
-      cantidad: `${dinero.format(cantidad)} ${from}`,
-      bajo: dinero.format(cantidad * r.bajo),
-      alto: `${dinero.format(cantidad * r.alto)} ${to}`,
+      cantidad: `${cifraConversion(cantidad)} ${from}`,
+      bajo: cifraConversion(cantidad * r.bajo),
+      alto: `${cifraConversion(cantidad * r.alto)} ${to}`,
     }),
   };
 }

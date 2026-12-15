@@ -2867,7 +2867,7 @@ function abrirEnsenar() {
   el.ensenarFrase.lang = e.lang;
   el.ensenarFrase.dir = e.rtl ? "rtl" : "auto";
   // Abajo y pequeño, lo tuyo: para ti, no para el vendedor.
-  el.ensenarTuyo.textContent = alli.tuyo ? `≈ ${nf.format(alli.tuyo.cantidad)} ${alli.tuyo.code}` : "";
+  el.ensenarTuyo.textContent = alli.tuyo ? `≈ ${cifraConversion(alli.tuyo.cantidad)} ${alli.tuyo.code}` : "";
   focoAntesDeEnsenar = document.activeElement;
   el.ensenar.hidden = false;
   el.ensenar.focus();
@@ -3829,7 +3829,7 @@ function pintarExtras() {
   const celdas = filas.map(({ code, valor }, i) => {
     const celda = el.rejilla.querySelector(`[data-code="${code}"]`) ?? crearCelda(code);
     celda.style.setProperty("--i", i);
-    const texto = valor === null ? "—" : nf.format(valor);
+    const texto = valor === null ? "—" : cifraConversion(valor);
     const cifra = celda.querySelector(".extra__valor");
     if (cifra.textContent !== texto) {
       cifra.textContent = texto;
@@ -4246,7 +4246,7 @@ function pintarChuleta() {
     if (otraEscala && !el.chuleta.hidden) restartAnimation(fila, "is-nueva");
     fila.classList.toggle("is-tuya", tuya !== null && Math.abs(tuya - cantidad) < 1e-9);
 
-    const texto = valor === null ? "—" : nf.format(valor);
+    const texto = valor === null ? "—" : cifraConversion(valor);
     fila.querySelector(".chuleta__cantidad").textContent = nfEntero.format(cantidad);
     const cifra = fila.querySelector(".chuleta__valor");
     if (cifra.textContent !== texto) {
@@ -4342,7 +4342,7 @@ function onOjo(event) {
     chrome.storage.local.set({ [OJO_KEY]: ojo.mejor }).catch((error) => console.warn("No se pudo guardar la racha", error));
   }
   el.ojoNota.textContent = tr(`ojo.${nota.tono}`, {
-    correcta: `${nf.format(correcta)} ${el.to.value}`,
+    correcta: `${cifraConversion(correcta)} ${el.to.value}`,
     pct: tr("pct", { n: Math.round(Math.abs(nota.error) * 100) }),
   });
   el.ojoNota.dataset.tono = nota.tono;
@@ -4423,7 +4423,7 @@ function pintarFecha() {
 
   const datos = tasaDelDia?.clave === `dia:${fecha}:${from}${to}` ? tasaDelDia : null;
   const cantidad = cantidadOrigen() ?? 1;
-  const texto = datos ? `${nf.format(cantidad * datos.rate)} ${to}` : "—";
+  const texto = datos ? `${cifraConversion(cantidad * datos.rate)} ${to}` : "—";
   if (el.fechaValor.textContent !== texto) {
     el.fechaValor.textContent = texto;
     if (datos) restartAnimation(el.fechaValor, "is-tic");
@@ -4440,7 +4440,7 @@ function pintarFecha() {
   }
 
   const cambio = datos && rate !== null ? cambioDesde(datos.rate, rate) : null;
-  el.fechaHoy.textContent = rate === null ? "" : tr("fecha.hoy", { valor: `${nf.format(cantidad * rate)} ${to}` });
+  el.fechaHoy.textContent = rate === null ? "" : tr("fecha.hoy", { valor: `${cifraConversion(cantidad * rate)} ${to}` });
   const sentido = sentidoDe(cambio);
   // La flecha ya dice si sube o baja; el signo de delante sobraba.
   const flecha = { sube: "▲", baja: "▼", igual: "=" }[sentido];
@@ -4979,7 +4979,7 @@ function pintarCampoCafe() {
 function pintarComision() {
   const hay = comision > 0 || impuesto > 0;
   const total = rate === null ? null : loQuePagas(leerImporte(el.result.value), comision, impuesto);
-  const texto = total === null ? "—" : `${nf.format(total)} ${el.to.value}`;
+  const texto = total === null ? "—" : `${cifraConversion(total)} ${el.to.value}`;
 
   el.comision.classList.toggle("is-puesta", hay);
   const pct = tr("pct", { n: nfComision.format(comision) });
@@ -5291,9 +5291,9 @@ function crearFilaHistorial(entrada, i, conHora = false) {
   const cuenta = document.createElement("span");
   cuenta.className = "historial__cuenta";
   cuenta.innerHTML = '<span class="historial__de"></span><span class="historial__flecha" aria-hidden="true">→</span><span class="historial__a"></span>';
-  cuenta.querySelector(".historial__de").textContent = `${nf.format(entrada.cantidad)} ${entrada.from}`;
-  cuenta.querySelector(".historial__a").textContent = `${nf.format(entrada.resultado)} ${entrada.to}`;
-  cuenta.title = `${nf.format(entrada.cantidad)} ${entrada.from} → ${nf.format(entrada.resultado)} ${entrada.to}`;
+  cuenta.querySelector(".historial__de").textContent = `${cifraConversion(entrada.cantidad)} ${entrada.from}`;
+  cuenta.querySelector(".historial__a").textContent = `${cifraConversion(entrada.resultado)} ${entrada.to}`;
+  cuenta.title = `${cifraConversion(entrada.cantidad)} ${entrada.from} → ${cifraConversion(entrada.resultado)} ${entrada.to}`;
   const cuando = document.createElement("span");
   cuando.className = "historial__cuando";
   cuando.textContent = cuandoFue();
@@ -5302,8 +5302,8 @@ function crearFilaHistorial(entrada, i, conHora = false) {
   botonCopiar.setAttribute(
     "aria-label",
     tr("historial.fila", {
-      cantidad: nf.format(entrada.cantidad), from: entrada.from,
-      resultado: nf.format(entrada.resultado), to: entrada.to, cuando: cuando.textContent,
+      cantidad: cifraConversion(entrada.cantidad), from: entrada.from,
+      resultado: cifraConversion(entrada.resultado), to: entrada.to, cuando: cuando.textContent,
     }),
   );
   botonCopiar.addEventListener("click", async (event) => {
@@ -5336,7 +5336,7 @@ function crearFilaHistorial(entrada, i, conHora = false) {
   usar.type = "button";
   usar.className = "historial__usar";
   usar.title = tr("historial.usar");
-  usar.setAttribute("aria-label", tr("historial.usarAria", { cantidad: nf.format(entrada.cantidad), from: entrada.from, to: entrada.to }));
+  usar.setAttribute("aria-label", tr("historial.usarAria", { cantidad: cifraConversion(entrada.cantidad), from: entrada.from, to: entrada.to }));
   usar.innerHTML = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7a4.5 4.5 0 1 0 1.4-3.3"/><path d="M2 1.8v2.6h2.6"/></svg>';
   usar.addEventListener("click", () => onUsarHistorial(entrada));
 
@@ -5344,7 +5344,7 @@ function crearFilaHistorial(entrada, i, conHora = false) {
   quitar.type = "button";
   quitar.className = "gastos__quitar historial__quitar";
   quitar.textContent = "✕";
-  quitar.setAttribute("aria-label", tr("historial.quitar", { cantidad: nf.format(entrada.cantidad), from: entrada.from, to: entrada.to }));
+  quitar.setAttribute("aria-label", tr("historial.quitar", { cantidad: cifraConversion(entrada.cantidad), from: entrada.from, to: entrada.to }));
   quitar.addEventListener("click", () => onQuitarConversion(entrada, fila));
 
   fila.append(botonCopiar, fijar, usar, quitar);
@@ -5363,7 +5363,7 @@ function onFijarConversion(entrada) {
   fijadaNueva = historial.find((e) => e.fija && e.from === entrada.from && e.to === entrada.to && e.cantidad === entrada.cantidad) ?? null;
   pintarHistorial();
   fijadaNueva = null;
-  const fila = [...el.historialLista.children].find((f) => f.querySelector(".historial__de")?.textContent === `${nf.format(entrada.cantidad)} ${entrada.from}`
+  const fila = [...el.historialLista.children].find((f) => f.querySelector(".historial__de")?.textContent === `${cifraConversion(entrada.cantidad)} ${entrada.from}`
     && f.querySelector(".historial__a")?.textContent.endsWith(entrada.to));
   fila?.querySelector(".historial__fijar")?.focus();
   try {
@@ -14911,7 +14911,8 @@ function contarResultado(desde, hasta) {
   cuentaResultado = yo;
 
   const baja = hasta < desde;
-  const columnas = rodillo(desde, hasta, el.result.value).map((columna) => {
+  const decimales = el.result.value.split(separadorDecimal())[1]?.length ?? 2;
+  const columnas = rodillo(desde, hasta, el.result.value, decimales).map((columna) => {
     if (columna.signo && !columna.nuevo) return document.createTextNode(columna.signo);
     if (columna.signo) {
       const signo = document.createElement("span");
@@ -15009,13 +15010,13 @@ function renderResult() {
 
   const convertido = escribiendoAbajo ? valor / usada : valor * usada;
   const antes = escribiendoAbajo ? null : leerImporte(el.result.value);
-  destino.value = nf.format(convertido);
+  destino.value = cifraConversion(convertido);
   pintarCifraCompleta(destino, convertido, escribiendoAbajo ? from : to);
   origen.title = "";
   ajustarAncho();
 
   const enviados = escribiendoAbajo ? convertido : valor;
-  el.resultMeta.textContent = `${nf.format(enviados)} ${from}`;
+  el.resultMeta.textContent = `${cifraConversion(enviados)} ${from}`;
   el.resultMeta.title = "";
   // Con "3,99/lb" arriba, aquí va lo que vale el kilo, que es lo que sabes comparar.
   const { unidad } = escribiendoAbajo ? { unidad: null } : quitarUnidad(el.amount.value);
