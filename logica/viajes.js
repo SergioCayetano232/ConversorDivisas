@@ -390,6 +390,30 @@ function wifiDeLibreta({ etiqueta, valor }) {
   return { red, clave };
 }
 
+// Lo que se puede abrir de una línea: un enlace, o un sitio en el mapa. Con la
+// dirección a secas hace falta que se note que lo es; con "Hotel:" delante
+// basta el nombre.
+const ENLACE_LIBRETA = /(?:https?:\/\/|www\.)[^\s<>"]+|(?:^|\s)(?:[a-z0-9-]+\.)+[a-z]{2,}\/[^\s<>"]+/i;
+const SITIO_ETIQUETA = /^(?:hotel|hostal|hostel|ryokan|riad|posada|apartamento|apartment|piso|casa|airbnb|alojamiento|direccion|address|restaurante?|bar|cafe|museo|museum|estacion|station|parking)\b/;
+const PARECE_CALLE = /(?:^|[\s,])(?:calle|c\/|avda?\.?|avenida|plaza|paseo|carrer|rua|rue|via|piazza|street|st\.?|road|rd\.?|avenue|ave\.?|lane|boulevard|blvd\.?)(?=[\s,]|$)|\p{L}(?:strasse|straße|platz)(?=[\s,]|$)|〒/iu;
+
+function abrirDeLibreta(l) {
+  if (wifiDeLibreta(l)) return null;
+  const enlace = l.valor.match(ENLACE_LIBRETA)?.[0].trim().replace(/[.,;:!?)\]]+$/, "");
+  if (enlace) {
+    try {
+      return { tipo: "web", url: new URL(/^https?:/i.test(enlace) ? enlace : `https://${enlace}`).href };
+    } catch {
+      return null;
+    }
+  }
+  const calle = PARECE_CALLE.test(l.valor) && /\d/.test(l.valor);
+  // "Hotel: XK2J9" es la reserva y "Hotel: entrada 15:00", la hora: no son sitios.
+  const nombre = SITIO_ETIQUETA.test(normalizar(l.etiqueta)) && /\p{L}{3}/u.test(l.valor) && !/\d{1,2}:\d{2}|@/.test(l.valor);
+  if (!calle && !nombre) return null;
+  return { tipo: "mapa", url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(l.valor)}` };
+}
+
 function textoQRWifi({ red, clave }) {
   const limpio = (t) => t.replace(/[\\;,:"]/g, "\\$&");
   return clave ? `WIFI:T:WPA;S:${limpio(red)};P:${limpio(clave)};;` : `WIFI:T:nopass;S:${limpio(red)};;`;

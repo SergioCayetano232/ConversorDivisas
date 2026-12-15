@@ -8556,8 +8556,23 @@ function pintarLibreta() {
     boton.addEventListener("click", () => onCopiarLibreta(copia, boton));
     li.append(boton);
     if (wifi) li.append(crearBotonWifi(wifi));
+    const abre = abrirDeLibreta(l);
+    if (abre) li.append(crearBotonAbrir(abre, l));
     return li;
   }));
+}
+
+function crearBotonAbrir({ tipo, url }, l) {
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.className = `libreta__wifi libreta__abrir is-${tipo}`;
+  boton.title = tipo === "mapa" ? tr("libreta.mapa", { que: l.valor }) : tr("libreta.abrir", { web: new URL(url).hostname.replace(/^www\./, "") });
+  boton.setAttribute("aria-label", boton.title);
+  boton.innerHTML = tipo === "mapa"
+    ? '<svg viewBox="0 0 14 14" aria-hidden="true"><ellipse class="libreta__sombra" cx="7" cy="12.7" rx="2.6" ry=".7"/><g><path d="M7 12S3 8.2 3 5.2a4 4 0 0 1 8 0C11 8.2 7 12 7 12z"/><circle cx="7" cy="5.2" r="1.1"/></g></svg>'
+    : '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M6 3H3.2v7.8H11V8"/><g><path d="M6.4 7.6 11.6 2.4M8.2 2.2h3.6v3.6"/></g></svg>';
+  boton.addEventListener("click", () => chrome.tabs.create({ url }));
+  return boton;
 }
 
 function crearBotonWifi(wifi) {

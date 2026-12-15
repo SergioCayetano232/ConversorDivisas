@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { leerLibreta, lineasLibreta, wifiDeLibreta, textoQRWifi, leerViajes, LIBRETA_MAX, LIBRETA_LINEAS } = require("../logica.js");
+const { leerLibreta, lineasLibreta, wifiDeLibreta, abrirDeLibreta, textoQRWifi, leerViajes, LIBRETA_MAX, LIBRETA_LINEAS } = require("../logica.js");
 
 test("se limpia: sin líneas vacías ni espacios de más", () => {
   assert.equal(leerLibreta("  Hotel:   Calle Mayor 3 \r\n\r\n\n Wifi: abc  "), "Hotel: Calle Mayor 3\nWifi: abc");
@@ -48,5 +48,31 @@ test("los signos del formato van escapados, y sin clave es una red abierta", () 
 test("sin red, con una clave imposible o si no es el wifi, no hay QR", () => {
   for (const linea of ["Wifi: sakura2026", "Wifi: Casa / corta", "Hotel: Calle 3 / piso segundo", "Casa / sakura2026"]) {
     assert.equal(wifiDeLibreta(lineasLibreta(linea)[0]), null, linea);
+  }
+});
+
+const abre = (linea) => abrirDeLibreta(lineasLibreta(linea)[0]);
+
+test("los enlaces se abren, con o sin https", () => {
+  assert.deepEqual(abre("https://maps.app.goo.gl/abc"), { tipo: "web", url: "https://maps.app.goo.gl/abc" });
+  assert.equal(abre("Reserva: mira https://booking.com/x?id=1&b=2.").url, "https://booking.com/x?id=1&b=2");
+  assert.equal(abre("Tren: www.jreast.co.jp").url, "https://www.jreast.co.jp/");
+  assert.equal(abre("Entradas: ghibli.jp/tickets").url, "https://ghibli.jp/tickets");
+  assert.equal(abre("javascript:alert(1)"), null);
+  assert.equal(abre("Web: file:///etc/hosts"), null);
+});
+
+test("las direcciones van al mapa", () => {
+  const mapa = (q) => ({ tipo: "mapa", url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}` });
+  assert.deepEqual(abre("Hotel: Calle Mayor 3, Kioto"), mapa("Calle Mayor 3, Kioto"));
+  assert.deepEqual(abre("Hotel: Park Hyatt & Spa"), mapa("Park Hyatt & Spa"));
+  assert.deepEqual(abre("Dirección: 2-1 Dotonbori, Osaka"), mapa("2-1 Dotonbori, Osaka"));
+  assert.deepEqual(abre("12 Baker Street, London"), mapa("12 Baker Street, London"));
+  assert.deepEqual(abre("Friedrichstraße 43, Berlin"), mapa("Friedrichstraße 43, Berlin"));
+});
+
+test("lo que no es un sitio no lleva chincheta", () => {
+  for (const linea of ["Reserva: XK2J9", "Hotel: XK2J9", "Hotel: entrada 15:00", "Hotel: +34 911 222 333", "Hotel: hola@hotel.es", "Vuelo: IB 6801", "Wifi: Calle 3 / sakura2026", "Comprar sellos", "Llamar a la calle"]) {
+    assert.equal(abre(linea), null, linea);
   }
 });
