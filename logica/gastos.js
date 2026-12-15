@@ -690,6 +690,17 @@ function apuntarPlaneada(lista, planeada) {
   return [...buenas, planeada];
 }
 
+// Desde una web, a Compras. Si el precio ya estaba en tu divisa lo paso a la de
+// allí, que es en lo que va la lista; la tasa es la que enseñaba la tarjeta.
+function planeadaDeTarjeta({ cantidad, from, to, concepto }, par, { id, cuando, tasa, tuya = null }) {
+  if (!(cantidad > 0) || !(tasa > 0) || !isValidCode(from) || !isValidCode(to)) return null;
+  const alReves = from === par.to && to === par.from;
+  const alli = alReves ? to : from;
+  const aqui = isValidCode(tuya) && tuya !== alli ? tuya : alReves ? from : to;
+  const precio = alReves ? Math.round(cantidad * tasa * 100) / 100 : cantidad;
+  return crearPlaneada({ id, cuando, from: alli, to: aqui, cantidad: precio, concepto });
+}
+
 const quitarPlaneada = (lista, id) => leerPlaneadas(lista).filter((c) => c.id !== id);
 
 // Sin tasa no la paso: un gasto a cero descuadraría el presupuesto.

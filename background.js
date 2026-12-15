@@ -372,6 +372,8 @@ function paraLaTarjeta(datos) {
       fallo: tr("copiar.fallo"),
       cita: tr("tarjeta.cita"),
       guardar: tr("guardado.boton"),
+      compras: tr("tarjeta.compras"),
+      comprasQuitar: tr("tarjeta.compras.quitar"),
       avisar: tr("tarjeta.aviso.boton"),
       avisoEtiqueta: tr("tarjeta.aviso.etiqueta"),
       avisoOk: tr("tarjeta.aviso.ok"),
@@ -502,8 +504,10 @@ async function conLoGuardado(precio, valor, to) {
 // cada precio es de una cosa, y compararlos entre visitas no diría nada.
 const VISTOS_KEY = "preciosVistos";
 
-async function conLoVisto(datos, url, producto) {
-  if (datos.estado !== "ok" || !producto || producto.cantidad !== datos.cantidad || producto.divisa !== datos.from) return datos;
+async function conLoVisto(sinNombre, url, producto) {
+  if (sinNombre.estado !== "ok" || !producto || producto.cantidad !== sinNombre.cantidad || producto.divisa !== sinNombre.from) return sinNombre;
+  // El nombre, para que en Compras no quede como un precio suelto.
+  const datos = { ...sinNombre, producto: producto.nombre };
   try {
     const { [VISTOS_KEY]: vistos } = await chrome.storage.local.get(VISTOS_KEY);
     const precio = { cantidad: datos.cantidad, from: datos.from, to: datos.to, valor: datos.resultado };
@@ -538,6 +542,25 @@ async function guardarDesdeTarjeta(precio) {
   if (!nuevo) return { ok: false, mensaje: tr("guardado.noSePudo") };
   await chrome.storage.local.set({ [GUARDADO_KEY]: nuevo });
   return { ok: true, guardado: true, mensaje: tr("guardado.hecho") };
+}
+
+// La bolsa: el precio a Compras del viaje abierto. Pulsada otra vez, lo quita.
+async function comprasDesdeTarjeta({ quitar, ...precio }) {
+  await idiomaListo;
+  const { viajes, viaje, id, cuando } = await paraApuntar();
+  if (quitar) {
+    // Lo busco en todos, que entre medias puedes haber cambiado de viaje.
+    const suyo = viajes.lista.find((v) => leerPlaneadas(v.planeadas).some((c) => c.id === quitar));
+    if (suyo) await chrome.storage.local.set({ viajes: cambiarViaje(viajes, suyo.id, { planeadas: quitarPlaneada(suyo.planeadas, quitar) }) });
+    return { ok: true, id: null, mensaje: tr("tarjeta.compras.quitado") };
+  }
+  const lista = leerPlaneadas(viaje.planeadas);
+  if (lista.length >= PLANEADAS_MAX) return { ok: false, mensaje: tr("tarjeta.compras.llena", { max: PLANEADAS_MAX }) };
+  const { rate } = await tasa(precio.from, precio.to);
+  const planeada = planeadaDeTarjeta(precio, await leerPar(), { id, cuando, tasa: rate, tuya: viaje.presupuesto?.to });
+  if (!planeada) return { ok: false, mensaje: tr("tarjeta.noApuntado") };
+  await chrome.storage.local.set({ viajes: cambiarViaje(viajes, viaje.id, { planeadas: apuntarPlaneada(lista, planeada) }) });
+  return { ok: true, id, mensaje: viaje.nombre ? tr("tarjeta.compras.hechoEn", { viaje: viaje.nombre }) : tr("tarjeta.compras.hecho") };
 }
 
 // El país para el IVA sale del idioma del navegador, como el nivel de precios.
@@ -2171,7 +2194,7 @@ async function dorsoDesdeTarjeta({ from, to }) {
 }
 
 chrome.runtime.onMessage.addListener((mensaje, quien, responder) => {
-  const hacer = { apuntarTarjeta: apuntarDesdeTarjeta, guardarTarjeta: guardarDesdeTarjeta, avisarTarjeta: avisarDesdeTarjeta, dorsoTarjeta: dorsoDesdeTarjeta, mirarAlt, mirarVisto }[mensaje?.tipo];
+  const hacer = { apuntarTarjeta: apuntarDesdeTarjeta, guardarTarjeta: guardarDesdeTarjeta, comprasTarjeta: comprasDesdeTarjeta, avisarTarjeta: avisarDesdeTarjeta, dorsoTarjeta: dorsoDesdeTarjeta, mirarAlt, mirarVisto }[mensaje?.tipo];
   if (!hacer) return false;
   hacer(mensaje, quien).then(responder, (error) => {
     console.warn("No se pudo hacer desde la tarjeta", error);

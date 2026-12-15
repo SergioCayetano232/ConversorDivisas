@@ -518,6 +518,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   correo, un chat, un formulario), la tarjeta trae **Escribir** en vez del
   concepto, ya con el foco. Con un Enter, "50 USD" se queda en "50 USD (≈ 45,71
   EUR)" en el propio texto, y con las medidas igual. Se deshace con `Cmd+Z`
+- De una web a Compras: con la bolsa 🛍️ de la tarjeta, ese precio va a la lista de compras del viaje abierto, con el nombre del producto si la página lo dice (o el concepto que pongas). Pulsándola otra vez, se quita
 - Comparar el mismo producto en dos tiendas: en la tarjeta, con la chincheta 📌
   de arriba guardas ese precio, y cuando conviertas el de otra web te dice cuál
   sale mejor, los dos en tu divisa y al cambio de hoy ("📌 Este sale 21,74 EUR

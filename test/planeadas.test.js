@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { leerPlaneadas, crearPlaneada, apuntarPlaneada, quitarPlaneada, comprarPlaneada, valorPlaneadas, taxFreePlaneada, PLANEADAS_MAX } = require("../logica.js");
+const { leerPlaneadas, crearPlaneada, planeadaDeTarjeta, apuntarPlaneada, quitarPlaneada, comprarPlaneada, valorPlaneadas, taxFreePlaneada, PLANEADAS_MAX } = require("../logica.js");
 
 const kimono = crearPlaneada({ id: "k", from: "JPY", to: "EUR", cantidad: 12000, concepto: "  Kimono  ", cuando: 1 });
 
@@ -47,4 +47,30 @@ test("tax free: lo que te devuelven si pasa, lo que falta si se queda cerca", ()
   assert.equal(taxFreePlaneada({ from: "JPY", to: "EUR", cantidad: 1000 }, 6), null, "lejos, nada");
   assert.equal(taxFreePlaneada({ from: "USD", to: "EUR", cantidad: 1000 }, 900), null, "sin tax free");
   assert.equal(taxFreePlaneada({ from: "SEK", to: "EUR", cantidad: 1000 }, 90), null, "dentro de la UE no");
+});
+
+const parJapon = { from: "JPY", to: "EUR" };
+const tarjeta = { id: "t", cuando: 5, tasa: 0.006 };
+
+test("de una web a Compras: el precio de allí va tal cual", () => {
+  assert.deepEqual(planeadaDeTarjeta({ cantidad: 12000, from: "JPY", to: "EUR", concepto: " Sony  WH " }, parJapon, tarjeta),
+    { id: "t", from: "JPY", to: "EUR", cantidad: 12000, concepto: "Sony WH", cuando: 5 });
+});
+
+test("si el precio está en tu divisa, pasa a la de allí", () => {
+  const p = planeadaDeTarjeta({ cantidad: 60, from: "EUR", to: "JPY", concepto: "Bolso" }, parJapon, { ...tarjeta, tasa: 166.667 });
+  assert.deepEqual([p.from, p.to, p.cantidad], ["JPY", "EUR", 10000.02]);
+});
+
+test("con presupuesto, en su divisa, menos si es la del propio precio", () => {
+  const precio = { cantidad: 10, from: "GBP", to: "EUR", concepto: "" };
+  assert.equal(planeadaDeTarjeta(precio, parJapon, { ...tarjeta, tuya: "USD" }).to, "USD");
+  assert.equal(planeadaDeTarjeta(precio, parJapon, { ...tarjeta, tuya: "GBP" }).to, "EUR");
+});
+
+test("sin tasa o sin precio no hay nada que apuntar", () => {
+  for (const mal of [{ cantidad: 0 }, { cantidad: NaN }, { from: "X" }]) {
+    assert.equal(planeadaDeTarjeta({ cantidad: 5, from: "JPY", to: "EUR", concepto: "", ...mal }, parJapon, tarjeta), null);
+  }
+  assert.equal(planeadaDeTarjeta({ cantidad: 5, from: "JPY", to: "EUR", concepto: "" }, parJapon, { ...tarjeta, tasa: null }), null);
 });

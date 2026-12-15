@@ -591,6 +591,37 @@
     }
     .guardar:focus-visible { outline: 2px solid var(--dorado); outline-offset: 2px; }
 
+    .bolsa {
+      display: none;
+      place-items: center;
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      background: transparent;
+      border: none;
+      border-radius: 50%;
+      font-size: 11px;
+      line-height: 1;
+      filter: grayscale(1);
+      opacity: 0.55;
+      transform-origin: 50% 15%;
+      transition: filter 180ms ease, opacity 180ms ease, background-color 180ms ease, transform 180ms var(--muelle);
+    }
+    .is-ok:not(.is-medida) .bolsa { display: grid; }
+    .bolsa:hover { opacity: 1; background: var(--dorado-ghost); }
+    .bolsa:active { transform: scale(0.85); }
+    .bolsa:focus-visible { outline: 2px solid var(--dorado); outline-offset: 2px; }
+    .bolsa[aria-pressed="true"] { filter: none; opacity: 1; background: var(--dorado-ghost); }
+    /* Al caer algo dentro se balancea del asa, como una bolsa con peso. */
+    .bolsa.is-llena { animation: balancear 760ms ease-out; }
+    @keyframes balancear {
+      0% { transform: scaleY(0.82); }
+      18% { transform: scaleY(1.12) rotate(-16deg); }
+      42% { transform: rotate(12deg); }
+      66% { transform: rotate(-7deg); }
+      84% { transform: rotate(3deg); }
+    }
+
     .copiar,
     .alerta-ok,
     .escribir,
@@ -947,6 +978,7 @@
         <span class="marca"><span class="punto"></span>ConversorDivisas</span>
         <button class="avisar" type="button" aria-expanded="false" hidden>🔔</button>
         <button class="guardar" type="button" aria-pressed="false">📌</button>
+        <button class="bolsa" type="button" aria-pressed="false">🛍️</button>
         <button class="girar" type="button" aria-pressed="false" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 11.5l3-3.5 2.5 2 5-6"/><path d="M10 4h3v3"/></svg></button>
         <button class="cerrar" type="button" aria-label="Cerrar">✕</button>
       </div>
@@ -1012,6 +1044,7 @@
   let pidiendoDorso = 0;
   let suelta = null;
   let agarre = null;
+  let enCompras = null;
 
   const $ = (sel) => raiz.querySelector(sel);
 
@@ -1032,6 +1065,7 @@
     $(".gasto").addEventListener("click", apuntar);
     $(".escribir").addEventListener("click", escribir);
     $(".guardar").addEventListener("click", guardar);
+    $(".bolsa").addEventListener("click", aCompras);
     $(".girar").addEventListener("click", girar);
     $(".avisar").addEventListener("click", abrirAlerta);
     $(".alerta-ok").addEventListener("click", avisar);
@@ -1330,6 +1364,7 @@
     $(".alerta-ok").textContent = d.textos.avisoOk;
     $(".guardar").title = d.textos.guardar;
     $(".guardar").setAttribute("aria-label", d.textos.guardar);
+    rotularBolsa(d.textos);
     textosGirar = { girar: d.textos.girar, volver: d.textos.volver };
     rotularGirar();
     $(".concepto").placeholder = d.textos.concepto;
@@ -1352,7 +1387,10 @@
     datos = d;
     ponerCara(false);
     $(".girar").hidden = d.estado !== "ok";
-    if (d.estado === "cargando") prepararGasto();
+    if (d.estado === "cargando") {
+      prepararGasto();
+      enCompras = null;
+    }
     traducir(d);
     // Mientras carga, con una medida o con un error no hay billete que enseñar.
     if (d.estado !== "ok") pintarBillete(null);
@@ -1855,6 +1893,45 @@
     // Al guardar este, lo que decía del otro ya no vale: el otro ya no está.
     if (respuesta?.ok) pintarGuardado(respuesta.guardado ? { esEste: true, tono: "normal", texto: respuesta.mensaje } : null);
     if (!respuesta?.guardado) $(".nota").textContent = respuesta?.mensaje ?? "";
+    colocar();
+  }
+
+  function rotularBolsa(textos) {
+    const boton = $(".bolsa");
+    boton.title = (enCompras ? textos.comprasQuitar : textos.compras) ?? "";
+    boton.setAttribute("aria-label", boton.title);
+    boton.setAttribute("aria-pressed", String(Boolean(enCompras)));
+  }
+
+  async function aCompras() {
+    const boton = $(".bolsa");
+    if (!datos || datos.estado !== "ok" || boton.disabled) return;
+    const enviados = datos;
+    boton.disabled = true;
+    let respuesta;
+    try {
+      respuesta = await chrome.runtime.sendMessage({
+        tipo: "comprasTarjeta",
+        quitar: enCompras,
+        cantidad: enviados.cantidad,
+        from: enviados.from,
+        to: enviados.to,
+        concepto: $(".concepto").value.trim() || enviados.producto || location.hostname.replace(/^www\./, ""),
+      });
+    } catch (error) {
+      respuesta = null;
+    }
+    if (!raiz) return;
+    boton.disabled = false;
+    if (datos !== enviados) return;
+    if (respuesta?.ok) {
+      enCompras = respuesta.id;
+      rotularBolsa(enviados.textos);
+      boton.classList.remove("is-llena");
+      void boton.offsetWidth;
+      boton.classList.toggle("is-llena", Boolean(enCompras));
+    }
+    $(".nota").textContent = respuesta?.mensaje ?? enviados.textos.noApuntado;
     colocar();
   }
 
