@@ -674,6 +674,8 @@ let vaciarId = null;
 // Lo último que has quitado, mientras se puede deshacer: un gasto y dónde
 // estaba, o la lista entera si has vaciado.
 let quitado = null;
+// Lo último que deshiciste: cómo estaba antes y cómo quedó.
+let deshecho = null;
 // El viaje que acabas de borrar, mientras se puede deshacer. Va aparte de
 // quitado porque al borrar el abierto ponerViaje lo vacía.
 let viajeQuitado = null;
@@ -11546,6 +11548,15 @@ function olvidarViajeQuitado() {
 
 function onDeshacerViaje() {
   if (!viajeQuitado) return;
+  const era = viajeQuitado;
+  const antes = conPantalla(viajes);
+  devolverViajeQuitado();
+  if (viajes.lista.length + (viajes.archivados?.length ?? 0) > antes.lista.length + (antes.archivados?.length ?? 0)) {
+    deshecho = { antes, despues: conPantalla(viajes), ofrecer: () => ofrecerDeshacerViaje(era), panel: el.viajes };
+  }
+}
+
+function devolverViajeQuitado() {
   const { viaje, indice, eraActivo, archivado } = viajeQuitado;
   const conTodo = conPantalla(viajes);
   const nuevos = archivado ? devolverArchivado(conTodo, viaje, indice) : devolverViaje(conTodo, viaje, indice, eraActivo);
@@ -13539,6 +13550,50 @@ function olvidarDeshacer() {
 
 function onDeshacer() {
   if (!quitado) return;
+  const era = quitado;
+  const antes = conPantalla(viajes);
+  devolverQuitado();
+  deshecho = { antes, despues: conPantalla(viajes), ofrecer: () => ofrecerDeshacer(era), panel: el.gastos };
+}
+
+// Si entretanto has apuntado o cambiado algo, volver atrás se lo llevaría.
+const sePuedeRehacer = () => deshecho !== null && !deshecho.panel.hidden && !cambioDeFuera(conPantalla(viajes), deshecho.despues);
+
+function onRehacer() {
+  if (!sePuedeRehacer()) return;
+  const { antes, ofrecer, panel } = deshecho;
+  deshecho = null;
+  if (antes.activo !== viajes.activo) ponerViaje(antes);
+  else {
+    viajes = antes;
+    ({ gastos, presupuesto, cajero } = viajeActivo(viajes));
+    guardarViajes();
+  }
+  if (panel === el.viajes) {
+    pintarTituloViaje();
+    pintarViajes();
+    ofrecer();
+    el.viajesLista.querySelector(".is-activo .viajes__elegir")?.focus();
+    return;
+  }
+  const acabar = () => {
+    pintarGastos();
+    ofrecer();
+    (el.gastosLista.querySelector(".gastos__quitar") ?? el.gastosConcepto).focus();
+    // Con el foco ya en Concepto no se repintan solas, y al irse moverían el Deshacer bajo el ratón.
+    pintarFrecuentes();
+  };
+  // Se van igual que la primera vez.
+  const seVan = filasQueSeVan(gastos);
+  if (!seVan.length || sinMovimiento.matches) return acabar();
+  for (const fila of seVan) {
+    fila.classList.remove("is-nueva");
+    fila.classList.add("is-saliendo");
+  }
+  setTimeout(acabar, 260);
+}
+
+function devolverQuitado() {
   if (quitado.empresa) {
     const { gasto, indice } = quitado.empresa;
     gastos = devolverGasto(gastos, gasto, indice);
@@ -14210,6 +14265,7 @@ function hacerAtajo(accion) {
   else if (accion === "fijar") fijarDice = fijarActual();
   else if (accion === "cantidadUno") cantidadAUno();
   else if (accion === "deshacer") viajeQuitado ? onDeshacerViaje() : onDeshacer();
+  else if (accion === "rehacer") onRehacer();
   else if (accion.startsWith("vista:")) cambiarVista(accion.slice(6));
   else if (accion === "funciones") abrirFunciones();
 }
@@ -14505,13 +14561,15 @@ function onAtajo(event) {
     return;
   }
   const t = event.target;
-  const enCampo = t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t.isContentEditable;
+  // Al deshacer un vaciado el foco acaba en Concepto: vacío, ahí no hay texto que rehacer.
+  const aRehacer = event.code === "KeyZ" && event.shiftKey && (event.metaKey || event.ctrlKey) && t === el.gastosConcepto && !t.value;
+  const enCampo = !aRehacer && (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t.isContentEditable);
   const accion = atajoPara({
     code: event.code, key: event.key, altKey: event.altKey,
     ctrlKey: event.ctrlKey, metaKey: event.metaKey, shiftKey: event.shiftKey, enCampo,
   });
   // Sin nada que deshacer la Z no hace nada, ni siquiera el aviso de abajo. Sin gastos, la X igual.
-  if (!accion || (accion === "deshacer" && !quitado && !viajeQuitado) || ((accion === "csv" || accion === "compartir" || accion === "copiarTotal") && !gastos.length)
+  if (!accion || (accion === "deshacer" && !quitado && !viajeQuitado) || (accion === "rehacer" && !sePuedeRehacer()) || ((accion === "csv" || accion === "compartir" || accion === "copiarTotal") && !gastos.length)
     || (accion === "copiarGasto" && !ultimoGasto(gastos))
     || (accion === "copiarMasCaro" && !gastos.length)
     || (accion === "copiarHoy" && !hoyParaCopiar(viajeActivo(viajes)))
@@ -14524,10 +14582,10 @@ function onAtajo(event) {
   // El resumen, la chuleta y las otras divisas ya avisan ellos al copiar, y si falla dicen que ha fallado.
   if (accion !== "funciones" && accion !== "ayuda" && accion !== "compartir" && accion !== "chuleta" && !(accion === "extras" && textoExtras())) {
     const conCmd = event.metaKey || event.ctrlKey;
-    const tecla = conCmd ? (esMac ? "⌘Z" : "Ctrl+Z")
+    const tecla = conCmd ? (accion === "rehacer" ? (esMac ? "⇧⌘Z" : "Ctrl+Shift+Z") : esMac ? "⌘Z" : "Ctrl+Z")
       : accion === "buscar" ? "/"
       : event.altKey ? textoAtajo(event.code, esMac) : event.code.replace(/^Key|^Digit/, "");
-    const prefijo = accion === "copiarFrase" || accion === "imprimirChuleta" || accion === "copiarTasaAlReves" || accion === "csvViajes" || accion === "apuntarEfectivo" || accion === "copiarHoy" || accion === "copiarMasCaro" || accion === "copiarFraseSimbolo" ? (esMac ? "⇧" : "Shift+") : "";
+    const prefijo = (accion === "rehacer" && !conCmd) || accion === "copiarFrase" || accion === "imprimirChuleta" || accion === "copiarTasaAlReves" || accion === "csvViajes" || accion === "apuntarEfectivo" || accion === "copiarHoy" || accion === "copiarMasCaro" || accion === "copiarFraseSimbolo" ? (esMac ? "⇧" : "Shift+") : "";
     // El de pagar, el discreto y la tasa dicen cómo han quedado, que "cambiar" no te dice a qué.
     const dice = accion === "pago" ? tr("pago.ahora", { nombre: nombrePago() })
       : accion === "discreto" ? tr(discreto ? "discreto.puesto" : "discreto.quitado")

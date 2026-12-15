@@ -83,7 +83,14 @@ test("deshacer con la Z, con Alt en un campo, y con Cmd o Ctrl fuera", () => {
 test("en un campo Cmd+Z es deshacer lo escrito, y con Mayúsculas rehacer", () => {
   assert.equal(atajoPara(tecla("KeyZ", { metaKey: true, enCampo: true })), null);
   assert.equal(atajoPara(tecla("KeyZ", { ctrlKey: true, enCampo: true })), null);
-  assert.equal(atajoPara(tecla("KeyZ", { metaKey: true, shiftKey: true })), null);
+  assert.equal(atajoPara(tecla("KeyZ", { metaKey: true, shiftKey: true, enCampo: true })), null);
+});
+
+test("rehacer con Mayúsculas, con Cmd, Ctrl o la Z sola", () => {
+  assert.equal(atajoPara(tecla("KeyZ", { metaKey: true, shiftKey: true })), "rehacer");
+  assert.equal(atajoPara(tecla("KeyZ", { ctrlKey: true, shiftKey: true })), "rehacer");
+  assert.equal(atajoPara(tecla("KeyZ", { shiftKey: true })), "rehacer");
+  assert.equal(atajoPara(tecla("KeyZ", { metaKey: true, shiftKey: true, altKey: true })), null);
 });
 
 test("la interrogación abre la ayuda fuera de un campo", () => {

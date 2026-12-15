@@ -1310,7 +1310,7 @@ const ATAJOS = {
 // Con Shift, la otra versión: la frase entera, la chuleta en papel, la tasa al
 // revés, el CSV de todos los viajes, el gasto en efectivo, lo de hoy, el más
 // caro o la frase con símbolos.
-const CON_SHIFT = { copiar: "copiarFrase", copiarSimbolo: "copiarFraseSimbolo", chuleta: "imprimirChuleta", copiarTasa: "copiarTasaAlReves", csv: "csvViajes", apuntar: "apuntarEfectivo", copiarTotal: "copiarHoy", copiarGasto: "copiarMasCaro" };
+const CON_SHIFT = { deshacer: "rehacer", copiar: "copiarFrase", copiarSimbolo: "copiarFraseSimbolo", chuleta: "imprimirChuleta", copiarTasa: "copiarTasaAlReves", csv: "csvViajes", apuntar: "apuntarEfectivo", copiarTotal: "copiarHoy", copiarGasto: "copiarMasCaro" };
 
 // El buscador de funciones (Ctrl+K): con todo lo que hay en el popup, escribir
 // "tax free" es más rápido que acordarse de dónde estaba. Las de los atajos
@@ -1420,7 +1420,7 @@ function buscarFunciones(consulta, funciones, max = FUNCIONES_MAX) {
 function atajoPara({ code, key, altKey, ctrlKey, metaKey, shiftKey, enCampo }) {
   // La única excepción: Cmd+Z fuera de un campo no hace nada en el navegador, y
   // es lo primero que pulsas cuando borras algo sin querer.
-  if ((ctrlKey || metaKey) && code === "KeyZ" && !enCampo && !altKey && !shiftKey) return "deshacer";
+  if ((ctrlKey || metaKey) && code === "KeyZ" && !enCampo && !altKey) return shiftKey ? "rehacer" : "deshacer";
   // Ctrl+K, como en tantas apps: el buscador de funciones, también desde un campo.
   if ((ctrlKey || metaKey) && code === "KeyK" && !altKey && !shiftKey) return "funciones";
   if (ctrlKey || metaKey) return null;
