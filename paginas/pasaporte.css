@@ -133,6 +133,26 @@
   color: var(--tenue);
 }
 
+.llevarse {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.llevarse[hidden] {
+  display: none;
+}
+
+/* La imagen recién hecha, que se asoma antes de guardarse. */
+.asoma {
+  position: fixed;
+  z-index: 20;
+  width: 220px;
+  height: 275px;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--borde-fuerte), 0 24px 60px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
 .libreta {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));

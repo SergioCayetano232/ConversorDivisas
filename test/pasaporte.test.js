@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { crearGasto, FORMAS_SELLO, sellosPasaporte, resumenPasaporte, LOGROS, medidasViajero, logrosViajero, logrosNuevos } = require("../logica.js");
+const { crearGasto, FORMAS_SELLO, sellosPasaporte, resumenPasaporte, SELLOS_IMAGEN, rejillaSellos, LOGROS, medidasViajero, logrosViajero, logrosNuevos } = require("../logica.js");
 
 let n = 0;
 const el = (iso) => {
@@ -128,4 +128,22 @@ test("nuevos son los ganados desde la última vez, y la primera vez ninguno", ()
   assert.deepEqual(logrosNuevos(logros, ["a"]), ["b"]);
   assert.deepEqual(logrosNuevos(logros, undefined), []);
   assert.deepEqual(logrosNuevos(logros, ["a", "b"]), []);
+});
+
+test("los sellos de la imagen caben todos y no se pisan", () => {
+  for (const n of [1, 2, 3, 5, 7, 12, 20, 55]) {
+    const { lado, sitios } = rejillaSellos(n, 840, 560);
+    assert.equal(sitios.length, Math.min(n, SELLOS_IMAGEN), `${n}`);
+    for (const [i, a] of sitios.entries()) {
+      assert.ok(a.x - lado / 2 >= -0.5 && a.x + lado / 2 <= 840.5 && a.y - lado / 2 >= -0.5 && a.y + lado / 2 <= 560.5, `${n}: el ${i} se sale`);
+      for (const b of sitios.slice(i + 1)) assert.ok(Math.abs(a.x - b.x) >= lado - 0.5 || Math.abs(a.y - b.y) >= lado - 0.5, `${n}: se pisan`);
+    }
+  }
+});
+
+test("uno solo va en el centro, y la última fila, centrada", () => {
+  assert.deepEqual(rejillaSellos(1, 840, 560).sitios, [{ x: 420, y: 280 }]);
+  const { columnas, sitios } = rejillaSellos(5, 840, 560);
+  assert.equal(columnas, 3);
+  assert.equal((sitios[3].x + sitios[4].x) / 2, 420);
 });

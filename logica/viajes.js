@@ -1434,6 +1434,31 @@ function sellosPasaporte(lista) {
 
 // Lo de arriba de la página: cuántos sellos, cuántos sitios y cuántos días fuera,
 // sin contar dos veces un día con dos divisas (Viena y Budapest el mismo día).
+// Cómo repartir los sellos en la hoja de la imagen para que salgan lo más
+// grandes posible. Más de veinte ya no se leen: van los últimos.
+const SELLOS_IMAGEN = 20;
+
+function rejillaSellos(n, ancho, alto) {
+  const caben = Math.min(Math.max(n, 1), SELLOS_IMAGEN);
+  let mejor = null;
+  for (let columnas = 1; columnas <= caben; columnas += 1) {
+    const filas = Math.ceil(caben / columnas);
+    const lado = Math.floor(Math.min(ancho / columnas, alto / filas));
+    if (!mejor || lado > mejor.lado) mejor = { columnas, filas, lado };
+  }
+  // El centro de cada uno. La última fila, si no se llena, va centrada.
+  const { columnas, filas, lado } = mejor;
+  const sitios = Array.from({ length: caben }, (_, i) => {
+    const fila = Math.floor(i / columnas);
+    const enFila = fila === filas - 1 ? caben - columnas * fila : columnas;
+    return {
+      x: ancho / 2 + ((i % columnas) - (enFila - 1) / 2) * (ancho / columnas),
+      y: alto / 2 + (fila - (filas - 1) / 2) * (alto / filas),
+    };
+  });
+  return { ...mejor, sitios };
+}
+
 function resumenPasaporte(lista) {
   const sellos = sellosPasaporte(lista);
   const dias = new Set();

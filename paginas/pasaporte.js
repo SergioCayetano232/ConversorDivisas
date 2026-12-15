@@ -7,6 +7,11 @@ const el = {
   mapaMundo: document.getElementById("mapa-mundo"),
   mapaPie: document.getElementById("mapa-pie"),
   libreta: document.getElementById("libreta"),
+  llevarse: document.getElementById("llevarse"),
+  descargar: document.getElementById("descargar"),
+  descargarTexto: document.getElementById("descargar-texto"),
+  copiar: document.getElementById("copiar"),
+  copiarTexto: document.getElementById("copiar-texto"),
   vacio: document.getElementById("vacio"),
   logros: document.getElementById("logros"),
   logrosCuenta: document.getElementById("logros-cuenta"),
@@ -233,6 +238,231 @@ async function pintarLogros(lista) {
   await chrome.storage.local.set({ logrosVistos: hechos.map((l) => l.id) });
 }
 
+// La imagen para enseñarlo: 1080 × 1350 como la postal del viaje, con el mapa
+// arriba y los sellos sobre una hoja del pasaporte.
+const IMAGEN = { ancho: 1080, alto: 1350, margen: 96 };
+const HOJA = { x: 66, y: 680, ancho: 948, alto: 574 };
+const LETRA = 'system-ui, -apple-system, "Segoe UI", Inter, sans-serif';
+// Los del mapa en oscuro, que la imagen va siempre así aunque tu tema sea claro.
+const COLORES_MAPA = { oro: "#E8B75C", azul: "#5AA9E6", coral: "#F0836B", jade: "#45BDB1", lila: "#A48BF0", rosa: "#E87BAE" };
+
+// El mismo sello de la página, con los estilos escritos dentro: suelto, un SVG
+// no ve la hoja de estilos.
+async function selloComoImagen(divisa, lado) {
+  const original = el.libreta.querySelector(`.sello[data-divisa="${CSS.escape(divisa)}"] svg`);
+  const copia = original.cloneNode(true);
+  const suyos = original.querySelectorAll("*");
+  copia.querySelectorAll("*").forEach((nodo, i) => {
+    const estilo = getComputedStyle(suyos[i]);
+    const esTexto = nodo.tagName === "text";
+    const props = ["fill", "stroke", "stroke-width", "stroke-dasharray", ...(esTexto ? ["font-family", "font-size", "font-weight", "letter-spacing", "text-anchor"] : [])];
+    nodo.setAttribute("style", props.map((p) => `${p}:${estilo.getPropertyValue(p)}`).join(";"));
+  });
+  copia.prepend(document.getElementById("tinta").cloneNode(true));
+  copia.setAttribute("xmlns", SVG_NS);
+  copia.setAttribute("width", lado);
+  copia.setAttribute("height", lado);
+  const imagen = new Image();
+  imagen.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copia))}`;
+  await imagen.decode();
+  return imagen;
+}
+
+function dibujarFondo(ctx) {
+  const { ancho, alto } = IMAGEN;
+  ctx.fillStyle = "#0B0E13";
+  ctx.fillRect(0, 0, ancho, alto);
+  for (const [x, y, r, color] of [[160, 100, 760, "#E8B75C3A"], [1000, 520, 640, "#5AA9E626"], [260, 1350, 620, "#F0836B1E"]]) {
+    const mancha = ctx.createRadialGradient(x, y, 0, x, y, r);
+    mancha.addColorStop(0, color);
+    mancha.addColorStop(1, `${color.slice(0, 7)}00`);
+    ctx.fillStyle = mancha;
+    ctx.fillRect(0, 0, ancho, alto);
+  }
+}
+
+function dibujarMapa(ctx, sellos, y) {
+  const { tierra, sitios } = mapaPasaporte(sellos);
+  const paso = (IMAGEN.ancho - 80) / MAPA_ANCHO;
+  const punto = ([cx, cy], r) => {
+    ctx.beginPath();
+    ctx.arc(40 + (cx + 0.5) * paso, y + (cy + 0.5) * paso, r, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  ctx.fillStyle = "#8B949E66";
+  for (const p of tierra) punto(p, paso * 0.3);
+  ctx.save();
+  for (const { sello, puntos } of sitios) {
+    ctx.fillStyle = COLORES_MAPA[sello.color] ?? COLORES_MAPA.oro;
+    ctx.shadowColor = ctx.fillStyle;
+    ctx.shadowBlur = 12;
+    for (const p of puntos) punto(p, paso * 0.42);
+  }
+  ctx.restore();
+}
+
+function dibujarHoja(ctx) {
+  const { x, y, ancho, alto } = HOJA;
+  ctx.save();
+  ctx.shadowColor = "#00000099";
+  ctx.shadowBlur = 50;
+  ctx.shadowOffsetY = 18;
+  ctx.fillStyle = "#F1EAD8";
+  ctx.beginPath();
+  ctx.roundRect(x, y, ancho, alto, [10, 30, 30, 10]);
+  ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.clip();
+  // El guilloche de las hojas de la página.
+  ctx.strokeStyle = "rgba(120, 96, 50, 0.11)";
+  ctx.lineWidth = 1.6;
+  for (const [cx, cy, paso] of [[x + ancho * 0.3, y + alto * 0.4, 20], [x + ancho * 0.75, y + alto * 0.7, 28]]) {
+    for (let r = paso; r < ancho; r += paso) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+  const lomo = ctx.createLinearGradient(x, 0, x + 44, 0);
+  lomo.addColorStop(0, "rgba(0, 0, 0, 0.14)");
+  lomo.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = lomo;
+  ctx.fillRect(x, y, 44, alto);
+  ctx.strokeStyle = "rgba(110, 98, 80, 0.4)";
+  ctx.lineWidth = 3;
+  ctx.setLineDash([11, 9]);
+  ctx.beginPath();
+  ctx.moveTo(x + 22, y + 26);
+  ctx.lineTo(x + 22, y + alto - 26);
+  ctx.stroke();
+  ctx.restore();
+}
+
+async function dibujarPasaporte({ sellos, dias }) {
+  const lienzo = document.createElement("canvas");
+  lienzo.width = IMAGEN.ancho;
+  lienzo.height = IMAGEN.alto;
+  const ctx = lienzo.getContext("2d");
+  const { margen } = IMAGEN;
+  dibujarFondo(ctx);
+  ctx.fillStyle = "#8B949E";
+  ctx.font = `600 24px ${LETRA}`;
+  ctx.letterSpacing = "4px";
+  ctx.fillText("CONVERSORDIVISAS", margen, 106);
+  ctx.letterSpacing = "0px";
+  ctx.fillStyle = "#E6EDF3";
+  ctx.font = `700 76px ${LETRA}`;
+  ctx.fillText(tr("pasaporte.mio"), margen, 190);
+  ctx.fillStyle = "#E8B75C";
+  ctx.font = `600 32px ${LETRA}`;
+  ctx.fillText([
+    `${sellos.length} ${tr(sellos.length === 1 ? "pasaporte.sello" : "pasaporte.sellos")}`,
+    `${dias} ${tr(dias === 1 ? "pasaporte.dia" : "pasaporte.dias")}`,
+    `${tr("pasaporte.desde")} ${sellos[0].desde.slice(0, 4)}`,
+  ].join("  ·  "), margen, 246);
+  dibujarMapa(ctx, sellos, 274);
+  dibujarHoja(ctx);
+
+  const visibles = sellos.slice(-SELLOS_IMAGEN);
+  // El hueco de la izquierda es el del lomo.
+  const caja = { x: HOJA.x + 50, y: HOJA.y + 24, ancho: HOJA.ancho - 74, alto: HOJA.alto - 48 };
+  const { lado, sitios } = rejillaSellos(visibles.length, caja.ancho, caja.alto);
+  const tam = Math.min(lado, 400);
+  const imagenes = await Promise.all(visibles.map((s) => selloComoImagen(s.divisa, tam)));
+  visibles.forEach((s, i) => {
+    ctx.save();
+    ctx.translate(caja.x + sitios[i].x, caja.y + sitios[i].y);
+    ctx.rotate((s.giro * Math.PI) / 180);
+    ctx.globalCompositeOperation = "multiply";
+    ctx.globalAlpha = 0.9;
+    ctx.drawImage(imagenes[i], -tam / 2, -tam / 2, tam, tam);
+    ctx.restore();
+  });
+  if (sellos.length > visibles.length) {
+    ctx.fillStyle = "#8B949E";
+    ctx.font = `500 26px ${LETRA}`;
+    ctx.fillText(tr("pasaporte.yMas", { n: sellos.length - visibles.length }), margen, 1306);
+  }
+  return lienzo;
+}
+
+// Para descargar, JPG; para copiar, PNG, que es lo único que coge el portapapeles.
+const aImagen = (lienzo, tipo) => new Promise((resolver, fallar) => {
+  lienzo.toBlob((b) => (b ? resolver(b) : fallar(new Error("sin imagen"))), tipo, 0.92);
+});
+
+function avisar(boton, nodoTexto, clave, vuelta) {
+  nodoTexto.textContent = tr(clave);
+  boton.classList.remove("is-hecho");
+  void boton.offsetWidth;
+  if (clave !== "resumen.noCopia" && clave !== "pasaporte.noImagen") boton.classList.add("is-hecho");
+  clearTimeout(boton.vuelta);
+  boton.vuelta = setTimeout(() => {
+    boton.classList.remove("is-hecho");
+    nodoTexto.textContent = tr(vuelta);
+  }, 1800);
+}
+
+// La imagen se asoma encima del botón para que veas cómo ha quedado y luego cae dentro.
+async function asomarImagen(lienzo, boton) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const r = boton.getBoundingClientRect();
+  lienzo.className = "asoma";
+  lienzo.setAttribute("aria-hidden", "true");
+  // Si arriba no cabe, se asoma por donde haya sitio.
+  lienzo.style.left = `${Math.max(12, Math.min(r.left + r.width / 2 - 110, innerWidth - 232))}px`;
+  lienzo.style.top = `${Math.max(12, r.top - 275 - 14)}px`;
+  document.body.append(lienzo);
+  const cae = r.top + r.height / 2 - (lienzo.getBoundingClientRect().top + 137);
+  const vuelo = lienzo.animate([
+    { transform: "translateY(60px) scale(0.5) rotate(-8deg)", opacity: 0, easing: "cubic-bezier(0.2, 1.3, 0.4, 1)" },
+    { transform: "rotate(-3deg)", opacity: 1, offset: 0.28 },
+    { transform: "rotate(-2deg)", opacity: 1, offset: 0.72, easing: "cubic-bezier(0.55, 0, 0.45, 1)" },
+    { transform: `translateY(${cae}px) scale(0.06) rotate(8deg)`, opacity: 0.3 },
+  ], { duration: 1700 });
+  try {
+    await vuelo.finished;
+  } finally {
+    lienzo.remove();
+  }
+}
+
+async function onDescargar(resumen) {
+  if (el.descargar.disabled) return;
+  el.descargar.disabled = true;
+  try {
+    const lienzo = await dibujarPasaporte(resumen);
+    const url = URL.createObjectURL(await aImagen(lienzo, "image/jpeg"));
+    const enlace = document.createElement("a");
+    enlace.href = url;
+    enlace.download = `${tr("pasaporte.archivo")}.jpg`;
+    document.body.append(enlace);
+    enlace.click();
+    enlace.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    await asomarImagen(lienzo, el.descargar);
+    avisar(el.descargar, el.descargarTexto, "resumen.descargada", "resumen.descargar");
+  } catch (error) {
+    console.warn("No se pudo hacer la imagen", error);
+    avisar(el.descargar, el.descargarTexto, "pasaporte.noImagen", "resumen.descargar");
+  } finally {
+    el.descargar.disabled = false;
+  }
+}
+
+async function onCopiar(resumen) {
+  try {
+    // La promesa va dentro: si espero antes, Chrome ya no lo cuenta como tu clic.
+    const png = dibujarPasaporte(resumen).then((lienzo) => aImagen(lienzo, "image/png"));
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+    avisar(el.copiar, el.copiarTexto, "resumen.copiada", "resumen.copiar");
+  } catch (error) {
+    console.warn("No se pudo copiar la imagen", error);
+    avisar(el.copiar, el.copiarTexto, "resumen.noCopia", "resumen.copiar");
+  }
+}
+
 async function init() {
   await ponerIdiomaGuardado();
   const { viajes, gastosViaje, presupuestoViaje } = await chrome.storage.local.get(["viajes", "gastosViaje", "presupuestoViaje"]);
@@ -248,6 +478,9 @@ async function init() {
   pintarCifras(resumen);
   pintarMapa(resumen.sellos);
   pintarLibreta(resumen.sellos);
+  el.llevarse.hidden = false;
+  el.descargar.addEventListener("click", () => onDescargar(resumen));
+  el.copiar.addEventListener("click", () => onCopiar(resumen));
   marcarNuevo(new URLSearchParams(location.search).get("sello"));
 }
 
