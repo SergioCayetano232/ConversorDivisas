@@ -338,6 +338,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
 - El historial por días: las conversiones van bajo "Hoy", "Ayer" o "3 dic", con cuántas hay ese día, y la cabecera se queda arriba en cristal al bajar. De ayer para atrás la fila dice la hora, que la fecha ya está encima. Las fijadas, aparte y arriba
 - El historial de conversiones guarda las últimas 50 y, a partir de 6, lleva un buscador: por código, por el nombre de la divisa ("yen", "dólar") o por la cantidad ("1000" encuentra 1.000,00); Escape borra lo escrito
 - Al cambiar de pestaña debajo del resultado, la píldora va como una gota: se estira hasta la nueva, adelgaza por el camino y se encoge al llegar (con "reducir movimiento", el salto de siempre)
+- Apuntar con `cd +` lo de otro día: `cd + 20 cena ayer`, `cd + 1500 jpy taxi el lunes` o `cd + 30 museo 12 dic`. Va a su día y con la tasa de ese día
 - Deshacer desde la notificación: al apuntar con `cd +`, la notificación trae **↩ Deshacer** (en Mac, en "Opciones"), por si se coló un cero. Si ya lo quitaste desde el popup, te lo dice y no toca nada
 - Deshacer también lo que cambias al pulsar el concepto (el importe, el nombre, el día, la nota o quién entra): abajo sale lo que cambió ("Cena: 4.500,00 → 450,00 JPY") con **Deshacer**, o `Cmd+Z`
 - Deshacer al borrar un viaje entero, también uno archivado: debajo de la lista sale "Borrado: Japón, con 12 gastos" con **Deshacer** (o `Z`) durante cinco segundos, y vuelve a su sitio, abierto si lo estaba

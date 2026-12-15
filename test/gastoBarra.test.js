@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { leerGastoBarra, gastoDeBarra, deshacerDeBarra } = require("../logica.js");
+const { diaDicho, leerGastoBarra, gastoDeBarra, deshacerDeBarra } = require("../logica.js");
 
 const par = { from: "JPY", to: "EUR" };
 const base = { id: "x", cuando: 0, tasa: 0.006, comision: 2, pago: "tarjeta" };
@@ -87,4 +87,44 @@ test("si ya no está, no toca nada", () => {
   assert.equal(deshacerDeBarra(antes, "borrado", "t"), null, "ni con el viaje borrado");
   assert.equal(deshacerDeBarra(undefined, "japon", "t"), null);
   assert.deepEqual(antes, viajesBarra());
+});
+
+// Un martes.
+const MARTES = "2026-12-15";
+
+test("el día al final va aparte y no al concepto", () => {
+  const casos = [
+    ["+ 20 cena ayer", "cena", "2026-12-14"], ["+ 20 cena de ayer", "cena", "2026-12-14"], ["+ 20 cena ANTEAYER", "cena", "2026-12-13"],
+    ["+ 1500 jpy taxi al hotel el lunes", "taxi al hotel", "2026-12-14"], ["+ 20 museo miércoles", "museo", "2026-12-09"],
+    ["+ 20 museo 12 dic", "museo", "2026-12-12"], ["+ 20 museo el 3 de diciembre", "museo", "2026-12-03"], ["+ 20 museum dec 3rd", "museum", "2026-12-03"],
+    ["+ 20 cena hace 4 días", "cena", "2026-12-11"], ["+ 20 dinner 2 days ago", "dinner", "2026-12-13"], ["+ 20 dinner last tuesday", "dinner", "2026-12-08"],
+    ["+ 20 ayer", "", "2026-12-14"], ["+ 20 12 dic", "", "2026-12-12"],
+  ];
+  for (const [texto, concepto, dia] of casos) {
+    const r = leerGastoBarra(texto, par, MARTES);
+    assert.deepEqual([r?.concepto, r?.dia, r?.cantidad], [concepto, dia, texto.includes("1500") ? 1500 : 20], texto);
+  }
+});
+
+test("el día y el pago, en el orden que sea", () => {
+  for (const texto of ["+ 20 cena ayer efectivo", "+ 20 cena efectivo ayer"]) {
+    const r = leerGastoBarra(texto, par, MARTES);
+    assert.deepEqual([r.concepto, r.dia, r.pago], ["cena", "2026-12-14", "efectivo"], texto);
+  }
+});
+
+test("hoy no hace falta guardarlo, y lo que no es un día se queda en el concepto", () => {
+  assert.equal("dia" in leerGastoBarra("+ 20 cena hoy", par, MARTES), false);
+  assert.equal(leerGastoBarra("+ 20 cena hoy", par, MARTES).concepto, "cena");
+  for (const c of ["Domingo's Pizza", "ayer noche", "menu 2 mares", "cena 31 feb"]) {
+    const r = leerGastoBarra(`+ 20 ${c}`, par, MARTES);
+    assert.equal(r.concepto, c);
+    assert.equal("dia" in r, false, c);
+  }
+});
+
+test("una fecha que aún no ha llegado es la del año pasado", () => {
+  assert.equal(diaDicho("20 dic", MARTES), "2025-12-20");
+  assert.equal(diaDicho("martes", MARTES), MARTES);
+  assert.equal(diaDicho("martes pasado", MARTES), "2026-12-08");
 });

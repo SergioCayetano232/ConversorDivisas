@@ -1105,6 +1105,47 @@ function trozosEtiquetas(texto) {
 const RELLENO_PREGUNTA = new Set(("cuanto cuanta cuantos cuantas llevo llevamos he hemos gastado gaste gastamos "
   + "gasto gastos en de del el la los las mi mis total y con pagado pague al a por que "
   + "how much many did i we spend spent on in the my have for paid with what").split(" "));
+const SEMANA_DICHA = { domingo: 0, sunday: 0, lunes: 1, monday: 1, martes: 2, tuesday: 2, miercoles: 3, wednesday: 3, jueves: 4, thursday: 4, viernes: 5, friday: 5, sabado: 6, saturday: 6 };
+const MES_DICHO = ("enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre "
+  + "january february march april may june july august sept september october november december")
+  .split(" ").map((m) => (m.length > 3 ? `${m.slice(0, 3)}(?:${m.slice(3)})?` : m)).join("|");
+const DIA_DICHO = `hoy|today|ayer|yesterday|anteayer|antier|(?:last\\s+)?(?:${Object.keys(SEMANA_DICHA).join("|")})(?:\\s+pasado)?`
+  + `|hace\\s+\\d{1,3}\\s+dias?|\\d{1,3}\\s+days?\\s+ago|\\d{1,2}\\s+(?:de\\s+)?(?:${MES_DICHO})|(?:${MES_DICHO})\\s+\\d{1,2}(?:st|nd|rd|th)?`;
+const DIA_AL_FINAL = new RegExp(`(?:^|\\s+)(?:(?:el|del|de|on)\\s+)?(${DIA_DICHO})\\s*$`);
+
+// El día del que hablas, siempre hacia atrás: "lunes" es el último que hubo, y
+// "20 dic" a primeros de mes, el del año pasado.
+function diaDicho(trozo, hoyIso = hoy()) {
+  const t = trozo.replace(/\s+/g, " ").trim();
+  if (t === "hoy" || t === "today") return hoyIso;
+  if (t === "ayer" || t === "yesterday") return otroDia(hoyIso, -1);
+  if (t === "anteayer" || t === "antier") return otroDia(hoyIso, -2);
+  const hace = t.match(/^(?:hace )?(\d+) (?:dias?|days? ago)$/);
+  if (hace) return otroDia(hoyIso, -Number(hace[1]));
+  const [a, m, d] = hoyIso.split("-").map(Number);
+  const semana = SEMANA_DICHA[t.replace(/^last | pasado$/g, "")];
+  if (semana !== undefined) {
+    const atras = (new Date(a, m - 1, d).getDay() - semana + 7) % 7;
+    return otroDia(hoyIso, -(atras || (/^last | pasado$/.test(t) ? 7 : 0)));
+  }
+  const dia = Number(t.match(/\d+/)?.[0]);
+  const mes = MESES[t.match(/(?:^|[\s\d])(?!de )([a-z]{3})[a-z]*/)?.[1]];
+  if (!dia || !mes) return null;
+  const iso = (y) => `${y}-${String(mes).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
+  const fecha = iso(a) <= hoyIso ? iso(a) : iso(a - 1);
+  // El 31 de febrero se iría al 3 de marzo.
+  return isoLocal(new Date(Number(fecha.slice(0, 4)), mes - 1, dia)) === fecha ? fecha : null;
+}
+
+// "cena ayer" o "taxi el 12 dic": el día va al final, que en medio puede ser el
+// nombre de algo ("Domingo's Pizza").
+function diaAlFinal(texto, hoyIso = hoy()) {
+  const limpio = String(texto ?? "").normalize("NFC");
+  const x = normalizar(limpio).match(DIA_AL_FINAL);
+  const dia = x && diaDicho(x[1], hoyIso);
+  return dia ? { dia, resto: limpio.slice(0, x.index) } : { dia: null, resto: limpio };
+}
+
 const DIAS_PREGUNTA = { hoy: 0, today: 0, ayer: 1, yesterday: 1, anteayer: 2 };
 const PAGO_PREGUNTA = { efectivo: "efectivo", cash: "efectivo", metalico: "efectivo", tarjeta: "tarjeta", tarjetas: "tarjeta", card: "tarjeta" };
 

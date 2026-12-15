@@ -368,21 +368,23 @@ const SOLO_MULTIPLO = new RegExp(`^(?:${PALABRAS_MULTIPLO})$`, "i");
 const esDeCantidad = (palabra, anterior = "") => CON_MULTIPLO.test(palabra) || (/\d$/.test(anterior) && SOLO_MULTIPLO.test(palabra)) || /^[€$£¥₹₩₪฿₱₺]$/.test(palabra)
   || (/^[a-z]{3}$/i.test(palabra) && isValidCode(palabra.toUpperCase()) && (palabra === palabra.toUpperCase() || !CODIGOS_QUE_SON_PALABRA.has(palabra.toUpperCase())));
 
-function leerGastoBarra(texto, par) {
+function leerGastoBarra(texto, par, hoyIso = hoy()) {
   if (typeof texto !== "string" || !/^\s*\+/.test(texto)) return null;
-  const palabras = texto.replace(/^\s*\+/, "").replace(/([€$£¥₹₩₪฿₱₺])/g, " $1 ").trim().split(/\s+/).filter(Boolean);
+  let pago = null;
+  // El pago primero, que en "cena ayer efectivo" tapa el día.
+  const sinPago = texto.replace(/^\s*\+/, "").trim().split(/\s+/).filter((p) => {
+    const dicho = PAGO_POR_PALABRA[normalizar(p)];
+    if (dicho) pago = dicho;
+    return !dicho;
+  }).join(" ");
+  const { dia, resto } = diaAlFinal(sinPago, hoyIso);
+  const palabras = resto.replace(/([€$£¥₹₩₪฿₱₺])/g, " $1 ").trim().split(/\s+/).filter(Boolean);
   let i = 0;
   while (i < palabras.length && (esDeCantidad(palabras[i], palabras[i - 1])
     || (ENLACES.has(palabras[i].toLowerCase()) && i > 0 && esDeCantidad(palabras[i + 1] ?? "") && /[a-z]/i.test(palabras[i + 1])))) i += 1;
   const leido = leerOmnibox(palabras.slice(0, i).join(" "), par);
   if (!leido) return null;
-  let pago = null;
-  const concepto = palabras.slice(i).filter((p) => {
-    const dicho = PAGO_POR_PALABRA[normalizar(p)];
-    if (dicho) pago = dicho;
-    return !dicho;
-  }).join(" ");
-  return { ...leido, concepto: limpiarConcepto(concepto), pago };
+  return { ...leido, concepto: limpiarConcepto(palabras.slice(i).join(" ")), pago, ...(dia && dia !== hoyIso ? { dia } : {}) };
 }
 
 // Lo dictado: "cena cuarenta y cinco", "doce con cincuenta de taxi". Al hablar

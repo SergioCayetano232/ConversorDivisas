@@ -812,13 +812,32 @@ async function prepararGasto(texto) {
   const leido = leerGastoBarra(texto, await leerPar());
   if (!leido) return null;
   const { viajes, viaje, ...datos } = await paraApuntar();
-  const rates = await tasasDe(leido.from);
-  const gasto = gastoDeBarra(leido, { ...datos, tasa: rates[leido.to] });
-  return gasto && { gasto: alCambioDelCajero(gasto, viaje.cajero), viajes, viaje };
+  const tasaHoy = async () => (await tasasDe(leido.from))[leido.to];
+  const gasto = gastoDeBarra(leido, { ...datos, tasa: leido.dia ? await tasaDeAntes(leido) : await tasaHoy() });
+  return gasto && { gasto: alCambioDelCajero(gasto, viaje.cajero), viajes, viaje, dia: leido.dia ?? null };
 }
 
-async function guardarGasto({ gasto, viajes, viaje }) {
-  await chrome.storage.local.set({ viajes: cambiarViaje(viajes, viaje.id, { gastos: apuntarGasto(viaje.gastos, gasto) }) });
+// La del día del gasto. La guardo, que si no al escribir la pediría en cada tecla.
+let ultimaDeAntes = null;
+
+async function tasaDeAntes({ from, to, dia }) {
+  const { tasasPropias } = await chrome.storage.local.get("tasasPropias");
+  const propia = tasaPropia(tasasPropias, from, to);
+  if (propia !== null) return propia;
+  const clave = `${from}${to}${dia}`;
+  if (ultimaDeAntes?.clave !== clave) {
+    const entonces = await tasaDelDiaBarra(from, to, dia);
+    if (!entonces) throw new Error("Respuesta inesperada");
+    ultimaDeAntes = { clave, valor: entonces.valor };
+  }
+  return ultimaDeAntes.valor;
+}
+
+const diaDelGastoBarra = (dia) => (dia ? [nombreDia(dia).toLocaleLowerCase(localeActual())] : []);
+
+async function guardarGasto({ gasto, viajes, viaje, dia = null }) {
+  const gastos = apuntarGasto(viaje.gastos, gasto);
+  await chrome.storage.local.set({ viajes: cambiarViaje(viajes, viaje.id, { gastos: dia ? cambiarDia(gastos, gasto.id, dia) : gastos }) });
   await chrome.storage.local.remove(["gastosViaje", "presupuestoViaje"]);
 }
 
@@ -847,8 +866,8 @@ async function sugerirGasto(texto, sugerir, actual) {
       pistaBarra(tr("barra.gastoPista"));
       return;
     }
-    const { gasto, viaje } = listo;
-    const que = [cifraGasto(gasto.cantidad, gasto.from), gasto.concepto || nombreCategoria(gasto.categoria)].join(" · ");
+    const { gasto, viaje, dia } = listo;
+    const que = [cifraGasto(gasto.cantidad, gasto.from), gasto.concepto || nombreCategoria(gasto.categoria), ...diaDelGastoBarra(dia)].join(" · ");
     const donde = viaje.nombre ? tr("barra.gastoEn", { viaje: viaje.nombre }) : tr("barra.gastoApunta");
     chrome.omnibox.setDefaultSuggestion({
       description: `${escaparXml(donde)} <match>${escaparXml(que)}</match>`
@@ -864,9 +883,9 @@ async function apuntarDesdeBarra(texto) {
   try {
     const listo = await prepararGasto(texto);
     if (!listo) return false;
-    const { gasto, viaje } = listo;
+    const { gasto, viaje, dia } = listo;
     await guardarGasto(listo);
-    const cuerpo = [gasto.concepto || nombreCategoria(gasto.categoria), cifraGasto(gasto.valor, gasto.to)].join(" · ");
+    const cuerpo = [gasto.concepto || nombreCategoria(gasto.categoria), cifraGasto(gasto.valor, gasto.to), ...diaDelGastoBarra(dia)].join(" · ");
     await chrome.notifications.create(`gasto:${viaje.id}:${gasto.id}`, {
       type: "basic",
       iconUrl: "icons/icon128.png",
