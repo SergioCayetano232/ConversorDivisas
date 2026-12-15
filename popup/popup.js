@@ -16341,7 +16341,18 @@ function bindEvents() {
   }
   el.gastosConcepto.addEventListener("keydown", onTeclaConcepto);
   el.gastosConcepto.addEventListener("focus", pintarFrecuentes);
-  el.gastosConcepto.addEventListener("blur", pintarFrecuentes);
+  // Si el foco se va porque estás pulsando otra cosa, espero a que sueltes: al
+  // esconderse suben las filas y el clic en la ✕ caía en la de al lado.
+  let pulsando = false;
+  document.addEventListener("pointerdown", () => { pulsando = true; }, true);
+  for (const fin of ["pointerup", "pointercancel"]) {
+    document.addEventListener(fin, () => {
+      pulsando = false;
+      // El clic llega después del pointerup.
+      setTimeout(pintarFrecuentes);
+    }, true);
+  }
+  el.gastosConcepto.addEventListener("blur", () => { if (!pulsando) pintarFrecuentes(); });
   // Mover el cursor no lanza input, y la sugerencia solo vale con él al final.
   el.gastosConcepto.addEventListener("keyup", (event) => {
     if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) pintarSugerencia(sugerenciaConcepto());
