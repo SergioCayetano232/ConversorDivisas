@@ -6792,6 +6792,101 @@ body::after {
   font-variant-numeric: tabular-nums;
 }
 
+/* Lo del viaje en pastillas, a lo ancho: en columna eran diez líneas y la lista
+   empezaba fuera de la pantalla. */
+.gastos__datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: var(--s-2);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.gastos__datos > :not([hidden], input) {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 20px;
+  max-width: 100%;
+  margin: 0;
+  padding: 1px 8px;
+  font-size: 10px;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-decoration: none;
+  background-color: var(--glass-light);
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 var(--sheen);
+  transition: color var(--fast) var(--ease), border-color var(--fast) var(--ease), background-color var(--fast) var(--ease),
+    translate var(--fast) var(--ease-spring);
+}
+
+.gastos__datos > button:hover,
+.gastos__datos > button[aria-expanded="true"] {
+  border-color: color-mix(in srgb, currentColor 45%, transparent);
+  background-color: color-mix(in srgb, currentColor 9%, transparent);
+}
+
+.gastos__datos > button:hover {
+  translate: 0 -1px;
+}
+
+.gastos__datos > button:focus-visible {
+  border-radius: 999px;
+}
+
+.gastos__datos > .gastos__personas {
+  padding: 0 4px;
+}
+
+/* Sin nada dentro, solo el icono: el nombre lo dice el rótulo al pasar. */
+.gastos__datos > :is(.gastos__tramo, .gastos__pendiente, .gastos__planeadas, .gastos__libreta).is-vacio:not([hidden]) {
+  justify-content: flex-start;
+  width: 26px;
+  padding: 1px 0 1px 6px;
+  overflow: hidden;
+  text-overflow: clip;
+}
+
+.presupuesto:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+.gastos__datos:not(.is-abierto) > .gastos__dato:not([hidden]) {
+  display: none;
+}
+
+/* Al abrirlos salen uno detrás de otro, desde el +. */
+.gastos__datos.is-abierto > .gastos__dato:not([hidden], input) {
+  animation: dato-sale 320ms var(--ease-spring) calc(var(--i, 0) * 28ms) backwards;
+}
+
+@keyframes dato-sale {
+  from { transform: translateX(-8px) scale(0.85); opacity: 0; }
+}
+
+.gastos__mas {
+  border-style: dashed !important;
+  border-color: var(--brass-dim) !important;
+  font: inherit;
+  font-weight: 700;
+  color: var(--brass);
+  cursor: pointer;
+}
+
+.gastos__mas:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gastos__datos.is-abierto > .gastos__dato:not([hidden], input) {
+    animation: none;
+  }
+}
+
 .gastos__lado {
   display: flex;
   flex-direction: column;

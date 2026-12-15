@@ -1019,31 +1019,6 @@
           </button>
           <span class="gastos__suma" id="gastos-suma" aria-live="polite" title="Doble clic para copiar el total" data-t-title="gastos.copiarTotal"></span>
           <span class="gastos__media" id="gastos-media" hidden></span>
-          <button class="gastos__casa" type="button" id="gastos-casa" hidden></button>
-          <input class="gastos__casa-campo" type="text" id="gastos-casa-campo" inputmode="decimal" autocomplete="off" spellcheck="false" hidden>
-          <span class="gastos__mismo-dia" id="gastos-mismo-dia" hidden>
-            <span class="mismo-dia__barras" aria-hidden="true"><span class="mismo-dia__barra mismo-dia__barra--antes"></span><span class="mismo-dia__barra mismo-dia__barra--ahora"></span></span>
-            <span class="mismo-dia__texto" id="gastos-mismo-dia-texto"></span>
-          </span>
-          <button class="gastos__comisiones" type="button" id="gastos-comisiones" aria-expanded="false" aria-controls="tarjetas-viaje" title="Lo que se ha quedado el banco con la tarjeta. Los gastos que no guardaron su comisión no cuentan" data-t-title="gastos.comisionesTitulo" hidden></button>
-          <span class="gastos__ahorro" id="gastos-ahorro" hidden></span>
-          <span class="gastos__taxfree" id="gastos-taxfree" hidden></span>
-          <span class="gastos__propinas" id="gastos-propinas" hidden><span class="gastos__propinas-mano" aria-hidden="true">🫴</span><span class="gastos__propinas-texto"></span></span>
-          <button class="gastos__vuelo" type="button" id="gastos-vuelo" hidden><svg class="gastos__vuelo-avion" viewBox="0 0 16 16" aria-hidden="true"><path d="M15 8c0-.6-.5-1-1.1-1H10L6.5 1.5H5L6.8 7H3.6L2.4 5.4H1.2L2 8l-.8 2.6h1.2L3.6 9h3.2L5 14.5h1.5L10 9h3.9c.6 0 1.1-.4 1.1-1z"/></svg><span class="gastos__vuelo-texto"></span></button>
-          <span class="gastos__nube" id="gastos-nube" hidden><svg class="nube" viewBox="0 0 20 18" aria-hidden="true"><path class="nube__gota" d="M7 13.2v1.6"/><path class="nube__gota" d="M10 13.2v1.6"/><path class="nube__gota" d="M13 13.2v1.6"/><path class="nube__rayo" d="M10.8 11.2 8.6 14.6h2.1l-1 3 3.1-4.2h-2.1l1.2-2.2z"/><path class="nube__cuerpo" d="M5.6 11.5h8.8a3.3 3.3 0 0 0 .3-6.6A4.4 4.4 0 0 0 6.4 5.6a3 3 0 0 0-.8 5.9z"/></svg><span class="gastos__nube-texto"></span></span>
-          <span class="gastos__cambio" id="gastos-cambio" hidden></span>
-          <button class="gastos__efectivo" type="button" id="gastos-efectivo" aria-expanded="false" aria-controls="cajero" hidden></button>
-          <button class="gastos__efectivo gastos__tramo" type="button" id="gastos-tramo" aria-expanded="false" aria-controls="tramos" hidden></button>
-          <button class="gastos__efectivo gastos__pendiente" type="button" id="gastos-pendiente" aria-expanded="false" aria-controls="pendientes" hidden></button>
-          <button class="gastos__efectivo gastos__planeadas" type="button" id="gastos-planeadas" aria-expanded="false" aria-controls="planeadas" hidden></button>
-          <button class="gastos__efectivo gastos__libreta" type="button" id="gastos-libreta" aria-expanded="false" aria-controls="libreta" hidden></button>
-          <button class="gastos__efectivo gastos__empresa" type="button" id="gastos-empresa" aria-expanded="false" aria-controls="empresa" hidden></button>
-          <span class="gastos__personas" id="gastos-personas" hidden>
-            <button class="gastos__paso" type="button" id="personas-menos" aria-label="Uno menos" data-t-aria-label="cuenta.menos">−</button>
-            <span class="gastos__gente" id="personas-n" aria-live="polite"></span>
-            <button class="gastos__paso" type="button" id="personas-mas" aria-label="Uno más" data-t-aria-label="cuenta.mas">+</button>
-            <button class="gastos__cabeza" type="button" id="personas-cabeza" aria-expanded="false" aria-controls="gente"></button>
-          </span>
         </div>
         <div class="gastos__lado">
           <span class="gastos__arriba">
@@ -1094,6 +1069,35 @@
             </span>
           </div>
         </div>
+      </div>
+      <div class="gastos__datos" id="gastos-datos">
+        <span class="gastos__personas" id="gastos-personas" hidden>
+          <button class="gastos__paso" type="button" id="personas-menos" aria-label="Uno menos" data-t-aria-label="cuenta.menos">−</button>
+          <span class="gastos__gente" id="personas-n" aria-live="polite"></span>
+          <button class="gastos__paso" type="button" id="personas-mas" aria-label="Uno más" data-t-aria-label="cuenta.mas">+</button>
+          <button class="gastos__cabeza" type="button" id="personas-cabeza" aria-expanded="false" aria-controls="gente"></button>
+        </span>
+        <button class="gastos__mas" type="button" id="gastos-mas" aria-expanded="false" aria-controls="gastos-datos" hidden></button>
+        <button class="gastos__efectivo gastos__tramo" type="button" id="gastos-tramo" aria-expanded="false" aria-controls="tramos" hidden></button>
+        <button class="gastos__efectivo gastos__pendiente" type="button" id="gastos-pendiente" aria-expanded="false" aria-controls="pendientes" hidden></button>
+        <button class="gastos__efectivo gastos__planeadas" type="button" id="gastos-planeadas" aria-expanded="false" aria-controls="planeadas" hidden></button>
+        <button class="gastos__efectivo gastos__libreta" type="button" id="gastos-libreta" aria-expanded="false" aria-controls="libreta" hidden></button>
+        <button class="gastos__efectivo gastos__empresa" type="button" id="gastos-empresa" aria-expanded="false" aria-controls="empresa" hidden></button>
+        <button class="gastos__efectivo" type="button" id="gastos-efectivo" aria-expanded="false" aria-controls="cajero" hidden></button>
+        <button class="presupuesto__anadir" type="button" id="presupuesto-anadir" data-t="presupuesto.anadir" title="Ponte un presupuesto y te digo cuánto te queda al día" data-t-title="presupuesto.anadirTitulo">presupuesto</button>
+        <button class="gastos__dato gastos__comisiones" type="button" id="gastos-comisiones" aria-expanded="false" aria-controls="tarjetas-viaje" title="Lo que se ha quedado el banco con la tarjeta. Los gastos que no guardaron su comisión no cuentan" data-t-title="gastos.comisionesTitulo" hidden></button>
+        <span class="gastos__dato gastos__ahorro" id="gastos-ahorro" hidden></span>
+        <span class="gastos__dato gastos__cambio" id="gastos-cambio" hidden></span>
+        <span class="gastos__dato gastos__mismo-dia" id="gastos-mismo-dia" hidden>
+          <span class="mismo-dia__barras" aria-hidden="true"><span class="mismo-dia__barra mismo-dia__barra--antes"></span><span class="mismo-dia__barra mismo-dia__barra--ahora"></span></span>
+          <span class="mismo-dia__texto" id="gastos-mismo-dia-texto"></span>
+        </span>
+        <span class="gastos__dato gastos__taxfree" id="gastos-taxfree" hidden></span>
+        <span class="gastos__dato gastos__propinas" id="gastos-propinas" hidden><span class="gastos__propinas-mano" aria-hidden="true">🫴</span><span class="gastos__propinas-texto"></span></span>
+        <button class="gastos__dato gastos__vuelo" type="button" id="gastos-vuelo" hidden><svg class="gastos__vuelo-avion" viewBox="0 0 16 16" aria-hidden="true"><path d="M15 8c0-.6-.5-1-1.1-1H10L6.5 1.5H5L6.8 7H3.6L2.4 5.4H1.2L2 8l-.8 2.6h1.2L3.6 9h3.2L5 14.5h1.5L10 9h3.9c.6 0 1.1-.4 1.1-1z"/></svg><span class="gastos__vuelo-texto"></span></button>
+        <span class="gastos__dato gastos__nube" id="gastos-nube" hidden><svg class="nube" viewBox="0 0 20 18" aria-hidden="true"><path class="nube__gota" d="M7 13.2v1.6"/><path class="nube__gota" d="M10 13.2v1.6"/><path class="nube__gota" d="M13 13.2v1.6"/><path class="nube__rayo" d="M10.8 11.2 8.6 14.6h2.1l-1 3 3.1-4.2h-2.1l1.2-2.2z"/><path class="nube__cuerpo" d="M5.6 11.5h8.8a3.3 3.3 0 0 0 .3-6.6A4.4 4.4 0 0 0 6.4 5.6a3 3 0 0 0-.8 5.9z"/></svg><span class="gastos__nube-texto"></span></span>
+        <button class="gastos__dato gastos__casa" type="button" id="gastos-casa" hidden></button>
+        <input class="gastos__dato gastos__casa-campo" type="text" id="gastos-casa-campo" inputmode="decimal" autocomplete="off" spellcheck="false" hidden>
       </div>
       <div class="viajes" id="viajes" role="group" aria-label="Tus viajes" data-t-aria-label="viajes" hidden>
         <ul class="viajes__lista" id="viajes-lista"></ul>
@@ -1363,7 +1367,6 @@ Wifi: Sakura_Guest / sakura2026" data-t-placeholder="libreta.pista" aria-label="
         </label>
       </div>
       <div class="presupuesto" id="presupuesto">
-        <button class="presupuesto__anadir" type="button" id="presupuesto-anadir" data-t="presupuesto.anadir" title="Ponte un presupuesto y te digo cuánto te queda al día" data-t-title="presupuesto.anadirTitulo">presupuesto</button>
         <button class="presupuesto__ver" type="button" id="presupuesto-ver" hidden>
           <span class="presupuesto__barra" aria-hidden="true"><span class="presupuesto__lleno" id="presupuesto-lleno"></span><span class="presupuesto__hoy" id="presupuesto-hoy" hidden></span><span class="presupuesto__ritmo" id="presupuesto-ritmo"></span><span class="presupuesto__pendiente" id="presupuesto-pendiente"></span><span class="presupuesto__esto" id="presupuesto-esto"></span></span>
           <span class="presupuesto__fila">

@@ -205,6 +205,8 @@ const el = {
   cajeroGratisDia: document.getElementById("cajero-gratis-dia"),
   cajeroGratisAviso: document.getElementById("cajero-gratis-aviso"),
   gastosPersonas: document.getElementById("gastos-personas"),
+  gastosDatos: document.getElementById("gastos-datos"),
+  gastosMas: document.getElementById("gastos-mas"),
   personasMenos: document.getElementById("personas-menos"),
   personasN: document.getElementById("personas-n"),
   personasMas: document.getElementById("personas-mas"),
@@ -780,6 +782,7 @@ const RECUERDO_KEY = "recuerdoVisto";
 const NIEVE_KEY = "nieveVista";
 const AL_REVES_KEY = "tasaAlReves";
 const DISCRETO_KEY = "gastosDiscretos";
+const DATOS_KEY = "gastosDatos";
 const CANTIDAD_KEY = "ultimaCantidad";
 // Lo que tardo en dar por buena una cantidad: mientras escribes "1", "12",
 // "125" no quiero tres entradas, solo la última.
@@ -981,6 +984,33 @@ async function onDiscreto() {
     await chrome.storage.local.set({ [DISCRETO_KEY]: discreto });
   } catch (error) {
     console.warn("No se pudo guardar el modo discreto", error);
+  }
+}
+
+let datosAbiertos = false;
+
+// Lo que solo informa va detrás del +N: todo a la vez dejaba la lista fuera de
+// la pantalla.
+function pintarMasDatos() {
+  const datos = [...el.gastosDatos.querySelectorAll(".gastos__dato:not([hidden], input)")];
+  // Solo si cambia: volver a poner hidden despierta al observador y no para nunca.
+  if (el.gastosMas.hidden !== (datos.length === 0)) el.gastosMas.hidden = datos.length === 0;
+  el.gastosDatos.classList.toggle("is-abierto", datosAbiertos);
+  el.gastosMas.setAttribute("aria-expanded", String(datosAbiertos));
+  const texto = datosAbiertos ? tr("datos.menos") : `+${datos.length}`;
+  if (el.gastosMas.textContent !== texto) el.gastosMas.textContent = texto;
+  el.gastosMas.title = tr(datosAbiertos ? "datos.cerrar" : "datos.abrir");
+  el.gastosMas.setAttribute("aria-label", el.gastosMas.title);
+  datos.forEach((nodo, i) => nodo.style.setProperty("--i", i));
+}
+
+async function onMasDatos() {
+  datosAbiertos = !datosAbiertos;
+  pintarMasDatos();
+  try {
+    await chrome.storage.local.set({ [DATOS_KEY]: datosAbiertos });
+  } catch (error) {
+    console.warn("No se pudo guardar si quieres ver todos los datos", error);
   }
 }
 
@@ -16489,6 +16519,10 @@ function bindEvents() {
   el.buscarCampo.addEventListener("keydown", onTeclaBuscar);
   // Las filas vuelven a entrar en cascada: así se ve que se han recolocado.
   el.gastosDiscreto.addEventListener("click", onDiscreto);
+  el.gastosMas.addEventListener("click", onMasDatos);
+  // Cada dato se pinta por su lado (el vuelo, la nube, lo de casa), así que
+  // miro cuáles aparecen en vez de avisar desde todos.
+  new MutationObserver(pintarMasDatos).observe(el.gastosDatos, { subtree: true, attributeFilter: ["hidden"] });
   el.gastosOrdenar.addEventListener("click", () => {
     ordenado = ordenado === "caro" ? "barato" : ordenado ? false : "caro";
     cascadaGastos = true;
@@ -16718,6 +16752,10 @@ async function init() {
   ]);
   discreto = discretoGuardado;
   pintarDiscreto();
+  chrome.storage.local.get(DATOS_KEY).then((guardado) => {
+    datosAbiertos = guardado[DATOS_KEY] === true;
+    pintarMasDatos();
+  }).catch((error) => console.warn("No se pudo leer si quieres ver todos los datos", error));
   cargarSonido().then((guardado) => {
     sonido = guardado;
     pintarSonido();
