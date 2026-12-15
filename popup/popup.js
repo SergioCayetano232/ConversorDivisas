@@ -15450,6 +15450,8 @@ function crearRotulo() {
   rotuloVigia = new MutationObserver(() => {
     if (!rotuloDe?.hasAttribute("title")) return;
     rotuloTexto = rotuloDe.title;
+    // Se ha quedado sin nada que decir: fuera, que si no queda un globo vacío.
+    if (!rotuloTexto.trim()) return soltarRotulo();
     rotuloDe.removeAttribute("title");
     if (!rotulo.hidden) rotulo.textContent = rotuloTexto;
   });
