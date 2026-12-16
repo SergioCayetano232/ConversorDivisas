@@ -733,6 +733,38 @@ function enchufeDe(alli, aqui) {
   };
 }
 
+// Cada tipo visto de frente, en un cuadro de 28: ["o", x, y, radio] las patas
+// redondas y ["r", x, y, ancho, alto, giro] las planas, por su centro.
+const REDONDAS = [["o", 9, 14, 2], ["o", 19, 14, 2]];
+const PLANAS = [["r", 10, 12, 2, 7, 0], ["r", 18, 12, 2, 7, 0]];
+const PATAS = {
+  A: PLANAS,
+  B: [...PLANAS, ["o", 14, 20, 2]],
+  C: REDONDAS,
+  D: [["o", 14, 8, 2.6], ["o", 8.5, 18, 2], ["o", 19.5, 18, 2]],
+  E: [...REDONDAS, ["o", 14, 7.5, 1.8]],
+  F: [...REDONDAS, ["r", 14, 5, 5, 2, 0], ["r", 14, 23, 5, 2, 0]],
+  G: [["r", 14, 8, 2.6, 6, 0], ["r", 8.5, 18.5, 5.5, 2.6, 0], ["r", 19.5, 18.5, 5.5, 2.6, 0]],
+  H: [["o", 9, 11, 2], ["o", 19, 11, 2], ["o", 14, 19, 2]],
+  I: [["r", 9.5, 11, 2, 7, 30], ["r", 18.5, 11, 2, 7, -30], ["r", 14, 20, 2, 6, 0]],
+  J: [...REDONDAS, ["o", 14, 18.5, 2]],
+  K: [...REDONDAS, ["r", 14, 20, 5, 3, 0]],
+  L: [["o", 14, 7.5, 2], ["o", 14, 14, 2], ["o", 14, 20.5, 2]],
+  M: [["o", 14, 7.5, 3.2], ["o", 8, 18.5, 2.7], ["o", 20, 18.5, 2.7]],
+  N: [...REDONDAS, ["o", 14, 16.8, 2]],
+  O: [["o", 9, 11, 2], ["o", 19, 11, 2], ["o", 14, 18.5, 2]],
+};
+
+// Qué dos dibujar: si comparten alguno, ese en los dos lados; si no, el más
+// corriente de cada uno, que va el primero. Sin nada que comparar, nada.
+function escenaEnchufe(alli, aqui) {
+  const e = enchufeDe(alli, aqui);
+  if (!e || e.entra === null) return null;
+  const tuyos = [...ENCHUFES[aqui][0]];
+  const comun = tuyos.find((t) => e.tipos.includes(t));
+  return { tuyo: comun ?? tuyos[0], suyo: comun ?? e.tipos[0], tuyos, suyos: e.tipos, entra: e.entra, voltios: e.voltios };
+}
+
 // "cd emergencias jpy": a qué número llamar allí. Con el euro, el 112 vale en
 // toda la zona. En Australia y Sudáfrica el 112 solo va desde el móvil.
 const EMERGENCIAS = {

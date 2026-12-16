@@ -262,6 +262,7 @@ const el = {
   maletaCuenta: document.getElementById("maleta-cuenta"),
   maletaTitulo: document.getElementById("maleta-titulo"),
   maletaLista: document.getElementById("maleta-lista"),
+  maletaEnchufe: document.getElementById("maleta-enchufe"),
   maletaPie: document.getElementById("maleta-pie"),
   maletaForm: document.getElementById("maleta-form"),
   maletaCampo: document.getElementById("maleta-campo"),
@@ -8991,7 +8992,38 @@ function pintarMaletaBoton() {
   el.maletaAbrir.setAttribute("aria-label", `${tr("maleta.abrir")}: ${tr("maleta.cuenta", { hechas, total })}`);
 }
 
+// Las patas de un tipo: en la clavija son metal y en la pared, agujeros.
+const patasSvg = (tipo) => PATAS[tipo].map(([forma, x, y, a, b, giro]) => (forma === "o"
+  ? `<circle cx="${x}" cy="${y}" r="${a}"/>`
+  : `<rect x="${x - a / 2}" y="${y - b / 2}" width="${a}" height="${b}" rx="0.6" transform="rotate(${giro} ${x} ${y})"/>`)).join("");
+
+// El tuyo prueba a entrar en el de allí. Con el adaptador ya marcado, va en medio.
+function pintarEnchufe(destino) {
+  const e = escenaEnchufe(destino, presupuesto?.to);
+  el.maletaEnchufe.hidden = !e;
+  if (!e) return;
+  const conAdaptador = !e.entra && leerListo(viajeActivo(viajes).listo).includes("adaptador");
+  const clave = `${destino}:${presupuesto.to}:${conAdaptador}:${idiomaActual()}`;
+  if (el.maletaEnchufe.dataset.clave === clave) return;
+  el.maletaEnchufe.dataset.clave = clave;
+  el.maletaEnchufe.dataset.como = e.entra ? "entra" : conAdaptador ? "adaptador" : "rebota";
+  const cara = (clase, x, tipo) => `<g class="${clase}"><g transform="translate(${x} 4)">`
+    + `${clase === "toma__tuya" ? '<path class="toma__cable" d="M1 14H-100"/>' : ""}<rect class="toma__cara" x="1" y="1" width="26" height="26" rx="8"/><g class="toma__patas">${patasSvg(tipo)}</g></g></g>`;
+  el.maletaEnchufe.innerHTML = `<svg class="toma__dibujo" viewBox="0 0 112 36" aria-hidden="true">${
+    cara("toma__suya", 80, e.suyo)}${conAdaptador ? cara("toma__adaptador", 52, e.tuyo) : ""}${cara("toma__tuya", 14, e.tuyo)}</svg>`;
+  const texto = document.createElement("span");
+  texto.className = "toma__texto";
+  const veredicto = document.createElement("strong");
+  veredicto.textContent = tr(e.entra ? "enchufe.entra" : conAdaptador ? "enchufe.conAdaptador" : "enchufe.adaptador");
+  const tipos = document.createElement("span");
+  tipos.textContent = tr("enchufe.tipos", { tuyos: e.tuyos.join("/"), suyos: e.suyos.join("/"), voltios: e.voltios.join("/") });
+  texto.append(veredicto, tipos);
+  el.maletaEnchufe.append(texto);
+  restartAnimation(el.maletaEnchufe, "is-probando");
+}
+
 function pintarMaleta({ destino, cosas }) {
+  pintarEnchufe(destino);
   const listo = new Set(leerListo(viajeActivo(viajes).listo));
   const pais = nombreDeDestino(destino) || `${banderaDivisa(destino)} ${nombreDe(destino)}`;
   el.maletaTitulo.textContent = tr("maleta.titulo", { destino: pais });
@@ -9048,6 +9080,7 @@ function onMarcarMaleta(event) {
   if (caja.checked) restartAnimation(li, "is-marcada");
   else li.classList.remove("is-marcada");
   pintarMaletaBoton();
+  if (clave === "adaptador") pintarEnchufe(maleta.destino);
   // Las mías llevan la marca dentro, así que hay que volver a pedirlas.
   if (pintarPieMaleta(cosasMaleta().cosas) && antes.hechas < antes.total) restartAnimation(el.maletaPie, "is-fiesta");
 }
@@ -9093,6 +9126,8 @@ function onQuitarCosaMia(id, fila) {
 function abrirMaleta() {
   const maleta = cosasMaleta();
   if (!maleta) return;
+  // Que vuelva a probar cada vez que la abres.
+  delete el.maletaEnchufe.dataset.clave;
   cerrarViajes();
   cerrarCajero();
   cerrarTramos();
@@ -16773,6 +16808,7 @@ function bindEvents() {
   el.gastosCasaCampo.addEventListener("blur", () => dejarCasa(true));
   el.maletaAbrir.addEventListener("click", () => (el.maleta.hidden ? abrirMaleta() : cerrarMaleta()));
   el.maletaLista.addEventListener("change", onMarcarMaleta);
+  el.maletaEnchufe.addEventListener("click", () => restartAnimation(el.maletaEnchufe, "is-probando"));
   el.maletaForm.addEventListener("submit", onMeterEnMaleta);
   el.curvaSvg.addEventListener("pointermove", (event) => {
     const caja = el.curvaSvg.getBoundingClientRect();

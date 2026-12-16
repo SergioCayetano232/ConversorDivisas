@@ -81,3 +81,13 @@ test("divisa que no conozco, nada", () => {
   assert.equal(enchufeDe("XYZ", "EUR"), null);
   assert.equal(textoEnchufe(null), "");
 });
+
+test("qué dos enchufes se dibujan en la maleta", () => {
+  const { escenaEnchufe, PATAS, CURRENCIES, enchufeDe: de } = require("../logica.js");
+  const corta = (a, b) => { const e = escenaEnchufe(a, b); return e && [e.tuyo, e.suyo, e.entra]; };
+  assert.deepEqual(corta("JPY", "EUR"), ["C", "A", false]);
+  assert.deepEqual(corta("CNY", "EUR"), ["C", "C", true], "el que comparten, aunque no sea el primero");
+  assert.deepEqual(corta("EUR", "GBP"), ["G", "C", false]);
+  assert.equal(corta("EUR", "EUR"), null, "en casa no hay nada que probar");
+  for (const { code } of CURRENCIES) for (const t of de(code, "EUR")?.tipos ?? []) assert.ok(PATAS[t], `${code} ${t}`);
+});

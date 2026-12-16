@@ -12250,6 +12250,146 @@ button.tramos__dia.is-sin:focus-visible {
   border-color: color-mix(in srgb, var(--jade) 45%, transparent);
 }
 
+/* Tu clavija y la toma de allí, de frente. La tuya prueba: entra o rebota. */
+.toma {
+  --tono: var(--cinnabar);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 4px 8px 4px 0;
+  overflow: hidden;
+  background: var(--slate);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-sm);
+  corner-shape: var(--forma);
+  font: inherit;
+  text-align: left;
+  color: var(--mist);
+  cursor: pointer;
+  transition: border-color var(--fast) var(--ease);
+}
+
+.toma[hidden] {
+  display: none;
+}
+
+.toma:is([data-como="entra"], [data-como="adaptador"]) {
+  --tono: var(--jade);
+}
+
+.toma:is(:hover, :focus-visible) {
+  border-color: color-mix(in srgb, var(--tono) 55%, transparent);
+  outline: none;
+}
+
+.toma__dibujo {
+  flex-shrink: 0;
+  width: 112px;
+  height: 36px;
+}
+
+.toma__cara {
+  fill: color-mix(in srgb, var(--mist) 9%, var(--graphite));
+  stroke: var(--muted);
+  stroke-width: 1.2;
+}
+
+.toma__suya .toma__patas {
+  fill: var(--mist);
+  opacity: 0.75;
+}
+
+.toma__tuya .toma__cara,
+.toma__adaptador .toma__cara {
+  fill: color-mix(in srgb, var(--brass) 16%, var(--graphite));
+  stroke: var(--brass);
+}
+
+.toma__adaptador .toma__cara {
+  stroke-dasharray: 3 2;
+}
+
+.toma__patas {
+  fill: var(--brass);
+}
+
+.toma__cable {
+  fill: none;
+  stroke: var(--brass);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+/* Donde se queda: dentro, pegada al adaptador o a medio camino. */
+.toma[data-como="entra"] .toma__tuya {
+  transform: translateX(66px);
+}
+
+.toma[data-como="adaptador"] .toma__tuya {
+  transform: translateX(11px);
+}
+
+.toma[data-como="entra"] .toma__cara,
+.toma[data-como="adaptador"] .toma__cara {
+  stroke: var(--jade);
+}
+
+.toma.is-probando .toma__tuya {
+  animation: toma-entra 900ms var(--ease-spring) 200ms backwards;
+}
+
+.toma.is-probando[data-como="rebota"] .toma__tuya {
+  animation: toma-rebota 1500ms var(--ease-out) 200ms;
+}
+
+.toma.is-probando .toma__adaptador {
+  animation: toma-cae 420ms var(--ease-spring) backwards;
+}
+
+.toma.is-probando[data-como="rebota"] .toma__suya .toma__cara {
+  animation: toma-golpe 1500ms var(--ease-out) 200ms;
+}
+
+@keyframes toma-entra {
+  from { transform: none; }
+}
+
+@keyframes toma-cae {
+  from {
+    transform: translateY(-34px);
+  }
+}
+
+/* Dos intentos, el segundo con más ganas, y se da por vencida. */
+@keyframes toma-rebota {
+  22% { transform: translateX(38px); }
+  40% { transform: translateX(14px); }
+  56% { transform: translateX(39px); }
+  74% { transform: translateX(-5px); }
+}
+
+@keyframes toma-golpe {
+  0%, 18%, 42%, 52% { stroke: var(--muted); }
+  24%, 58% { stroke: var(--cinnabar); }
+}
+
+.toma__texto {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  font-size: 9.5px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+.toma__texto strong {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--tono);
+}
+
 .maleta__lista {
   display: grid;
   gap: 2px;
