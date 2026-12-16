@@ -1,6 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { diasHasta, leerPresupuesto, estadoPresupuesto, diaDelViaje, hastaCuandoLlega, aroDelIcono, pasosDelAro, leerViajes } = require("../logica.js");
+const { diasHasta, leerPresupuesto, estadoPresupuesto, frasesPresupuesto, diaDelViaje, hastaCuandoLlega, aroDelIcono, pasosDelAro, leerViajes } = require("../logica.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 const gasto = (valor, to = "EUR") => ({ id: String(valor), from: "USD", to, cantidad: valor, valor, concepto: "", cuando: 0 });
 const cerca = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`);
@@ -157,4 +158,16 @@ test("al subir corre en unos fotogramas que frenan; al bajar, salta", () => {
   assert.ok(pasos[1] - pasos[0] > pasos[5] - pasos[4], "frena al final");
   assert.deepEqual(pasosDelAro(0.8, 0.3), [0.3]);
   assert.deepEqual(pasosDelAro(null, 0.5), [0.5]);
+});
+
+test("lo que queda, de la frase larga a la corta", () => {
+  ponerIdioma("es");
+  const estado = { queda: 1754.66, porDia: 104.53 };
+  assert.deepEqual(frasesPresupuesto(estado, "EUR"), [
+    "Te quedan 1.754,66 EUR · 104,53 al día", "Quedan 1.754,66 EUR · 104,53/día", "Quedan 1.755 EUR · 105/día",
+  ]);
+  assert.deepEqual(frasesPresupuesto({ ...estado, porDia: null }, "EUR").at(-1), "Quedan 1.755 EUR", "sin lo de al día si ya acabó");
+  assert.deepEqual(frasesPresupuesto(estado, "EUR", { llega: "18 dic" }), ["Quedan 1.754,66 · llega al 18 dic", "Quedan 1.755 · llega al 18 dic"]);
+  assert.deepEqual(frasesPresupuesto(estado, "EUR", { alli: true }), ["Quedan 1.754,66", "Quedan 1.755", "1.755 EUR"], "lo de allí va en su sitio");
+  assert.equal(frasesPresupuesto({ queda: -12.5, porDia: null }, "EUR")[0], "Te has pasado 12,50 EUR");
 });

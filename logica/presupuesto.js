@@ -224,6 +224,22 @@ function viajeParaCelebrar(viaje, celebrados, hoyIso = hoy()) {
   return { sobra: estado.queda, to: presupuesto.to };
 }
 
+// Lo que queda, de la frase más larga a la más corta: el popup pone la primera
+// que le quepa. Con la fecha o lo de allí al lado, sin divisa, que ya sale en el total.
+function frasesPresupuesto({ queda, porDia }, to, { llega = null, alli = false } = {}) {
+  const dos = (n) => numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+  const cero = (n) => numeros({ maximumFractionDigits: 0 }).format(n);
+  if (queda < 0) return [dos, cero].map((f) => tr("presupuesto.pasado", { pasado: `${f(-queda)} ${to}` }));
+  if (llega) return [dos, cero].map((f) => `${tr("presupuesto.quedaCorto", { queda: f(queda) })} · ${tr("presupuesto.llega", { fecha: llega })}`);
+  if (alli) return [...[dos, cero].map((f) => tr("presupuesto.quedaCorto", { queda: f(queda) })), `${cero(queda)} ${to}`];
+  const frase = (clave, claveDia, f) => [tr(clave, { queda: `${f(queda)} ${to}` }), ...(porDia === null ? [] : [tr(claveDia, { porDia: f(porDia) })])].join(" · ");
+  return [
+    frase("presupuesto.queda", "presupuesto.alDia", dos),
+    frase("presupuesto.quedaCorto", "presupuesto.alDiaCorto", dos),
+    frase("presupuesto.quedaCorto", "presupuesto.alDiaCorto", cero),
+  ];
+}
+
 // Por debajo de un céntimo es que lo has clavado.
 const textoCelebrar = ({ sobra, to }) => (sobra < 0.01
   ? tr("fin.clavado")

@@ -9723,6 +9723,19 @@ function onTeclaBuscar(event) {
   pintarGastos();
 }
 
+// Lo que queda, en todas sus medidas, de la más larga a la más corta.
+let frasesQueda = [];
+
+function ajustarFraseQueda() {
+  const nodo = el.presupuestoTexto;
+  for (const frase of frasesQueda) {
+    nodo.textContent = frase;
+    if (nodo.scrollWidth <= nodo.clientWidth) break;
+  }
+  // Si va la corta, la entera al pasar el ratón.
+  nodo.title = nodo.textContent === frasesQueda[0] ? "" : frasesQueda[0] ?? "";
+}
+
 function pintarPresupuesto() {
   const { pendientes } = viajeActivo(viajes);
   const estado = estadoPresupuesto(presupuesto, gastos, hoy(), pendientes);
@@ -9742,14 +9755,7 @@ function pintarPresupuesto() {
   // Y "Quedan" a secas y sin divisa, que si no la fecha no cabe.
   const llega = hastaCuandoLlega(presupuesto, gastos, hoy(), pendientes);
   const alli = llega ? pintarAlDiaAlli(null) : pintarAlDiaAlli(estado.porDia);
-  const partes = estado.queda < 0
-    ? [tr("presupuesto.pasado", { pasado: dinero(-estado.queda) })]
-    : llega || alli
-      ? [tr("presupuesto.quedaCorto", { queda: nf.format(estado.queda) })]
-      : [tr("presupuesto.queda", { queda: dinero(estado.queda) })];
-  if (llega) partes.push(tr("presupuesto.llega", { fecha: fechaCorta(llega) }));
-  else if (estado.porDia !== null && !alli) partes.push(tr("presupuesto.alDia", { porDia: nf.format(estado.porDia) }));
-  el.presupuestoTexto.textContent = partes.join(" · ");
+  frasesQueda = frasesPresupuesto(estado, presupuesto.to, { llega: llega && fechaCorta(llega), alli: Boolean(alli) });
   // Antes de salir, el hueco del "Día 3/7" es para la cuenta atrás.
   const falta = dia ? null : cuentaAtras(presupuesto);
   el.presupuestoDia.hidden = !dia && falta === null;
@@ -9760,6 +9766,8 @@ function pintarPresupuesto() {
     if (el.presupuestoDia.textContent !== texto) restartAnimation(el.presupuestoDia, "is-despega");
     el.presupuestoDia.textContent = texto;
   }
+  // Después del "Día 3/7", que es quien le quita el sitio.
+  ajustarFraseQueda();
   el.presupuestoVer.title = tr("presupuesto.titulo", {
     gastado: nf.format(estado.gastado), importe: dinero(presupuesto.importe), fecha: fechaLarga(presupuesto.hasta),
   });
@@ -9786,7 +9794,7 @@ function pintarPresupuesto() {
   pintarLoDeHoy();
   const racha = pintarRacha();
   if (racha) el.presupuestoVer.title += `\n${racha}`;
-  const leido = !el.presupuestoDia.hidden ? `${el.presupuestoDia.textContent}. ${el.presupuestoTexto.textContent}` : el.presupuestoTexto.textContent;
+  const leido = !el.presupuestoDia.hidden ? `${el.presupuestoDia.textContent}. ${frasesQueda[0]}` : frasesQueda[0];
   el.presupuestoVer.setAttribute("aria-label", `${leido}. ${el.presupuestoVer.title}`);
   el.presupuestoLleno.style.width = `${Math.min(estado.fraccion, 1) * 100}%`;
   // Detrás de lo gastado, una sombra hasta donde llegarías al acabar.
@@ -16537,6 +16545,8 @@ function bindEvents() {
   el.gastosVaciar.addEventListener("click", onVaciarGastos);
   el.deshacerBoton.addEventListener("click", onDeshacer);
   el.sueltoDeshacerBoton.addEventListener("click", onDeshacerSuelto);
+  // Al estirar el panel lateral cabe la larga.
+  new ResizeObserver(ajustarFraseQueda).observe(el.presupuestoVer);
   el.sueltoDeshacerTiempo.addEventListener("animationend", olvidarSuelto);
   el.sueltoDeshacer.addEventListener("animationend", (event) => {
     if (event.target === el.sueltoDeshacer && el.sueltoDeshacer.classList.contains("is-saliendo")) {
