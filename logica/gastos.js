@@ -1280,6 +1280,15 @@ function devolverGasto(lista, gasto, indice) {
   return copia.slice(0, GASTOS_MAX);
 }
 
+// Lo mismo para lo que no es un gasto: avisos, tramos, compras… Si en esos
+// segundos le han quitado el sitio, devuelve la misma lista y no entra.
+function devolverSuelto(lista, cosa, indice, { max = Infinity, choca = () => false } = {}) {
+  if (!cosa || lista.length >= max || lista.some((c) => c.id === cosa.id || choca(c))) return lista;
+  const copia = [...lista];
+  copia.splice(Math.min(Math.max(indice, 0), copia.length) || 0, 0, cosa);
+  return copia;
+}
+
 // Deshacer lo que cambiaste al pulsar el concepto: vuelve el gasto como era al
 // abrirlo. Si entretanto lo quitaste, no lo resucito.
 function deshacerEdicion(lista, antes) {

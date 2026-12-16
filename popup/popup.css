@@ -5686,6 +5686,28 @@ body::after {
   margin-top: 4px;
 }
 
+/* El que va de una lista a otra: suscripciones, avisos, tramos, compras… */
+.deshacer--suelto {
+  margin: 4px 0;
+}
+
+/* Los avisos van con la altura justa y se lo comerían. */
+.avisos:has(> .deshacer--suelto:not([hidden])) {
+  height: auto;
+}
+
+.suelto-vuelve {
+  animation: suelto-vuelve var(--slow) var(--ease-spring);
+}
+
+@keyframes suelto-vuelve {
+  from {
+    opacity: 0;
+    transform: translateX(-14px) scale(0.96);
+    box-shadow: 0 0 0 2px var(--brass), 0 0 18px var(--brass-glow);
+  }
+}
+
 .deshacer.is-mal {
   animation: shake 360ms var(--ease);
 }

@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const {
-  GASTOS_MAX, CONCEPTO_MAX, crearGasto, leerGastos, efectivoQueda, apuntarGasto, quitarGasto, cambiarConcepto, cambiarImporte, puedeCobrado, margenCobrado, cobradoDeVerdad,deshacerEdicion, fraseEdicion, cambiarDia, cambiarNota, partirPago, apuntarPartido, valorarGasto, loQueValio, resumenParaCompartir, buscarGastos, etiquetasDe, etiquetasDelViaje, trozosEtiquetas, repetirGasto, devolverGasto, devolverTodos, sumarPorDivisa, gastosPorDia, mediaPorDia, nombreDia, comisionesPagadas, pagadoEnEfectivo, gastadoHoy,
+  GASTOS_MAX, CONCEPTO_MAX, crearGasto, leerGastos, efectivoQueda, apuntarGasto, quitarGasto, cambiarConcepto, cambiarImporte, puedeCobrado, margenCobrado, cobradoDeVerdad,deshacerEdicion, fraseEdicion, cambiarDia, cambiarNota, partirPago, apuntarPartido, valorarGasto, loQueValio, resumenParaCompartir, buscarGastos, etiquetasDe, etiquetasDelViaje, trozosEtiquetas, repetirGasto, devolverSuelto, devolverGasto, devolverTodos, sumarPorDivisa, gastosPorDia, mediaPorDia, nombreDia, comisionesPagadas, pagadoEnEfectivo, gastadoHoy,
 } = require("../logica.js");
 
 const hora = (dia, h = 12) => new Date(...dia.split("-").map((n, i) => (i === 1 ? n - 1 : Number(n))), h).getTime();
@@ -522,4 +522,21 @@ test("al cambiarle el importe deja de ser lo cobrado; y se guarda y se lee", () 
   assert.equal(cambiado.cobrado, undefined);
   assert.equal(leerGastos(JSON.parse(JSON.stringify(cobrado)))[0].cobrado, true);
   assert.equal(leerGastos([{ ...conTarjeta(), cobrado: "sí" }])[0].cobrado, undefined);
+});
+
+test("lo suelto vuelve a su sitio al deshacer", () => {
+  const lista = [{ id: "a" }, { id: "b" }, { id: "c" }];
+  const sin = (id) => lista.filter((c) => c.id !== id);
+  const ids = (l) => l.map((c) => c.id);
+  assert.deepEqual(ids(devolverSuelto(sin("a"), lista[0], 0)), ["a", "b", "c"]);
+  assert.deepEqual(ids(devolverSuelto(sin("b"), lista[1], 1)), ["a", "b", "c"]);
+  assert.deepEqual(ids(devolverSuelto([], lista[2], 2)), ["c"]);
+});
+
+test("si ya no cabe o le han quitado el sitio, la lista se queda igual", () => {
+  const lista = [{ id: "a", desde: "2026-12-10" }, { id: "b", desde: "2026-12-12" }];
+  assert.equal(devolverSuelto(lista, { id: "a" }, 0), lista, "ya estaba");
+  assert.equal(devolverSuelto(lista, { id: "c" }, 0, { max: 2 }), lista, "llena");
+  const nuevo = { id: "c", desde: "2026-12-12" };
+  assert.equal(devolverSuelto(lista, nuevo, 0, { choca: (t) => t.desde === nuevo.desde }), lista, "otro tramo ese día");
 });

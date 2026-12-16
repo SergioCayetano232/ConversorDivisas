@@ -662,6 +662,11 @@
               <button class="gastos__apuntar" type="submit" id="suscripciones-anadir" aria-label="Añadir la suscripción" data-t-aria-label="suscripciones.anadir">+</button>
               <button class="gastos__quitar historial__quitar suscripciones__cerrar" type="button" id="suscripciones-cerrar" aria-label="Cancelar" data-t-aria-label="suscripciones.cancelar">✕</button>
             </form>
+            <div class="deshacer deshacer--suelto" id="suelto-deshacer" role="status" hidden>
+              <span class="deshacer__texto" id="suelto-deshacer-texto"></span>
+              <button class="deshacer__boton" type="button" id="suelto-deshacer-boton" data-t="gastos.deshacer">Deshacer</button>
+              <span class="deshacer__tiempo" id="suelto-deshacer-tiempo" aria-hidden="true"></span>
+            </div>
             <p class="suscripciones__nota" id="suscripciones-nota" role="status"></p>
           </div>
 

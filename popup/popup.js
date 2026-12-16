@@ -455,6 +455,10 @@ const el = {
   qrCodigo: document.getElementById("qr-codigo"),
   qrPista: document.getElementById("qr-pista"),
   qrCerrar: document.getElementById("qr-cerrar"),
+  sueltoDeshacer: document.getElementById("suelto-deshacer"),
+  sueltoDeshacerTexto: document.getElementById("suelto-deshacer-texto"),
+  sueltoDeshacerBoton: document.getElementById("suelto-deshacer-boton"),
+  sueltoDeshacerTiempo: document.getElementById("suelto-deshacer-tiempo"),
   deshacer: document.getElementById("gastos-deshacer"),
   deshacerTexto: document.getElementById("gastos-deshacer-texto"),
   deshacerBoton: document.getElementById("gastos-deshacer-boton"),
@@ -679,6 +683,8 @@ let deshecho = null;
 // El viaje que acabas de borrar, mientras se puede deshacer. Va aparte de
 // quitado porque al borrar el abierto ponerViaje lo vacía.
 let viajeQuitado = null;
+// Lo mismo con una suscripción, un aviso, un tramo, una compra o un pendiente.
+let sueltoQuitado = null;
 // Eligiendo varios gastos: la lista de ids, o null si no estás eligiendo.
 let gastosElegidos = null;
 let ultimoElegido = null;
@@ -3742,9 +3748,22 @@ function onPausarSuscripcion(id) {
 }
 
 function onQuitarSuscripcion(id) {
+  const indice = suscripciones.findIndex((s) => s.id === id);
+  const era = suscripciones[indice];
   suscripciones = quitarSuscripcion(suscripciones, id);
   guardarSuscripciones();
   pintarSuscripciones();
+  if (era) {
+    ofrecerSuelto(era.nombre, el.suscripcionesLista, () => {
+      const choca = (s) => normalizar(s.nombre) === normalizar(era.nombre);
+      const nuevas = devolverSuelto(suscripciones, era, indice, { max: SUSCRIPCIONES_MAX, choca });
+      if (nuevas === suscripciones) return null;
+      suscripciones = nuevas;
+      guardarSuscripciones();
+      pintarSuscripciones();
+      return el.suscripcionesLista.querySelector(`[data-id="${CSS.escape(id)}"]`);
+    });
+  }
   (el.suscripcionesLista.querySelector(".gastos__quitar:not(.suscripcion__pausar)") ?? el.suscripcionesAbrir).focus();
 }
 
@@ -7947,6 +7966,7 @@ function pintarTramos() {
   el.tramosLista.replaceChildren(...resumen.map((t, i) => {
     const fila = document.createElement("li");
     fila.className = "tramos__fila";
+    if (t.id) fila.dataset.id = t.id;
     fila.style.setProperty("--i", i);
     fila.style.setProperty("--peso", maximo > 0 && t.alDia ? t.alDia / maximo : 0);
     fila.classList.toggle("is-actual", t.actual);
@@ -8207,7 +8227,7 @@ function pintarBotonPendiente() {
 
 function pintarPendiente() {
   pintarBotonPendiente();
-  if (!el.gastosPendiente.hidden && !el.pendientes.hidden) pintarPendientes();
+  if (!el.pendientes.hidden) pintarPendientes();
 }
 
 function pintarVence(chip, vence) {
@@ -8222,6 +8242,7 @@ function pintarPendientes() {
     const fila = document.createElement("li");
     fila.className = "pendientes__fila";
     fila.style.setProperty("--i", i);
+    fila.dataset.id = p.id;
     if (p.id === pendienteNuevo) fila.classList.add("is-nueva");
     const que = document.createElement("span");
     que.className = "pendientes__que";
@@ -8349,10 +8370,15 @@ function onCambiarVence(id, valor, chip) {
 }
 
 function onQuitarPendiente(id) {
-  const { pendientes } = viajeActivo(viajes);
+  const pendientes = leerPendientes(viajeActivo(viajes).pendientes);
+  const era = pendientes.find((p) => p.id === id);
   viajes = cambiarViaje(viajes, viajes.activo, { pendientes: quitarPendiente(pendientes, id) });
   guardarViajes();
   pintarGastos();
+  if (era) {
+    ofrecerSuelto(era.concepto || tr("gastos.sinConcepto"), el.pendientesLista,
+      () => devolverAlViaje("pendientes", leerPendientes, era, pendientes.indexOf(era), { max: PENDIENTES_MAX }, el.pendientesLista));
+  }
   (el.pendientesLista.querySelector(".gente__saldar") ?? el.pendientesConcepto).focus();
 }
 
@@ -8419,13 +8445,14 @@ function pintarBotonPlaneadas() {
 
 function pintarPlaneada() {
   pintarBotonPlaneadas();
-  if (!el.gastosPlaneadas.hidden && !el.planeadas.hidden) pintarPlaneadas();
+  if (!el.planeadas.hidden) pintarPlaneadas();
 }
 
 function crearFilaPlaneada(c, i) {
   const concepto = c.concepto || tr("gastos.sinConcepto");
   const fila = document.createElement("li");
   fila.className = "pendientes__fila planeadas__fila";
+  fila.dataset.id = c.id;
   fila.style.setProperty("--i", i);
   if (c.id === planeadaNueva) fila.classList.add("is-nueva");
   const que = document.createElement("span");
@@ -8677,9 +8704,15 @@ function onApuntarPlaneada(event) {
 }
 
 function onQuitarPlaneada(id) {
-  viajes = cambiarViaje(viajes, viajes.activo, { planeadas: quitarPlaneada(viajeActivo(viajes).planeadas, id) });
+  const planeadas = leerPlaneadas(viajeActivo(viajes).planeadas);
+  const era = planeadas.find((c) => c.id === id);
+  viajes = cambiarViaje(viajes, viajes.activo, { planeadas: quitarPlaneada(planeadas, id) });
   guardarViajes();
   pintarPlaneada();
+  if (era) {
+    ofrecerSuelto(era.concepto || tr("gastos.sinConcepto"), el.planeadasLista,
+      () => devolverAlViaje("planeadas", leerPlaneadas, era, planeadas.indexOf(era), { max: PLANEADAS_MAX }, el.planeadasLista));
+  }
   (el.planeadasLista.querySelector(".gente__saldar") ?? el.planeadasConcepto).focus();
 }
 
@@ -9242,10 +9275,15 @@ async function ponerDivisaDelTramo() {
 }
 
 function onQuitarTramo(id) {
-  const { tramos } = viajeActivo(viajes);
+  const tramos = leerTramos(viajeActivo(viajes).tramos);
+  const era = tramos.find((t) => t.id === id);
   viajes = cambiarViaje(viajes, viajes.activo, { tramos: quitarTramo(tramos, id) });
   guardarViajes();
   pintarGastos();
+  if (era) {
+    ofrecerSuelto(era.nombre, el.tramosLista,
+      () => devolverAlViaje("tramos", leerTramos, era, tramos.indexOf(era), { max: TRAMOS_MAX, choca: (t) => t.desde === era.desde }, el.tramosLista));
+  }
   (el.tramosLista.querySelector(".gastos__quitar") ?? el.tramosNombre).focus();
 }
 
@@ -11153,6 +11191,8 @@ function ponerViaje(nuevos) {
   ({ gastos, presupuesto, cajero } = viajeActivo(viajes));
   quitado = null;
   el.deshacer.hidden = true;
+  sueltoQuitado = null;
+  el.sueltoDeshacer.hidden = true;
   filtroCategoria = null;
   ordenado = false;
   cerrarBusqueda();
@@ -13511,7 +13551,63 @@ function barrerGasto(fila) {
 // cierras el popup con el aviso puesto, el gasto se queda quitado, que es lo
 // que habías pedido. El tiempo lo lleva la barra del CSS, que se para al
 // pasar el ratón por encima.
+// El aviso va debajo de la lista de la que salió. `devolver` la mete otra vez y
+// da su fila, o null si ya no cabe.
+function ofrecerSuelto(que, lista, devolver) {
+  sueltoQuitado = devolver;
+  const caja = el.sueltoDeshacer;
+  const yaEstaba = !caja.hidden && caja.previousElementSibling === lista;
+  lista.after(caja);
+  el.sueltoDeshacerTexto.textContent = tr("suelto.quitado", { que });
+  caja.classList.remove("is-saliendo");
+  caja.hidden = false;
+  restartAnimation(caja, yaEstaba ? "is-otra" : "is-nuevo");
+  restartAnimation(el.sueltoDeshacerTiempo);
+}
+
+function olvidarSuelto() {
+  sueltoQuitado = null;
+  const caja = el.sueltoDeshacer;
+  if (caja.hidden || caja.classList.contains("is-saliendo")) return;
+  // Con el panel cerrado la animación no corre y se quedaría ahí para siempre.
+  if (sinMovimiento.matches || !caja.offsetParent) {
+    caja.hidden = true;
+    return;
+  }
+  caja.classList.add("is-saliendo");
+}
+
+// Solo mientras se ve: con el panel cerrado, la Z no puede traer algo a ciegas.
+const haySuelto = () => sueltoQuitado !== null && el.sueltoDeshacer.offsetParent !== null;
+
+function onDeshacerSuelto() {
+  if (!sueltoQuitado) return;
+  const fila = sueltoQuitado();
+  if (!fila) {
+    restartAnimation(el.sueltoDeshacer, "is-mal");
+    return;
+  }
+  olvidarSuelto();
+  // Rehacer iba con los viajes de antes de esto.
+  deshecho = null;
+  fila.classList.remove("is-nueva");
+  restartAnimation(fila, "suelto-vuelve");
+  fila.scrollIntoView({ block: "nearest", behavior: sinMovimiento.matches ? "auto" : "smooth" });
+  fila.querySelector("button")?.focus({ preventScroll: true });
+}
+
+function devolverAlViaje(campo, leer, cosa, indice, opciones, lista) {
+  const actuales = leer(viajeActivo(viajes)[campo]);
+  const nuevos = devolverSuelto(actuales, cosa, indice, opciones);
+  if (nuevos === actuales) return null;
+  viajes = cambiarViaje(viajes, viajes.activo, { [campo]: nuevos });
+  guardarViajes();
+  pintarGastos();
+  return lista.querySelector(`[data-id="${CSS.escape(cosa.id)}"]`);
+}
+
 function ofrecerDeshacer(nuevo) {
+  olvidarSuelto();
   quitado = nuevo;
   if (nuevo.empresa) {
     el.deshacerTexto.textContent = tr("empresa.pasado", { concepto: nuevo.empresa.gasto.concepto || tr("gastos.sinConcepto") });
@@ -14112,9 +14208,21 @@ function onIrAviso(aviso) {
 function onQuitarAviso(id) {
   const pastilla = el.avisosLista.querySelector(`[data-id="${id}"]`);
   const quitar = () => {
+    const indice = avisos.findIndex((a) => a.id === id);
+    const era = avisos[indice];
     avisos = avisos.filter((a) => a.id !== id);
     guardarAvisos();
     pintarAvisos();
+    if (!era) return;
+    const que = [...(pastilla?.querySelectorAll(".aviso__ir > span") ?? [])].map((s) => s.textContent).join(" ");
+    ofrecerSuelto(que || `${era.from}→${era.to}`, el.avisosLista, () => {
+      const nuevos = devolverSuelto(avisos, era, indice, { max: AVISOS_MAX });
+      if (nuevos === avisos) return null;
+      avisos = nuevos;
+      guardarAvisos();
+      pintarAvisos();
+      return el.avisosLista.querySelector(`[data-id="${CSS.escape(id)}"]`);
+    });
   };
   if (!pastilla || sinMovimiento.matches) return quitar();
   pastilla.classList.remove("is-nueva");
@@ -14264,7 +14372,7 @@ function hacerAtajo(accion) {
   else if (accion === "extras") extrasDesdeAtajo();
   else if (accion === "fijar") fijarDice = fijarActual();
   else if (accion === "cantidadUno") cantidadAUno();
-  else if (accion === "deshacer") viajeQuitado ? onDeshacerViaje() : onDeshacer();
+  else if (accion === "deshacer") haySuelto() ? onDeshacerSuelto() : viajeQuitado ? onDeshacerViaje() : onDeshacer();
   else if (accion === "rehacer") onRehacer();
   else if (accion.startsWith("vista:")) cambiarVista(accion.slice(6));
   else if (accion === "funciones") abrirFunciones();
@@ -14305,7 +14413,7 @@ function teclaDeFuncion(accion) {
 function funcionPosible(accion) {
   const conGastos = ["csv", "tabla", "compartir", "copiarTotal", "copiarGasto", "tarjetaViaje", "curva"];
   if (conGastos.includes(accion)) return gastos.length > 0;
-  if (accion === "deshacer") return Boolean(quitado || viajeQuitado);
+  if (accion === "deshacer") return Boolean(quitado || viajeQuitado || haySuelto());
   if (accion === "ensenar") return precioDeAlli()?.cantidad > 0;
   if (accion === "panel") return puedePanel;
   if (accion === "empresa") return deEmpresa().length > 0;
@@ -14569,7 +14677,7 @@ function onAtajo(event) {
     ctrlKey: event.ctrlKey, metaKey: event.metaKey, shiftKey: event.shiftKey, enCampo,
   });
   // Sin nada que deshacer la Z no hace nada, ni siquiera el aviso de abajo. Sin gastos, la X igual.
-  if (!accion || (accion === "deshacer" && !quitado && !viajeQuitado) || (accion === "rehacer" && !sePuedeRehacer()) || ((accion === "csv" || accion === "compartir" || accion === "copiarTotal") && !gastos.length)
+  if (!accion || (accion === "deshacer" && !quitado && !viajeQuitado && !haySuelto()) || (accion === "rehacer" && !sePuedeRehacer()) || ((accion === "csv" || accion === "compartir" || accion === "copiarTotal") && !gastos.length)
     || (accion === "copiarGasto" && !ultimoGasto(gastos))
     || (accion === "copiarMasCaro" && !gastos.length)
     || (accion === "copiarHoy" && !hoyParaCopiar(viajeActivo(viajes)))
@@ -16364,6 +16472,14 @@ function bindEvents() {
   el.gastosCategoria.addEventListener("animationend", () => el.gastosCategoria.classList.remove("is-cambiada"));
   el.gastosVaciar.addEventListener("click", onVaciarGastos);
   el.deshacerBoton.addEventListener("click", onDeshacer);
+  el.sueltoDeshacerBoton.addEventListener("click", onDeshacerSuelto);
+  el.sueltoDeshacerTiempo.addEventListener("animationend", olvidarSuelto);
+  el.sueltoDeshacer.addEventListener("animationend", (event) => {
+    if (event.target === el.sueltoDeshacer && el.sueltoDeshacer.classList.contains("is-saliendo")) {
+      el.sueltoDeshacer.classList.remove("is-saliendo");
+      el.sueltoDeshacer.hidden = true;
+    }
+  });
   el.viajesDeshacerBoton.addEventListener("click", onDeshacerViaje);
   el.viajesLista.addEventListener("pointerdown", agarrarViaje);
   el.viajesLista.addEventListener("pointermove", arrastrarViaje);
