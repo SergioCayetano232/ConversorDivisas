@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const {
-  SUSCRIPCIONES_MAX, crearSuscripcion, leerSuscripciones, ponerSuscripcion, cambiarSuscripcion, quitarSuscripcion, cuentaSuscripciones, proximoCobro, tocaCobrar, avisadosCobros, mensajeCobros, cobrosDelMes, pausarSuscripcion, subidasSuscripciones,
+  SUSCRIPCIONES_MAX, crearSuscripcion, leerSuscripciones, ponerSuscripcion, cambiarSuscripcion, fichasSuscripciones, quitarSuscripcion, cuentaSuscripciones, proximoCobro, tocaCobrar, avisadosCobros, mensajeCobros, cobrosDelMes, pausarSuscripcion, subidasSuscripciones,
 } = require("../logica.js");
 
 const netflix = { id: "n", nombre: "Netflix", importe: 15.49, divisa: "USD", to: "EUR", periodo: "mes", alta: "2024-03-01", tasa: 0.92 };
@@ -259,4 +259,14 @@ test("lo que no vale no la toca", () => {
   assert.equal(cambiarSuscripcion(lista, "x", { importe: 3 }), lista);
   const conPrueba = [{ ...netflix, prueba: "2024-04-01" }];
   assert.equal("prueba" in cambiarSuscripcion(conPrueba, "n", { prueba: undefined })[0], false);
+});
+
+test("cada una con su letra y su color, y sin repetir hasta la séptima", () => {
+  const de = (...nombres) => [...fichasSuscripciones(nombres.map((nombre, i) => ({ id: `s${i}`, nombre }))).values()];
+  assert.deepEqual(de("iCloud", "¡Ñam!", "3Cat", "🎵").map((f) => f.letra), ["I", "Ñ", "3", "🎵"]);
+  const seis = de("Netflix", "iCloud", "Disney+", "Spotify", "HBO", "Prime");
+  assert.equal(new Set(seis.map((f) => f.color)).size, 6);
+  assert.deepEqual(de("Netflix", "iCloud", "Disney+"), seis.slice(0, 3), "añadir otra no cambia las de antes");
+  assert.equal(de("Netflix")[0].color, de("NETFLIX")[0].color);
+  assert.equal(fichasSuscripciones([]).size, 0);
 });

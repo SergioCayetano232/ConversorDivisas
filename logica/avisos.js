@@ -310,6 +310,24 @@ function cambiarSuscripcion(lista, id, cambios) {
   return lista.map((s) => (s.id === id ? buena : s));
 }
 
+// La ficha de cada una: su letra y un color que sale del nombre, para que sea el
+// mismo siempre. Si ya lo lleva otra de antes, el siguiente libre.
+const COLORES_FICHA = ["azul", "coral", "jade", "rosa", "oro", "lila"];
+
+function fichasSuscripciones(lista) {
+  const usados = [];
+  return new Map(lista.map(({ id, nombre }) => {
+    const letras = [...normalizar(nombre)];
+    const suyo = letras.reduce((n, c) => (n * 31 + c.codePointAt(0)) % 9973, 7);
+    const orden = COLORES_FICHA.map((_, i) => COLORES_FICHA[(suyo + i) % COLORES_FICHA.length]);
+    const veces = (color) => usados.filter((c) => c === color).length;
+    const color = orden.reduce((a, b) => (veces(b) < veces(a) ? b : a));
+    usados.push(color);
+    const letra = [...nombre].find((c) => /[\p{L}\p{N}]/u.test(c)) ?? [...nombre][0] ?? "?";
+    return [id, { letra: letra.toLocaleUpperCase(localeActual()), color }];
+  }));
+}
+
 const quitarSuscripcion = (lista, id) => leerSuscripciones(lista).filter((s) => s.id !== id);
 
 // En pausa se queda en la lista, pero ni cuenta en los totales ni avisa.

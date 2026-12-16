@@ -3605,6 +3605,7 @@ function pintarSuscripciones() {
   el.suscripcionesTotal.classList.toggle("is-vacio", !totales.length);
   el.suscripciones.classList.toggle("is-sin-nada", !suscripciones.length);
 
+  const fichas = fichasSuscripciones(suscripciones);
   el.suscripcionesLista.replaceChildren(...filas.map((f, i) => {
     const fila = document.createElement("li");
     fila.className = "suscripcion";
@@ -3630,7 +3631,7 @@ function pintarSuscripciones() {
     const faltan = diasHasta(cobro) - 1;
     const proxima = document.createElement("span");
     proxima.className = "suscripcion__cobro";
-    proxima.textContent = `📅 ${faltan === 0 ? tr("suscripciones.proximaHoy") : faltan === 1 ? tr("suscripciones.proximaManana") : fechaSuscripcion(cobro, { day: "numeric", month: "short" })}`;
+    proxima.textContent = faltan === 0 ? tr("suscripciones.proximaHoy") : faltan === 1 ? tr("suscripciones.proximaManana") : fechaSuscripcion(cobro, { day: "numeric", month: "short" });
     proxima.title = tr("suscripciones.proxima", { fecha: diaDeAlta(cobro) });
     if (faltan <= 1) proxima.classList.add("is-ya");
     fila.style.setProperty("--avance", Math.max(0, 1 - faltan / (f.periodo === "anio" ? 365 : 30)).toFixed(3));
@@ -3657,7 +3658,12 @@ function pintarSuscripciones() {
     if (f.id === suscripcionTocada) fila.classList.add("is-tocada");
     const cabeza = document.createElement("span");
     cabeza.className = "suscripcion__cabeza";
-    cabeza.append(nombre, proxima);
+    const ficha = document.createElement("span");
+    ficha.className = "suscripcion__ficha";
+    ficha.setAttribute("aria-hidden", "true");
+    ficha.textContent = fichas.get(f.id).letra;
+    fila.style.setProperty("--ficha", `var(--viaje-${fichas.get(f.id).color})`);
+    cabeza.append(ficha, nombre, proxima);
     que.append(cabeza, precio);
     const cifras = document.createElement("span");
     cifras.className = "suscripcion__cifras";
