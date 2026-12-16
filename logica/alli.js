@@ -971,6 +971,25 @@ function textoGracias(code) {
   return `${inicio} 👋 ${hola} · 🙏 ${gracias} · 🧾 ${cuenta}`;
 }
 
+// "cd peaje": la viñeta que hay que llevar o el peaje que no ves, que con coche
+// de alquiler acaba en multa y recargo. Sin precios, que cambian cada enero.
+// Mirado en diciembre de 2026.
+const PEAJES = ["EUR", "CHF", "CZK", "HUF", "RON", "PLN", "GBP", "NOK", "SEK", "DKK", "ISK", "TRY", "USD", "AUD", "NZD", "JPY", "CLP"];
+
+const HAY_PEAJE = /^\s*(?:peajes?|vi[ñn]etas?|autopistas?|tolls?|vignettes?)(?:\s+([a-z]{3}))?\s*$/i;
+
+function leerPeaje(texto) {
+  const m = String(texto ?? "").match(HAY_PEAJE);
+  if (!m) return null;
+  const code = m[1]?.toUpperCase() ?? null;
+  if (code && !isValidCode(code)) return null;
+  return { code };
+}
+
+function textoPeaje(code) {
+  return PEAJES.includes(code) ? `${banderaDivisa(code)} 🛣️ ${tr(`peaje.${code}`)}` : "";
+}
+
 // "cd alergia cacahuete": la frase para enseñarla en el restaurante. Escrita como
 // allí y no como suena, que es para que la lean. Solo los idiomas que sé poner
 // bien: en el resto va en inglés y lo digo, que aquí un fallo no hace gracia.
