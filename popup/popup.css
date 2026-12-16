@@ -8399,6 +8399,68 @@ body::after {
   animation: shake var(--mid) var(--ease);
 }
 
+/* El de "una parte": con el bocadillo delante, pegado a él. */
+.gente__parte {
+  color: var(--mist);
+  font-weight: 700;
+}
+
+.gente__parte.is-detras {
+  margin-left: 0;
+}
+
+/* Lo que ya ha dado de esa deuda, en una raya que se llena. */
+.gente__pago.is-a-medias {
+  position: relative;
+  padding-bottom: 4px;
+}
+
+.gente__pago.is-a-medias::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--jade) calc(var(--avance) * 100%), var(--hairline) 0);
+  transform-origin: left;
+  animation: a-medias-crece var(--slow) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 50ms + 120ms);
+}
+
+.gente__pago.is-a-medias.is-editando::after {
+  display: none;
+}
+
+@keyframes a-medias-crece {
+  from { transform: scaleX(0); }
+}
+
+.gente__dado {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  animation: pop var(--mid) var(--ease-spring);
+}
+
+.gente__dado-campo {
+  flex: 0 0 72px;
+  width: 72px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gente__dado-campo.is-mal {
+  animation: shake 360ms var(--ease);
+}
+
+.gente__dado-de {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
 /* Lo ya pagado se queda a la vista, apagado, por si hay que desmarcarlo. */
 .gente__pago.is-saldado {
   font-weight: 500;
@@ -8408,6 +8470,16 @@ body::after {
 .gente__pago.is-saldado > span {
   text-decoration: line-through;
   text-decoration-color: color-mix(in srgb, var(--jade) 60%, transparent);
+}
+
+/* Una parte no tacha la deuda: la frase va entera y el sello, del color del viaje. */
+.gente__pago.is-a-cuenta > span {
+  text-decoration: none;
+}
+
+.gente__pago.is-a-cuenta .gente__sello {
+  color: color-mix(in srgb, var(--brass) 85%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brass) 25%, transparent);
 }
 
 .gente__pago.is-nueva {

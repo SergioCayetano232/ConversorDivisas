@@ -209,6 +209,18 @@ function saldarPago(saldados, { de, a, importe }, to, { id, cuando = Date.now() 
   return leerSaldados([...leerSaldados(saldados), { id, de, a, importe, to, cuando }]);
 }
 
+// Lo que te ha dado de lo que te debe. De más no vale: entonces le deberías tú.
+function pagoAMedias(pago, importe) {
+  const centimos = Math.round(importe * 100);
+  return centimos > 0 && centimos <= Math.round(pago.importe * 100) ? { ...pago, importe: centimos / 100 } : null;
+}
+
+// Cuánto lleva ya pagado de esa deuda, de 0 a 1.
+function avancePago({ de, a, importe }, saldados) {
+  const dado = saldados.filter((s) => s.de === de && s.a === a).reduce((suma, s) => suma + s.importe, 0);
+  return dado > 0 ? dado / (dado + importe) : 0;
+}
+
 const quitarSaldado = (saldados, id) => leerSaldados(saldados).filter((s) => s.id !== id);
 
 // Lo que cada uno echa al bote. Va en la divisa del total, como las cuentas.

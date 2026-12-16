@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const {
-  crearGasto, leerViajes, duplicarViaje, cuentasViaje, leerSaldados, saldarPago, quitarSaldado, fraseSaldado, resumenParaCompartir,
+  crearGasto, leerViajes, duplicarViaje, cuentasViaje, leerSaldados, saldarPago, pagoAMedias, avancePago, quitarSaldado, fraseSaldado, resumenParaCompartir,
 } = require("../logica.js");
 
 const gasto = (id, valor, pagador, to = "EUR") => crearGasto({
@@ -99,4 +99,24 @@ test("el resumen para WhatsApp ya no dice lo que está pagado", () => {
   const texto = resumenParaCompartir({ ...viaje, saldados });
   assert.doesNotMatch(texto, /Le debes/);
   assert.match(texto, /Luis le debe 30,00 EUR a Ana/);
+});
+
+test("un pago a medias: vale hasta lo que debe, ni cero ni de más", () => {
+  const pago = { de: 1, a: 0, importe: 32.75 };
+  assert.deepEqual(pagoAMedias(pago, 20), { de: 1, a: 0, importe: 20 });
+  assert.equal(pagoAMedias(pago, 32.75).importe, 32.75);
+  assert.equal(pagoAMedias(pago, 10.004).importe, 10);
+  for (const mal of [0, -5, 0.004, 32.76, NaN, null]) assert.equal(pagoAMedias(pago, mal), null, String(mal));
+});
+
+test("con una parte dada queda el resto, y cuánto lleva", () => {
+  const gastos = [crearGasto({ id: "a", from: "USD", to: "EUR", cantidad: 66, valor: 60, cuando: 1 })];
+  const [deuda] = cuentasViaje(gastos, 2).pagos;
+  assert.equal(avancePago(deuda, []), 0);
+  const saldados = saldarPago([], pagoAMedias(deuda, 20), "EUR", { id: "s1" });
+  const cuentas = cuentasViaje(gastos, 2, saldados);
+  assert.deepEqual(cuentas.pagos, [{ de: 1, a: 0, importe: 10 }]);
+  assert.equal(avancePago(cuentas.pagos[0], cuentas.saldados).toFixed(3), "0.667");
+  const todo = saldarPago(saldados, pagoAMedias(cuentas.pagos[0], 10), "EUR", { id: "s2" });
+  assert.deepEqual(cuentasViaje(gastos, 2, todo).pagos, []);
 });

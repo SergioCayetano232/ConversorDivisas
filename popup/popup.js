@@ -7596,7 +7596,18 @@ function pintarCuentasGente() {
           li.append(qr);
         }
       }
-      li.append(boton);
+      const parte = document.createElement("button");
+      parte.type = "button";
+      parte.className = "gente__cobrar gente__parte";
+      parte.classList.toggle("is-detras", li.childElementCount > 1);
+      parte.textContent = "½";
+      parte.title = tr("gente.parte");
+      parte.setAttribute("aria-label", tr("gente.parte"));
+      parte.addEventListener("click", () => editarParte(pago, cuentas.to, li));
+      li.append(parte, boton);
+      const avance = avancePago(pago, cuentas.saldados);
+      li.classList.toggle("is-a-medias", avance > 0);
+      li.style.setProperty("--avance", avance.toFixed(3));
       return li;
     })
     : [linea("gente__pago", tr("gente.enPaz"), 0)];
@@ -7607,7 +7618,10 @@ function pintarCuentasGente() {
     const sello = document.createElement("span");
     sello.className = "gente__sello";
     sello.setAttribute("aria-hidden", "true");
-    sello.textContent = tr("gente.sello");
+    // Si aún queda algo de esa deuda, lo que te dio fue una parte.
+    const aCuenta = cuentas.pagos.some((p) => p.de === s.de && p.a === s.a);
+    li.classList.toggle("is-a-cuenta", aCuenta);
+    sello.textContent = tr(aCuenta ? "gente.selloParte" : "gente.sello");
     li.append(sello);
     const quitar = document.createElement("button");
     quitar.type = "button";
@@ -7773,6 +7787,56 @@ async function onCobrar(quien, boton) {
   clearTimeout(boton.vuelta);
   boton.vuelta = setTimeout(() => boton.classList.remove("is-hecho", "is-fallo"), 1600);
   mostrarFlash([bien ? tr("gente.cobrado", { nombre: nombrePersona(viaje.gente, quien) }) : tr("compartir.fallo")], 2200);
+}
+
+// La fila se cambia por un campo con lo que ha dado; vacío o con Esc, vuelve.
+function editarParte(pago, to, li) {
+  const form = document.createElement("form");
+  form.className = "gente__dado";
+  form.noValidate = true;
+  const campo = document.createElement("input");
+  campo.className = "gente__nombre gente__dado-campo";
+  campo.type = "text";
+  campo.inputMode = "decimal";
+  campo.autocomplete = "off";
+  campo.placeholder = nf.format(pago.importe / 2);
+  campo.setAttribute("aria-label", tr("gente.parteCuanto"));
+  const de = document.createElement("span");
+  de.className = "gente__dado-de";
+  de.textContent = tr("gente.parteDe", { valor: `${nf.format(pago.importe)} ${to}` });
+  const apuntar = document.createElement("button");
+  apuntar.type = "submit";
+  apuntar.className = "gente__saldar";
+  apuntar.textContent = tr("gente.parteApuntar");
+  const dejar = document.createElement("button");
+  dejar.type = "button";
+  dejar.className = "gastos__quitar historial__quitar";
+  dejar.textContent = "✕";
+  dejar.setAttribute("aria-label", tr("suscripciones.cancelar"));
+  const volver = () => {
+    const i = [...el.gentePagos.children].indexOf(li);
+    pintarCuentasGente();
+    el.gentePagos.children[i]?.querySelector(".gente__parte")?.focus();
+  };
+  dejar.addEventListener("click", volver);
+  // Solo el campo: si no, el Esc cerraría también las cuentas.
+  form.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    volver();
+  });
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const dado = pagoAMedias(pago, leerImporte(campo.value));
+    if (dado) return onSaldar(dado, to);
+    restartAnimation(campo, "is-mal");
+    campo.focus();
+  });
+  form.append(campo, de, apuntar, dejar);
+  li.classList.add("is-editando");
+  li.replaceChildren(form);
+  campo.focus();
 }
 
 function onDesaldar(id) {
