@@ -130,6 +130,7 @@ chrome.runtime.onInstalled.addListener(async (detalles) => {
   actualizarInsignia();
   pintarAroIcono();
   revisarAvisos();
+  guardarCopiaAuto();
   mezclarSync();
   avisarCambioDePais();
   avisarCambiarAntes();
@@ -137,6 +138,7 @@ chrome.runtime.onInstalled.addListener(async (detalles) => {
 });
 
 chrome.runtime.onStartup.addListener(() => {
+  guardarCopiaAuto();
   mezclarSync();
   actualizarInsignia();
   pintarAroIcono();
@@ -151,10 +153,23 @@ chrome.runtime.onStartup.addListener(() => {
   avisarCambioDePais();
 });
 
+// Si no cabe, mejor quedarse sin la copia que estorbar a lo demás.
+async function guardarCopiaAuto() {
+  try {
+    const todo = await chrome.storage.local.get(null);
+    const datos = limpiarCopia(todo);
+    if (!tocaCopiaAuto(todo.copiasAuto, datos)) return;
+    await chrome.storage.local.set({ copiasAuto: apuntarCopiaAuto(todo.copiasAuto, datos) });
+  } catch (error) {
+    console.warn("No se pudo hacer la copia del día", error);
+  }
+}
+
 // Con la de cada hora basta: salta en la hora que hayas elegido, y si a esa
 // hora tenías Chrome cerrado, al abrirlo.
 chrome.alarms.onAlarm.addListener((alarma) => {
   if (alarma.name !== "cada-hora") return;
+  guardarCopiaAuto();
   actualizarInsignia();
   pintarAroIcono();
   revisarAvisos();

@@ -17,6 +17,8 @@ const el = {
   restaurar: document.getElementById("restaurar"),
   cancelar: document.getElementById("cancelar"),
   hecho: document.getElementById("hecho"),
+  autoLista: document.getElementById("auto-lista"),
+  autoVacio: document.getElementById("auto-vacio"),
   appSoltar: document.getElementById("app-soltar"),
   appArchivo: document.getElementById("app-archivo"),
   appError: document.getElementById("app-error"),
@@ -73,6 +75,8 @@ const el = {
 
 let pendiente = null;
 let tiquesPendientes = {};
+// La automática que estás mirando, por cuándo se hizo. Con una de archivo, null.
+let autoElegida = null;
 
 function reiniciar(nodo, clase) {
   nodo.classList.remove(clase);
@@ -165,10 +169,55 @@ async function pintarAhora() {
   el.ahoraEstado.textContent = texto;
   el.ahoraEstado.dataset.tono = estado.toca ? "toca" : estado.nuevos ? "" : "bien";
   pintarCifras(el.cifras, resumenCopia(datos));
+  pintarAuto(leerCopiasAuto(todo.copiasAuto).map((c) => ({ ...c, datos: limpiarCopia(c.datos) })), datos);
   // Solo las de gastos que siguen ahí: son las que van a ir en la copia.
   const claves = await fotos.claves().catch(() => []);
   pintarTiques(el.ahoraTiques, claves.length - fotosSinGasto(claves, datos.viajes).length);
   await pintarBajarGrupo();
+}
+
+function pintarAuto(copias, datos) {
+  el.autoVacio.hidden = copias.length > 0;
+  el.autoLista.hidden = copias.length === 0;
+  const clave = JSON.stringify([idiomaActual(), hoy(), autoElegida, copias.map((c) => [c.creada, textoCopiaAuto(c.datos, datos)])]);
+  // Con cada conversión se repinta todo: si es lo mismo, que no vuelva a entrar.
+  if (el.autoLista.dataset.clave === clave) return;
+  const primera = !el.autoLista.dataset.clave;
+  el.autoLista.dataset.clave = clave;
+  el.autoLista.classList.toggle("is-nueva", primera);
+  el.autoLista.replaceChildren(...copias.map((copia, i) => {
+    const cuando = new Date(copia.creada);
+    const dia = `${nombreDia(isoLocal(cuando), hoy())}, ${fechas({ timeStyle: "short" }).format(cuando)}`;
+    const fila = document.createElement("li");
+    fila.className = "auto__fila";
+    fila.style.setProperty("--i", i);
+    fila.classList.toggle("is-elegida", copia.creada === autoElegida);
+    const que = document.createElement("span");
+    que.className = "auto__que";
+    const titulo = document.createElement("span");
+    titulo.className = "auto__dia";
+    titulo.textContent = copia.antes ? `${tr("auto.antes")} · ${dia}` : dia;
+    const dif = document.createElement("span");
+    dif.className = "auto__dif";
+    dif.textContent = textoCopiaAuto(copia.datos, datos);
+    dif.classList.toggle("is-mas", resumenCopia(copia.datos).gastos > resumenCopia(datos).gastos);
+    que.append(titulo, dif);
+    const ver = document.createElement("button");
+    ver.type = "button";
+    ver.className = "boton boton--pequeno auto__ver";
+    ver.textContent = tr("auto.ver");
+    ver.setAttribute("aria-label", tr("auto.verAria", { cuando: dia }));
+    ver.addEventListener("click", () => onVerAuto(copia));
+    fila.append(que, ver);
+    return fila;
+  }));
+}
+
+function onVerAuto(copia) {
+  autoElegida = copia.creada;
+  ensenarPrevia({ datos: limpiarCopia(copia.datos), creada: copia.creada });
+  el.previa.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  pintarAhora();
 }
 
 function bajarJson(objeto, nombre) {
@@ -211,7 +260,13 @@ async function leerArchivo(archivo) {
   el.hecho.hidden = true;
   const leida = leerCopia(await archivo.text());
   if (leida.error) return mostrarError(`copia.error.${leida.error}`);
+  autoElegida = null;
+  ensenarPrevia(leida);
+  pintarAhora();
+}
 
+function ensenarPrevia(leida) {
+  el.hecho.hidden = true;
   pendiente = leida.datos;
   tiquesPendientes = leida.tiques ?? {};
   el.error.hidden = true;
@@ -223,7 +278,7 @@ async function leerArchivo(archivo) {
   pintarTiques(el.previaTiques, Object.keys(tiquesPendientes).length);
   el.previa.hidden = false;
   reiniciar(el.previa, "is-nueva");
-  el.restaurar.focus();
+  el.restaurar.focus({ preventScroll: autoElegida !== null });
 }
 
 // Quito antes lo de la copia y lo de antes de los viajes, y dejo la caché de
@@ -231,9 +286,13 @@ async function leerArchivo(archivo) {
 async function onRestaurar() {
   if (!pendiente) return;
   try {
+    // Lo de ahora, a las automáticas: si no era esta, vuelves.
+    const todo = await leerTodo();
+    const copiasAuto = apuntarCopiaAuto(todo.copiasAuto, limpiarCopia(todo), Date.now(), { antes: true });
+    await chrome.storage.local.set({ copiasAuto });
     await chrome.storage.local.remove(CLAVES_COPIA);
-    // Lo restaurado ya está en un archivo tuyo: cuenta como copia de ahora.
-    await chrome.storage.local.set({ ...pendiente, ultimaCopia: Date.now() });
+    // Lo restaurado de un archivo ya lo tienes fuera: cuenta como copia de ahora.
+    await chrome.storage.local.set({ ...pendiente, ...(autoElegida === null ? { ultimaCopia: Date.now() } : {}) });
   } catch (error) {
     console.warn("No se pudo restaurar la copia", error);
     return mostrarError("copia.error.guardar");
@@ -249,6 +308,7 @@ async function onRestaurar() {
   }
   tiquesPendientes = {};
   pendiente = null;
+  autoElegida = null;
   el.archivo.value = "";
   el.previa.hidden = true;
   el.hecho.hidden = false;
@@ -260,6 +320,8 @@ async function onRestaurar() {
 function onCancelar() {
   pendiente = null;
   tiquesPendientes = {};
+  autoElegida = null;
+  pintarAhora();
   el.archivo.value = "";
   el.previa.hidden = true;
   el.soltar.focus();

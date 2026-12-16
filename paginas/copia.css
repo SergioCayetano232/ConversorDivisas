@@ -812,6 +812,105 @@ body::after {
   50% { transform: scale(1.6); }
 }
 
+/* Las automáticas, colgadas de una línea como un rollo: la de hoy arriba y las
+   demás apagándose según se alejan. */
+.auto {
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+}
+
+.auto[hidden] {
+  display: none;
+}
+
+.auto__fila {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 8px 7px 24px;
+  border-radius: var(--radio-sm);
+  transition: background-color var(--medio) var(--suave);
+}
+
+.auto.is-nueva .auto__fila {
+  animation: entrar var(--medio) var(--muelle) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms + 150ms);
+}
+
+.auto__fila:hover,
+.auto__fila.is-elegida {
+  background: var(--losa);
+}
+
+.auto__fila::before {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--borde-fuerte);
+}
+
+.auto__fila:first-child::before {
+  top: 50%;
+}
+
+.auto__fila:last-child::before {
+  bottom: 50%;
+}
+
+.auto__fila:only-child::before {
+  display: none;
+}
+
+.auto__fila::after {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: calc(50% - 4.5px);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--dorado) calc(100% - var(--i, 0) * 12%), var(--tenue));
+  transition: transform var(--medio) var(--muelle), box-shadow var(--medio) var(--suave);
+}
+
+.auto__fila:hover::after,
+.auto__fila.is-elegida::after {
+  transform: scale(1.35);
+  box-shadow: 0 0 10px var(--dorado-halo);
+}
+
+.auto__que {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.auto__dia {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.auto__dif {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--tenue);
+}
+
+.auto__dif.is-mas {
+  color: var(--jade);
+}
+
+.auto__ver {
+  align-self: center;
+  height: 28px;
+}
+
 .tarjeta__nota {
   margin-top: -8px;
   font-size: 13px;

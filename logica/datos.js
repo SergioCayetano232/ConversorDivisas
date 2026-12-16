@@ -764,6 +764,46 @@ function textoEstadoCopia({ hecha, dias, nuevos }) {
   return `${cuando} · ${nuevos ? sin : tr("copia.alDia")}`;
 }
 
+// Las que se hacen solas, una al día y dentro de Chrome: para cuando borras algo
+// sin querer. Si lo que se pierde es el ordenador, hace falta la del archivo.
+const COPIAS_AUTO_MAX = 7;
+// En total. El almacenamiento da 10 MB y lo primero es que quepan tus viajes.
+const COPIAS_AUTO_PESO = 3_000_000;
+
+function leerCopiasAuto(guardado) {
+  if (!Array.isArray(guardado)) return [];
+  return guardado
+    .filter((c) => c && Number.isFinite(c.creada) && c.creada > 0 && c.datos && typeof c.datos === "object")
+    .sort((a, b) => b.creada - a.creada)
+    .slice(0, COPIAS_AUTO_MAX);
+}
+
+// La primera vez que Chrome se despierta cada día, así la de hoy es de antes de
+// lo que hagas hoy. Vacía o igual que la última no, que echaría a una buena.
+function tocaCopiaAuto(lista, datos, ahora = Date.now()) {
+  const { viajes, gastos, avisos, conversiones } = resumenCopia(datos);
+  if (viajes <= 1 && !gastos && !avisos && !conversiones && !datos.suscripciones?.length) return false;
+  const deDias = leerCopiasAuto(lista).filter((c) => !c.antes);
+  if (deDias.some((c) => isoLocal(new Date(c.creada)) === isoLocal(new Date(ahora)))) return false;
+  return !deDias.length || JSON.stringify(deDias[0].datos) !== JSON.stringify(datos);
+}
+
+// Con `antes`, la de justo antes de volver a otra, por si te arrepientes. De
+// esas solo guardo la última.
+function apuntarCopiaAuto(lista, datos, ahora = Date.now(), { antes = false, peso = COPIAS_AUTO_PESO } = {}) {
+  const otras = leerCopiasAuto(lista).filter((c) => !(antes && c.antes));
+  const nuevas = leerCopiasAuto([{ creada: ahora, ...(antes ? { antes } : {}), datos }, ...otras]);
+  while (nuevas.length && JSON.stringify(nuevas).length > peso) nuevas.pop();
+  return nuevas;
+}
+
+// Lo que cambiaría si vuelves a ella, que es lo que quieres saber antes de pulsar.
+function textoCopiaAuto(datos, ahoraDatos) {
+  const dif = resumenCopia(datos).gastos - resumenCopia(ahoraDatos).gastos;
+  if (dif === 0) return tr("auto.igual");
+  return tr(`auto.${dif > 0 ? "mas" : "menos"}${Math.abs(dif) === 1 ? "1" : ""}`, { n: numeros({ maximumFractionDigits: 0 }).format(Math.abs(dif)) });
+}
+
 function resumenCopia(datos) {
   return {
     viajes: todosLosViajes(datos.viajes).length,

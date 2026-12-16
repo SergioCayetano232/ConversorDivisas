@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { COPIA_APP, COPIA_VERSION, CLAVES_COPIA, limpiarCopia, crearCopia, leerCopia, resumenCopia, apuntadoEn, estadoCopia, textoEstadoCopia } = require("../logica.js");
+const { COPIA_APP, COPIA_VERSION, CLAVES_COPIA, limpiarCopia, crearCopia, leerCopia, resumenCopia, apuntadoEn, estadoCopia, textoEstadoCopia, COPIAS_AUTO_MAX, leerCopiasAuto, tocaCopiaAuto, apuntarCopiaAuto, textoCopiaAuto } = require("../logica.js");
 
 const gasto = (id) => ({ id, from: "USD", to: "EUR", cantidad: 12, valor: 10, concepto: "", cuando: 1, categoria: "otros", pago: "tarjeta", comision: 0 });
 const viajes = {
@@ -140,6 +140,57 @@ test("lo que dice de la última copia", () => {
   ponerIdioma("es");
   assert.equal(textoEstadoCopia({ hecha: 1, dias: 34, nuevos: 12 }), "Última copia hace 34 días · 12 gastos sin guardar");
   assert.equal(textoEstadoCopia({ hecha: 1, dias: 0, nuevos: 0 }), "Última copia hoy · todo guardado");
-  assert.equal(textoEstadoCopia({ hecha: null, dias: 40, nuevos: 1 }), "Aún no tienes ninguna copia · 1 gasto sin guardar");
+  assert.equal(textoEstadoCopia({ hecha: null, dias: 40, nuevos: 1 }), "Aún no has descargado ninguna copia · 1 gasto sin guardar");
   assert.equal(textoEstadoCopia({ hecha: null, dias: 0, nuevos: 0 }), "");
+});
+
+const mediodia = new Date(2026, 11, 16, 12).getTime();
+const conEstos = (...ids) => limpiarCopia({ viajes: { activo: "j", lista: [{ ...viajes.lista[0], gastos: ids.map(gasto) }] } });
+
+test("una copia sola al día, y solo si hay algo distinto", () => {
+  const datos = conEstos("1");
+  assert.equal(tocaCopiaAuto(undefined, datos, mediodia), true);
+  const lista = apuntarCopiaAuto(undefined, datos, mediodia);
+  assert.equal(tocaCopiaAuto(lista, conEstos("1", "2"), mediodia + 3600000), false, "la de hoy ya está");
+  assert.equal(tocaCopiaAuto(lista, datos, mediodia + DIA), false, "mañana, igual que hoy");
+  assert.equal(tocaCopiaAuto(lista, conEstos("1", "2"), mediodia + DIA), true);
+  assert.equal(tocaCopiaAuto([], limpiarCopia({}), mediodia), false, "vacía no");
+});
+
+test("se quedan las siete últimas, la nueva delante", () => {
+  let lista = [];
+  for (let d = 0; d < 10; d += 1) lista = apuntarCopiaAuto(lista, conEstos(`${d}`), mediodia + d * DIA);
+  assert.equal(lista.length, COPIAS_AUTO_MAX);
+  assert.equal(lista[0].creada, mediodia + 9 * DIA);
+  assert.equal(lista.at(-1).creada, mediodia + 3 * DIA);
+});
+
+test("si pesan mucho se van las viejas, no tus viajes", () => {
+  let lista = [];
+  for (let d = 0; d < 3; d += 1) lista = apuntarCopiaAuto(lista, conEstos(`${d}`), mediodia + d * DIA);
+  const una = JSON.stringify([lista[0]]).length;
+  const cortas = apuntarCopiaAuto(lista, conEstos("9"), mediodia + 4 * DIA, { peso: una * 2 + 5 });
+  assert.deepEqual(cortas.map((c) => c.creada), [mediodia + 4 * DIA, mediodia + 2 * DIA]);
+  assert.deepEqual(apuntarCopiaAuto([], conEstos("1"), mediodia, { peso: 10 }), []);
+});
+
+test("la de antes de volver: una, y no cuenta como la del día", () => {
+  let lista = apuntarCopiaAuto([], conEstos("1"), mediodia, { antes: true });
+  assert.equal(tocaCopiaAuto(lista, conEstos("1"), mediodia + 1), true);
+  lista = apuntarCopiaAuto(lista, conEstos("2"), mediodia + 5, { antes: true });
+  assert.deepEqual(lista.map((c) => c.creada), [mediodia + 5]);
+});
+
+test("lo guardado roto no entra, y no va dentro de la copia del archivo", () => {
+  assert.deepEqual(leerCopiasAuto([null, { creada: "hoy", datos: {} }, { creada: 5 }]), []);
+  assert.deepEqual(leerCopiasAuto("x"), []);
+  assert.equal("copiasAuto" in limpiarCopia({ copiasAuto: [1] }), false);
+  assert.equal(CLAVES_COPIA.includes("copiasAuto"), false, "al restaurar no se borran");
+});
+
+test("lo que cambiaría al volver", () => {
+  ponerIdioma("es");
+  assert.equal(textoCopiaAuto(conEstos("1", "2", "3"), conEstos("1")), "2 gastos más que ahora");
+  assert.equal(textoCopiaAuto(conEstos("1"), conEstos("1", "2")), "1 gasto menos que ahora");
+  assert.equal(textoCopiaAuto(conEstos("1"), conEstos("2")), "Los mismos gastos que ahora");
 });
