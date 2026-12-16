@@ -16792,6 +16792,24 @@ button.otros__gasto:is(:hover, :focus-visible) {
   display: contents;
 }
 
+button.suscripcion__nombre {
+  padding: 0;
+  background: none;
+  border: none;
+  font-family: inherit;
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--fast) var(--ease);
+}
+
+button.suscripcion__nombre:is(:hover, :focus-visible) {
+  color: var(--brass);
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+  outline: none;
+}
+
 .suscripcion__nombre {
   min-width: 0;
   overflow: hidden;

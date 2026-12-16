@@ -50,6 +50,7 @@ const el = {
   suscripcionesTotal: document.getElementById("suscripciones-total"),
   suscripcionesLista: document.getElementById("suscripciones-lista"),
   suscripcionesForm: document.getElementById("suscripciones-form"),
+  suscripcionesAnadir: document.getElementById("suscripciones-anadir"),
   suscripcionesNombre: document.getElementById("suscripciones-nombre"),
   suscripcionesImporte: document.getElementById("suscripciones-importe"),
   suscripcionesDivisa: document.getElementById("suscripciones-divisa"),
@@ -3405,6 +3406,8 @@ let suscripcionNueva = null;
 let suscripcionTocada = null;
 // Con el formulario abierto la lista se aparta: no caben los dos en la pestaña.
 let anadiendoSuscripcion = false;
+// La que estás cambiando, o null si es una nueva.
+let suscripcionEditada = null;
 
 // La que eliges en la bienvenida. Sin ella, tuDivisa la adivina como siempre.
 let divisaCasa = null;
@@ -3433,6 +3436,9 @@ async function guardarSuscripciones() {
 
 // Por defecto la de arriba, que si estás mirando dólares suele ser por eso.
 function prepararFormSuscripcion() {
+  suscripcionEditada = null;
+  el.suscripcionesAnadir.textContent = "+";
+  el.suscripcionesAnadir.setAttribute("aria-label", tr("suscripciones.anadir"));
   if (!el.suscripcionesDivisa.options.length) {
     el.suscripcionesDivisa.replaceChildren(...CURRENCIES.map((c) => new Option(`${banderaDivisa(c.code)} ${c.code}`, c.code)));
   }
@@ -3582,15 +3588,18 @@ function pintarSuscripciones() {
     if (f.id === suscripcionNueva) fila.classList.add("is-nueva");
     const que = document.createElement("span");
     que.className = "suscripcion__que";
-    const nombre = document.createElement("span");
+    const nombre = document.createElement("button");
+    nombre.type = "button";
     nombre.className = "suscripcion__nombre";
+    nombre.setAttribute("aria-label", tr("suscripciones.editar", { nombre: f.nombre }));
+    nombre.addEventListener("click", () => editarSuscripcion(f.id));
     nombre.textContent = f.nombre;
     const precio = document.createElement("span");
     precio.className = "suscripcion__precio";
     precio.textContent = tr("suscripciones.desde", {
       importe: `${nf.format(f.importe)} ${f.divisa}${tr(`suscripciones.${f.periodo}`)}`, fecha: mesYAnio(f.alta),
     });
-    nombre.title = `${f.nombre} · ${precio.textContent}`;
+    nombre.title = `${tr("suscripciones.editar", { nombre: f.nombre })} · ${precio.textContent}`;
     // Cuándo te cobran, y una raya abajo que se llena según se acerca.
     const cobro = proximoCobro(f);
     const faltan = diasHasta(cobro) - 1;
@@ -3666,7 +3675,7 @@ function pintarSuscripciones() {
   suscripcionNueva = null;
   suscripcionTocada = null;
   const lleno = suscripciones.length >= SUSCRIPCIONES_MAX;
-  if (lleno) anadiendoSuscripcion = false;
+  if (lleno && !suscripcionEditada) anadiendoSuscripcion = false;
   el.suscripciones.classList.toggle("is-anadiendo", anadiendoSuscripcion);
   el.suscripcionesForm.hidden = !anadiendoSuscripcion;
   el.suscripcionesAbrir.hidden = lleno || anadiendoSuscripcion;
@@ -3681,11 +3690,38 @@ function abrirFormSuscripcion() {
   el.suscripcionesNombre.focus();
 }
 
-function cerrarFormSuscripcion() {
-  anadiendoSuscripcion = false;
-  notaSuscripcion(null);
+// El mismo formulario, ya relleno.
+function editarSuscripcion(id) {
+  const era = suscripciones.find((s) => s.id === id);
+  if (!era) return;
+  anadiendoSuscripcion = true;
+  prepararFormSuscripcion();
+  suscripcionEditada = era;
+  periodoNuevo = era.periodo;
+  // Si acaba hoy ya no se puede mover: el calendario empieza mañana.
+  conPrueba = Boolean(era.prueba && era.prueba > hoy());
+  el.suscripcionesNombre.value = era.nombre;
+  el.suscripcionesImporte.value = nf.format(era.importe);
+  el.suscripcionesDivisa.value = era.divisa;
+  el.suscripcionesAlta.value = era.alta;
+  if (conPrueba) el.suscripcionesPrueba.value = era.prueba;
+  pintarPeriodo();
+  pintarRegalo();
+  el.suscripcionesAnadir.textContent = "✓";
+  el.suscripcionesAnadir.setAttribute("aria-label", tr("suscripciones.guardar"));
   pintarSuscripciones();
-  el.suscripcionesAbrir.focus();
+  // Casi siempre es que te han subido el precio.
+  el.suscripcionesImporte.focus();
+  el.suscripcionesImporte.select();
+}
+
+function cerrarFormSuscripcion() {
+  const era = suscripcionEditada;
+  anadiendoSuscripcion = false;
+  prepararFormSuscripcion();
+  pintarSuscripciones();
+  const nombre = era && el.suscripcionesLista.querySelector(`[data-id="${CSS.escape(era.id)}"] .suscripcion__nombre`);
+  (nombre ?? el.suscripcionesAbrir).focus();
 }
 
 function notaSuscripcion(clave, datos) {
@@ -3697,7 +3733,8 @@ async function onAnadirSuscripcion(event) {
   const nombre = el.suscripcionesNombre.value.trim();
   const importe = leerImporte(el.suscripcionesImporte.value);
   const divisa = el.suscripcionesDivisa.value;
-  const to = miDivisa();
+  const era = suscripcionEditada;
+  const to = era?.to ?? miDivisa();
   const alta = el.suscripcionesAlta.value && el.suscripcionesAlta.value < hoy() ? el.suscripcionesAlta.value : hoy();
   if (!nombre) {
     restartAnimation(el.suscripcionesNombre, "is-mal");
@@ -3714,11 +3751,19 @@ async function onAnadirSuscripcion(event) {
     restartAnimation(el.suscripcionesDivisa, "is-mal");
     return;
   }
-  notaSuscripcion("suscripciones.buscando");
+  if (era && suscripciones.some((s) => s.id !== era.id && normalizar(s.nombre) === normalizar(nombre))) {
+    notaSuscripcion("suscripciones.repetida", { nombre });
+    restartAnimation(el.suscripcionesNombre, "is-mal");
+    el.suscripcionesNombre.focus();
+    return;
+  }
+  // Si no tocas ni el día ni la divisa, la tasa de alta sigue siendo la suya.
+  const mismaTasa = era && era.alta === alta && era.divisa === divisa;
+  if (!mismaTasa) notaSuscripcion("suscripciones.buscando");
   let tasa = null;
   try {
     // La de aquel día, que es contra la que tiene sentido comparar.
-    tasa = alta === hoy() ? (await tasasHacia(to))?.[divisa] : (await fetchDia(divisa, to, alta)).rate;
+    tasa = mismaTasa ? era.tasa : alta === hoy() ? (await tasasHacia(to))?.[divisa] : (await fetchDia(divisa, to, alta)).rate;
   } catch (error) {
     console.warn("No se pudo obtener el cambio de ese día", error);
   }
@@ -3727,15 +3772,24 @@ async function onAnadirSuscripcion(event) {
     return;
   }
   const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-  const prueba = conPrueba && el.suscripcionesPrueba.value > hoy() ? el.suscripcionesPrueba.value : undefined;
-  suscripciones = ponerSuscripcion(suscripciones, { id, nombre, importe, divisa, to, periodo: periodoNuevo, alta, tasa, prueba });
-  suscripcionNueva = suscripciones.find((s) => normalizar(s.nombre) === normalizar(nombre))?.id ?? null;
+  // La prueba que ya acabó se queda: de ella sale qué día te cobran.
+  const acabada = era?.prueba && era.prueba <= hoy() && era.alta === alta ? era.prueba : undefined;
+  const prueba = conPrueba && el.suscripcionesPrueba.value > hoy() ? el.suscripcionesPrueba.value : acabada;
+  const datos = { nombre, importe, divisa, to, periodo: periodoNuevo, alta, tasa, prueba };
+  suscripciones = era ? cambiarSuscripcion(suscripciones, era.id, datos) : ponerSuscripcion(suscripciones, { id, ...datos });
+  suscripcionNueva = era?.id ?? suscripciones.find((s) => normalizar(s.nombre) === normalizar(nombre))?.id ?? null;
   await guardarSuscripciones();
   anadiendoSuscripcion = false;
   prepararFormSuscripcion();
-  await cargarTasasSuscripciones();
+  // Ya, sin esperar a las tasas: si no, se queda el formulario vacío delante.
+  const cambiada = suscripcionNueva;
   pintarSuscripciones();
-  el.suscripcionesAbrir.focus();
+  await cargarTasasSuscripciones();
+  suscripcionNueva = cambiada;
+  pintarSuscripciones();
+  const fila = era && el.suscripcionesLista.querySelector(`[data-id="${CSS.escape(era.id)}"]`);
+  fila?.scrollIntoView({ block: "nearest" });
+  (fila?.querySelector(".suscripcion__nombre") ?? el.suscripcionesAbrir).focus({ preventScroll: true });
 }
 
 function onPausarSuscripcion(id) {

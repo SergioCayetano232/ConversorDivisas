@@ -301,6 +301,15 @@ function ponerSuscripcion(lista, nueva) {
   return [...actuales, buena];
 }
 
+// Cambiarla por su id, que así también se le puede cambiar el nombre. Si ya hay
+// otra que se llama igual, o algo no vale, la lista se queda como estaba.
+function cambiarSuscripcion(lista, id, cambios) {
+  const era = lista.find((s) => s.id === id);
+  const buena = era && crearSuscripcion({ ...era, ...cambios, id });
+  if (!buena || lista.some((s) => s.id !== id && normalizar(s.nombre) === normalizar(buena.nombre))) return lista;
+  return lista.map((s) => (s.id === id ? buena : s));
+}
+
 const quitarSuscripcion = (lista, id) => leerSuscripciones(lista).filter((s) => s.id !== id);
 
 // En pausa se queda en la lista, pero ni cuenta en los totales ni avisa.

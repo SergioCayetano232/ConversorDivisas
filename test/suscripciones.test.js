@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const {
-  SUSCRIPCIONES_MAX, crearSuscripcion, leerSuscripciones, ponerSuscripcion, quitarSuscripcion, cuentaSuscripciones, proximoCobro, tocaCobrar, avisadosCobros, mensajeCobros, cobrosDelMes, pausarSuscripcion, subidasSuscripciones,
+  SUSCRIPCIONES_MAX, crearSuscripcion, leerSuscripciones, ponerSuscripcion, cambiarSuscripcion, quitarSuscripcion, cuentaSuscripciones, proximoCobro, tocaCobrar, avisadosCobros, mensajeCobros, cobrosDelMes, pausarSuscripcion, subidasSuscripciones,
 } = require("../logica.js");
 
 const netflix = { id: "n", nombre: "Netflix", importe: 15.49, divisa: "USD", to: "EUR", periodo: "mes", alta: "2024-03-01", tasa: 0.92 };
@@ -242,4 +242,21 @@ test("reanudar la deja como estaba, y lo guardado de antes no cambia", () => {
   assert.equal("pausada" in antes, false);
   assert.deepEqual(pausarSuscripcion(pausarSuscripcion([netflix], "n"), "n"), [antes]);
   assert.equal("pausada" in leerSuscripciones([{ ...netflix, pausada: "si" }])[0], false);
+});
+
+test("cambiarla sin volver a ponerla: en su sitio, con su id y su pausa", () => {
+  const lista = leerSuscripciones([{ ...netflix, pausada: true }, icloud]);
+  const nueva = cambiarSuscripcion(lista, "n", { nombre: "Netflix 4K", importe: 19.99 });
+  assert.deepEqual(nueva, [{ ...netflix, nombre: "Netflix 4K", importe: 19.99, pausada: true }, icloud]);
+  assert.equal(cambiarSuscripcion(lista, "n", { nombre: "NETFLIX" })[0].nombre, "NETFLIX", "el suyo no cuenta como repetido");
+});
+
+test("lo que no vale no la toca", () => {
+  const lista = [netflix, icloud];
+  assert.equal(cambiarSuscripcion(lista, "n", { nombre: "icloud" }), lista, "ya hay otra");
+  assert.equal(cambiarSuscripcion(lista, "n", { importe: 0 }), lista);
+  assert.equal(cambiarSuscripcion(lista, "n", { divisa: "EUR" }), lista);
+  assert.equal(cambiarSuscripcion(lista, "x", { importe: 3 }), lista);
+  const conPrueba = [{ ...netflix, prueba: "2024-04-01" }];
+  assert.equal("prueba" in cambiarSuscripcion(conPrueba, "n", { prueba: undefined })[0], false);
 });
