@@ -14616,14 +14616,14 @@ button.tramos__dia.is-sin:focus-visible {
   transition: filter var(--mid) var(--ease-out);
 }
 
-.gastos.is-discreto :is(.gastos__suma, .gastos__media, .gastos__comisiones, .gastos__ahorro, .gastos__taxfree, .gastos__efectivo,
+.gastos.is-discreto :is(.otros__total, .otros__valor, .gastos__suma, .gastos__media, .gastos__comisiones, .gastos__ahorro, .gastos__taxfree, .gastos__efectivo,
   .gastos__cabeza, .presupuesto__texto, .presupuesto__dia, .buscar__total,
   .gastos__dia-suma, .gastos__de, .gastos__valor) {
   filter: blur(5px);
   user-select: none;
 }
 
-.gastos.is-discreto :is(.gastos__suma, .gastos__media, .gastos__comisiones, .gastos__ahorro, .gastos__taxfree, .gastos__efectivo,
+.gastos.is-discreto :is(.otros__total, .otros__valor, .gastos__suma, .gastos__media, .gastos__comisiones, .gastos__ahorro, .gastos__taxfree, .gastos__efectivo,
   .gastos__cabeza, .presupuesto__texto, .presupuesto__dia, .buscar__total,
   .gastos__dia-suma, .gastos__de, .gastos__valor):hover {
   filter: none;
@@ -14869,6 +14869,127 @@ button.tramos__dia.is-sin:focus-visible {
 }
 
 /* El filtro de importe, como una pastilla de latón que entra con un botecito. */
+/* Lo encontrado en los demás viajes, cada uno con la raya de su color. */
+.otros {
+  flex-shrink: 0;
+  margin-top: var(--s-2);
+  padding-top: 6px;
+  border-top: 1px dashed var(--hairline-strong);
+}
+
+.otros[hidden] {
+  display: none;
+}
+
+.otros__titulo {
+  margin-bottom: 4px;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.otros__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 168px;
+  overflow: hidden auto;
+  list-style: none;
+}
+
+.otros__viaje {
+  padding-left: 8px;
+  border-left: 2px solid var(--acento-fila);
+}
+
+.otros.is-nuevo .otros__viaje {
+  animation: enter var(--mid) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 50ms);
+}
+
+.otros__cabeza {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10.5px;
+}
+
+.otros__nombre {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--acento-fila);
+}
+
+.otros__total,
+.otros__dia,
+.otros__valor {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.otros__gasto {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 3px 4px;
+  background: none;
+  border: none;
+  border-radius: 5px;
+  font: inherit;
+  font-size: 11px;
+  text-align: left;
+  color: var(--mist);
+}
+
+button.otros__gasto {
+  cursor: pointer;
+  transition: background-color var(--fast) var(--ease), transform var(--mid) var(--ease-spring);
+}
+
+button.otros__gasto:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--acento-fila) 14%, transparent);
+  outline: none;
+  transform: translateX(2px);
+}
+
+.otros__que {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.otros__valor {
+  font-weight: 600;
+  color: var(--mist);
+}
+
+.otros__mas {
+  padding: 2px 4px;
+  background: none;
+  border: none;
+  font: inherit;
+  font-size: 10px;
+  color: var(--acento-fila);
+  cursor: pointer;
+}
+
+.otros__mas:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  outline: none;
+}
+
 .buscar__importe {
   flex-shrink: 0;
   padding: 0 7px;

@@ -404,6 +404,8 @@ const el = {
   gastosOrdenar: document.getElementById("gastos-ordenar"),
   gastosDiscreto: document.getElementById("gastos-discreto"),
   buscarCampo: document.getElementById("buscar-campo"),
+  otros: document.getElementById("otros"),
+  otrosLista: document.getElementById("otros-lista"),
   buscarTotal: document.getElementById("buscar-total"),
   buscarImporte: document.getElementById("buscar-importe"),
   presupuesto: document.getElementById("presupuesto"),
@@ -9486,10 +9488,12 @@ function pintarGastos() {
 
   pintarDesglose();
   // Buscando, las categorías se esconden: busco en todos.
-  if (n < 2) cerrarBusqueda();
+  const hayLupa = n > 1 || todosLosViajes(viajes).some((v) => v.id !== viajes.activo && v.gastos.length > 0);
+  if (!hayLupa) cerrarBusqueda();
   if (!el.buscar.hidden) el.desglose.hidden = true;
   const visibles = buscarGastos(filtroCategoria ? gastos.filter((g) => g.categoria === filtroCategoria) : gastos, busqueda);
   pintarBusqueda(visibles);
+  pintarOtrosViajes();
   if (n < 3) ordenado = false;
   el.gastosOrdenar.hidden = n < 3;
   el.gastosOrdenar.setAttribute("aria-pressed", String(Boolean(ordenado)));
@@ -9552,12 +9556,13 @@ function pintarGastos() {
   cascadaGastos = false;
   gastoNuevo = null;
   pintarPresupuesto();
-  const nada = n > 0 && visibles.length === 0;
-  el.gastosVacio.hidden = n > 0 && !nada;
+  const nada = visibles.length === 0 && (n > 0 || busqueda.trim() !== "");
+  // Si está en otro viaje, ya lo dice la lista de abajo.
+  el.gastosVacio.hidden = (n > 0 && !nada) || (nada && !el.otros.hidden);
   el.gastosVacio.textContent = nada ? tr("buscar.nada", { busqueda: busqueda.trim() }) : tr("gastos.vacio");
   el.gastosVacio.classList.toggle("is-busqueda", nada);
-  pintarEjemplos(n === 0);
-  el.buscarAbrir.hidden = n < 2;
+  pintarEjemplos(n === 0 && !nada);
+  el.buscarAbrir.hidden = !hayLupa;
   const calor = calendarioCalor(gastos, { desde: presupuesto?.desde, hasta: presupuesto?.hasta });
   el.calorAbrir.hidden = !calor || calor.dias < 2;
   if (el.calorAbrir.hidden) cerrarCalor();
@@ -9681,6 +9686,85 @@ function abrirBusqueda() {
   restartAnimation(el.buscar, "is-nuevo");
   pintarGastos();
   el.buscarCampo.focus();
+}
+
+const OTROS_A_LA_VISTA = 3;
+
+function pintarOtrosViajes() {
+  const hallados = el.buscar.hidden ? [] : buscarEnOtros(viajes, busqueda);
+  const habia = !el.otros.hidden;
+  el.otros.hidden = hallados.length === 0;
+  const clave = JSON.stringify([idiomaActual(), busqueda, hallados.map((h) => [h.viaje.id, h.viaje.nombre, h.gastos])]);
+  if (el.otrosLista.dataset.clave === clave) return;
+  el.otrosLista.dataset.clave = clave;
+  el.otros.classList.toggle("is-nuevo", !habia);
+  el.otrosLista.scrollTop = 0;
+  el.otrosLista.replaceChildren(...hallados.map(({ viaje, archivado, gastos: suyos }, i) => {
+    const grupo = document.createElement("li");
+    grupo.className = "otros__viaje";
+    grupo.style.setProperty("--i", i);
+    grupo.style.setProperty("--acento-fila", `var(--viaje-${viaje.color})`);
+    const cabeza = document.createElement("p");
+    cabeza.className = "otros__cabeza";
+    const nombre = document.createElement("span");
+    nombre.className = "otros__nombre";
+    nombre.textContent = archivado ? `${nombreViaje(viaje)} · ${tr("otros.archivado")}` : nombreViaje(viaje);
+    const total = document.createElement("span");
+    total.className = "otros__total";
+    total.textContent = tr(suyos.length === 1 ? "buscar.uno" : "buscar.total", { n: suyos.length, total: textoTotales(sumarPorDivisa(suyos)) });
+    cabeza.append(nombre, total);
+    const filas = suyos.map((gasto) => crearFilaOtro(gasto, viaje, archivado));
+    grupo.append(cabeza, ...filas.slice(0, OTROS_A_LA_VISTA));
+    if (filas.length > OTROS_A_LA_VISTA) {
+      const mas = document.createElement("button");
+      mas.type = "button";
+      mas.className = "otros__mas";
+      mas.textContent = tr("otros.mas", { n: filas.length - OTROS_A_LA_VISTA });
+      mas.addEventListener("click", () => {
+        mas.replaceWith(...filas.slice(OTROS_A_LA_VISTA));
+        filas[OTROS_A_LA_VISTA].focus();
+      });
+      grupo.append(mas);
+    }
+    return grupo;
+  }));
+}
+
+// En un viaje archivado no hay adónde ir hasta que lo saques: solo se lee.
+function crearFilaOtro(gasto, viaje, archivado) {
+  const fila = document.createElement(archivado ? "p" : "button");
+  fila.className = "otros__gasto";
+  if (archivado) fila.tabIndex = -1;
+  const que = document.createElement("span");
+  que.className = "otros__que";
+  que.append(`${emojiCategoria(gasto.categoria)} `, ...trozosResaltados(gasto.concepto || tr("gastos.sinConcepto"), busqueda).map(({ texto, resaltado }) => (
+    resaltado ? Object.assign(document.createElement("mark"), { className: "gastos__marca", textContent: texto }) : texto)));
+  que.title = [gasto.concepto, gasto.nota].filter(Boolean).join(" · ");
+  const dia = document.createElement("span");
+  dia.className = "otros__dia";
+  dia.textContent = nombreDia(isoLocal(new Date(gasto.cuando)), hoy());
+  const valor = document.createElement("span");
+  valor.className = "otros__valor";
+  valor.textContent = `${nf.format(gasto.valor)} ${gasto.to}`;
+  fila.append(que, dia, valor);
+  if (!archivado) {
+    fila.type = "button";
+    fila.title = tr("otros.ir", { viaje: nombreViaje(viaje) });
+    fila.addEventListener("click", () => irAlGasto(viaje.id, gasto.id));
+  }
+  return fila;
+}
+
+// Cambia de viaje sin soltar lo que buscabas, y señala el que has pulsado.
+function irAlGasto(viajeId, gastoId) {
+  const buscado = busqueda;
+  ponerViaje(elegirViaje(viajes, viajeId));
+  buscarEnGastos(buscado);
+  const fila = el.gastosLista.querySelector(`[data-id="${CSS.escape(gastoId)}"]`);
+  if (!fila) return;
+  fila.scrollIntoView({ block: "center", behavior: sinMovimiento.matches ? "auto" : "smooth" });
+  fila.classList.remove("is-nueva");
+  restartAnimation(fila, "suelto-vuelve");
 }
 
 function buscarEnGastos(texto) {
@@ -14322,7 +14406,7 @@ const queHace = (accion) => tr(`atajo.${accion}`);
 
 function buscarDesdeAtajo() {
   if (el.gastos.hidden) abrirGastos();
-  // Con menos de dos gastos no hay lupa: se quedan abiertos y ya.
+  // Sin nada que buscar no hay lupa: se quedan abiertos y ya.
   if (!el.buscarAbrir.hidden) (el.buscar.hidden ? abrirBusqueda() : el.buscarCampo.focus());
 }
 

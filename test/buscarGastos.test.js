@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { buscarGastos } = require("../logica.js");
+const { buscarGastos, buscarEnOtros } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 const gasto = (id, concepto, categoria) => ({ id, from: "JPY", to: "EUR", cantidad: 1000, valor: 6, concepto, cuando: 0, categoria });
@@ -73,4 +73,20 @@ test("sin búsqueda o sin coincidencia, el texto entero sin marcar", () => {
   assert.deepEqual(trozosResaltados("Cena", ""), [{ texto: "Cena", resaltado: false }]);
   assert.deepEqual(trozosResaltados("Cena", "comida"), [{ texto: "Cena", resaltado: false }]);
   assert.deepEqual(trozosResaltados("", "taxi"), []);
+});
+
+test("lo mismo en los otros viajes, archivados también, y el abierto no", () => {
+  const en = (id, ...suyos) => ({ id, nombre: id, gastos: suyos });
+  const el = (id, concepto, cuando) => ({ ...gasto(id, concepto, "otros"), cuando });
+  const viajes = {
+    activo: "japon",
+    lista: [en("japon", el("a", "Hotel Kioto", 9)), en("lisboa", el("b", "Hotel Alfama", 3), el("c", "Hotel Belém", 5), el("d", "Taxi", 6))],
+    archivados: [en("roma", el("e", "Hotel Trevi", 7)), en("oslo", el("f", "Metro", 8))],
+  };
+  const hallados = buscarEnOtros(viajes, "hotel", "2026-12-16");
+  assert.deepEqual(hallados.map((h) => [h.viaje.id, h.archivado, h.gastos.map((g) => g.id)]), [["roma", true, ["e"]], ["lisboa", false, ["c", "b"]]]);
+  assert.deepEqual(buscarEnOtros(viajes, "h"), [], "con una letra aún no");
+  assert.deepEqual(buscarEnOtros(viajes, "  "), []);
+  assert.deepEqual(buscarEnOtros(viajes, "barco"), []);
+  assert.deepEqual(buscarEnOtros({ activo: "x", lista: [en("x")] }, "hotel"), [], "sin archivados guardados");
 });

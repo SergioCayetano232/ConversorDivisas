@@ -757,6 +757,20 @@ function fraseViajeBorrado(viaje, nombre) {
 
 const todosLosViajes = (viajes) => [...viajes.lista, ...(viajes.archivados ?? [])];
 
+// Lo que buscas, en los viajes que no tienes abiertos: cada uno con lo suyo, lo
+// último delante. Con una letra sola saldría medio historial, así que desde dos.
+function buscarEnOtros(viajes, consulta, hoyIso = hoy()) {
+  if (String(consulta ?? "").trim().length < 2) return [];
+  return viajes.lista.map((viaje) => ({ viaje, archivado: false }))
+    .concat((viajes.archivados ?? []).map((viaje) => ({ viaje, archivado: true })))
+    .filter(({ viaje }) => viaje.id !== viajes.activo)
+    .map((v) => ({ ...v, gastos: buscarGastos(v.viaje.gastos, consulta, hoyIso), todos: v.viaje.gastos }))
+    // La misma lista es que no había nada que buscar ("de", "#").
+    .filter(({ gastos, todos }) => gastos.length > 0 && gastos !== todos)
+    .map(({ viaje, archivado, gastos }) => ({ viaje, archivado, gastos: [...gastos].sort((a, b) => b.cuando - a.cuando) }))
+    .sort((a, b) => b.gastos[0].cuando - a.gastos[0].cuando);
+}
+
 // Para el gasto que apuntaste con el viaje equivocado abierto. Va con su tasa
 // y su fecha, como estaba. Si el otro ya tiene 200, no cabe y no se mueve.
 // Con el sitio de antes, para que deshacerlo lo deje donde estaba.
