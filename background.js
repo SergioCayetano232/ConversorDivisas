@@ -1598,6 +1598,14 @@ async function sugerirEnBarra(texto, sugerir) {
     chrome.omnibox.setDefaultSuggestion({ description: `<match>${escaparXml(textoMultas(code) || tr("multas.sinDatos"))}</match>` });
     return;
   }
+  const alergia = leerAlergia(texto);
+  if (alergia) {
+    sugerir([]);
+    const code = alergia.code ?? (await leerPar()).from;
+    if (actual !== barraId) return;
+    chrome.omnibox.setDefaultSuggestion({ description: `<match>${escaparXml(textoAlergia(alergia, code))}</match>` });
+    return;
+  }
   const timos = leerTimos(texto);
   if (timos) {
     sugerir([]);
@@ -2063,6 +2071,17 @@ async function abrirDesdeBarra(texto) {
     const { fecha, ...leido } = conFecha;
     await chrome.storage.local.set({ fechaConsulta: fecha, vistaPanel: "fecha" });
     await chrome.storage.session.set({ pendiente: leido });
+    try {
+      await chrome.action.openPopup();
+    } catch (error) {
+      console.warn("No se pudo abrir el popup", error);
+    }
+    return;
+  }
+  const alergia = leerAlergia(texto);
+  if (alergia) {
+    if (!alergia.que) return;
+    await chrome.storage.session.set({ cartelAlergia: { que: alergia.que, code: alergia.code ?? (await leerPar()).from } });
     try {
       await chrome.action.openPopup();
     } catch (error) {

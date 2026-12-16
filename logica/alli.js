@@ -971,6 +971,81 @@ function textoGracias(code) {
   return `${inicio} 👋 ${hola} · 🙏 ${gracias} · 🧾 ${cuenta}`;
 }
 
+// "cd alergia cacahuete": la frase para enseñarla en el restaurante. Escrita como
+// allí y no como suena, que es para que la lean. Solo los idiomas que sé poner
+// bien: en el resto va en inglés y lo digo, que aquí un fallo no hace gracia.
+const ALERGENOS = {
+  cacahuete: /^(cacahuetes?|cacahuates?|mani|peanuts?)$/,
+  frutosecos: /^(frutos? secos?|nuez|nueces|almendras?|nuts?|tree nuts?)$/,
+  marisco: /^(mariscos?|gambas?|crustaceos?|moluscos?|shellfish|seafood|prawns?|shrimps?)$/,
+  gluten: /^(gluten|trigo|wheat)$/,
+  leche: /^(leche|lacteos?|milk|dairy)$/,
+  huevo: /^(huevos?|eggs?)$/,
+  pescado: /^(pescados?|fish)$/,
+};
+
+const FRASE_ALERGIA = {
+  es: ["Tengo alergia {x}", "al cacahuate (maní)", "a los frutos secos (nueces, almendras)", "a los mariscos", "al gluten (trigo)", "a la leche", "al huevo", "al pescado"],
+  en: ["I'm allergic to {x}", "peanuts", "tree nuts", "shellfish", "gluten (wheat)", "milk", "eggs", "fish"],
+  fr: ["Je suis allergique {x}", "aux cacahuètes", "aux fruits à coque", "aux crustacés et coquillages", "au gluten", "au lait", "aux œufs", "au poisson"],
+  de: ["Ich bin allergisch gegen {x}", "Erdnüsse", "Nüsse", "Krebstiere und Muscheln", "Gluten", "Milch", "Eier", "Fisch"],
+  it: ["Ho un'allergia {x}", "alle arachidi", "alla frutta a guscio", "a crostacei e molluschi", "al glutine", "al latte", "alle uova", "al pesce"],
+  pt: ["Tenho alergia {x}", "a amendoins", "a frutos de casca rija", "a marisco", "ao glúten", "ao leite", "a ovos", "a peixe"],
+  "pt-BR": ["Tenho alergia {x}", "a amendoim", "a castanhas e nozes", "a frutos do mar", "ao glúten", "ao leite", "a ovo", "a peixe"],
+  ja: ["{x}アレルギーがあります", "ピーナッツ", "ナッツ類", "エビ・カニ・貝類", "小麦・グルテン", "牛乳・乳製品", "卵", "魚"],
+  zh: ["我对{x}过敏", "花生", "坚果", "虾、蟹和贝类", "麸质（小麦）", "牛奶和乳制品", "鸡蛋", "鱼"],
+  "zh-HK": ["我對{x}過敏", "花生", "堅果", "蝦、蟹和貝類", "麩質（小麥）", "牛奶和乳製品", "雞蛋", "魚"],
+  ko: ["저는 {x} 알레르기가 있어요", "땅콩", "견과류", "새우, 게, 조개류", "글루텐(밀)", "우유", "계란", "생선"],
+  th: ["แพ้{x}", "ถั่วลิสง", "ถั่วเปลือกแข็ง", "กุ้ง ปู และหอย", "กลูเตน (แป้งสาลี)", "นมวัว", "ไข่", "ปลา"],
+  vi: ["Tôi bị dị ứng với {x}", "đậu phộng", "các loại hạt", "tôm, cua, sò, ốc", "gluten (lúa mì)", "sữa", "trứng", "cá"],
+  id: ["Saya alergi {x}", "kacang tanah", "kacang almond, mete dan kenari", "udang, kepiting dan kerang", "gluten (gandum)", "susu", "telur", "ikan"],
+  tr: ["{x} alerjim var", "Yer fıstığına", "Sert kabuklu yemişlere", "Kabuklu deniz ürünlerine", "Glutene", "Süte", "Yumurtaya", "Balığa"],
+  ar: ["عندي حساسية من {x}", "الفول السوداني", "المكسرات", "القشريات والمحار", "الغلوتين (القمح)", "الحليب", "البيض", "السمك"],
+  sv: ["Jag är allergisk mot {x}", "jordnötter", "nötter", "skaldjur och musslor", "gluten", "mjölk", "ägg", "fisk"],
+  nb: ["Jeg er allergisk mot {x}", "peanøtter", "nøtter", "skalldyr og skjell", "gluten", "melk", "egg", "fisk"],
+  da: ["Jeg er allergisk over for {x}", "jordnødder", "nødder", "skaldyr og muslinger", "gluten", "mælk", "æg", "fisk"],
+  pl: ["Mam alergię na {x}", "orzeszki ziemne", "orzechy", "skorupiaki i małże", "gluten", "mleko", "jajka", "ryby"],
+  cs: ["Mám alergii na {x}", "arašídy", "ořechy", "korýše a měkkýše", "lepek", "mléko", "vejce", "ryby"],
+};
+FRASE_ALERGIA["zh-TW"] = FRASE_ALERGIA["zh-HK"];
+
+const HAY_ALERGIA = /^\s*(?:alergias?|alergic[oa]s?|allerg(?:y|ies|ic))(?:\s+(.+?))?\s*$/;
+
+// Sin saber a qué, devuelve que: null y la barra te dice cuáles tengo.
+function leerAlergia(texto) {
+  const m = normalizar(String(texto ?? "")).match(HAY_ALERGIA);
+  if (!m) return null;
+  const palabras = (m[1] ?? "").replace(/^(?:a los|a las|a la|al|a|to)\s+/, "").split(/\s+/).filter(Boolean);
+  const ultima = palabras.at(-1)?.toUpperCase();
+  const code = ultima?.length === 3 && isValidCode(ultima) ? ultima : null;
+  if (code) palabras.pop();
+  const dicho = palabras.join(" ");
+  return { code, que: Object.keys(ALERGENOS).find((k) => ALERGENOS[k].test(dicho)) ?? null };
+}
+
+// En la zona euro y en Suiza, una por idioma, que no sé en cuál estás.
+function frasesAlergia(que, code) {
+  const i = Object.keys(ALERGENOS).indexOf(que) + 1;
+  if (i === 0 || !isValidCode(code)) return [];
+  const una = (clave, bandera, lang = clave) => ({ bandera, lang, rtl: clave === "ar", frase: FRASE_ALERGIA[clave][0].replace("{x}", FRASE_ALERGIA[clave][i]) });
+  if (code === "EUR") {
+    return [...(idiomaActual() === "es" ? [] : [una("es", "🇪🇸")]), una("fr", "🇫🇷"), una("de", "🇩🇪"), una("it", "🇮🇹"), una("pt", "🇵🇹")];
+  }
+  const bandera = banderaDivisa(code);
+  if (code === "CHF") return [una("de", bandera), una("fr", bandera)];
+  const lang = IDIOMA_DE_DIVISA[code] ?? "en";
+  const clave = [lang, lang.split("-")[0]].find((l) => FRASE_ALERGIA[l]);
+  return [clave ? una(clave, bandera, lang) : { ...una("en", bandera), prestado: true }];
+}
+
+function textoAlergia({ que }, code) {
+  if (!que) return `⚠️ ${tr("alergia.cuales")}`;
+  const frases = frasesAlergia(que, code);
+  if (frases.length === 0) return "";
+  const juntas = frases.map((f, i) => (f.bandera === frases[i - 1]?.bandera ? f.frase : `${f.bandera} ${f.frase}`)).join(" · ");
+  return `${juntas} · ${tr(frases[0].prestado ? "alergia.prestado" : "alergia.intro")}`;
+}
+
 // "cd cajero": si allí te apañas con la tarjeta o hay que llevar billetes, y lo
 // que conviene saber de algunos sitios. "efectivo" no vale de palabra: ya la uso
 // al apuntar un gasto desde la barra.

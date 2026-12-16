@@ -1214,6 +1214,45 @@ body::after {
   animation: ensenar-entra var(--mid) var(--ease-out);
 }
 
+/* La frase de la alergia: en letra corriente, que es para leerla, y con una
+   franja de aviso arriba y abajo. Con varios idiomas, más pequeña. */
+.ensenar.is-alergia::before,
+.ensenar.is-alergia::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 10px;
+  background: repeating-linear-gradient(-45deg, var(--brass) 0 10px, transparent 10px 20px) 0 0 / 28.28px 100%;
+  animation: franja-aviso 1.6s linear 2;
+}
+
+.ensenar.is-alergia::after {
+  inset: auto 0 0;
+}
+
+@keyframes franja-aviso {
+  to {
+    background-position-x: 28.28px;
+  }
+}
+
+.ensenar.is-alergia .ensenar__precio {
+  display: grid;
+  gap: 14px;
+  font-family: inherit;
+  font-size: clamp(17px, calc(44px - var(--frases, 1) * 7px), 37px);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+  color: var(--mist);
+}
+
+.ensenar__linea {
+  animation: enter var(--mid) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 70ms + 60ms);
+}
+
 /* El tique, a toda la pantalla del popup para que se lea. */
 .tique {
   position: fixed;

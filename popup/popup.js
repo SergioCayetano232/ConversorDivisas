@@ -2873,6 +2873,7 @@ function abrirEnsenar() {
   const alli = precioDeAlli();
   const e = alli && paraEnsenar(alli.cantidad, alli.code);
   if (!e) return;
+  el.ensenar.classList.remove("is-alergia");
   el.ensenarPrecio.textContent = e.precio;
   el.ensenarPrecio.lang = e.lang;
   el.ensenarFrase.hidden = !e.frase;
@@ -2881,6 +2882,29 @@ function abrirEnsenar() {
   el.ensenarFrase.dir = e.rtl ? "rtl" : "auto";
   // Abajo y pequeño, lo tuyo: para ti, no para el vendedor.
   el.ensenarTuyo.textContent = alli.tuyo ? `≈ ${cifraConversion(alli.tuyo.cantidad)} ${alli.tuyo.code}` : "";
+  focoAntesDeEnsenar = document.activeElement;
+  el.ensenar.hidden = false;
+  el.ensenar.focus();
+}
+
+// El mismo cartel con la frase de "cd alergia", para dejársela leer al camarero.
+function ensenarAlergia({ que, code } = {}) {
+  const frases = frasesAlergia(que, code);
+  if (frases.length === 0) return;
+  el.ensenar.classList.add("is-alergia");
+  el.ensenar.style.setProperty("--frases", frases.length);
+  el.ensenarPrecio.removeAttribute("lang");
+  el.ensenarPrecio.replaceChildren(...frases.map(({ frase, lang, rtl, bandera }, i) => {
+    const linea = document.createElement("span");
+    linea.className = "ensenar__linea";
+    linea.lang = lang;
+    linea.dir = rtl ? "rtl" : "ltr";
+    linea.style.setProperty("--i", i);
+    linea.textContent = frases.length > 1 && code === "EUR" ? `${bandera} ${frase}` : frase;
+    return linea;
+  }));
+  el.ensenarFrase.hidden = true;
+  el.ensenarTuyo.textContent = `${banderaDivisa(code)} ${tr("alergia.tuyo", { que: tr(`alergia.${que}`) })}`;
   focoAntesDeEnsenar = document.activeElement;
   el.ensenar.hidden = false;
   el.ensenar.focus();
@@ -17373,7 +17397,11 @@ function recordarTope(categoria) {
 // ("gente"), que además abre las cuentas.
 async function tomarAbrirGastos() {
   try {
-    const { abrirGastos: abrir } = await chrome.storage.session.get("abrirGastos");
+    const { abrirGastos: abrir, cartelAlergia } = await chrome.storage.session.get(["abrirGastos", "cartelAlergia"]);
+    if (cartelAlergia) {
+      await chrome.storage.session.remove("cartelAlergia");
+      ensenarAlergia(cartelAlergia);
+    }
     if (abrir) await chrome.storage.session.remove("abrirGastos");
     return abrir || false;
   } catch (error) {
