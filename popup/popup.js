@@ -8116,9 +8116,23 @@ function pintarTramos() {
     fila.classList.toggle("is-actual", t.actual);
     fila.classList.toggle("is-antes", !t.id);
     if (t.id && t.id === tramoNuevo) fila.classList.add("is-nueva");
+    // Lo que falta va sin pintar, y el tren está parado donde estás hoy.
+    const porLlegar = Boolean(t.desde && t.desde > hoyIso);
+    fila.classList.toggle("is-por-llegar", porLlegar);
+    const via = document.createElement("span");
+    via.className = "tramos__via";
+    via.setAttribute("aria-hidden", "true");
+    const parada = document.createElement("span");
+    parada.className = t.actual ? "tramos__tren" : "tramos__parada";
+    via.append(parada);
+    if (t.actual) fila.setAttribute("aria-current", "location");
     const nombre = document.createElement("span");
     nombre.className = "tramos__nombre";
-    nombre.textContent = t.id ? t.nombre : tr("tramos.antes");
+    const rotulo = document.createElement("span");
+    rotulo.className = "tramos__rotulo";
+    rotulo.textContent = t.id ? t.nombre : tr("tramos.antes");
+    rotulo.title = rotulo.textContent;
+    nombre.append(rotulo);
     const original = leerTramos(tramos).find((x) => x.id === t.id);
     if (original?.divisa) {
       const moneda = document.createElement("span");
@@ -8164,7 +8178,7 @@ function pintarTramos() {
       if (tramoConTope === t.id) fila.classList.add("is-con-tope");
     }
     cifras.append(total, dia);
-    fila.append(nombre, cuando, cifras);
+    fila.append(via, nombre, cuando, cifras);
     if (t.id) {
       const quitar = document.createElement("button");
       quitar.type = "button";
