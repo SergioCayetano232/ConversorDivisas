@@ -16941,6 +16941,54 @@ button.otros__gasto:is(:hover, :focus-visible) {
   display: none;
 }
 
+.suscripciones__calendario {
+  flex-shrink: 0;
+  align-self: flex-start;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 17px;
+  padding: 0;
+  border-color: color-mix(in srgb, var(--brass) 35%, transparent);
+  color: var(--brass);
+}
+
+.suscripciones__calendario[hidden] {
+  display: none;
+}
+
+.suscripciones__calendario svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* La flecha de dentro da la vuelta al pasar: es lo que hacen, repetirse. */
+.suscripciones__vuelta {
+  transform-origin: 6.8px 7.2px;
+  transition: transform var(--slow) var(--ease-spring);
+}
+
+.suscripciones__calendario:is(:hover, :focus-visible) .suscripciones__vuelta {
+  transform: rotate(360deg);
+}
+
+.suscripciones__calendario.is-hecho {
+  color: var(--jade);
+  border-color: color-mix(in srgb, var(--jade) 45%, transparent);
+  animation: pop var(--mid) var(--ease-spring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .suscripciones__vuelta {
+    transition: none;
+  }
+}
+
 .suscripciones__abrir:hover,
 .suscripciones__abrir:focus-visible {
   outline: none;

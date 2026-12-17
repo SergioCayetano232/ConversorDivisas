@@ -570,6 +570,45 @@ function pagadoSuscripcion(s, hoyIso = hoy()) {
   return n ? { n, importe: Math.round(n * s.importe * 100) / 100, divisa: s.divisa, desde: s.prueba ?? s.alta } : null;
 }
 
+// Los cobros al calendario: uno que se repite por suscripción, con aviso la
+// víspera a las nueve, como la notificación. Del 29 en adelante, el último día
+// que tenga el mes, igual que proximoCobro: un BYMONTHDAY=31 se saltaría febrero.
+const AVISO_COBRO_ICS = "-PT15H";
+
+function reglaCobro(s) {
+  const [, m, d] = (s.prueba ?? s.alta).split("-").map(Number);
+  const dias = d >= 29 ? `BYMONTHDAY=${Array.from({ length: d - 27 }, (_, i) => 28 + i).join(",")};BYSETPOS=-1` : `BYMONTHDAY=${d}`;
+  return s.periodo === "anio" ? `RRULE:FREQ=YEARLY;BYMONTH=${m};${dias}` : `RRULE:FREQ=MONTHLY;${dias}`;
+}
+
+function calendarioSuscripciones(lista, tasas = {}, { ahora = Date.now() } = {}) {
+  const filas = cuentaSuscripciones(enMarcha(lista), tasas).filas;
+  if (!filas.length) return null;
+  const dinero = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const sello = new Date(ahora).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const lineas = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ConversorDivisas//ES", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
+  for (const s of filas) {
+    const primero = s.prueba ?? s.alta;
+    const titulo = tr("calendario.cobro", { nombre: s.nombre, importe: `${dinero.format(s.importe)} ${s.divisa}` });
+    const tuyo = s.alMes === null ? null : s.alMes * (s.periodo === "mes" ? 1 : 12);
+    lineas.push(
+      "BEGIN:VEVENT",
+      `UID:suscripcion-${s.id}@conversordivisas`,
+      `DTSTAMP:${sello}`,
+      `DTSTART;VALUE=DATE:${fechaIcs(primero)}`,
+      `DTEND;VALUE=DATE:${fechaIcs(diaSiguiente(primero))}`,
+      reglaCobro(s),
+      `SUMMARY:${textoIcs(titulo)}`,
+      `DESCRIPTION:${textoIcs(tuyo === null ? tr("calendario.cobroNota") : tr("calendario.cobroNotaTuya", { valor: `${dinero.format(tuyo)} ${s.to}` }))}`,
+      "TRANSP:TRANSPARENT",
+      "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${textoIcs(titulo)}`, `TRIGGER;RELATED=START:${AVISO_COBRO_ICS}`, "END:VALARM",
+      "END:VEVENT",
+    );
+  }
+  lineas.push("END:VCALENDAR");
+  return `${lineas.map(plegarIcs).join("\r\n")}\r\n`;
+}
+
 // Los cobros de este mes, día a día, y lo que queda por pagar. El de hoy aún
 // cuenta como pendiente, que no sé a qué hora pasan el cargo.
 function cobrosDelMes(lista, tasas = {}, hoyIso = hoy()) {

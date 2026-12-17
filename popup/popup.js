@@ -61,6 +61,7 @@ const el = {
   suscripcionesPrueba: document.getElementById("suscripciones-prueba"),
   suscripcionesNota: document.getElementById("suscripciones-nota"),
   suscripcionesAbrir: document.getElementById("suscripciones-abrir"),
+  suscripcionesCalendario: document.getElementById("suscripciones-calendario"),
   suscripcionesCerrar: document.getElementById("suscripciones-cerrar"),
   extras: document.getElementById("extras"),
   rejilla: document.getElementById("extras-rejilla"),
@@ -3728,6 +3729,7 @@ function pintarSuscripciones() {
   el.suscripciones.classList.toggle("is-anadiendo", anadiendoSuscripcion);
   el.suscripcionesForm.hidden = !anadiendoSuscripcion;
   el.suscripcionesAbrir.hidden = lleno || anadiendoSuscripcion;
+  el.suscripcionesCalendario.hidden = anadiendoSuscripcion || !suscripciones.some((s) => !s.pausada);
   el.suscripcionesAbrir.textContent = tr(suscripciones.length ? "suscripciones.otra" : "suscripciones.primera");
   el.suscripcionesAbrir.setAttribute("aria-expanded", String(anadiendoSuscripcion));
 }
@@ -5671,19 +5673,26 @@ function onBorrarHistorial() {
 // es quien pregunta dónde añadirlo.
 function descargarCalendario() {
   const viaje = viajeActivo(viajes);
-  const ics = calendarioViaje(viaje);
+  bajarIcs(calendarioViaje(viaje), archivoCalendario(viaje.nombre), el.viajesCalendario);
+}
+
+function descargarCobros() {
+  bajarIcs(calendarioSuscripciones(suscripciones, tasasSuscripciones), tr("calendario.archivoSuscripciones"), el.suscripcionesCalendario);
+}
+
+function bajarIcs(ics, nombre, boton) {
   if (!ics) return;
   const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
   const enlace = document.createElement("a");
   enlace.href = url;
-  enlace.download = `${archivoCalendario(viaje.nombre)}.ics`;
+  enlace.download = `${nombre}.ics`;
   document.body.append(enlace);
   enlace.click();
   enlace.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  restartAnimation(el.viajesCalendario, "is-hecho");
-  clearTimeout(el.viajesCalendario.vuelta);
-  el.viajesCalendario.vuelta = setTimeout(() => el.viajesCalendario.classList.remove("is-hecho"), 1400);
+  restartAnimation(boton, "is-hecho");
+  clearTimeout(boton.vuelta);
+  boton.vuelta = setTimeout(() => boton.classList.remove("is-hecho"), 1400);
   mostrarFlash([`📅 ${tr("calendario.descargado")}`], 2400);
 }
 
@@ -16586,6 +16595,7 @@ function bindEvents() {
   el.vistas.addEventListener("keydown", onTeclaVistas);
   el.suscripcionesForm.addEventListener("submit", onAnadirSuscripcion);
   el.suscripcionesAbrir.addEventListener("click", abrirFormSuscripcion);
+  el.suscripcionesCalendario.addEventListener("click", descargarCobros);
   el.suscripcionesCerrar.addEventListener("click", cerrarFormSuscripcion);
   el.suscripcionesForm.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
