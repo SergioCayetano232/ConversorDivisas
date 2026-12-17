@@ -217,6 +217,7 @@ const el = {
   gente: document.getElementById("gente"),
   genteLista: document.getElementById("gente-lista"),
   gentePagos: document.getElementById("gente-pagos"),
+  genteDeudas: document.getElementById("gente-deudas"),
   genteProxima: document.getElementById("gente-proxima"),
   genteProximaTexto: document.getElementById("gente-proxima-texto"),
   gastosTramo: document.getElementById("gastos-tramo"),
@@ -7674,6 +7675,72 @@ function onCambiarPagador() {
   pintarPagador(true);
 }
 
+// El dibujo va aparte de la lista, que es la que se lee y se pulsa: es para ver
+// de un vistazo quién le pasa dinero a quién.
+let deudasDibujadas = "";
+
+function nodoSvg(tipo, atributos = {}) {
+  const nodo = document.createElementNS(SVG_NS, tipo);
+  for (const [clave, valor] of Object.entries(atributos)) nodo.setAttribute(clave, valor);
+  return nodo;
+}
+
+function pintarDeudas(cuentas, gente) {
+  const svg = el.genteDeudas;
+  const dibujo = dibujoDeudas(cuentas.pagos);
+  const cara = (quien) => (quien === BOTE ? "🫙" : inicialPersona(gente, quien));
+  // Si no ha cambiado nada no lo rehago: las monedas volverían a empezar a cada tecla.
+  const clave = dibujo ? JSON.stringify([cuentas.pagos, dibujo.nodos.map((n) => cara(n.quien))]) : "";
+  // Un <svg> no tiene .hidden como los elementos HTML: va por el atributo.
+  svg.toggleAttribute("hidden", !dibujo);
+  if (clave === deudasDibujadas) return;
+  deudasDibujadas = clave;
+  if (!dibujo) return svg.replaceChildren();
+  svg.setAttribute("viewBox", `0 0 ${dibujo.ancho} ${dibujo.alto}`);
+  const defs = nodoSvg("defs");
+  const punta = nodoSvg("marker", { id: "deudas-punta", viewBox: "0 0 6 6", refX: "1", refY: "3", markerWidth: "6", markerHeight: "6", markerUnits: "userSpaceOnUse", orient: "auto" });
+  punta.append(nodoSvg("path", { d: "M0 0L6 3L0 6z", class: "deudas__punta" }));
+  defs.append(punta);
+  const flechas = dibujo.flechas.map((f) => {
+    const g = nodoSvg("g", { class: "deudas__flecha", "data-i": f.i, style: `--i: ${f.i}` });
+    g.append(nodoSvg("path", { d: f.d, class: "deudas__linea", "stroke-width": f.grosor, pathLength: "1", "marker-end": "url(#deudas-punta)" }));
+    // Tres monedas por flecha, una detrás de otra, por el mismo camino.
+    for (let k = 0; k < 3; k++) {
+      g.append(nodoSvg("circle", { r: "2.4", class: "deudas__moneda", style: `offset-path: path("${f.d}"); --k: ${k}` }));
+    }
+    const texto = nf.format(f.importe);
+    const ancho = texto.length * 5.2 + 8;
+    const etiqueta = nodoSvg("g", { class: "deudas__cifra", transform: `translate(${f.etiqueta.x} ${f.etiqueta.y})` });
+    etiqueta.append(nodoSvg("rect", { x: -ancho / 2, y: -6.5, width: ancho, height: 13, rx: 6.5 }));
+    const t = nodoSvg("text", { y: "0.5" });
+    t.textContent = texto;
+    etiqueta.append(t);
+    g.append(etiqueta);
+    return g;
+  });
+  const caras = dibujo.nodos.map((n, k) => {
+    const g = nodoSvg("g", { class: `deudas__cara${n.quien === BOTE ? " is-bote" : ""}`, transform: `translate(${n.x} ${n.y})`, style: `--k: ${k}` });
+    if (n.quien !== BOTE) g.dataset.n = n.quien % 6;
+    g.dataset.lado = n.lado;
+    g.append(nodoSvg("circle", { r: DEUDAS_CARA }));
+    const t = nodoSvg("text", { y: "0.5" });
+    t.textContent = cara(n.quien);
+    g.append(t);
+    return g;
+  });
+  svg.replaceChildren(defs, ...flechas, ...caras);
+  svg.classList.add("is-entra");
+}
+
+// Al pasar por una deuda de la lista se enciende su flecha.
+function onSenalarDeuda(event) {
+  const objetivo = event.type === "focusout" ? event.relatedTarget : event.type === "mouseleave" ? null : event.target;
+  const li = objetivo?.closest?.(".gente__pago:not(.is-saldado)");
+  const i = li ? [...el.gentePagos.children].indexOf(li) : -1;
+  for (const f of el.genteDeudas.querySelectorAll(".deudas__flecha")) f.classList.toggle("is-senalada", Number(f.dataset.i) === i);
+  el.genteDeudas.classList.toggle("is-senalando", i >= 0);
+}
+
 function pintarCuentasGente() {
   const { personas, gente, saldados, bote } = viajeActivo(viajes);
   const cuentas = cuentasViaje(gastos, personas, saldados, bote);
@@ -7794,6 +7861,7 @@ function pintarCuentasGente() {
   });
   pintarProxima(cuentas, gente);
   el.gentePagos.replaceChildren(...pendientes, ...hechos);
+  pintarDeudas(cuentas, gente);
   el.genteDevuelto.hidden = cuentas.devuelto === 0;
   el.genteDevuelto.textContent = tr("gente.devuelto", { devuelto: dinero(cuentas.devuelto), queda: dinero(cuentas.queda) });
   pintarBote(cuentas);
@@ -17034,6 +17102,10 @@ function bindEvents() {
   el.personasMas.addEventListener("click", () => onPersonas(1));
   el.personasCabeza.addEventListener("click", () => (el.gente.hidden ? abrirGente() : cerrarGente()));
   el.gastosPagador.addEventListener("click", onCambiarPagador);
+  el.gentePagos.addEventListener("mouseover", onSenalarDeuda);
+  el.gentePagos.addEventListener("focusin", onSenalarDeuda);
+  el.gentePagos.addEventListener("mouseleave", onSenalarDeuda);
+  el.gentePagos.addEventListener("focusout", onSenalarDeuda);
   el.genteProxima.addEventListener("click", onProxima);
   el.viaje.addEventListener("animationend", () => el.viaje.classList.remove("is-estreno"));
   el.gastosTitulo.addEventListener("animationend", () => el.gastosTitulo.classList.remove("is-cambiado"));

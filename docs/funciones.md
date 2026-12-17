@@ -184,6 +184,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   queda algo, te salta una notificación ("Luis te debe 40,00 EUR · Ana te debe 10,00 EUR"), que es
   cuando se olvida cobrar; pulsándola se abren las cuentas con los **Pagado** latiendo. Solo con
   fecha de vuelta, si alguien más pagó algo, y una vez por viaje
+- Las deudas dibujadas: encima de la lista de pagos, los que deben a la izquierda y los que cobran a la derecha, con una flecha de cada uno a quien le paga, más gruesa cuanto más es, y monedas que van cayendo por ella. Pasando por una deuda de la lista se enciende la suya. Con más de diez caras no sale
 - Pagos a medias: si solo te ha dado una parte, con el **½** de al lado de **Pagado** pones cuánto ("20" de 32,75). Se queda con su sello de **A cuenta**, la deuda baja a lo que falta y una raya dice cuánto lleva
 - Al pulsar **Pagado**, un sello de tinta torcido cae sobre la deuda y la fila acusa el golpe; las saldadas se quedan con su sello "PAGADO".
 - El bote: en las cuentas, pones cuánto echa cada uno (o **Todos**, "50 cada uno") y el tarro se llena. Con el botón de quién paga, después del último sale 🫙: ese gasto sale del bote. El tarro se vacía según gastáis, y lo que sobra se reparte solo en las cuentas ("🫙 Del bote le tocan 20,00 EUR a Ana"); si se acaba, dice cuánto tiene que poner cada uno

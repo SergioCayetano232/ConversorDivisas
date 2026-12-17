@@ -182,6 +182,51 @@ function cuentasViaje(gastos, personas, saldados = [], bote = []) {
   };
 }
 
+// Las deudas dibujadas: a la izquierda los que deben, a la derecha los que
+// cobran, y una curva de cada uno a quien le paga. Más de diez caras ya no se
+// leen en el ancho del panel, y para eso está la lista de debajo.
+const DEUDAS_ANCHO = 260;
+const DEUDAS_FILA = 36;
+const DEUDAS_MARGEN = 16;
+const DEUDAS_CARA = 10;
+const DEUDAS_MAX = 10;
+
+// Un punto de la curva: con t < 0,5 la cifra queda más cerca del que paga, y así
+// dos flechas que se cruzan en medio no se pisan las cifras.
+const enCurva = (a, b, c, d, t) => (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t ** 2 * c + t ** 3 * d;
+
+function dibujoDeudas(pagos) {
+  if (!Array.isArray(pagos) || !pagos.length) return null;
+  const unicos = (lista) => [...new Set(lista)];
+  const deben = unicos(pagos.map((p) => p.de));
+  const cobran = unicos(pagos.map((p) => p.a));
+  if (deben.length + cobran.length > DEUDAS_MAX) return null;
+  const filas = Math.max(deben.length, cobran.length);
+  const alto = filas * DEUDAS_FILA + DEUDAS_MARGEN;
+  const columna = (lista, x, lado) => lista.map((quien, i) => ({
+    quien, lado, x, y: Math.round(alto / 2 + (i - (lista.length - 1) / 2) * DEUDAS_FILA),
+  }));
+  const nodos = [...columna(deben, DEUDAS_MARGEN + DEUDAS_CARA, "debe"), ...columna(cobran, DEUDAS_ANCHO - DEUDAS_MARGEN - DEUDAS_CARA, "cobra")];
+  const donde = (quien, lado) => nodos.find((n) => n.quien === quien && n.lado === lado);
+  const mayor = Math.max(...pagos.map((p) => p.importe));
+  const flechas = pagos.map((p, i) => {
+    const a = donde(p.de, "debe");
+    const b = donde(p.a, "cobra");
+    const x1 = a.x + DEUDAS_CARA + 3;
+    const x2 = b.x - DEUDAS_CARA - 5;
+    const medio = (x1 + x2) / 2;
+    const t = pagos.length === 1 ? 0.5 : 0.4;
+    return {
+      i, de: p.de, a: p.a, importe: p.importe,
+      d: `M${x1} ${a.y}C${medio} ${a.y} ${medio} ${b.y} ${x2} ${b.y}`,
+      etiqueta: { x: Math.round(enCurva(x1, medio, medio, x2, t)), y: Math.round(enCurva(a.y, a.y, b.y, b.y, t)) },
+      // De 1 a 3 de grueso: la deuda grande se ve grande, la pequeña no desaparece.
+      grosor: Math.round((1 + 2 * Math.sqrt(p.importe / mayor)) * 10) / 10,
+    };
+  });
+  return { ancho: DEUDAS_ANCHO, alto, nodos, flechas };
+}
+
 // La próxima ronda, a quien más por debajo va de lo suyo: así las cuentas se
 // van cuadrando solas sin tener que pasaros dinero. Por debajo de un euro (o
 // de lo que sea) ya estáis en paz y no le toca a nadie.

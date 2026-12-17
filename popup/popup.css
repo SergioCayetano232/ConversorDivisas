@@ -8190,15 +8190,16 @@ body::after {
 .gastos__quien,
 .gastos__pagador,
 .gente__proxima,
-.cuenta__plato-cara {
+.cuenta__plato-cara,
+.deudas__cara {
   --tono: var(--viaje-oro);
 }
 
-:is(.gastos__quien, .gastos__pagador, .gente__proxima, .cuenta__plato-cara)[data-n="1"] { --tono: var(--viaje-azul); }
-:is(.gastos__quien, .gastos__pagador, .gente__proxima, .cuenta__plato-cara)[data-n="2"] { --tono: var(--viaje-coral); }
-:is(.gastos__quien, .gastos__pagador, .gente__proxima, .cuenta__plato-cara)[data-n="3"] { --tono: var(--viaje-jade); }
-:is(.gastos__quien, .gastos__pagador, .gente__proxima, .cuenta__plato-cara)[data-n="4"] { --tono: var(--viaje-lila); }
-:is(.gastos__quien, .gastos__pagador, .gente__proxima, .cuenta__plato-cara)[data-n="5"] { --tono: var(--viaje-rosa); }
+:is(.gastos__quien, .gastos__pagador, .gente__proxima, .cuenta__plato-cara, .deudas__cara)[data-n="1"] { --tono: var(--viaje-azul); }
+:is(.gastos__quien, .gastos__pagador, .gente__proxima, .cuenta__plato-cara, .deudas__cara)[data-n="2"] { --tono: var(--viaje-coral); }
+:is(.gastos__quien, .gastos__pagador, .gente__proxima, .cuenta__plato-cara, .deudas__cara)[data-n="3"] { --tono: var(--viaje-jade); }
+:is(.gastos__quien, .gastos__pagador, .gente__proxima, .cuenta__plato-cara, .deudas__cara)[data-n="4"] { --tono: var(--viaje-lila); }
+:is(.gastos__quien, .gastos__pagador, .gente__proxima, .cuenta__plato-cara, .deudas__cara)[data-n="5"] { --tono: var(--viaje-rosa); }
 
 .gastos__quien {
   display: inline-grid;
@@ -8415,6 +8416,135 @@ body::after {
   30% { transform: rotate(-22deg) scale(1.2); }
   55% { transform: rotate(10deg) scale(1.05); }
   75% { transform: rotate(-4deg); }
+}
+
+/* Quién le paga a quién: las caras salen, las flechas se trazan y luego van
+   cayendo monedas de una a otra, sin parar pero sin prisa. */
+.deudas {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 6px 0 2px;
+  overflow: visible;
+}
+
+.deudas[hidden] {
+  display: none;
+}
+
+.deudas__linea {
+  fill: none;
+  stroke: color-mix(in srgb, var(--brass) 55%, transparent);
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  transition: stroke var(--fast) var(--ease), opacity var(--fast) var(--ease);
+}
+
+.deudas__punta {
+  fill: color-mix(in srgb, var(--brass) 70%, transparent);
+}
+
+.deudas.is-entra .deudas__linea {
+  animation: deudas-traza 700ms var(--ease-out) calc(300ms + var(--i) * 120ms) backwards;
+}
+
+@keyframes deudas-traza {
+  from { stroke-dashoffset: 1; }
+}
+
+.deudas__moneda {
+  fill: var(--brass);
+  stroke: color-mix(in srgb, var(--brass) 50%, var(--graphite));
+  stroke-width: 0.6;
+  offset-rotate: 0deg;
+  offset-distance: 0%;
+  opacity: 0;
+  animation: deudas-moneda 2.4s var(--ease) calc(1.1s + var(--i) * 300ms + var(--k) * 260ms) infinite;
+}
+
+@keyframes deudas-moneda {
+  0% { offset-distance: 0%; opacity: 0; }
+  8% { opacity: 1; }
+  55% { offset-distance: 100%; opacity: 1; }
+  62%, 100% { offset-distance: 100%; opacity: 0; }
+}
+
+.deudas__cifra rect {
+  fill: color-mix(in srgb, var(--brass) 10%, Canvas);
+  stroke: color-mix(in srgb, var(--brass) 40%, transparent);
+  stroke-width: 0.8;
+}
+
+.deudas__cifra text,
+.deudas__cara text {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+.deudas__cifra text {
+  font-size: 8.5px;
+  fill: var(--brass);
+}
+
+.deudas.is-entra .deudas__cifra {
+  animation: deudas-aparece 300ms var(--ease-out) calc(700ms + var(--i) * 120ms) backwards;
+}
+
+@keyframes deudas-aparece {
+  from { opacity: 0; }
+}
+
+.deudas__cara circle {
+  fill: color-mix(in srgb, var(--tono) 18%, Canvas);
+  stroke: color-mix(in srgb, var(--tono) 60%, transparent);
+  stroke-width: 1.2;
+}
+
+.deudas__cara text {
+  font-size: 9px;
+  fill: var(--tono);
+}
+
+.deudas__cara.is-bote {
+  --tono: var(--jade);
+}
+
+.deudas__cara.is-bote text {
+  font-size: 10px;
+}
+
+.deudas.is-entra .deudas__cara {
+  animation: deudas-cara 420ms var(--ease-spring) calc(var(--k) * 60ms) backwards;
+}
+
+@keyframes deudas-cara {
+  from { opacity: 0; scale: 0.4; }
+}
+
+/* Con una deuda señalada en la lista, las demás se apagan. */
+.deudas.is-senalando .deudas__flecha:not(.is-senalada) {
+  opacity: 0.25;
+}
+
+.deudas__flecha {
+  transition: opacity var(--fast) var(--ease);
+}
+
+.deudas__flecha.is-senalada .deudas__linea {
+  stroke: var(--brass);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deudas.is-entra :is(.deudas__linea, .deudas__cifra, .deudas__cara) {
+    animation: none;
+  }
+
+  .deudas__moneda {
+    display: none;
+  }
 }
 
 .gente__pagos {
