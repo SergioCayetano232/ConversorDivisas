@@ -17242,6 +17242,28 @@ button.otros__gasto:is(:hover, :focus-visible) {
   transition: transform var(--mid) var(--ease-spring);
 }
 
+.suscripcion__ficha.is-compartida {
+  width: auto;
+  min-width: 13px;
+  padding: 0 2px 0 3px;
+  margin-right: 2px;
+  box-shadow: inset 0 0.5px 0 var(--sheen), 1.5px 0 0 -0.5px color-mix(in srgb, var(--ficha) 60%, transparent),
+    3px 0 0 -1px color-mix(in srgb, var(--ficha) 35%, transparent);
+}
+
+.suscripcion__ficha small {
+  margin-left: 1px;
+  font-size: 7px;
+  font-weight: 700;
+  opacity: 0.7;
+}
+
+/* Al pasar, el mazo se abre un poco. */
+.suscripcion:hover .suscripcion__ficha.is-compartida {
+  box-shadow: inset 0 0.5px 0 var(--sheen), 2.5px 0 0 -0.5px color-mix(in srgb, var(--ficha) 60%, transparent),
+    5px 0 0 -1px color-mix(in srgb, var(--ficha) 35%, transparent);
+}
+
 .suscripcion:hover .suscripcion__ficha {
   transform: rotate(-8deg) scale(1.12);
 }
@@ -17477,6 +17499,60 @@ button.suscripcion__nombre:is(:hover, :focus-visible) {
   flex: 1;
   width: auto;
   min-width: 0;
+}
+
+.suscripciones__entre {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 36px;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--muted);
+  transition: color var(--fast) var(--ease), border-color var(--fast) var(--ease);
+}
+
+.suscripciones__entre svg {
+  width: 13px;
+  height: 10px;
+  fill: currentColor;
+  flex: none;
+}
+
+/* Sola, la de detrás casi no se ve; al compartirla se asoma. */
+.suscripciones__entre .siluetas__otra {
+  opacity: 0.3;
+  transform: translateX(-1.5px);
+  transition: opacity var(--fast) var(--ease), transform var(--mid) var(--ease-spring);
+}
+
+.suscripciones__entre[aria-pressed="true"] {
+  color: var(--brass);
+  border-color: color-mix(in srgb, var(--brass) 45%, transparent);
+}
+
+.suscripciones__entre[aria-pressed="true"] .siluetas__otra {
+  opacity: 1;
+  transform: none;
+}
+
+.suscripciones__entre.is-cambiado span {
+  display: inline-block;
+  animation: entre-salta 360ms var(--ease-spring);
+}
+
+@keyframes entre-salta {
+  from { transform: translateY(-5px); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .suscripciones__entre .siluetas__otra,
+  .suscripciones__entre.is-cambiado span {
+    transition: none;
+    animation: none;
+  }
 }
 
 .suscripciones__regalo {

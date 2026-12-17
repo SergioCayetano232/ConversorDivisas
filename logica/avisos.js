@@ -264,15 +264,23 @@ const NOMBRE_SUSCRIPCION_MAX = 24;
 const PERIODOS_SUSCRIPCION = ["mes", "anio"];
 // Por debajo de medio punto es ruido del cambio de cada día: ni sube ni baja.
 const SUSCRIPCION_IGUAL = 0.005;
+// Las familiares: Spotify, YouTube o Microsoft 365 llegan a seis, y alguna a más.
+const SUSCRIPCION_ENTRE_MAX = 8;
+// Lo que te toca a ti de cada cobro. Las de antes no lo llevan: son solo tuyas.
+const tuParte = (s) => 1 / (s.entre ?? 1);
 
 const limpiarNombreSuscripcion = (nombre) => String(nombre ?? "").replace(/\s+/g, " ").trim().slice(0, NOMBRE_SUSCRIPCION_MAX);
 
-function crearSuscripcion({ id, nombre, importe, divisa, to, periodo, alta, tasa, prueba, pausada }) {
+function crearSuscripcion({ id, nombre, importe, divisa, to, periodo, alta, tasa, prueba, pausada, entre }) {
   const limpio = limpiarNombreSuscripcion(nombre);
   if (typeof id !== "string" || !id || !limpio) return null;
   if (!(importe > 0) || !Number.isFinite(importe) || !isValidCode(divisa) || !isValidCode(to) || divisa === to) return null;
   if (!PERIODOS_SUSCRIPCION.includes(periodo) || !esIso(alta) || !(tasa > 0) || !Number.isFinite(tasa)) return null;
-  const buena = { id, nombre: limpio, importe: Math.round(importe * 100) / 100, divisa, to, periodo, alta, tasa, ...(pausada === true ? { pausada } : {}) };
+  const compartida = Number.isInteger(entre) && entre >= 2 && entre <= SUSCRIPCION_ENTRE_MAX;
+  const buena = {
+    id, nombre: limpio, importe: Math.round(importe * 100) / 100, divisa, to, periodo, alta, tasa,
+    ...(pausada === true ? { pausada } : {}), ...(compartida ? { entre } : {}),
+  };
   // El día que acaba la prueba gratis es el del primer cobro. Una fecha rota o
   // de antes del alta no vale, y la suscripción se queda como una normal.
   return esIso(prueba) && prueba > alta ? { ...buena, prueba } : buena;
@@ -486,8 +494,8 @@ function cuentaSuscripciones(lista, tasas = {}) {
     const tasa = tasas[s.to]?.[s.divisa];
     const meses = s.periodo === "mes" ? 1 : 12;
     if (!(tasa > 0)) return { ...s, alMes: null, alAnio: null, cambio: null, diferenciaAnio: null };
-    const hoy = s.importe * tasa;
-    const antes = s.importe * s.tasa;
+    const hoy = s.importe * tasa * tuParte(s);
+    const antes = s.importe * s.tasa * tuParte(s);
     const cambio = hoy / antes - 1;
     return {
       ...s,
@@ -533,9 +541,9 @@ function mensajeSubidas(nuevas) {
     return {
       titulo: tr("subida.titulo", { nombre: f.nombre, pct: pct(f.cambio) }),
       cuerpo: tr("subida.cuerpo", {
-        importe: dinero(f.importe, f.divisa),
+        importe: dinero(f.importe * tuParte(f), f.divisa),
         hoy: dinero(f.alMes * meses, f.to),
-        antes: dinero(f.importe * f.tasa, f.to),
+        antes: dinero(f.importe * f.tasa * tuParte(f), f.to),
         anio: dinero(f.diferenciaAnio, f.to),
       }),
     };
@@ -561,13 +569,13 @@ function proximoCobro(s, hoyIso = hoy()) {
   }
 }
 
-// Lo que llevas pagado desde el alta, en su divisa. Todos al precio de ahora: si
-// te lo subieron por el camino, eso no lo sé. El de hoy aún no, como en el mes.
+// Lo que llevas pagado desde el alta, en su divisa y solo tu parte. Todos al
+// precio de ahora: si te lo subieron por el camino, eso no lo sé. El de hoy aún no, como en el mes.
 function pagadoSuscripcion(s, hoyIso = hoy()) {
   if (!s || s.pausada) return null;
   let n = 0;
   for (let cobro = proximoCobro(s, "0000-01-01"); cobro < hoyIso; cobro = proximoCobro(s, sumarDiasIso(cobro, 1))) n += 1;
-  return n ? { n, importe: Math.round(n * s.importe * 100) / 100, divisa: s.divisa, desde: s.prueba ?? s.alta } : null;
+  return n ? { n, importe: Math.round(n * s.importe * tuParte(s) * 100) / 100, divisa: s.divisa, desde: s.prueba ?? s.alta } : null;
 }
 
 // Los cobros al calendario: uno que se repite por suscripción, con aviso la
@@ -599,7 +607,7 @@ function calendarioSuscripciones(lista, tasas = {}, { ahora = Date.now() } = {})
       `DTEND;VALUE=DATE:${fechaIcs(diaSiguiente(primero))}`,
       reglaCobro(s),
       `SUMMARY:${textoIcs(titulo)}`,
-      `DESCRIPTION:${textoIcs(tuyo === null ? tr("calendario.cobroNota") : tr("calendario.cobroNotaTuya", { valor: `${dinero.format(tuyo)} ${s.to}` }))}`,
+      `DESCRIPTION:${textoIcs(tuyo === null ? tr("calendario.cobroNota") : tr(s.entre ? "calendario.cobroNotaParte" : "calendario.cobroNotaTuya", { valor: `${dinero.format(tuyo)} ${s.to}`, n: s.entre }))}`,
       "TRANSP:TRANSPARENT",
       "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${textoIcs(titulo)}`, `TRIGGER;RELATED=START:${AVISO_COBRO_ICS}`, "END:VALARM",
       "END:VEVENT",

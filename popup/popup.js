@@ -55,6 +55,7 @@ const el = {
   suscripcionesImporte: document.getElementById("suscripciones-importe"),
   suscripcionesDivisa: document.getElementById("suscripciones-divisa"),
   suscripcionesPeriodo: document.getElementById("suscripciones-periodo"),
+  suscripcionesEntre: document.getElementById("suscripciones-entre"),
   suscripcionesAlta: document.getElementById("suscripciones-alta"),
   suscripcionesRegalo: document.getElementById("suscripciones-regalo"),
   suscripcionesPruebaFila: document.getElementById("suscripciones-prueba-fila"),
@@ -3429,6 +3430,8 @@ let suscripciones = [];
 let tasasSuscripciones = {};
 let periodoNuevo = "mes";
 let conPrueba = false;
+// Entre cuántos la pagáis: 1 es solo tuya.
+let entreNuevo = 1;
 let suscripcionNueva = null;
 let suscripcionTocada = null;
 // Con el formulario abierto la lista se aparta: no caben los dos en la pestaña.
@@ -3481,6 +3484,19 @@ function prepararFormSuscripcion() {
   pintarPeriodo();
   conPrueba = false;
   pintarRegalo();
+  entreNuevo = 1;
+  pintarEntreSuscripcion();
+}
+
+const SILUETAS = '<svg viewBox="0 0 14 10" aria-hidden="true"><circle cx="5" cy="3" r="2"/><path d="M1.2 9.2a3.8 3.8 0 0 1 7.6 0z"/><circle class="siluetas__otra" cx="10" cy="3.3" r="1.7"/><path class="siluetas__otra" d="M9.6 6.1a3.3 3.3 0 0 1 3.6 3.1H9.9"/></svg>';
+
+function pintarEntreSuscripcion() {
+  const boton = el.suscripcionesEntre;
+  boton.dataset.entre = entreNuevo;
+  boton.innerHTML = entreNuevo === 1 ? SILUETAS : `${SILUETAS}<span>${entreNuevo}</span>`;
+  boton.setAttribute("aria-pressed", String(entreNuevo > 1));
+  boton.title = entreNuevo === 1 ? tr("suscripciones.entreSola") : tr("suscripciones.entre", { n: entreNuevo });
+  boton.setAttribute("aria-label", boton.title);
 }
 
 // La prueba de un mes es lo más normal: la propongo y la cambias si no.
@@ -3665,6 +3681,14 @@ function pintarSuscripciones() {
     ficha.setAttribute("aria-hidden", "true");
     ficha.textContent = fichas.get(f.id).letra;
     fila.style.setProperty("--ficha", `var(--viaje-${fichas.get(f.id).color})`);
+    // Compartida, la ficha lleva cuántos sois y otras detrás, como un mazo.
+    if (f.entre) {
+      const n = document.createElement("small");
+      n.textContent = f.entre;
+      ficha.append(n);
+      ficha.classList.add("is-compartida");
+      nombre.title += ` · ${tr("suscripciones.entreFila", { n: f.entre, importe: `${nf.format(f.importe)} ${f.divisa}` })}`;
+    }
     cabeza.append(ficha, nombre, proxima);
     que.append(cabeza, precio);
     const cifras = document.createElement("span");
@@ -3676,7 +3700,7 @@ function pintarSuscripciones() {
     // al cambio de hoy, que el de cada mes no lo guardo.
     const pagado = pagadoSuscripcion(f);
     if (pagado) {
-      const enTuya = f.alMes === null ? null : (pagado.importe * f.alMes * (f.periodo === "mes" ? 1 : 12)) / f.importe;
+      const enTuya = f.alMes === null ? null : pagado.n * f.alMes * (f.periodo === "mes" ? 1 : 12);
       const mes = document.createElement("span");
       mes.className = "suscripcion__mes";
       mes.textContent = tuyo.textContent;
@@ -3751,6 +3775,8 @@ function editarSuscripcion(id) {
   periodoNuevo = era.periodo;
   // Si acaba hoy ya no se puede mover: el calendario empieza mañana.
   conPrueba = Boolean(era.prueba && era.prueba > hoy());
+  entreNuevo = era.entre ?? 1;
+  pintarEntreSuscripcion();
   el.suscripcionesNombre.value = era.nombre;
   el.suscripcionesImporte.value = nf.format(era.importe);
   el.suscripcionesDivisa.value = era.divisa;
@@ -3826,7 +3852,7 @@ async function onAnadirSuscripcion(event) {
   // La prueba que ya acabó se queda: de ella sale qué día te cobran.
   const acabada = era?.prueba && era.prueba <= hoy() && era.alta === alta ? era.prueba : undefined;
   const prueba = conPrueba && el.suscripcionesPrueba.value > hoy() ? el.suscripcionesPrueba.value : acabada;
-  const datos = { nombre, importe, divisa, to, periodo: periodoNuevo, alta, tasa, prueba };
+  const datos = { nombre, importe, divisa, to, periodo: periodoNuevo, alta, tasa, prueba, entre: entreNuevo > 1 ? entreNuevo : undefined };
   suscripciones = era ? cambiarSuscripcion(suscripciones, era.id, datos) : ponerSuscripcion(suscripciones, { id, ...datos });
   suscripcionNueva = era?.id ?? suscripciones.find((s) => normalizar(s.nombre) === normalizar(nombre))?.id ?? null;
   await guardarSuscripciones();
@@ -16613,6 +16639,13 @@ function bindEvents() {
     periodoNuevo = periodoNuevo === "mes" ? "anio" : "mes";
     pintarPeriodo();
     restartAnimation(el.suscripcionesPeriodo, "is-cambiado");
+  });
+  // Con Shift, hacia atrás: con ocho de tope, dar la vuelta entera cansa.
+  el.suscripcionesEntre.addEventListener("click", (event) => {
+    const paso = event.shiftKey ? -1 : 1;
+    entreNuevo = ((entreNuevo - 1 + paso + SUSCRIPCION_ENTRE_MAX) % SUSCRIPCION_ENTRE_MAX) + 1;
+    pintarEntreSuscripcion();
+    restartAnimation(el.suscripcionesEntre, "is-cambiado");
   });
   el.suscripcionesRegalo.addEventListener("click", () => {
     conPrueba = !conPrueba;
