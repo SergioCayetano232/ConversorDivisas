@@ -833,6 +833,33 @@ function crearCopos(n, ancho, azar = Math.random) {
   }));
 }
 
+// En primavera, pétalos de cerezo: del 20 de marzo, que entra, a final de
+// abril, que es cuando florecen en Japón y en el Jerte. Una vez al día también.
+function tocaPetalos(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  const [, m, d] = hoyIso.split("-").map(Number);
+  return (m === 3 && d >= 20) || m === 4;
+}
+
+// Como los copos, pero más grandes y más lentos, y dando vueltas: un pétalo
+// planea. "volteo" es lo rápido que se da la vuelta, que se ve de canto.
+const PETALO_TONOS = 4;
+
+function crearPetalos(n, ancho, azar = Math.random) {
+  return Array.from({ length: n }, () => ({
+    x: azar() * ancho,
+    y: -14 - azar() * 300,
+    r: 2.6 + azar() * 2.2,
+    v: 26 + azar() * 30,
+    deriva: 14 + azar() * 26,
+    fase: azar() * Math.PI * 2,
+    giro: azar() * Math.PI * 2,
+    vgiro: (azar() - 0.5) * 3,
+    volteo: 1.5 + azar() * 2.5,
+    tono: Math.floor(azar() * PETALO_TONOS),
+  }));
+}
+
 // Nochevieja y Año Nuevo: en vez de nieve, fuegos artificiales. También una vez al día.
 function tocaFuegos(hoyIso, vista) {
   if (!esIso(hoyIso) || hoyIso === vista) return false;

@@ -8528,9 +8528,123 @@ body::after {
 
 .gente__fila {
   display: grid;
-  grid-template-columns: auto 1fr auto auto;
+  grid-template-columns: auto 1fr auto auto auto;
   align-items: center;
   gap: 6px;
+}
+
+/* Cuándo estuvo cada uno: un calendario pequeño, de trazo si no hay fechas y
+   en dorado, con el día marcado, si las hay. */
+.gente__fechas {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px dashed var(--hairline-strong);
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color var(--fast) var(--ease), border-color var(--fast) var(--ease), background var(--fast) var(--ease);
+}
+
+.gente__fechas svg {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
+.gente__fechasDia {
+  stroke-width: 1.8;
+  opacity: 0;
+  transition: opacity var(--fast) var(--ease);
+}
+
+.gente__fechas:hover,
+.gente__fechas:focus-visible,
+.gente__fechas[aria-expanded="true"] {
+  color: var(--brass);
+  border-color: var(--brass-dim);
+}
+
+.gente__fechas:focus-visible {
+  outline: 1.5px solid var(--brass);
+  outline-offset: 1px;
+}
+
+.gente__fechas.is-puesta {
+  border-style: solid;
+  border-color: var(--brass-dim);
+  background: color-mix(in srgb, var(--brass) 10%, transparent);
+  color: var(--brass);
+}
+
+.gente__fechas.is-puesta .gente__fechasDia {
+  opacity: 1;
+  animation: estancia-dia var(--mid) var(--ease-spring);
+}
+
+@keyframes estancia-dia {
+  from { transform: scale(0); transform-origin: 4.6px 7.4px; }
+}
+
+.gente__estancia {
+  grid-column: 2 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  animation: estancia-abre var(--mid) var(--ease-out);
+}
+
+.gente__estancia[hidden] {
+  display: none;
+}
+
+.gente__estancia label {
+  display: grid;
+  gap: 2px;
+  color: var(--muted);
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.gente__dia {
+  height: 24px;
+  padding: 0 5px;
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  background: var(--slate);
+  color: var(--mist);
+  font: 11px var(--font-mono);
+}
+
+.gente__dia:focus-visible {
+  outline: none;
+  border-color: var(--brass-dim);
+  box-shadow: 0 0 0 2px var(--brass-glow);
+}
+
+.gente__dia.is-mal {
+  animation: shake 320ms var(--ease);
+  border-color: var(--cinnabar);
+}
+
+@keyframes estancia-abre {
+  from { opacity: 0; transform: translateY(-4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gente__estancia,
+  .gente__fechas.is-puesta .gente__fechasDia,
+  .gente__dia.is-mal {
+    animation: none;
+  }
 }
 
 .gente__fila .gastos__quien {

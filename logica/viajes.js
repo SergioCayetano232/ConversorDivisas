@@ -33,12 +33,51 @@ function siguienteColor(viajes, id) {
 // Los viajes de antes no dicen cuántos ibais: uno, que es como se veían.
 const leerPersonas = (n) => (Number.isInteger(n) && n >= 1 && n <= PERSONAS_MAX ? n : 1);
 
+// Cuándo estuvo cada uno: el día que llegó y el que se fue, los dos incluidos.
+// Sin fechas, todo el viaje; con una sola, desde o hasta ahí. Un hueco en la
+// lista es alguien sin fechas, y unas al revés no valen.
+function leerEstancias(guardado) {
+  if (!Array.isArray(guardado)) return [];
+  const estancias = guardado.slice(0, PERSONAS_MAX).map((e) => {
+    const desde = esIso(e?.desde) ? e.desde : null;
+    const hasta = esIso(e?.hasta) ? e.hasta : null;
+    if (!desde && !hasta) return null;
+    if (desde && hasta && hasta < desde) return null;
+    return { ...(desde ? { desde } : {}), ...(hasta ? { hasta } : {}) };
+  });
+  while (estancias.length && !estancias.at(-1)) estancias.pop();
+  return estancias;
+}
+
+function ponerEstancia(estancias, i, { desde = null, hasta = null } = {}) {
+  if (!Number.isInteger(i) || i < 0 || i >= PERSONAS_MAX) return leerEstancias(estancias);
+  const nuevas = [...leerEstancias(estancias)];
+  while (nuevas.length <= i) nuevas.push(null);
+  nuevas[i] = { desde, hasta };
+  return leerEstancias(nuevas);
+}
+
+const estabaEse = (estancias, i, dia) => {
+  const e = estancias?.[i];
+  return !e || ((!e.desde || dia >= e.desde) && (!e.hasta || dia <= e.hasta));
+};
+
+// En un gasto de todos entran solo los que estaban ese día: la cena del
+// martes no la paga quien llegó el jueves. Si elegiste a mano quién entra,
+// eso manda. Y si con las fechas no queda nadie, todos, que algo está mal puesto.
+function entranEnGasto(gasto, n, estancias) {
+  if (!estancias?.length || entreDe(gasto, n)) return quienesEntran(gasto, n);
+  const dia = isoLocal(new Date(gasto.cuando));
+  const estaban = [...Array(n).keys()].filter((i) => estabaEse(estancias, i, dia));
+  return estaban.length ? estaban : [...Array(n).keys()];
+}
+
 // Lo que sale por cabeza en la divisa principal, que es la del total de arriba.
 // Si alguno no entra en todo, "por cabeza" ya no es de nadie: va lo tuyo.
-function porPersona(gastos, personas) {
+function porPersona(gastos, personas, estancias = []) {
   const principal = sumarPorDivisa(gastos)[0];
   if (!principal || leerPersonas(personas) < 2) return null;
-  const consumo = consumoGente(gastos, personas);
+  const consumo = consumoGente(gastos, personas, estancias);
   if (consumo && !consumo.igual) {
     const [tuyo] = consumo.gente;
     return { total: tuyo.parte, to: principal.to, personas, alDia: tuyo.alDia, tuyo: true };
@@ -50,20 +89,25 @@ function porPersona(gastos, personas) {
 // Lo que le toca a cada uno, no lo que ha pagado: lo de todos a partes iguales
 // y lo de unos pocos solo entre ellos. Lo de al día, sin lo pagado aparte y con
 // los mismos días que la media de arriba, como el por cabeza.
-function consumoGente(gastos, personas) {
+function consumoGente(gastos, personas, estancias = []) {
   const n = leerPersonas(personas);
-  const cuentas = cuentasViaje(gastos, n);
+  const cuentas = cuentasViaje(gastos, n, [], [], estancias);
   if (!cuentas) return null;
   const media = mediaPorDia(gastos);
-  const diario = media ? cuentasViaje(delDiaADia(gastos), n) : null;
+  const diario = media ? cuentasViaje(delDiaADia(gastos), n, [], [], estancias) : null;
   const total = cuentas.gente.reduce((suma, p) => suma + p.parte, 0);
+  // Al día, contra los días que estuvo cada uno, no contra los del viaje.
+  const suyos = (i) => {
+    const e = estancias?.[i];
+    return e?.desde && e?.hasta ? Math.max(1, Math.min(media.dias, diasHasta(e.hasta, e.desde))) : media.dias;
+  };
   return {
     to: cuentas.to,
-    igual: !gastos.some((g) => g.to === cuentas.to && esRepartoDesigual(g, n)),
+    igual: !gastos.some((g) => g.to === cuentas.to && (esRepartoDesigual(g, n) || entranEnGasto(g, n, estancias).length < n)),
     gente: cuentas.gente.map((p, i) => ({
       parte: p.parte,
       fraccion: total > 0 ? p.parte / total : 0,
-      alDia: diario ? diario.gente[i].parte / media.dias : null,
+      alDia: diario ? diario.gente[i].parte / suyos(i) : null,
     })),
   };
 }
@@ -100,7 +144,7 @@ function inicialPersona(gente, i) {
 // bajas la gente, lo que pagó alguien que ya no está cuenta como tuyo.
 // Todo en céntimos: la parte de cada uno sale de repartirCentimos y así lo que
 // se debe cuadra siempre con lo pagado, sin un céntimo de más ni de menos.
-function cuentasViaje(gastos, personas, saldados = [], bote = []) {
+function cuentasViaje(gastos, personas, saldados = [], bote = [], estancias = []) {
   const n = leerPersonas(personas);
   const principal = sumarPorDivisa(gastos)[0];
   if (!principal || n < 2) return null;
@@ -117,7 +161,7 @@ function cuentasViaje(gastos, personas, saldados = [], bote = []) {
       const quien = leerPagador(g.pagador);
       pagado[quien < n ? quien : 0] += centimos;
     }
-    const entre = quienesEntran(g, n);
+    const entre = entranEnGasto(g, n, estancias);
     const reparto = partesDe(g, n);
     const clave = `${entre.join(",")}|${JSON.stringify(reparto)}`;
     grupos.set(clave, { entre, pesos: entre.map((i) => reparto?.[i] ?? 1), centimos: (grupos.get(clave)?.centimos ?? 0) + centimos });
@@ -353,9 +397,9 @@ function enlaceDePago(como, importe, divisa) {
   return /^[\w-]+(\.[\w-]+)+\/\S+$/.test(linea) ? `https://${linea}` : null;
 }
 
-function mensajeCobro({ nombre, gastos, personas, gente, saldados, bote, comoPagar }, quien) {
+function mensajeCobro({ nombre, gastos, personas, gente, saldados, bote, estancias, comoPagar }, quien) {
   const n = leerPersonas(personas);
-  const cuentas = cuentasViaje(gastos, n, saldados, bote);
+  const cuentas = cuentasViaje(gastos, n, saldados, bote, estancias);
   const pago = cuentas?.pagos.find((p) => p.de === quien && p.a === 0);
   if (!pago) return "";
   const { to } = cuentas;
@@ -621,6 +665,7 @@ const leerViaje = (v) => ({
   ...(leerGente(v.gente).length ? { gente: leerGente(v.gente) } : {}),
   ...(leerSaldados(v.saldados).length ? { saldados: leerSaldados(v.saldados) } : {}),
   ...(leerBote(v.bote).length ? { bote: leerBote(v.bote) } : {}),
+  ...(leerEstancias(v.estancias).length ? { estancias: leerEstancias(v.estancias) } : {}),
   ...(leerLibreta(v.libreta) ? { libreta: leerLibreta(v.libreta) } : {}),
   ...(leerTramos(v.tramos).length ? { tramos: leerTramos(v.tramos) } : {}),
   ...(leerPendientes(v.pendientes).length ? { pendientes: leerPendientes(v.pendientes) } : {}),
@@ -1329,7 +1374,7 @@ function indiceCafe(lista) {
 // Para pegarlo en WhatsApp: lo de entre asteriscos sale en negrita, y en
 // cualquier otro sitio se lee igual de bien. Los días van del primero al último,
 // que es como se cuenta un viaje.
-function resumenParaCompartir({ nombre, gastos, presupuesto, personas, gente, saldados, bote, notasDia, animosDia }, hoyIso = hoy(), { sinDias = false } = {}) {
+function resumenParaCompartir({ nombre, gastos, presupuesto, personas, gente, saldados, bote, estancias, notasDia, animosDia }, hoyIso = hoy(), { sinDias = false } = {}) {
   if (gastos.length === 0) return "";
   const dinero = (n, to) => `${numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)} ${to}`;
   const sumas = (totales) => totales.map(({ total, to }) => dinero(total, to)).join(" + ");
@@ -1341,9 +1386,9 @@ function resumenParaCompartir({ nombre, gastos, presupuesto, personas, gente, sa
   ];
   const porGasto = mediaPorGasto(gastos);
   if (porGasto) lineas[1] += ` ${tr("compartir.porGasto", { valor: dinero(porGasto.media, porGasto.to) })}`;
-  const cabeza = porPersona(gastos, personas);
+  const cabeza = porPersona(gastos, personas, estancias);
   if (cabeza?.tuyo) {
-    const { gente: partes, to } = consumoGente(gastos, personas);
+    const { gente: partes, to } = consumoGente(gastos, personas, estancias);
     const cada = partes.map((p, i) => `${nombrePersona(gente, i)} *${dinero(p.parte, to)}*`).join(" · ");
     lineas.push(tr("compartir.cadaUno", { cada }));
   } else if (cabeza) {
@@ -1353,7 +1398,7 @@ function resumenParaCompartir({ nombre, gastos, presupuesto, personas, gente, sa
       : tr("compartir.porPersona", datos));
   }
   if (hayOtrosPagadores(gastos, personas, bote)) {
-    const cuentas = cuentasViaje(gastos, personas, saldados, bote);
+    const cuentas = cuentasViaje(gastos, personas, saldados, bote, estancias);
     for (const pago of cuentas.pagos) lineas.push(`💸 ${frasePago(pago, gente, cuentas.to)}`);
     if (cuentas.pagos.length === 0) lineas.push(tr("gente.enPaz"));
   }

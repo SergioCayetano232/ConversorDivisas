@@ -7643,14 +7643,14 @@ function onTraer() {
 }
 
 function pintarPersonas(conSalto = false) {
-  const { personas } = viajeActivo(viajes);
+  const { personas, estancias } = viajeActivo(viajes);
   el.gastosPersonas.hidden = gastos.length === 0;
   el.gastosPersonas.dataset.varios = personas > 1;
   el.personasN.textContent = `${personas > 1 ? "👥" : "👤"} ${personas}`;
   el.personasN.title = personas > 1 ? tr("personas.titulo", { n: personas }) : tr("personas.solo");
   el.personasMenos.disabled = personas <= 1;
   el.personasMas.disabled = personas >= PERSONAS_MAX;
-  const cabeza = porPersona(gastos, personas);
+  const cabeza = porPersona(gastos, personas, estancias);
   // Sin la divisa, como la media: al lado de los botones no cabe y ya está en el total.
   // Corto: al lado de los botones "cada uno" no cabía y salía "cada un…". Por
   // encima de mil, sin céntimos, que tampoco cabían. Entero, en el title.
@@ -7773,11 +7773,43 @@ function onSenalarDeuda(event) {
   el.genteDeudas.classList.toggle("is-senalando", i >= 0);
 }
 
+// Los días entre los que se pueden poner las fechas de cada uno: los del
+// presupuesto si los hay; si no, del primer gasto al último.
+function diasParaEstancias() {
+  const { presupuesto: p } = viajeActivo(viajes);
+  const dias = gastos.map((g) => isoLocal(new Date(g.cuando))).sort();
+  return { min: p?.desde ?? dias[0] ?? "", max: p?.hasta ?? dias.at(-1) ?? "" };
+}
+
+// Las fechas van en el title y no en el botón: con "13 dic→" al lado, el
+// nombre se quedaba en una letra.
+function textoEstancia(e) {
+  const dia = (iso) => fechas({ day: "numeric", month: "short" }).format(new Date(`${iso}T12:00`));
+  if (e?.desde && e?.hasta) return tr("gente.estanciaTitulo", { desde: dia(e.desde), hasta: dia(e.hasta) });
+  if (e?.desde) return tr("gente.estanciaDesde", { desde: dia(e.desde) });
+  if (e?.hasta) return tr("gente.estanciaHasta", { hasta: dia(e.hasta) });
+  return null;
+}
+
+function onEstancia(i, fila) {
+  const [llega, seVa] = fila.querySelectorAll(".gente__dia");
+  if (llega.value && seVa.value && seVa.value < llega.value) {
+    restartAnimation(seVa, "is-mal");
+    return;
+  }
+  const { estancias } = viajeActivo(viajes);
+  viajes = cambiarViaje(viajes, viajes.activo, { estancias: ponerEstancia(estancias, i, { desde: llega.value || null, hasta: seVa.value || null }) });
+  guardarViajes();
+  pintarCuentasGente();
+  pintarPersonas();
+}
+
 function pintarCuentasGente() {
-  const { personas, gente, saldados, bote } = viajeActivo(viajes);
-  const cuentas = cuentasViaje(gastos, personas, saldados, bote);
+  const { personas, gente, saldados, bote, estancias } = viajeActivo(viajes);
+  const cuentas = cuentasViaje(gastos, personas, saldados, bote, estancias);
   if (!cuentas) return cerrarGente();
-  const consumo = consumoGente(gastos, personas);
+  const consumo = consumoGente(gastos, personas, estancias);
+  const limites = diasParaEstancias();
   const dinero = (n) => `${nf.format(n)} ${cuentas.to}`;
   // Los campos se quedan si ya están: si los rehiciera, al escribir un nombre perderías el foco.
   const filas = [...el.genteLista.children];
@@ -7787,8 +7819,22 @@ function pintarCuentasGente() {
     if (!fila) {
       fila = document.createElement("li");
       fila.className = "gente__fila";
-      fila.innerHTML = '<span class="gastos__quien"></span><input class="gente__nombre" type="text" autocomplete="off" spellcheck="false"><span class="gente__pagado"><span class="gente__puso"></span><span class="gente__toca"></span></span><span class="gente__saldo"></span>';
-      const campo = fila.querySelector("input");
+      fila.innerHTML = '<span class="gastos__quien"></span><input class="gente__nombre" type="text" autocomplete="off" spellcheck="false">'
+        + '<button class="gente__fechas" type="button" aria-expanded="false"><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1.5" y="2.4" width="9" height="8.1" rx="1.4"/><path d="M1.5 5h9M4 1.2v2.2M8 1.2v2.2"/><path class="gente__fechasDia" d="M4 7.4h1.2"/></svg></button>'
+        + '<span class="gente__pagado"><span class="gente__puso"></span><span class="gente__toca"></span></span><span class="gente__saldo"></span>'
+        + '<span class="gente__estancia" hidden><label><span class="gente__llega"></span><input class="gente__dia" type="date"></label><label><span class="gente__seVa"></span><input class="gente__dia" type="date"></label></span>';
+      const campo = fila.querySelector(".gente__nombre");
+      const fechasBoton = fila.querySelector(".gente__fechas");
+      const estancia = fila.querySelector(".gente__estancia");
+      fechasBoton.addEventListener("click", () => {
+        estancia.hidden = !estancia.hidden;
+        fechasBoton.setAttribute("aria-expanded", String(!estancia.hidden));
+        if (!estancia.hidden) estancia.querySelector("input").focus();
+      });
+      for (const dia of estancia.querySelectorAll("input")) {
+        dia.addEventListener("change", () => onEstancia(i, fila));
+        dia.addEventListener("animationend", () => dia.classList.remove("is-mal"));
+      }
       campo.maxLength = NOMBRE_PERSONA_MAX;
       campo.addEventListener("input", () => onNombrePersona(i, campo.value));
       campo.addEventListener("keydown", (event) => {
@@ -7799,8 +7845,24 @@ function pintarCuentasGente() {
     const cara = fila.querySelector(".gastos__quien");
     cara.dataset.n = i % 6;
     cara.textContent = inicialPersona(gente, i);
-    const campo = fila.querySelector("input");
+    const campo = fila.querySelector(".gente__nombre");
     campo.placeholder = nombrePersona([], i);
+    // Cuándo estuvo: con fechas, el día del calendario en dorado; abierto, los dos días.
+    const e = estancias?.[i];
+    const texto = textoEstancia(e);
+    const fechasBoton = fila.querySelector(".gente__fechas");
+    fechasBoton.classList.toggle("is-puesta", Boolean(texto));
+    fechasBoton.title = texto ? `${texto}. ${tr("gente.fechasCambiar")}` : tr("gente.fechas", { nombre: nombrePersona(gente, i) });
+    fechasBoton.setAttribute("aria-label", fechasBoton.title);
+    const [llega, seVa] = fila.querySelectorAll(".gente__dia");
+    fila.querySelector(".gente__llega").textContent = tr("gente.llega");
+    fila.querySelector(".gente__seVa").textContent = tr("gente.seVa");
+    for (const dia of [llega, seVa]) {
+      dia.min = limites.min;
+      dia.max = limites.max;
+    }
+    if (document.activeElement !== llega) llega.value = e?.desde ?? "";
+    if (document.activeElement !== seVa) seVa.value = e?.hasta ?? "";
     campo.setAttribute("aria-label", tr("gente.nombre", { n: i + 1 }));
     if (document.activeElement !== campo) campo.value = gente?.[i] ?? "";
     fila.querySelector(".gente__puso").textContent = tr("gente.puso", { valor: dinero(p.pagado) });
@@ -8001,8 +8063,8 @@ function pintarProxima(cuentas, gente) {
 }
 
 function onProxima() {
-  const { personas, saldados, bote } = viajeActivo(viajes);
-  const toca = quienPagaLaProxima(cuentasViaje(gastos, personas, saldados, bote));
+  const { personas, saldados, bote, estancias } = viajeActivo(viajes);
+  const toca = quienPagaLaProxima(cuentasViaje(gastos, personas, saldados, bote, estancias));
   if (!toca) return;
   pagadorNuevo = toca.i;
   cerrarGente();
@@ -13820,16 +13882,41 @@ function moverElegidos(destino) {
 // La nieve de diciembre, en un canvas por encima de todo y sin coger clics. Los
 // copos que dan con el borde de arriba de una tarjeta se quedan ahí posados un
 // rato, y luego se funden todos a la vez.
+// En primavera, por el mismo sitio, pétalos de cerezo: menos y más despacio.
 const NIEVE_COPOS = 70;
+const NIEVE_PETALOS = 34;
 const NIEVE_CAE_MS = 4200;
 const NIEVE_FUNDE_MS = 1400;
+const PETALO_COLORES = ["#F6BCCD", "#F2A7BE", "#FAD3DF", "#EC97B1"];
+
+// Un pétalo de cerezo: una gota con la muesca en la punta. Se encoge a lo
+// ancho al voltearse, que es lo que hace que parezca que planea.
+function pintarPetalo(ctx, x, y, p, t) {
+  const largo = p.r * 2.6;
+  const ancho = p.r * 1.9;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(p.giro);
+  ctx.scale(p.posado ? 1 : 0.25 + 0.75 * Math.abs(Math.cos((t / 1000) * p.volteo + p.fase)), 1);
+  ctx.fillStyle = PETALO_COLORES[p.tono];
+  ctx.beginPath();
+  ctx.moveTo(0, largo / 2);
+  ctx.bezierCurveTo(ancho, largo / 4, ancho * 0.85, -largo / 2, ancho * 0.28, -largo / 2);
+  ctx.lineTo(0, -largo * 0.34);
+  ctx.lineTo(-ancho * 0.28, -largo / 2);
+  ctx.bezierCurveTo(-ancho * 0.85, -largo / 2, -ancho, largo / 4, 0, largo / 2);
+  ctx.fill();
+  ctx.restore();
+}
 
 async function nevar() {
   if (sinMovimiento.matches || document.hidden) return;
+  let petalos = false;
   try {
     const vista = (await chrome.storage.local.get(NIEVE_KEY))[NIEVE_KEY];
     const fuegos = tocaFuegos(hoy(), vista);
-    if (!fuegos && !tocaNieve(hoy(), vista)) return;
+    petalos = tocaPetalos(hoy(), vista);
+    if (!fuegos && !petalos && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (fuegos) return lanzarFuegos();
   } catch (error) {
@@ -13850,12 +13937,14 @@ async function nevar() {
   const superficies = [...document.querySelectorAll(".field__caja, .buscador__boton, .result")]
     .map((n) => n.getBoundingClientRect())
     .filter((r) => r.width > 0 && r.top > 0 && r.top < alto);
-  const copos = crearCopos(NIEVE_COPOS, ancho);
+  const copos = petalos ? crearPetalos(NIEVE_PETALOS, ancho) : crearCopos(NIEVE_COPOS, ancho);
   for (const c of copos) c.posa = dondeSePosa(c.x, c.y, superficies);
   const oscuro = matchMedia("(prefers-color-scheme: dark)").matches;
   // En claro el blanco no se ve sobre el fondo crema: un poco de azul y sombra.
+  // Los pétalos, con una sombra rosa oscura, que en claro se pierden igual.
   ctx.fillStyle = oscuro ? "rgba(255, 255, 255, 0.85)" : "#ffffff";
-  ctx.shadowColor = oscuro ? "rgba(255, 255, 255, 0.5)" : "rgba(70, 95, 140, 0.55)";
+  ctx.shadowColor = petalos ? (oscuro ? "rgba(236, 151, 177, 0.35)" : "rgba(150, 50, 90, 0.3)")
+    : oscuro ? "rgba(255, 255, 255, 0.5)" : "rgba(70, 95, 140, 0.55)";
   ctx.shadowBlur = oscuro ? 4 : 3;
   const empieza = performance.now();
   let antes = empieza;
@@ -13870,12 +13959,18 @@ async function nevar() {
         // Pasada la mitad ya no salen más: los de arriba del todo se quedan sin caer.
         if (t > NIEVE_CAE_MS * 0.6 && c.y < 0) continue;
         c.y += c.v * dt;
+        if (petalos) c.giro += c.vgiro * dt;
         const x = c.x + Math.sin(t / 900 + c.fase) * c.deriva;
         if (c.posa !== null && c.y + c.r >= c.posa) {
           c.posado = true;
           c.y = c.posa - c.r * 0.6;
           c.x = x;
+          // Un pétalo se queda tumbado, de lado, no de punta.
+          if (petalos) c.giro = Math.PI / 2 + (c.fase % 0.6) - 0.3;
         } else if (c.y - c.r > alto) {
+          continue;
+        } else if (petalos) {
+          pintarPetalo(ctx, x, c.y, c, t);
           continue;
         } else {
           ctx.beginPath();
@@ -13883,6 +13978,10 @@ async function nevar() {
           ctx.fill();
           continue;
         }
+      }
+      if (petalos) {
+        pintarPetalo(ctx, c.x, c.y, c, t);
+        continue;
       }
       // Posado, se aplasta un poco: es nieve, no una bola.
       ctx.beginPath();
@@ -17665,7 +17764,8 @@ async function init() {
   el.comoPagar.maxLength = COMO_PAGAR_MAX;
   el.comoPagar.addEventListener("input", onComoPagar);
   el.boteCantidad.addEventListener("input", () => {
-    const cuentas = cuentasViaje(gastos, viajeActivo(viajes).personas, viajeActivo(viajes).saldados, viajeActivo(viajes).bote);
+    const { personas, saldados, bote, estancias } = viajeActivo(viajes);
+    const cuentas = cuentasViaje(gastos, personas, saldados, bote, estancias);
     if (cuentas) pintarBote(cuentas);
   });
   el.boteCantidad.addEventListener("keydown", (event) => {

@@ -387,7 +387,7 @@ function datosTarjeta(viaje, hoyIso = hoy()) {
     presupuesto: estado ? { importe: presupuesto.importe, to: presupuesto.to, queda: estado.queda } : null,
     comisiones: comisionesPagadas(gastos),
     cambio: cambioDelViaje(gastos),
-    cabeza: porPersona(gastos, viaje.personas),
+    cabeza: porPersona(gastos, viaje.personas, viaje.estancias),
     ruta: paradasTarjeta(viaje, hoyIso),
     destino: divisaDelDestino(gastos, total.to),
   };
