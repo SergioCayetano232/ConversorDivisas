@@ -590,3 +590,46 @@ function nombreDia(dia, hoyIso = hoy()) {
   if (dia === isoLocal(new Date(a, m - 1, d - 1))) return tr("dia.ayer");
   return fechaCorta(dia, a);
 }
+
+// Cuántos días de vacaciones te cuesta el viaje: los de entre semana que no son
+// festivo en casa. España lleva además sus nacionales; los de cada comunidad no
+// los sé, y mejor quedarme corto que darte un día libre que no tienes.
+const FESTIVOS_ESPANA = [["01-06", "reyes"], ["P-2", "viernes"], ["10-12", "nacional"], ["12-06", "constitucion"], ["12-08", "inmaculada"]];
+const VACACIONES_MAX_DIAS = 366;
+
+function regionDeIdiomas(idiomas = []) {
+  return idiomas.map((i) => String(i).split(/[-_]/).slice(1).find((p) => /^[a-z]{2}$/i.test(p))?.toUpperCase()).find(Boolean) ?? null;
+}
+
+function festivosDeCasa(casa, idiomas, anos) {
+  const reglas = [...(FESTIVOS[casa] ?? []), ...(casa === "EUR" && regionDeIdiomas(idiomas) === "ES" ? FESTIVOS_ESPANA : [])];
+  const dias = new Map();
+  for (const ano of anos) {
+    for (const [regla, clave] of reglas) {
+      const fecha = fechaFestivo(regla, ano);
+      if (fecha) dias.set(isoLocal(fecha), clave);
+    }
+  }
+  return dias;
+}
+
+function vacacionesDelViaje(presupuesto, gastos, { casa, idiomas = [], hoyIso = hoy() } = {}) {
+  if (!presupuesto?.hasta) return null;
+  const desde = inicioDelViaje(presupuesto, gastos, hoyIso);
+  const hasta = presupuesto.hasta;
+  const dias = diasHasta(hasta, desde);
+  if (desde > hasta || dias > VACACIONES_MAX_DIAS) return null;
+  const anos = Array.from({ length: Number(hasta.slice(0, 4)) - Number(desde.slice(0, 4)) + 1 }, (_, i) => Number(desde.slice(0, 4)) + i);
+  const festivos = festivosDeCasa(casa, idiomas, anos);
+  let laborables = 0;
+  let finde = 0;
+  const enFestivo = [];
+  for (let iso = desde; iso <= hasta; iso = sumarDiasIso(iso, 1)) {
+    const [a, m, d] = iso.split("-").map(Number);
+    const semana = new Date(a, m - 1, d).getDay();
+    if (semana === 0 || semana === 6) finde += 1;
+    else if (festivos.has(iso)) enFestivo.push({ fecha: iso, clave: festivos.get(iso) });
+    else laborables += 1;
+  }
+  return { dias, laborables, finde, festivos: enFestivo, conFestivos: Boolean(FESTIVOS[casa]) };
+}

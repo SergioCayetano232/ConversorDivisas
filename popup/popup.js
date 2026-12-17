@@ -347,6 +347,7 @@ const el = {
   gastosVuelo: document.getElementById("gastos-vuelo"),
   gastosNube: document.getElementById("gastos-nube"),
   gastosTrabajo: document.getElementById("gastos-trabajo"),
+  gastosVacaciones: document.getElementById("gastos-vacaciones"),
   gastosEfectivo: document.getElementById("gastos-efectivo"),
   gastosForm: document.getElementById("gastos-form"),
   gastosConcepto: document.getElementById("gastos-concepto"),
@@ -7072,6 +7073,7 @@ function pintarAhorro() {
   pintarTaxFree();
   pintarPropinas();
   pintarTrabajo();
+  pintarVacaciones();
   pintarHuella();
   pintarNube();
 }
@@ -7106,6 +7108,24 @@ function pintarTrabajo() {
   nodo.querySelector(".gastos__trabajo-texto").textContent = textoHoras(t.min);
   nodo.title = `${tr("trabajo.titulo", { total: `${nf.format(t.total)} ${t.to}` })}. ${tr("horas.cuenta", { precio: `${nf.format(sueldo.precio)} ${sueldo.divisa}` })}`;
   if (habia && t.min > habia) restartAnimation(nodo, "is-tic");
+}
+
+// Con la vuelta puesta, los días que tienes que pedir libres. Al cambiar las
+// fechas el sol vuelve a salir.
+function pintarVacaciones() {
+  const nodo = el.gastosVacaciones;
+  const v = vacacionesDelViaje(viajeActivo(viajes).presupuesto, gastos, { casa: miDivisa(), idiomas: navigator.languages });
+  const habia = nodo.dataset.clave ?? "";
+  nodo.hidden = !v;
+  nodo.dataset.clave = v ? `${v.dias}:${v.laborables}` : "";
+  if (!v) return;
+  nodo.querySelector(".gastos__vacaciones-texto").textContent = v.laborables === 0 ? tr("vacaciones.ninguno")
+    : tr(v.laborables === 1 ? "vacaciones.lineaUno" : "vacaciones.linea", { n: v.laborables });
+  const cuales = v.festivos.map((f) => `${fechas({ day: "numeric", month: "short" }).format(new Date(`${f.fecha}T12:00`))} ${tr(`festivos.${f.clave}`)}`).join(", ");
+  const festivos = v.festivos.length ? tr("vacaciones.festivos", { lista: tr(v.festivos.length === 1 ? "vacaciones.festivoUno" : "vacaciones.festivoVarios", { n: v.festivos.length, fechas: cuales }) }) : "";
+  nodo.title = tr("vacaciones.titulo", { dias: v.dias, finde: v.finde, festivos, n: v.laborables }) + (v.conFestivos ? "" : tr("vacaciones.sinFestivos"));
+  nodo.classList.toggle("is-libre", v.laborables === 0);
+  if (habia && habia !== nodo.dataset.clave) restartAnimation(nodo, "is-tic");
 }
 
 // Sin from: si el viaje aún no dice adónde va, no me lo invento por la divisa

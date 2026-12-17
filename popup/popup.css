@@ -7437,6 +7437,90 @@ body::after {
   }
 }
 
+.gastos__vacaciones {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  cursor: help;
+}
+
+.gastos__vacaciones[hidden] {
+  display: none;
+}
+
+.gastos__vacaciones-texto {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gastos__vacaciones.is-libre {
+  color: var(--jade);
+}
+
+.sol-sale {
+  flex: none;
+  width: 13px;
+  height: 10px;
+  overflow: hidden;
+}
+
+.sol-sale__sol circle {
+  fill: var(--brass);
+}
+
+.sol-sale__rayos,
+.sol-sale__mar {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.sol-sale__rayos {
+  stroke: var(--brass);
+  stroke-width: 1;
+}
+
+.sol-sale__mar {
+  stroke: var(--viaje-azul);
+  stroke-width: 1.1;
+}
+
+/* El sol sale del mar y los rayos se encienden; el agua se mece un poco. */
+.gastos__vacaciones.is-tic .sol-sale__sol {
+  animation: sol-sale 900ms var(--ease-spring);
+}
+
+.gastos__vacaciones.is-tic .sol-sale__rayos {
+  animation: sol-rayos 900ms var(--ease-out) 300ms backwards;
+}
+
+.gastos__vacaciones.is-tic .sol-sale__mar {
+  animation: sol-mar 900ms var(--ease) 2;
+}
+
+@keyframes sol-sale {
+  from { transform: translateY(6px); }
+}
+
+@keyframes sol-rayos {
+  from { opacity: 0; }
+}
+
+@keyframes sol-mar {
+  50% { transform: translateX(-1.2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gastos__vacaciones.is-tic :is(.sol-sale__sol, .sol-sale__rayos, .sol-sale__mar) {
+    animation: none;
+  }
+}
+
 /* Como las propinas, en pequeño. Es un botón para que se pueda volver a ver el
    vuelo, pero sin pinta de botón. */
 .gastos__vuelo {
