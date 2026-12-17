@@ -657,6 +657,10 @@ const claveCobro = (s, fecha) => `${s.id}:${fecha}`;
 // manden un correo… La víspera puede ser tarde: aviso también tres días antes.
 const PRUEBA_AVISO_DIAS = 3;
 const claveAntesDePrueba = (s) => `${s.id}:${s.prueba}:antes`;
+// Las de al año se renuevan solas y la víspera ya no da tiempo a pensarlo: un
+// mes antes, que es lo que suelen pedir para cancelar sin pagar el siguiente.
+const RENUEVA_AVISO_DIAS = 30;
+const claveRenueva = (s) => `${s.id}:${s.cobro}:renueva`;
 
 function tocaCobrar(lista, avisados, ahora = new Date()) {
   if (ahora.getHours() < SUSCRIPCION_HORA) return null;
@@ -669,7 +673,12 @@ function tocaCobrar(lista, avisados, ahora = new Date()) {
   const antes = todas.filter((s) => s.prueba === s.cobro && s.cobro > manana && s.cobro <= dia(PRUEBA_AVISO_DIAS)
     && !ya.has(claveAntesDePrueba(s)));
   const juntos = [...cobros, ...antes.map((s) => ({ ...s, clave: claveAntesDePrueba(s) }))];
-  return juntos.length ? juntos : null;
+  if (juntos.length) return juntos;
+  // Las renovaciones van aparte, en su propio aviso: mezcladas con "mañana te
+  // cobran" no se entenderían. Si coinciden, salen a la siguiente vuelta.
+  const renuevan = todas.filter((s) => s.periodo === "anio" && s.prueba !== s.cobro && s.cobro > manana && s.cobro <= dia(RENUEVA_AVISO_DIAS)
+    && !ya.has(claveRenueva(s))).map((s) => ({ ...s, renueva: true, clave: claveRenueva(s) }));
+  return renuevan.length ? renuevan : null;
 }
 
 // Solo las claves de las que siguen ahí y no han pasado, que la lista no crezca.
@@ -677,6 +686,26 @@ function avisadosCobros(avisados, lista, cobros, hoyIso = hoy()) {
   const vivas = new Set(leerSuscripciones(lista).map((s) => s.id));
   const siguen = (Array.isArray(avisados) ? avisados : []).filter((c) => vivas.has(c.split(":")[0]) && c.split(":")[1] >= hoyIso);
   return [...new Set([...siguen, ...cobros.map((s) => s.clave ?? claveCobro(s, s.cobro))])];
+}
+
+function mensajeRenuevan(renuevan, enTuya, hoyIso) {
+  const dinero = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fecha = (iso) => fechas({ day: "numeric", month: "long" }).format(new Date(`${iso}T12:00`));
+  if (renuevan.length === 1) {
+    const [s] = renuevan;
+    const tuyo = enTuya(s);
+    const importe = `${dinero.format(s.importe)} ${s.divisa}`;
+    return {
+      titulo: tr("suscripciones.renueva.titulo", { nombre: s.nombre, n: diasHasta(s.cobro, hoyIso) - 1 }),
+      cuerpo: tr("suscripciones.renueva.cuerpo", {
+        fecha: fecha(s.cobro), importe: tuyo === null ? importe : tr("suscripciones.cobro.cuanto", { importe, tuyo: `${dinero.format(tuyo)} ${s.to}` }),
+      }),
+    };
+  }
+  return {
+    titulo: tr("suscripciones.renueva.varias", { n: renuevan.length }),
+    cuerpo: `${renuevan.map((s) => `${s.nombre} (${fecha(s.cobro)})`).join(", ")}. ${tr("suscripciones.renueva.cancelar")}`,
+  };
 }
 
 // "Mañana te cobra Netflix: 15,49 USD ≈ 14,20 EUR". Con lo de hoy si lo tengo; sin
@@ -688,6 +717,7 @@ function mensajeCobros(cobros, tasas = {}, hoyIso = hoy()) {
     const tasa = tasas[s.to]?.[s.divisa];
     return tasa > 0 ? s.importe * tasa : null;
   };
+  if (cobros.every((s) => s.renueva)) return mensajeRenuevan(cobros, enTuya, hoyIso);
   if (cobros.length === 1) {
     const [s] = cobros;
     const tuyo = enTuya(s);
