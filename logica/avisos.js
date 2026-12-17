@@ -561,6 +561,15 @@ function proximoCobro(s, hoyIso = hoy()) {
   }
 }
 
+// Lo que llevas pagado desde el alta, en su divisa. Todos al precio de ahora: si
+// te lo subieron por el camino, eso no lo sé. El de hoy aún no, como en el mes.
+function pagadoSuscripcion(s, hoyIso = hoy()) {
+  if (!s || s.pausada) return null;
+  let n = 0;
+  for (let cobro = proximoCobro(s, "0000-01-01"); cobro < hoyIso; cobro = proximoCobro(s, sumarDiasIso(cobro, 1))) n += 1;
+  return n ? { n, importe: Math.round(n * s.importe * 100) / 100, divisa: s.divisa, desde: s.prueba ?? s.alta } : null;
+}
+
 // Los cobros de este mes, día a día, y lo que queda por pagar. El de hoy aún
 // cuenta como pendiente, que no sé a qué hora pasan el cargo.
 function cobrosDelMes(lista, tasas = {}, hoyIso = hoy()) {

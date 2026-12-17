@@ -17258,6 +17258,51 @@ button.suscripcion__nombre:is(:hover, :focus-visible) {
   color: var(--mist);
 }
 
+/* Las dos caras en la misma celda, una encima de otra: la columna coge el ancho
+   de la más larga y al girar no se mueve nada. */
+.suscripcion__tuyo.is-rodillo {
+  display: grid;
+  overflow: hidden;
+  height: 15px;
+  line-height: 15px;
+  text-align: right;
+}
+
+.suscripcion__mes,
+.suscripcion__llevas {
+  grid-area: 1 / 1;
+  transition: transform var(--slow) var(--ease-spring), opacity var(--fast) var(--ease);
+}
+
+.suscripcion__llevas {
+  color: var(--brass);
+  transform: translateY(100%);
+  opacity: 0;
+}
+
+.suscripcion:is(:hover, :focus-within) .suscripcion__mes {
+  transform: translateY(-100%);
+  opacity: 0;
+}
+
+.suscripcion:is(:hover, :focus-within) .suscripcion__llevas {
+  transform: none;
+  opacity: 1;
+}
+
+/* Sin movimiento, una cara se funde en la otra. */
+@media (prefers-reduced-motion: reduce) {
+  .suscripcion__mes,
+  .suscripcion__llevas {
+    transition: opacity var(--fast) var(--ease);
+  }
+
+  .suscripcion__llevas,
+  .suscripcion:is(:hover, :focus-within) .suscripcion__mes {
+    transform: none;
+  }
+}
+
 /* La que te avisó que sube: la marca late en rojo y la fila se enciende un momento. */
 .suscripcion.is-subida {
   animation: subida-fila 1.6s var(--ease-out);

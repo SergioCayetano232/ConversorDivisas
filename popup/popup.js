@@ -3671,6 +3671,23 @@ function pintarSuscripciones() {
     const tuyo = document.createElement("span");
     tuyo.className = "suscripcion__tuyo";
     tuyo.textContent = f.alMes === null ? "—" : `${nf.format(f.alMes)} ${f.to}${tr("suscripciones.mes")}`;
+    // Al pasar por la fila, la cifra gira y dice lo que llevas pagado. En la tuya
+    // al cambio de hoy, que el de cada mes no lo guardo.
+    const pagado = pagadoSuscripcion(f);
+    if (pagado) {
+      const enTuya = f.alMes === null ? null : (pagado.importe * f.alMes * (f.periodo === "mes" ? 1 : 12)) / f.importe;
+      const mes = document.createElement("span");
+      mes.className = "suscripcion__mes";
+      mes.textContent = tuyo.textContent;
+      const llevas = document.createElement("span");
+      llevas.className = "suscripcion__llevas";
+      llevas.textContent = enTuya === null ? `Σ ${nfEntero.format(pagado.importe)} ${pagado.divisa}` : `Σ ${nfEntero.format(enTuya)} ${f.to}`;
+      tuyo.replaceChildren(mes, llevas);
+      tuyo.classList.add("is-rodillo");
+      tuyo.title = tr(pagado.n === 1 ? "suscripciones.llevasUno" : "suscripciones.llevas", {
+        fecha: diaDeAlta(pagado.desde), n: pagado.n, importe: `${nf.format(pagado.importe)} ${pagado.divisa}`,
+      }) + (enTuya === null ? "" : tr("suscripciones.llevasTuya", { valor: `${nf.format(enTuya)} ${f.to}` }));
+    }
     cifras.append(tuyo);
     // En pausa no pagas, así que el cambio da igual: deja el sitio a "en pausa".
     if (f.cambio !== null && !f.pausada) {

@@ -593,6 +593,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   pusiste de alta, con una raya debajo que se llena según se acerca. Y el día
   antes, a partir de las nueve, te salta una notificación con lo que será en la
   tuya al cambio de hoy ("Mañana te cobra Netflix: 15,49 USD ≈ 14,14 EUR")
+- Lo que llevas pagado: pasando por una suscripción, su cifra gira y dice lo que te ha costado desde el alta ("Σ 376 EUR"), y en el rótulo, cuántos cobros y en su divisa. Al cambio de hoy, y sin contar la prueba gratis
 - Cada suscripción lleva su ficha, con su letra y su color, para encontrarla de un vistazo
 - Cambiar una suscripción: pulsando su nombre se abre el formulario ya relleno, con el precio elegido. Si no tocas el día ni la divisa, sigue comparándose con el cambio de cuando te diste de alta
 - El mes de cobros: encima de las suscripciones, una tira del 1 al 31 con un punto por cobro (en verde los que ya pasaron, con un número si coinciden varios) y lo que falta ("quedan 23,40 EUR"). Pulsando un punto, la lista va a esa
