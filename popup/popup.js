@@ -343,6 +343,7 @@ const el = {
   gastosPropinas: document.getElementById("gastos-propinas"),
   gastosVuelo: document.getElementById("gastos-vuelo"),
   gastosNube: document.getElementById("gastos-nube"),
+  gastosTrabajo: document.getElementById("gastos-trabajo"),
   gastosEfectivo: document.getElementById("gastos-efectivo"),
   gastosForm: document.getElementById("gastos-form"),
   gastosConcepto: document.getElementById("gastos-concepto"),
@@ -5018,6 +5019,10 @@ function onCampoSueldo() {
   if (texto !== "" && !nuevo) return;
   sueldo = nuevo;
   pintarHoras();
+  if (!el.gastos.hidden) {
+    pintarTrabajo();
+    pintarMasDatos();
+  }
   pintarPistas();
   try {
     if (sueldo) chrome.storage.local.set({ [SUELDO_KEY]: sueldo });
@@ -7013,6 +7018,7 @@ function pintarAhorro() {
   if (habia && texto && habia !== texto) restartAnimation(el.gastosAhorro, "is-tic");
   pintarTaxFree();
   pintarPropinas();
+  pintarTrabajo();
   pintarHuella();
   pintarNube();
 }
@@ -7033,6 +7039,20 @@ function pintarPropinas() {
   nodo.title = tr(p.n === 1 ? "propinas.tituloUna" : "propinas.titulo", { n: p.n, importe: `${nf.format(p.total)} ${p.to}`, pct: tr("pct", { n: nfComision.format(Math.round(p.peso * 1000) / 10) }) });
   nodo.dataset.total = String(p.total);
   if (habia && p.total > habia) restartAnimation(nodo, "is-tic");
+}
+
+// Con el sueldo puesto, lo que te ha costado el viaje en trabajo. Si sube, la
+// arena vuelve a caer.
+function pintarTrabajo() {
+  const nodo = el.gastosTrabajo;
+  const t = trabajoDelViaje(gastos, sueldo);
+  const habia = Number(nodo.dataset.min) || 0;
+  nodo.hidden = !t;
+  nodo.dataset.min = t ? String(t.min) : "";
+  if (!t) return;
+  nodo.querySelector(".gastos__trabajo-texto").textContent = textoHoras(t.min);
+  nodo.title = `${tr("trabajo.titulo", { total: `${nf.format(t.total)} ${t.to}` })}. ${tr("horas.cuenta", { precio: `${nf.format(sueldo.precio)} ${sueldo.divisa}` })}`;
+  if (habia && t.min > habia) restartAnimation(nodo, "is-tic");
 }
 
 // Sin from: si el viaje aún no dice adónde va, no me lo invento por la divisa

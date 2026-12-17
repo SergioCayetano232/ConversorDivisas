@@ -458,6 +458,15 @@ function propinasDelViaje(gastos) {
   return { total: Math.round(total * 100) / 100, to: principal.to, n, peso: principal.total > 0 ? total / principal.total : 0 };
 }
 
+// El viaje en lo que tienes que trabajar para pagarlo. Solo si el sueldo va en
+// la divisa del total: pasarlo con la tasa de hoy mezclaría el cambio de dos días.
+function trabajoDelViaje(gastos, hora) {
+  const principal = sumarPorDivisa(gastos)[0];
+  if (!principal || !(principal.total > 0)) return null;
+  const min = enHoras(hora, [{ valor: principal.total, divisa: principal.to }]);
+  return min === null ? null : { min, total: principal.total, to: principal.to };
+}
+
 // Lo que te devuelven: la compra que llevas a la tienda, la fianza del piso. Va
 // en negativo, así resta del total, del día y de su categoría sin tocar nada
 // más. Al cambio de aquel día pero sin la comisión, que el banco no la devuelve.

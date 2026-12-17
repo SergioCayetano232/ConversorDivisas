@@ -225,6 +225,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   compras con tax free, unos 18,00 EUR. Lleva los tiques y el pasaporte…".
   Solo con fecha de vuelta en el presupuesto, y una vez por viaje
 - Las propinas del viaje, debajo del tax free: "🫴 12,57 en propinas". Suma tu parte de propina de las cuentas que apuntas desde dividir la cuenta y los gastos que se llaman propina o tip; en el title, cuántas son y qué parte de lo gastado.
+- El viaje en trabajo, al lado de las propinas: con lo que ganas a la hora puesto (en la burbuja de la comisión), lo que llevas gastado son "⏳ ≈ 8 días de trabajo". Solo si el sueldo va en la divisa del total, y cuando apuntas algo la arena vuelve a caer
 - La huella del vuelo, debajo de las propinas: "✈ ≈ 2,2 t CO₂", lo que supone ir y volver en turista de tu ciudad a la del viaje (con la zona horaria del ordenador sabe si vives en Madrid o en Lisboa). Pasando el ratón, las ciudades y los km; pulsándola, el avión vuelve a cruzar y el CO₂ sube mientras vuela. Por debajo de 400 km no sale, que eso es tren
 - La nube del viaje, debajo de la huella: si las fechas del viaje caen en la época de lluvias o de tifones de allí, una nubecilla que llueve ("Tifones", con un rayo de vez en cuando si es tormenta). Pasando el ratón, lo de `cd temporada`. Cuando vuelves del viaje se quita
 - A cuánto te ha salido el cambio en el viaje: debajo de las comisiones,
