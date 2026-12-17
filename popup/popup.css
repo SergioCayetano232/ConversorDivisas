@@ -6712,6 +6712,159 @@ body::after {
   transform: translateY(1px);
 }
 
+.anual {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 6px 2px 0 6px;
+  border-top: 1px solid var(--hairline);
+}
+
+.anual[hidden] {
+  display: none;
+}
+
+.anual__linea {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mist);
+  font: inherit;
+  font-size: 10.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.anual__linea[hidden] {
+  display: none;
+}
+
+.anual__linea:focus-visible {
+  outline: 1.5px solid var(--brass);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.anual__texto {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.anual.is-sin-tope .anual__linea {
+  color: var(--muted);
+  transition: color var(--fast) var(--ease);
+}
+
+.anual.is-sin-tope .anual__linea:hover,
+.anual.is-sin-tope .anual__linea:focus-visible {
+  color: var(--brass);
+}
+
+.anual__queda {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--jade);
+}
+
+.anual__queda[data-tono="justo"] {
+  color: var(--brass);
+}
+
+.anual__queda[data-tono="pasas"] {
+  color: var(--cinnabar);
+}
+
+.anual__campo {
+  width: 100%;
+}
+
+.anual__campo[hidden] {
+  display: none;
+}
+
+.anual__campo.is-mal {
+  animation: shake 320ms var(--ease);
+}
+
+/* Lo gastado lleno, lo que viene a rayas detrás y, si te pasas, lo de más en
+   rojo. La raya fina es dónde irías yendo parejo en el año. */
+.anual__barra {
+  position: relative;
+  display: flex;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--slate);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  overflow: hidden;
+}
+
+.anual__barra[hidden] {
+  display: none;
+}
+
+.anual__gastado,
+.anual__planeado {
+  flex: none;
+  height: 100%;
+  transition: width 700ms var(--ease-out);
+}
+
+.anual__gastado {
+  width: calc(var(--gastado, 0) * 100%);
+  background: linear-gradient(90deg, var(--brass-dim), var(--brass));
+}
+
+.anual__planeado {
+  width: calc(var(--planeado, 0) * 100%);
+  background: repeating-linear-gradient(-45deg, var(--brass-dim) 0 2px, transparent 2px 4px);
+}
+
+.anual__barra.is-pasas::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 calc(var(--tope) * 100%);
+  background: color-mix(in srgb, var(--cinnabar) 70%, transparent);
+}
+
+.anual__parejo {
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  left: calc(var(--parejo, 0) * 100%);
+  width: 1.5px;
+  background: var(--mist);
+  opacity: 0.7;
+}
+
+.anual__barra.is-entra :is(.anual__gastado, .anual__planeado) {
+  animation: anual-crece 800ms var(--ease-out);
+}
+
+@keyframes anual-crece {
+  from { width: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anual__gastado,
+  .anual__planeado {
+    transition: none;
+  }
+
+  .anual__barra.is-entra :is(.anual__gastado, .anual__planeado),
+  .anual__campo.is-mal {
+    animation: none;
+  }
+}
+
 .viajes__pie {
   display: flex;
   align-items: center;

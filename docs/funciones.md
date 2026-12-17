@@ -442,6 +442,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   si lo importas otra vez, se actualiza en vez de duplicarse. Solo sale si el
   viaje tiene algo con fecha
 - Tal día como hoy: si un día como este de otro año estabas de viaje, encima del pie sale una polaroid que se revela ("Hace un año, en 🇯🇵 Japón · «Playa en Kamakura» · 129,00 EUR en 2 gastos"). Pulsándola se abre la tarjeta de ese viaje, y con la ✕ no vuelve hasta mañana
+- Lo que te das al año para viajar: en la lista de viajes, encima del pie, **🎯 ¿Cuánto te das para viajar en 2026?**. Con el tope puesto, "2026: 1.240 de 2.500 EUR · quedan 540", con una barra de lo gastado, a rayas lo que falta de los viajes con presupuesto que tienes por delante y una raya de dónde irías yendo parejo. Cuenta los archivados, va en la copia y, vacío, se quita
 - Tu año viajando: abajo del todo en la lista de viajes, **✨ Mi 2026** abre
   el año entero en una imagen como la del viaje: cuántos viajes, los días
   fuera (sin contar dos veces los que se solapan), el total, lo de media al

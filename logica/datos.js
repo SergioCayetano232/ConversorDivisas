@@ -522,6 +522,31 @@ function datosAnio(lista, anio) {
   };
 }
 
+// Lo que te das al año para viajar. Cuenta lo gastado ese año en todos los
+// viajes (archivados también) y, aparte, lo que aún te queda por gastar de los
+// que tienes por delante con presupuesto: si no, en enero parece que sobra todo.
+function leerTopeAnio(guardado) {
+  const { importe, to } = guardado ?? {};
+  return importe > 0 && Number.isFinite(importe) && isValidCode(to) ? { importe: Math.round(importe * 100) / 100, to } : null;
+}
+
+function cuentaDelAnio(lista, tope, anio, hoyIso = hoy()) {
+  const t = leerTopeAnio(tope);
+  if (!t) return null;
+  const suma = (gastos) => gastos.filter((g) => g.to === t.to).reduce((total, g) => total + g.valor, 0);
+  const gastado = suma(delAnioSolo(lista, anio).flatMap((v) => v.gastos));
+  const planeados = lista
+    .filter((v) => v.presupuesto?.to === t.to && v.presupuesto.hasta >= hoyIso && Number((v.presupuesto.desde ?? hoyIso).slice(0, 4)) === anio)
+    .map((v) => ({ id: v.id, nombre: v.nombre, falta: Math.max(0, v.presupuesto.importe - suma(v.gastos)) }))
+    .filter((v) => v.falta > 0);
+  const planeado = planeados.reduce((total, v) => total + v.falta, 0);
+  const redondo = (n) => Math.round(n * 100) / 100;
+  return {
+    anio, to: t.to, tope: t.importe, gastado: redondo(gastado), planeado: redondo(planeado), planeados,
+    queda: redondo(t.importe - gastado - planeado),
+  };
+}
+
 // La copia de seguridad guarda lo tuyo: viajes, avisos, historial y
 // preferencias. Las tasas guardadas no, que caducan en un día.
 const COPIA_APP = "ConversorDivisas";
@@ -554,6 +579,7 @@ function limpiarCopia(crudo) {
   if (typeof d.tasaAlReves === "boolean") datos.tasaAlReves = d.tasaAlReves;
   if (d.idioma === "auto" || TEXTOS[d.idioma]) datos.idioma = d.idioma;
   if (leerDivisaCasa(d.divisaCasa)) datos.divisaCasa = d.divisaCasa;
+  if (leerTopeAnio(d.topeAnio)) datos.topeAnio = leerTopeAnio(d.topeAnio);
   if (TEMAS.includes(d.tema)) datos.tema = d.tema;
   if (ACENTOS.includes(d.acento)) datos.acento = d.acento;
   if (typeof d.compacto === "boolean") datos.compacto = d.compacto;
@@ -568,7 +594,7 @@ function limpiarCopia(crudo) {
 const CLAVES_COPIA = [
   "viajes", "gastosViaje", "presupuestoViaje", "lastPair", "paresRecientes", "divisasExtra", "avisos",
   "historialConversiones", "rangoGrafico", "comisionBanco", "tarjetasBanco", "impuestoVenta", "pagoGasto", "cuentaReparto", "insigniaActiva", "tasaAlReves", "idioma",
-  "recordatorioActivo", "recordatorioHora", "precioCafe", "sueldoHora", "categoriasPropias", "suscripciones", "cajeroGratis", "divisaCasa", "tema", "comoMePagan", "tasasPropias", "acento", "compacto",
+  "recordatorioActivo", "recordatorioHora", "precioCafe", "sueldoHora", "categoriasPropias", "suscripciones", "cajeroGratis", "divisaCasa", "tema", "comoMePagan", "tasasPropias", "acento", "compacto", "topeAnio",
 ];
 
 // Lo que se lleva tu cuenta de Chrome a tus otros ordenadores: cómo lo tienes

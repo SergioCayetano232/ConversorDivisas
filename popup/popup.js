@@ -334,6 +334,12 @@ const el = {
   viajesPie: document.getElementById("viajes-pie"),
   viajesCsv: document.getElementById("viajes-csv"),
   viajesAnio: document.getElementById("viajes-anio"),
+  viajesAnual: document.getElementById("viajes-anual"),
+  anualLinea: document.getElementById("anual-linea"),
+  anualTexto: document.getElementById("anual-texto"),
+  anualQueda: document.getElementById("anual-queda"),
+  anualCampo: document.getElementById("anual-campo"),
+  anualBarra: document.getElementById("anual-barra"),
   gastos: document.getElementById("gastos"),
   gastosVaciar: document.getElementById("gastos-vaciar"),
   gastosSuma: document.getElementById("gastos-suma"),
@@ -3443,6 +3449,9 @@ let suscripcionEditada = null;
 
 // La que eliges en la bienvenida. Sin ella, tuDivisa la adivina como siempre.
 let divisaCasa = null;
+// Lo que te das al año para viajar.
+const TOPE_ANIO_KEY = "topeAnio";
+let topeAnio = null;
 const miDivisa = () => tuDivisa({ viajes: todosLosViajes(viajes), idiomas: navigator.languages, par: { from: el.from.value, to: el.to.value }, elegida: divisaCasa });
 
 async function abrirSuscripciones() {
@@ -11587,10 +11596,83 @@ function pintarViajes() {
   el.viajesAnio.hidden = !anio;
   el.viajesPasaporte.hidden = sellosPasaporte(todosLosViajes(viajes)).length === 0;
   el.viajesPie.hidden = !anio && el.viajesPasaporte.hidden;
+  pintarAnual();
   if (anio) {
     el.viajesAnio.textContent = tr("anio.abrir", { anio });
     el.viajesAnio.title = tr("anio.abrirTitulo", { anio });
     el.viajesAnio.dataset.anio = anio;
+  }
+}
+
+// El año para viajar: sin tope, un botón para ponerlo; con él, la barra con lo
+// gastado, lo que falta de los viajes que vienen a rayas y una raya de dónde
+// irías yendo parejo en el año.
+function pintarAnual() {
+  const hoyIso = hoy();
+  const anio = Number(hoyIso.slice(0, 4));
+  const c = cuentaDelAnio(todosLosViajes(viajes), topeAnio, anio, hoyIso);
+  const editando = !el.anualCampo.hidden;
+  el.viajesAnual.hidden = !c && !aniosConGastos(todosLosViajes(viajes)).length;
+  el.anualLinea.hidden = editando;
+  el.anualBarra.hidden = !c || editando;
+  el.viajesAnual.classList.toggle("is-sin-tope", !c);
+  if (!c) {
+    el.anualTexto.textContent = tr("anual.poner", { anio });
+    el.anualQueda.textContent = "";
+    el.anualLinea.title = tr("anual.ponerTitulo");
+    return;
+  }
+  const dinero = (n) => `${nfEntero.format(n)} ${c.to}`;
+  el.anualTexto.textContent = tr("anual.linea", { anio, gastado: nfEntero.format(c.gastado), tope: dinero(c.tope) });
+  el.anualQueda.textContent = c.queda >= 0 ? tr("anual.queda", { valor: nfEntero.format(c.queda) }) : tr("anual.pasas", { valor: nfEntero.format(-c.queda) });
+  el.anualQueda.dataset.tono = c.queda < 0 ? "pasas" : c.queda < c.tope * 0.1 ? "justo" : "";
+  const planes = c.planeados.map((v) => `${v.nombre || tr("viajes.sinNombre")} ${dinero(v.falta)}`).join(", ");
+  el.anualLinea.title = [
+    tr("anual.titulo", { gastado: dinero(c.gastado), tope: dinero(c.tope), anio }),
+    c.planeado > 0 ? tr("anual.tituloPlaneado", { planeado: dinero(c.planeado), planes }) : "",
+    tr(c.queda >= 0 ? "anual.tituloQueda" : "anual.tituloPasas", { valor: dinero(Math.abs(c.queda)) }),
+    tr("anual.cambiar"),
+  ].filter(Boolean).join(". ");
+  const escala = Math.max(c.tope, c.gastado + c.planeado);
+  const inicioAnio = new Date(anio, 0, 1);
+  const parejo = (new Date(`${hoyIso}T12:00`) - inicioAnio) / (new Date(anio + 1, 0, 1) - inicioAnio);
+  el.anualBarra.style.setProperty("--gastado", (c.gastado / escala).toFixed(4));
+  el.anualBarra.style.setProperty("--planeado", (c.planeado / escala).toFixed(4));
+  el.anualBarra.style.setProperty("--tope", (c.tope / escala).toFixed(4));
+  el.anualBarra.style.setProperty("--parejo", ((parejo * c.tope) / escala).toFixed(4));
+  el.anualBarra.classList.toggle("is-pasas", c.queda < 0);
+}
+
+function editarAnual() {
+  el.anualCampo.hidden = false;
+  el.anualCampo.value = topeAnio ? nf.format(topeAnio.importe) : "";
+  el.anualCampo.placeholder = tr("anual.pista", { divisa: topeAnio?.to ?? miDivisa() });
+  el.anualCampo.setAttribute("aria-label", tr("anual.campo", { divisa: topeAnio?.to ?? miDivisa() }));
+  pintarAnual();
+  el.anualCampo.focus();
+  el.anualCampo.select();
+}
+
+// Vacío lo quita, como el sueldo o el café.
+async function guardarAnual() {
+  if (el.anualCampo.hidden) return;
+  const texto = el.anualCampo.value.trim();
+  const nuevo = texto === "" ? null : leerTopeAnio({ importe: leerImporte(texto), to: topeAnio?.to ?? miDivisa() });
+  if (texto !== "" && !nuevo) {
+    restartAnimation(el.anualCampo, "is-mal");
+    return;
+  }
+  el.anualCampo.hidden = true;
+  const habia = topeAnio;
+  topeAnio = nuevo;
+  pintarAnual();
+  if (nuevo && !habia) restartAnimation(el.anualBarra, "is-entra");
+  el.anualLinea.focus();
+  try {
+    if (nuevo) await chrome.storage.local.set({ [TOPE_ANIO_KEY]: nuevo });
+    else await chrome.storage.local.remove(TOPE_ANIO_KEY);
+  } catch (error) {
+    console.warn("No se pudo guardar lo que te das al año para viajar", error);
   }
 }
 
@@ -16843,6 +16925,22 @@ function bindEvents() {
   el.gastosCsv.addEventListener("click", () => descargarCsv(csvGastos(gastos), archivoGastos(viajeActivo(viajes).nombre), el.gastosCsv));
   el.viajesCsv.addEventListener("click", () => descargarCsv(csvViajes(todosLosViajes(viajes)), tr("csv.archivoViajes"), el.viajesCsv));
   el.viajesCalendario.addEventListener("click", descargarCalendario);
+  el.anualLinea.addEventListener("click", editarAnual);
+  el.anualCampo.addEventListener("keydown", (event) => {
+    // Sin el preventDefault, el mismo Enter pulsa el botón al que vuelve el foco y se reabre.
+    if (event.key === "Enter") {
+      event.preventDefault();
+      guardarAnual();
+    }
+    if (event.key === "Escape") {
+      event.stopPropagation();
+      el.anualCampo.hidden = true;
+      pintarAnual();
+      el.anualLinea.focus();
+    }
+  });
+  el.anualCampo.addEventListener("blur", guardarAnual);
+  el.anualCampo.addEventListener("animationend", () => el.anualCampo.classList.remove("is-mal"));
   el.viajesAnio.addEventListener("click", () => chrome.tabs.create({ url: `/paginas/resumen.html?anio=${el.viajesAnio.dataset.anio}` }));
   el.viajesPasaporte.addEventListener("click", () => chrome.tabs.create({ url: "/paginas/pasaporte.html" }));
   el.selloNuevoBoton.addEventListener("click", () => chrome.tabs.create({ url: `/paginas/pasaporte.html?sello=${encodeURIComponent(el.selloNuevo.dataset.divisa)}` }));
@@ -17273,6 +17371,10 @@ function bindEvents() {
   chrome.storage.onChanged.addListener((cambios, zona) => {
     if (zona !== "local") return;
     if (cambios.divisaCasa) divisaCasa = leerDivisaCasa(cambios.divisaCasa.newValue);
+    if (cambios[TOPE_ANIO_KEY]) {
+      topeAnio = leerTopeAnio(cambios[TOPE_ANIO_KEY].newValue);
+      if (!el.viajes.hidden) pintarAnual();
+    }
     if (cambios[AVISOS_KEY]) {
       avisos = leerAvisos(cambios[AVISOS_KEY].newValue);
       pintarAvisos();
@@ -17451,8 +17553,9 @@ async function init() {
   if (idiomaCambiado) saludarIdioma();
   cargarNovedades();
   try {
-    const guardado = await chrome.storage.local.get(["divisaCasa", PROPIAS_KEY]);
+    const guardado = await chrome.storage.local.get(["divisaCasa", PROPIAS_KEY, TOPE_ANIO_KEY]);
     divisaCasa = leerDivisaCasa(guardado.divisaCasa);
+    topeAnio = leerTopeAnio(guardado[TOPE_ANIO_KEY]);
     tasasPropias = leerTasasPropias(guardado[PROPIAS_KEY]);
   } catch (error) {
     console.warn("No se pudo leer tu divisa", error);
