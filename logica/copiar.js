@@ -875,3 +875,25 @@ function dondeSePosa(x, y, superficies) {
   }
   return mejor;
 }
+
+// Para ver el resumen como lo verá el otro: cada línea en trozos, con el
+// formato de WhatsApp. Como allí, la marca va pegada al texto ("*hola*" sí,
+// "* hola *" no) y no cruza líneas; si no cierra, se queda tal cual.
+const MARCAS_WHATSAPP = { "*": "negrita", _: "cursiva", "~": "tachado" };
+
+function trozosWhatsapp(texto) {
+  const patron = /([*_~])(?=\S)([^\n]*?\S)\1(?![\p{L}\p{N}])/gu;
+  return String(texto ?? "").split("\n").map((linea) => {
+    const trozos = [];
+    let desde = 0;
+    for (const m of linea.matchAll(patron)) {
+      // Delante, inicio, espacio o puntuación: "a*b*c" no es negrita en WhatsApp.
+      if (m.index > 0 && /[\p{L}\p{N}]/u.test(linea[m.index - 1])) continue;
+      if (m.index > desde) trozos.push({ texto: linea.slice(desde, m.index) });
+      trozos.push({ texto: m[2], [MARCAS_WHATSAPP[m[1]]]: true });
+      desde = m.index + m[0].length;
+    }
+    if (desde < linea.length) trozos.push({ texto: linea.slice(desde) });
+    return trozos;
+  });
+}

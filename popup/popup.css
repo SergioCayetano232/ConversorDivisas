@@ -23060,3 +23060,113 @@ select.is-cristal {
     color: CanvasText;
   }
 }
+
+/* La vista previa del resumen, como un mensaje tuyo en WhatsApp: su verde, su
+   fondo de papel y sus dos checks. Son sus colores a propósito, no los nuestros:
+   es lo que vas a ver al pegarlo. */
+.wasap {
+  --wasap-fondo: light-dark(#efeae2, #0b141a);
+  --wasap-burbuja: light-dark(#d9fdd3, #005c4b);
+  position: fixed;
+  /* Por encima de la nieve, que cae a 60. */
+  z-index: 70;
+  width: 252px;
+  max-height: 300px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 20% 30%, light-dark(#0000000a, #ffffff08) 1.5px, transparent 2px) 0 0 / 22px 22px,
+    var(--wasap-fondo);
+  box-shadow: 0 10px 30px -8px rgba(0, 0, 0, 0.35), 0 0 0 1px var(--hairline);
+  pointer-events: none;
+  transform-origin: var(--cola, 90%) 100%;
+  animation: wasap-entra var(--mid) var(--ease-spring);
+}
+
+.wasap.is-abajo {
+  transform-origin: var(--cola, 90%) 0;
+}
+
+.wasap[hidden] {
+  display: none;
+}
+
+.wasap__burbuja {
+  position: relative;
+  padding: 6px 8px 5px 9px;
+  border-radius: 8px 0 8px 8px;
+  background: var(--wasap-burbuja);
+  color: light-dark(#111b21, #e9edef);
+  font: 12px/1.38 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+}
+
+/* La colita de arriba a la derecha, la de los mensajes que mandas tú. */
+.wasap__burbuja::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: -7px;
+  width: 8px;
+  height: 13px;
+  background: var(--wasap-burbuja);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+.wasap__texto {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 252px;
+  overflow: hidden;
+}
+
+/* Un viaje largo no cabe: se funde abajo, que se vea que sigue. */
+.wasap__texto.is-largo {
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 32px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 32px), transparent);
+}
+
+.wasap__texto b {
+  font-weight: 700;
+}
+
+.wasap__pie {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  margin-top: 1px;
+  color: light-dark(#667781, #ffffff99);
+  font-size: 10px;
+}
+
+.wasap__checks {
+  width: 15px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: color var(--mid) var(--ease);
+}
+
+.wasap.is-leido .wasap__checks {
+  color: #53bdeb;
+  animation: wasap-leido var(--slow) var(--ease-spring);
+}
+
+@keyframes wasap-entra {
+  from { opacity: 0; transform: translateY(6px) scale(0.92); }
+}
+
+@keyframes wasap-leido {
+  40% { transform: scale(1.35); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wasap,
+  .wasap.is-leido .wasap__checks {
+    animation: none;
+  }
+}

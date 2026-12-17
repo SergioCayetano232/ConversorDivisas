@@ -335,6 +335,9 @@ const el = {
   viajesCsv: document.getElementById("viajes-csv"),
   viajesAnio: document.getElementById("viajes-anio"),
   viajesAnual: document.getElementById("viajes-anual"),
+  wasap: document.getElementById("gastos-wasap"),
+  wasapTexto: document.getElementById("gastos-wasap-texto"),
+  wasapHora: document.getElementById("gastos-wasap-hora"),
   anualLinea: document.getElementById("anual-linea"),
   anualTexto: document.getElementById("anual-texto"),
   anualQueda: document.getElementById("anual-queda"),
@@ -12180,10 +12183,60 @@ function onBorrarArchivado(viaje, boton) {
 }
 
 // El viaje entero, aunque estés mirando una sola categoría: es lo que se manda.
-async function onCompartir() {
+function textoCompartir() {
   const viaje = viajeActivo(cambiarViaje(viajes, viajes.activo, { gastos, presupuesto, cajero }));
-  const texto = resumenParaCompartir({ ...viaje, nombre: viaje.nombre || tr("gastos") });
+  return resumenParaCompartir({ ...viaje, nombre: viaje.nombre || tr("gastos") });
+}
+
+// Antes de copiarlo, cómo lo verá el otro: el resumen en una burbuja de chat,
+// con las negritas puestas y sin asteriscos. Encima del botón si cabe.
+let wasapEspera = 0;
+
+function mostrarWasap() {
+  const etiqueta = { negrita: "b", cursiva: "i", tachado: "s" };
+  const partes = trozosWhatsapp(textoCompartir()).flatMap((trozos, i) => [
+    ...(i > 0 ? ["\n"] : []),
+    ...trozos.map((t) => {
+      const marca = Object.keys(etiqueta).find((k) => t[k]);
+      if (!marca) return t.texto;
+      const nodo = document.createElement(etiqueta[marca]);
+      nodo.textContent = t.texto;
+      return nodo;
+    }),
+  ]);
+  el.wasapTexto.replaceChildren(...partes);
+  el.wasapHora.textContent = fechas({ hour: "2-digit", minute: "2-digit" }).format(new Date());
+  el.wasap.classList.remove("is-leido");
+  if (rotuloDe === el.gastosCompartir) rotulo.hidden = true;
+  el.wasap.hidden = false;
+  el.wasapTexto.classList.toggle("is-largo", el.wasapTexto.scrollHeight > el.wasapTexto.clientHeight + 1);
+  const boton = el.gastosCompartir.getBoundingClientRect();
+  const { offsetWidth: ancho, offsetHeight: alto } = el.wasap;
+  const arriba = boton.top - alto - 8 >= 8;
+  el.wasap.classList.toggle("is-abajo", !arriba);
+  el.wasap.style.left = `${Math.max(8, Math.min(boton.right - ancho + 6, innerWidth - ancho - 8))}px`;
+  el.wasap.style.top = `${arriba ? boton.top - alto - 8 : Math.min(boton.bottom + 8, innerHeight - alto - 8)}px`;
+  el.wasap.style.setProperty("--cola", `${boton.left + boton.width / 2 - parseFloat(el.wasap.style.left)}px`);
+}
+
+function ocultarWasap() {
+  clearTimeout(wasapEspera);
+  el.wasap.hidden = true;
+}
+
+// Con el ratón, tras un momento, que si pasas de largo no salte; con el
+// teclado, al llegar.
+function onWasapEntra(event) {
+  clearTimeout(wasapEspera);
+  if (event.type === "focus" && !el.gastosCompartir.matches(":focus-visible")) return;
+  wasapEspera = setTimeout(mostrarWasap, event.type === "focus" ? 0 : 450);
+}
+
+async function onCompartir() {
+  const texto = textoCompartir();
   const bien = await copiar(texto);
+  // Copiado: los dos checks se ponen azules, como un mensaje leído.
+  if (bien && !el.wasap.hidden) restartAnimation(el.wasap, "is-leido");
   const boton = el.gastosCompartir;
   boton.classList.toggle("is-fallo", !bien);
   restartAnimation(boton, "is-hecho");
@@ -16182,6 +16235,8 @@ function cogerRotulo(nodo) {
 
 function ensenarRotulo(seguido) {
   if (!rotuloDe?.isConnected) return soltarRotulo();
+  // Con la burbuja del resumen fuera, el rótulo le taparía la hora y los checks.
+  if (rotuloDe === el.gastosCompartir && !el.wasap.hidden) return;
   rotulo.textContent = rotuloTexto;
   rotulo.classList.toggle("is-seguido", seguido);
   rotulo.hidden = false;
@@ -16886,6 +16941,17 @@ function bindEvents() {
   el.historialBorrar.addEventListener("click", onBorrarHistorial);
   el.historialCsv.addEventListener("click", () => descargarCsv(csvHistorial(historial), tr("csv.archivoHistorial"), el.historialCsv));
   el.gastosCompartir.addEventListener("click", onCompartir);
+  el.gastosCompartir.addEventListener("mouseenter", onWasapEntra);
+  el.gastosCompartir.addEventListener("focus", onWasapEntra);
+  el.gastosCompartir.addEventListener("mouseleave", ocultarWasap);
+  el.gastosCompartir.addEventListener("blur", ocultarWasap);
+  el.gastosCompartir.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !el.wasap.hidden) {
+      event.stopPropagation();
+      ocultarWasap();
+    }
+  });
+  addEventListener("scroll", ocultarWasap, { capture: true, passive: true });
   el.gastosQr.addEventListener("click", abrirQr);
   el.reciboCopiar.addEventListener("click", onCopiarRecibo);
   el.reciboBajar.addEventListener("click", onBajarRecibo);
