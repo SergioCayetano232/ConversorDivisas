@@ -6811,7 +6811,8 @@ function crearFilaGasto(gasto, i, peso, rey = false) {
       return marca;
     }));
   }
-  que.title = tr("gastos.editar");
+  // Entero en el rótulo, por si en la fila no cabe.
+  que.title = gasto.concepto ? `${gasto.concepto} · ${tr("gastos.editar")}` : tr("gastos.editar");
   que.setAttribute("aria-label", tr("gastos.editarDe", { concepto }));
   que.addEventListener("click", () => editarConcepto(gasto, que));
   const de = document.createElement("span");

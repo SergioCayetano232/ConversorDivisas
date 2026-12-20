@@ -12636,6 +12636,24 @@ button.tramos__dia.is-sin:focus-visible {
   }
 }
 
+/* Con ratón salen al pasar por la fila, y mientras tanto ese sitio es del
+   concepto. Esperan un poco para que la lista no baile al cruzarla. */
+@media (hover: hover) {
+  .gastos__lista > .gastos__fila > :is(.gastos__quitar, .gastos__repetir) {
+    transition: color var(--fast) var(--ease), background-color var(--fast) var(--ease),
+      width var(--fast) var(--ease-out) 80ms, margin var(--fast) var(--ease-out) 80ms,
+      opacity var(--fast) var(--ease) 80ms, transform var(--mid) var(--ease-spring);
+  }
+
+  .gastos__lista > .gastos__fila:not(:hover, :focus-within, .is-editando, .is-tirando, .is-vuelve) > :is(.gastos__quitar, .gastos__repetir) {
+    width: 0;
+    margin-left: -3px;
+    border-width: 0;
+    overflow: hidden;
+    opacity: 0;
+  }
+}
+
 /* El aviso de deshacer, abajo del panel. La barra de abajo es el reloj: cuando
    se vacía, el JS lo da por perdido. Al pasar el ratón se para. */
 .deshacer {
