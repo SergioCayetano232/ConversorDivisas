@@ -568,6 +568,25 @@ function abrirDeLibreta(l) {
   return { tipo: "mapa", url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(l.valor)}` };
 }
 
+// "cd nota hotel": la línea de tus notas que buscas, sin abrir nada. A secas, todas.
+const NOTA_BARRA = /^\s*(?:notas?|notes?)(?:\s+(.*))?$/i;
+
+function leerNotaBarra(texto) {
+  const m = String(texto ?? "").match(NOTA_BARRA);
+  return m ? { consulta: (m[1] ?? "").trim() } : null;
+}
+
+function resumenNotaBarra(viaje, consulta = "") {
+  if (!viaje) return null;
+  const nombre = viaje.nombre || tr("viajes.sinNombre");
+  const lineas = lineasLibreta(viaje.libreta);
+  if (!lineas.length) return { principal: tr("barra.notaVacia", { viaje: nombre }), filas: [], abrir: null };
+  const buscada = normalizar(consulta);
+  const filas = buscada ? lineas.filter((l) => normalizar(l.linea).includes(buscada)) : lineas;
+  if (!filas.length) return { principal: tr("barra.notaNada", { que: consulta, viaje: nombre }), filas: [], abrir: null };
+  return { principal: `📝 ${filas[0].linea}`, filas, abrir: abrirDeLibreta(filas[0]) };
+}
+
 function textoQRWifi({ red, clave }) {
   const limpio = (t) => t.replace(/[\\;,:"]/g, "\\$&");
   return clave ? `WIFI:T:WPA;S:${limpio(red)};P:${limpio(clave)};;` : `WIFI:T:nopass;S:${limpio(red)};;`;

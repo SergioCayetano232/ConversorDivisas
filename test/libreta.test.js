@@ -76,3 +76,28 @@ test("lo que no es un sitio no lleva chincheta", () => {
     assert.equal(abre(linea), null, linea);
   }
 });
+
+const { leerNotaBarra, resumenNotaBarra } = require("../logica.js");
+const { ponerIdioma } = require("../comun/textos.js");
+
+test("cd nota: la línea que buscas, sin tildes ni mayúsculas", () => {
+  ponerIdioma("es");
+  const viaje = { nombre: "Japón", libreta: "Hotel: Calle Mayor 3, Kioto\nReserva: XK2J9\nWifi: Sakura_Guest / sakura2026\nRyokan: https://ryokan.jp/r/1" };
+  assert.deepEqual(leerNotaBarra("nota hotel"), { consulta: "hotel" });
+  assert.deepEqual(leerNotaBarra("Notes  "), { consulta: "" });
+  for (const t of ["notario", "anota", "20 usd", undefined]) assert.equal(leerNotaBarra(t), null, String(t));
+  const hotel = resumenNotaBarra(viaje, "HOTÉL");
+  assert.equal(hotel.principal, "📝 Hotel: Calle Mayor 3, Kioto");
+  assert.equal(hotel.abrir.tipo, "mapa");
+  assert.equal(resumenNotaBarra(viaje, "wifi").abrir, null);
+  assert.equal(resumenNotaBarra(viaje, "ryokan").abrir.url, "https://ryokan.jp/r/1");
+  assert.equal(resumenNotaBarra(viaje, "").filas.length, 4);
+  assert.equal(resumenNotaBarra(viaje, "a").filas.length, 4);
+});
+
+test("cd nota: sin notas o sin nada que encaje, lo dice", () => {
+  ponerIdioma("es");
+  assert.equal(resumenNotaBarra({ nombre: "Lisboa", libreta: "" }, "hotel").principal, "En Lisboa aún no tienes notas: el hotel, la reserva, el wifi…");
+  assert.equal(resumenNotaBarra({ nombre: "Lisboa", libreta: "Reserva: 123" }, "wifi").principal, "En las notas de Lisboa no sale «wifi»");
+  assert.equal(resumenNotaBarra(null, "x"), null);
+});

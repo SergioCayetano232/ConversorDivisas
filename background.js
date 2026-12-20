@@ -942,6 +942,19 @@ async function sugerirDeudas(sugerir, actual) {
   });
 }
 
+async function sugerirNota({ consulta }, sugerir, actual) {
+  const viaje = await viajeDeLaBarra();
+  const r = resumenNotaBarra(viaje, consulta);
+  if (actual !== barraId || !r) return;
+  const enter = !r.filas.length ? null : r.abrir?.tipo === "mapa" ? "barra.notaMapa" : r.abrir?.tipo === "web" ? "barra.notaWeb" : "barra.notaEnter";
+  const detalle = enter ? [viaje.nombre || tr("viajes.sinNombre"), tr(enter)] : [];
+  chrome.omnibox.setDefaultSuggestion({
+    description: `<match>${escaparXml(r.principal)}</match>${detalle.length ? ` <dim>${escaparXml(detalle.map((t) => `· ${t}`).join(" "))}</dim>` : ""}`,
+  });
+  // Las demás, debajo: al elegir una, la busca entera y sale la primera.
+  sugerir(r.filas.slice(1).map((l) => ({ content: `nota ${l.linea}`, description: `📝 ${escaparXml(l.linea)}` })));
+}
+
 async function sugerirBuscar({ consulta }, sugerir, actual) {
   const r = resumenBuscarBarra(await viajeDeLaBarra(), consulta);
   if (actual !== barraId || !r) return;
@@ -1020,6 +1033,8 @@ async function sugerirEnBarra(texto, sugerir) {
   const buscar = leerBuscarBarra(texto);
   if (buscar) return sugerirBuscar(buscar, sugerir, actual);
   if (esDeudasBarra(texto)) return sugerirDeudas(sugerir, actual);
+  const nota = leerNotaBarra(texto);
+  if (nota) return sugerirNota(nota, sugerir, actual);
   const conFecha = leerFechaBarra(texto, await leerPar(), await leerCasa());
   if (conFecha) return sugerirFecha(conFecha, sugerir, actual);
   const horaZona = leerHoraZona(texto);
@@ -2066,6 +2081,14 @@ async function abrirDesdeBarra(texto) {
   }
   if (esDeudasBarra(texto)) {
     await abrirConGastos("gente");
+    return;
+  }
+  // La dirección, al mapa; el enlace, a su web; lo demás, a las notas.
+  const nota = leerNotaBarra(texto);
+  if (nota) {
+    const r = resumenNotaBarra(await viajeDeLaBarra(), nota.consulta);
+    if (r?.abrir) await chrome.tabs.create({ url: r.abrir.url });
+    else await abrirConGastos("libreta");
     return;
   }
   const buscar = leerBuscarBarra(texto);

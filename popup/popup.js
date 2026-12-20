@@ -18074,6 +18074,7 @@ async function init() {
   const abrir = await tomarAbrirGastos();
   if (abrir) abrirGastos();
   if (abrir === "gente") recordarCuentas();
+  if (abrir === "libreta") abrirLibreta();
   if (typeof abrir === "string" && abrir.startsWith("tope:")) recordarTope(abrir.slice(5));
   if (typeof abrir === "string" && abrir.startsWith("buscar:")) {
     buscarEnGastos(abrir.slice(7));
