@@ -157,10 +157,7 @@ function cuentasViaje(gastos, personas, saldados = [], bote = [], estancias = []
     if (g.to !== principal.to) continue;
     const centimos = Math.round(g.valor * 100);
     if (esDelBote(g)) delBote += centimos;
-    else {
-      const quien = leerPagador(g.pagador);
-      pagado[quien < n ? quien : 0] += centimos;
-    }
+    else for (const p of pagadoPor(g, n)) pagado[p.i] += p.centimos;
     const entre = entranEnGasto(g, n, estancias);
     const reparto = partesDe(g, n);
     const clave = `${entre.join(",")}|${JSON.stringify(reparto)}`;
@@ -434,9 +431,8 @@ function mensajeCobro({ nombre, gastos, personas, gente, saldados, bote, estanci
       return tr("cobro.parte", { que: que(g), valor: nf.format(g.valor), suyas: cuantas.format(reparto[quien] ?? 1), total: cuantas.format(total) });
     }) })}`);
   }
-  // El que ya no está cuenta como tú, igual que en las cuentas.
-  const puso = delPrincipal.filter((g) => { const p = leerPagador(g.pagador); return !esDelBote(g) && (p < n ? p : 0) === quien; });
-  if (puso.length) lineas.push(`💳 ${tr("cobro.puso", { valor: dinero(suyo.pagado), gastos: lista(puso, (g) => `${que(g)} ${nf.format(g.valor)}`) })}`);
+  const puso = delPrincipal.map((g) => ({ g, suyo: pagadoPor(g, n).find((p) => p.i === quien) })).filter((p) => p.suyo);
+  if (puso.length) lineas.push(`💳 ${tr("cobro.puso", { valor: dinero(suyo.pagado), gastos: lista(puso, (p) => `${que(p.g)} ${nf.format(p.suyo.centimos / 100)}`) })}`);
   for (const s of cuentas.saldados) {
     if (s.de === quien) lineas.push(`✓ ${s.a === 0 ? tr("cobro.meDiste", { valor: dinero(s.importe) }) : tr("cobro.leDiste", { valor: dinero(s.importe), a: nombrePersona(gente, s.a) })}`);
     else if (s.a === quien) lineas.push(`✓ ${tr("cobro.teDio", { valor: dinero(s.importe), de: nombrePersona(gente, s.de) })}`);
@@ -453,7 +449,7 @@ function mensajeCobro({ nombre, gastos, personas, gente, saldados, bote, estanci
 // Si nadie ha marcado otro pagador es que no lo usas: no hay cuentas que contar.
 // Con el bote también hay cuentas: lo que sobra hay que repartirlo.
 const hayOtrosPagadores = (gastos, personas, bote = []) => leerPersonas(personas) > 1
-  && (leerBote(bote).length > 0 || gastos.some((g) => esDelBote(g) || (g.pagador > 0 && g.pagador < leerPersonas(personas))));
+  && (leerBote(bote).length > 0 || gastos.some((g) => esDelBote(g) || (g.pagador > 0 && g.pagador < leerPersonas(personas)) || pusieronDe(g, personas)));
 
 // Los viajes acabados, aparte: no cuentan para los ocho ni salen en el
 // desplegable, pero siguen ahí para mirarlos. Cuarenta son años de viajes.
@@ -2213,7 +2209,7 @@ function efectivoQueda(retiradas, gastos) {
   }
   for (const g of gastos) {
     // Lo que pagó otro salió de su cartera, no de la tuya.
-    if (g.pago === "efectivo" && !g.pagador && cuentas.has(g.from)) cuentas.get(g.from).gastado += g.cantidad;
+    if (g.pago === "efectivo" && cuentas.has(g.from)) cuentas.get(g.from).gastado += g.cantidad * miParteDelPago(g);
   }
   return [...cuentas.values()]
     .map((c) => ({ ...c, queda: c.sacado - c.gastado, fraccion: Math.max(0, (c.sacado - c.gastado) / c.sacado) }))
@@ -2320,9 +2316,9 @@ function hastaCuandoEfectivo(retiradas, gastos, divisa, hoyIso = hoy(), hasta = 
   const dias = diasHasta(hoyIso, desde);
   if (dias < 2) return null;
   const gastado = gastos
-    .filter((g) => g.pago === "efectivo" && !g.pagador && g.from === divisa && g.cantidad > 0 && !esFijo(g))
+    .filter((g) => g.pago === "efectivo" && miParteDelPago(g) > 0 && g.from === divisa && g.cantidad > 0 && !esFijo(g))
     .filter((g) => { const dia = isoLocal(new Date(g.cuando)); return dia >= desde && dia <= hoyIso; })
-    .reduce((suma, g) => suma + g.cantidad, 0);
+    .reduce((suma, g) => suma + g.cantidad * miParteDelPago(g), 0);
   if (!(gastado > 0)) return null;
   const alDia = gastado / dias;
   // Lo que queda dura los días enteros que da, contando hoy.
@@ -2884,7 +2880,7 @@ function topesSugeridos(reparto, importe) {
 
 // Lo que te paga el trabajo. En su propia lista, como los pendientes: así no
 // cuenta en nada de lo tuyo sin tener que filtrarlo en cada cuenta.
-const puedeSerDeEmpresa = (g) => !g.pagador;
+const puedeSerDeEmpresa = (g) => !g.pagador && !g.pusieron;
 const delMasNuevo = (a, b) => b.cuando - a.cuando;
 
 function pasarAEmpresa(gastos, empresa, id) {

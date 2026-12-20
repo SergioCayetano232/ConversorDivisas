@@ -626,7 +626,7 @@ async function pintarGrupo() {
     li.prepend(marca);
     li.querySelector(".banco__fecha").textContent = fechaCorta(isoLocal(new Date(gasto.cuando)));
     li.querySelector(".banco__cat").textContent = emojiCategoria(gasto.categoria);
-    li.querySelector(".banco__concepto").textContent = [que, nombrePersona(viaje.gente, gasto.pagador ?? 0), repetido ? tr("grupo.repetido") : ""].filter(Boolean).join(" · ");
+    li.querySelector(".banco__concepto").textContent = [que, frasePusieron(gasto, PERSONAS_MAX, viaje.gente) || nombrePersona(viaje.gente, gasto.pagador ?? 0), repetido ? tr("grupo.repetido") : ""].filter(Boolean).join(" · ");
     li.querySelector(".banco__importe").textContent = dinero(gasto.valor);
     return li;
   }));

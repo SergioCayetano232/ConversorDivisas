@@ -11815,6 +11815,93 @@ body::after {
   font-style: normal;
 }
 
+.gastos__pusieron::before {
+  content: "🤝 ";
+  font-style: normal;
+}
+
+/* Lo que puso cada uno: su cara con la cifra dentro, y debajo una barra que se
+   mueve mientras escribes. */
+.gastos__pago-fila {
+  border-radius: 0;
+}
+
+.gastos__pago-fila [hidden] {
+  display: none;
+}
+
+.gastos__pago-pista {
+  font-family: inherit;
+}
+
+.gastos__pago-cajas {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.gastos__pago-caja {
+  display: flex;
+  flex: 1 1 76px;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  cursor: text;
+  animation: pop var(--mid) var(--ease-spring) backwards;
+}
+
+.gastos__pago-caja:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--tono);
+}
+
+.gastos__pago-caja input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  outline: none;
+  color: var(--mist);
+  font: 600 10px var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.gastos__pago-caja input.is-mal {
+  color: var(--cinnabar);
+  animation: shake 400ms var(--ease);
+}
+
+.gastos__pago-barra {
+  display: flex;
+  flex: 1 1 100%;
+  gap: 2px;
+  height: 3px;
+}
+
+.gastos__pago-trozo {
+  flex: 1 1 0;
+  min-width: 3px;
+  height: 3px;
+  padding: 0;
+  background: var(--tono);
+  box-shadow: none;
+  transition: flex-grow var(--mid) var(--ease-spring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gastos__pago-caja,
+  .gastos__pago-caja input.is-mal {
+    animation: none;
+  }
+
+  .gastos__pago-trozo {
+    transition: none;
+  }
+}
+
 .gastos__dia-tramo {
   margin-left: 6px;
   padding: 0 5px;

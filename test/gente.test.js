@@ -103,3 +103,72 @@ test("el resumen lleva las cuentas solo si alguien más ha pagado algo", () => {
   assert.match(resumenParaCompartir({ ...viaje, gastos: [gasto("a", 30), gasto("b", 30, 1)] }), /nadie debe nada/);
   assert.equal(hayOtrosPagadores([gasto("a", 30, 1)], 1), false, "con uno solo no cuenta");
 });
+
+// Lo pagado entre dos.
+const { pusieronDe, pagadoPor, cambiarPago, frasePusieron, miParteDelPago, cambiarImporte, devolucionDe, efectivoQueda, puedeSerDeEmpresa, mensajeCobro, crearGasto: nuevoGasto, leerGastos: leer, cuentasViaje: cuentas } = require("../logica.js");
+const cena = (extra = {}) => nuevoGasto({ id: "c", from: "JPY", to: "EUR", cantidad: 8000, valor: 80, concepto: "Cena", cuando: 1764000000000, categoria: "comida", ...extra });
+const aMedias = cena({ pagador: 1, pusieron: { 0: 3000, 1: 5000 } });
+
+test("entre dos: a cada uno se le apunta lo que puso", () => {
+  const c = cuentas([aMedias], 2);
+  assert.deepEqual(c.gente.map((p) => p.pagado), [30, 50]);
+  assert.deepEqual(c.pagos, [{ de: 0, a: 1, importe: 10 }]);
+});
+
+test("entre tres no se pierde ni un céntimo", () => {
+  const g = cena({ valor: 10, pusieron: { 0: 1, 1: 1, 2: 1 } });
+  assert.equal(pagadoPor(g, 3).reduce((s, p) => s + p.centimos, 0), 1000);
+});
+
+test("los de antes, con un solo pagador, salen igual", () => {
+  assert.deepEqual(pagadoPor(cena({ pagador: 1 }), 2), [{ i: 1, centimos: 8000 }]);
+  assert.deepEqual(pagadoPor(cena(), 2), [{ i: 0, centimos: 8000 }]);
+  assert.equal(miParteDelPago(cena()), 1);
+  assert.equal(miParteDelPago(cena({ pagador: 1 })), 0);
+});
+
+test("se guarda, se vuelve a leer y lo raro se tira", () => {
+  assert.deepEqual(leer([aMedias])[0].pusieron, { 0: 3000, 1: 5000 });
+  for (const malo of [null, [1, 2], { 0: 5 }, { 0: 5, 1: -2 }, { 0: 5, 99: 3 }, "x"]) assert.equal(leer([{ ...cena(), pusieron: malo }])[0].pusieron, undefined);
+});
+
+test("cambiar quién pagó: a dos, a uno y sin cambios", () => {
+  const [dos] = cambiarPago([cena()], "c", { 0: 3000, 1: 5000 });
+  assert.equal(dos.pagador, 1);
+  assert.deepEqual(dos.pusieron, { 0: 3000, 1: 5000 });
+  const [uno] = cambiarPago([dos], "c", { 0: 8000 });
+  assert.equal(uno.pagador, undefined);
+  assert.equal(uno.pusieron, undefined);
+  const igual = [dos];
+  assert.equal(cambiarPago(igual, "c", { 0: 3000, 1: 5000 }), igual);
+});
+
+test("si corriges el importe, cada uno sigue con su parte", () => {
+  const [g] = cambiarImporte([aMedias], "c", 16000);
+  assert.deepEqual(pagadoPor(g, 2).map((p) => p.centimos), [6000, 10000]);
+  assert.equal(frasePusieron(g, 2, ["", "Ana"]), "Pagaron Ana 10.000 y tú 6.000 JPY");
+});
+
+test("si quitas a uno, lo suyo pasa a ser tuyo", () => {
+  assert.equal(pusieronDe(aMedias, 1), null);
+  const g = cena({ pagador: 2, pusieron: { 1: 3000, 2: 5000 } });
+  assert.deepEqual(pusieronDe(g, 2), { 0: 5000, 1: 3000 });
+});
+
+test("en efectivo, de tu cartera solo sale lo tuyo", () => {
+  const saco = [{ id: "r", divisa: "JPY", cantidad: 10000, cuando: 1 }];
+  assert.equal(efectivoQueda(saco, [{ ...aMedias, pago: "efectivo" }])[0].queda, 7000);
+});
+
+test("la devolución vuelve a cada uno y no va a la empresa", () => {
+  const vuelta = devolucionDe(aMedias, { id: "d", cuando: 1764000000001 });
+  assert.deepEqual(pagadoPor(vuelta, 2).map((p) => p.centimos), [-3000, -5000]);
+  assert.equal(puedeSerDeEmpresa({ ...aMedias, pagador: undefined }), false);
+});
+
+test("el mensaje para cobrar dice lo que puso, no la cena entera", () => {
+  const g = cena({ pusieron: { 0: 6000, 1: 2000 } });
+  const texto = mensajeCobro({ nombre: "Japón", gastos: [g], personas: 2, gente: ["", "Ana"], saldados: [], bote: [], estancias: [] }, 1);
+  assert.match(texto, /Cena 20,00/);
+  assert.match(texto, /20,00 EUR\*/);
+});

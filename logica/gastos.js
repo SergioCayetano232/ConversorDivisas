@@ -338,6 +338,79 @@ const BOTE = "bote";
 const esDelBote = (g) => g?.pagador === BOTE;
 const pagadorGuardado = (p) => (p === BOTE ? BOTE : leerPagador(p));
 
+// La cena que pagáis entre dos: lo que puso cada uno, en la divisa de allí. En
+// pagador va el que más puso, y así lo que solo mira eso sigue valiendo.
+function leerPusieron(pusieron) {
+  if (!pusieron || typeof pusieron !== "object" || Array.isArray(pusieron)) return null;
+  const buenos = Object.entries(pusieron)
+    .map(([i, v]) => [Number(i), Math.round(v * 100) / 100])
+    .filter(([i, v]) => Number.isInteger(i) && i >= 0 && i < PERSONAS_MAX && Number.isFinite(v) && v > 0);
+  return buenos.length > 1 ? Object.fromEntries(buenos) : null;
+}
+
+// Con la gente de ahora: lo del que ya no está pasa a ser tuyo, como siempre.
+function pusieronDe(gasto, personas) {
+  const n = leerPersonas(personas);
+  const guardado = leerPusieron(gasto.pusieron);
+  if (!guardado || esDelBote(gasto)) return null;
+  const ahora = {};
+  for (const [i, v] of Object.entries(guardado)) {
+    const quien = Number(i) < n ? Number(i) : 0;
+    ahora[quien] = (ahora[quien] ?? 0) + v;
+  }
+  return Object.keys(ahora).length > 1 ? ahora : null;
+}
+
+// Va por proporción y no por la cifra: si luego corriges el importe, sigue cuadrando.
+function pagadoPor(gasto, personas) {
+  if (esDelBote(gasto)) return [];
+  const n = leerPersonas(personas);
+  const centimos = Math.round(gasto.valor * 100);
+  const pusieron = pusieronDe(gasto, n);
+  if (!pusieron) {
+    const quien = leerPagador(gasto.pagador);
+    return [{ i: quien < n ? quien : 0, centimos }];
+  }
+  const quienes = Object.keys(pusieron).map(Number);
+  return repartirPorPartes(centimos, quienes.map((i) => Math.round(pusieron[i] * 100))).map((c, k) => ({ i: quienes[k], centimos: c }));
+}
+
+// Lo que salió de tu bolsillo, de 0 a 1.
+function miParteDelPago(gasto) {
+  const pusieron = leerPusieron(gasto.pusieron);
+  if (!pusieron) return gasto.pagador ? 0 : 1;
+  return (pusieron[0] ?? 0) / Object.values(pusieron).reduce((a, b) => a + b, 0);
+}
+
+function cambiarPago(gastos, id, pagan) {
+  const gasto = gastos.find((g) => g.id === id);
+  const quienes = Object.entries(pagan ?? {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  if (!gasto || !quienes.length) return gastos;
+  const pusieron = leerPusieron(pagan);
+  const pagador = leerPagador(Number(quienes[0][0]));
+  if (pagador === leerPagador(gasto.pagador) && JSON.stringify(pusieron) === JSON.stringify(leerPusieron(gasto.pusieron))) return gastos;
+  return gastos.map((g) => {
+    if (g.id !== id) return g;
+    const { pagador: _, pusieron: __, ...resto } = g;
+    return { ...resto, ...(pagador ? { pagador } : {}), ...(pusieron ? { pusieron } : {}) };
+  });
+}
+
+// "Pagaron Ana 5.000 y tú 3.000 JPY", con lo que suman ahora.
+function frasePusieron(gasto, personas, gente) {
+  const pusieron = pusieronDe(gasto, personas);
+  if (!pusieron) return "";
+  const suma = Object.values(pusieron).reduce((a, b) => a + b, 0);
+  const cifra = (v) => {
+    const n = Math.round((v / suma) * Math.abs(gasto.cantidad) * 100) / 100;
+    return numeros({ minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }).format(n);
+  };
+  const quienes = Object.keys(pusieron).map(Number);
+  const orden = [...quienes.filter((i) => i !== 0), ...quienes.filter((i) => i === 0)];
+  const lista = orden.map((i) => `${i === 0 ? tr("entre.tu") : nombrePersona(gente, i)} ${cifra(pusieron[i])}`);
+  return tr("pusieron.fila", { lista: new Intl.ListFormat(localeActual(), { type: "conjunction" }).format(lista), divisa: gasto.from });
+}
+
 // Quiénes entran en un gasto, cuando no sois todos: el museo de dos de los
 // cuatro. Sin esto, entran todos, que es lo que traen los de antes.
 function leerEntre(entre) {
@@ -416,7 +489,7 @@ const limpiarNota = (nota) => String(nota ?? "").replace(/\s+/g, " ").trim().sli
 // apuntas desde el tique va con la suya dentro.
 const leerPropinaGasto = (p, cantidad) => (Number.isFinite(p) && p > 0 && cantidad > 0 && p <= cantidad ? Math.round(p * 100) / 100 : 0);
 
-function crearGasto({ id, from, to, cantidad, valor, concepto = "", cuando, categoria, pago, comision, pagador, fijo, nota, entre, partes, propina }) {
+function crearGasto({ id, from, to, cantidad, valor, concepto = "", cuando, categoria, pago, comision, pagador, pusieron, fijo, nota, entre, partes, propina }) {
   // Al céntimo: con la comisión salía 90,5148 y en el CSV se veía la cola.
   const gasto = {
     id, from, to, cantidad, cuando,
@@ -427,6 +500,7 @@ function crearGasto({ id, from, to, cantidad, valor, concepto = "", cuando, cate
     comision: leerComision(comision),
   };
   if (pagadorGuardado(pagador)) gasto.pagador = pagadorGuardado(pagador);
+  if (leerPusieron(pusieron)) gasto.pusieron = leerPusieron(pusieron);
   if (fijo === true) gasto.fijo = true;
   if (limpiarNota(nota)) gasto.nota = limpiarNota(nota);
   if (leerEntre(entre)) gasto.entre = leerEntre(entre);
@@ -475,7 +549,7 @@ function devolucionDe(gasto, { id, cuando }) {
   const sinComision = gasto.valor / (1 + leerComision(gasto.comision) / 100);
   const devuelto = crearGasto({
     id, cuando, from: gasto.from, to: gasto.to, cantidad: -gasto.cantidad, valor: -sinComision,
-    concepto: gasto.concepto, categoria: gasto.categoria, pago: gasto.pago, comision: 0, pagador: gasto.pagador, entre: gasto.entre, partes: gasto.partes,
+    concepto: gasto.concepto, categoria: gasto.categoria, pago: gasto.pago, comision: 0, pagador: gasto.pagador, pusieron: gasto.pusieron, entre: gasto.entre, partes: gasto.partes,
   });
   return devuelto && Number.isFinite(gasto.alBce) ? { ...devuelto, alBce: -gasto.alBce } : devuelto;
 }
@@ -484,13 +558,14 @@ function leerGastos(guardado) {
   if (!Array.isArray(guardado)) return [];
   // Los de antes de las categorías no traen ninguna: la saco del concepto, como
   // al apuntarlos, y si no dice nada van a "otros".
-  return guardado.filter(esGastoBueno).slice(0, GASTOS_MAX).map(({ pagador, fijo, nota, entre, partes, alBce, mixto, vale, cobrado, propina, ...g }) => ({
+  return guardado.filter(esGastoBueno).slice(0, GASTOS_MAX).map(({ pagador, pusieron, fijo, nota, entre, partes, alBce, mixto, vale, cobrado, propina, ...g }) => ({
     ...g,
     categoria: esCategoria(g.categoria) ? g.categoria : adivinarCategoria(g.concepto) ?? CATEGORIA_POR_DEFECTO,
     pago: leerPago(g.pago),
     // Los de antes no la guardaban: ya va dentro del valor y no sé cuánta era.
     comision: leerComision(g.comision),
     ...(pagadorGuardado(pagador) ? { pagador: pagadorGuardado(pagador) } : {}),
+    ...(leerPusieron(pusieron) ? { pusieron: leerPusieron(pusieron) } : {}),
     ...(fijo === true ? { fijo: true } : {}),
     ...(typeof nota === "string" && limpiarNota(nota) ? { nota: limpiarNota(nota) } : {}),
     ...(leerEntre(entre) ? { entre: leerEntre(entre) } : {}),

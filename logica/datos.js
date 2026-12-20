@@ -720,14 +720,16 @@ const mapaValido = (mapa) => new Set(mapa).size === mapa.length;
 
 // Si lo del otro va entre dos y tú sois cuatro, su "todos" no son tus cuatro:
 // por eso pongo quiénes entran. Con una sola persona en su viaje no dice nada.
-function aMiViaje({ pagador, entre: _e, partes: _p, ...gasto }, original, n, mapa, personas) {
+function aMiViaje({ pagador, pusieron: _q, entre: _e, partes: _p, ...gasto }, original, n, mapa, personas) {
   const mio = (i) => mapa[i < n ? i : 0];
   const quien = mio(leerPagador(pagador));
   const entran = n > 1 ? quienesEntran(original, n).map(mio) : [];
   const suyas = partesDe(original, n);
+  const pusieron = pusieronDe(original, n);
   return {
     ...gasto,
     ...(pagador === BOTE ? { pagador: BOTE } : quien ? { pagador: quien } : {}),
+    ...(pusieron ? { pusieron: Object.fromEntries(Object.entries(pusieron).map(([i, v]) => [mio(Number(i)), v])) } : {}),
     ...(entran.length && entran.length < personas ? { entre: leerEntre(entran) } : {}),
     ...(suyas ? { partes: Object.fromEntries(Object.entries(suyas).map(([i, p]) => [mio(Number(i)), p])) } : {}),
   };

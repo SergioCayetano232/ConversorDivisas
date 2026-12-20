@@ -6857,6 +6857,7 @@ function crearFilaGasto(gasto, i, peso, rey = false) {
   }
   const { personas, gente } = viajeActivo(viajes);
   const quien = leerPagador(gasto.pagador);
+  const entreVarios = frasePusieron(gasto, personas, gente);
   if (esDelBote(gasto) && personas > 1) {
     const cara = document.createElement("span");
     cara.className = "gastos__quien is-bote";
@@ -6865,7 +6866,7 @@ function crearFilaGasto(gasto, i, peso, rey = false) {
     texto.setAttribute("aria-label", `${texto.getAttribute("aria-label")}. ${cara.title}`);
     icono.classList.add("is-de-otro");
     icono.append(cara);
-  } else if (quien && quien < personas) {
+  } else if (!entreVarios && quien && quien < personas) {
     const cara = document.createElement("span");
     cara.className = "gastos__quien";
     cara.dataset.n = quien % 6;
@@ -6888,6 +6889,14 @@ function crearFilaGasto(gasto, i, peso, rey = false) {
     texto.append(tique);
   }
   texto.append(de, cuanto);
+  if (entreVarios) {
+    const linea = document.createElement("span");
+    linea.className = "gastos__nota gastos__pusieron";
+    linea.textContent = entreVarios;
+    texto.classList.add("con-nota");
+    texto.append(linea);
+    texto.setAttribute("aria-label", `${texto.getAttribute("aria-label")}. ${entreVarios}`);
+  }
   const entre = entreDe(gasto, personas);
   const partes = partesDe(gasto, personas);
   if (entre || partes) {
@@ -13136,6 +13145,125 @@ function onRepetirGasto(original) {
   el.gastosLista.scrollTop = 0;
 }
 
+// Quién lo pagó y, si fue entre varios, cuánto puso cada uno. El que no tocas
+// se queda con el resto, así siempre suma lo que costó.
+function filaPusieron(gasto, personas, gente, alEnter) {
+  const cifra = (v) => (Number.isInteger(v) ? nfEntero : nf).format(v);
+  let total = gasto.cantidad;
+  let pagan = new Map(Object.entries(pusieronDe(gasto, personas) ?? { [pagadoPor(gasto, personas)[0].i]: total }).map(([i, v]) => [Number(i), v]));
+  let mal = false;
+  const repartir = (pesos) => {
+    const quienes = [...pagan.keys()];
+    const partes = repartirPorPartes(Math.round(total * 100), pesos ?? quienes.map(() => 1));
+    pagan = new Map(quienes.map((i, k) => [i, partes[k] / 100]));
+  };
+  if (pagan.size > 1) repartir([...pagan.values()]);
+
+  const fila = document.createElement("li");
+  fila.className = "gastos__entre-fila gastos__pago-fila";
+  const nombre = document.createElement("span");
+  nombre.className = "gastos__dias-nombre";
+  nombre.textContent = tr("pusieron.titulo");
+  const pista = document.createElement("span");
+  pista.className = "gastos__entre-cada gastos__pago-pista";
+  pista.textContent = tr("pusieron.pista");
+  const cajas = document.createElement("span");
+  cajas.className = "gastos__pago-cajas";
+  const barra = document.createElement("span");
+  barra.className = "gastos__pago-barra";
+  barra.setAttribute("aria-hidden", "true");
+
+  const pintarCifras = (menos) => {
+    for (const [i, v] of pagan) {
+      const campo = cajas.querySelector(`[data-quien="${i}"]`);
+      if (campo && campo !== menos) campo.value = cifra(v);
+      barra.querySelector(`[data-quien="${i}"]`)?.style.setProperty("flex-grow", v / total);
+    }
+  };
+  const onCifra = (campo, i) => {
+    const puesto = evaluar(campo.value);
+    const resto = [...pagan.keys()].filter((k) => k !== i).at(-1);
+    const otros = [...pagan].filter(([k]) => k !== i && k !== resto).reduce((suma, [, v]) => suma + v, 0);
+    const queda = Math.round((total - otros - puesto) * 100) / 100;
+    mal = !(puesto > 0 && queda > 0);
+    campo.classList.toggle("is-mal", mal);
+    if (mal) return;
+    pagan.set(i, Math.round(puesto * 100) / 100);
+    pagan.set(resto, queda);
+    pintarCifras(campo);
+  };
+  const pintar = () => {
+    mal = false;
+    const varios = pagan.size > 1;
+    pista.hidden = varios;
+    cajas.hidden = !varios;
+    barra.hidden = !varios;
+    const orden = varios ? [...pagan.keys()] : [];
+    cajas.replaceChildren(...orden.map((i) => {
+      const caja = document.createElement("label");
+      caja.className = "gastos__quien gastos__pago-caja";
+      caja.dataset.n = i % 6;
+      const campo = document.createElement("input");
+      campo.type = "text";
+      campo.inputMode = "decimal";
+      campo.dataset.quien = i;
+      campo.setAttribute("aria-label", tr("pusieron.cuanto", { nombre: nombrePersona(gente, i), divisa: gasto.from }));
+      campo.addEventListener("input", () => onCifra(campo, i));
+      campo.addEventListener("focus", () => campo.select());
+      campo.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        if (mal) return restartAnimation(campo, "is-mal");
+        alEnter();
+      });
+      caja.append(inicialPersona(gente, i), campo);
+      return caja;
+    }));
+    barra.replaceChildren(...orden.map((i) => {
+      const trozo = document.createElement("span");
+      trozo.className = "gastos__quien gastos__pago-trozo";
+      trozo.dataset.n = i % 6;
+      trozo.dataset.quien = i;
+      return trozo;
+    }));
+    pintarCifras();
+  };
+  const caras = [...Array(personas).keys()].map((i) => {
+    const cara = document.createElement("button");
+    cara.type = "button";
+    cara.className = "gastos__quien gastos__entre-cara";
+    cara.dataset.n = i % 6;
+    cara.textContent = inicialPersona(gente, i);
+    cara.title = nombrePersona(gente, i);
+    cara.setAttribute("aria-label", tr("pusieron.cara", { nombre: nombrePersona(gente, i) }));
+    cara.setAttribute("aria-pressed", String(pagan.has(i)));
+    cara.addEventListener("click", () => {
+      if (pagan.has(i) && pagan.size === 1) return restartAnimation(cara, "is-mal");
+      if (pagan.has(i)) pagan.delete(i);
+      else pagan.set(i, 0);
+      repartir();
+      cara.setAttribute("aria-pressed", String(pagan.has(i)));
+      restartAnimation(cara, "is-tic");
+      pintar();
+    });
+    return cara;
+  });
+  fila.append(nombre, ...caras, pista, cajas, barra);
+  pintar();
+  return {
+    fila,
+    pagan: () => (mal ? null : Object.fromEntries(pagan)),
+    // Si corriges el importe de arriba, cada uno sigue poniendo su parte.
+    alTotal: (nuevo) => {
+      if (!(nuevo > 0)) return;
+      const pesos = [...pagan.values()];
+      total = nuevo;
+      repartir(pesos);
+      pintar();
+    },
+  };
+}
+
 function editarConcepto(gasto, que) {
   const campo = document.createElement("input");
   campo.type = "text";
@@ -13172,7 +13300,8 @@ function editarConcepto(gasto, que) {
     const conNota = guardar ? cambiarNota(gastos, gasto.id, notaCampo.value) : gastos;
     const conEntre = guardar && entreFila ? cambiarEntre(conNota, gasto.id, [...elegidos], personas, pesos) : conNota;
     const conImporte = guardar ? cambiarImporte(conEntre, gasto.id, evaluar(importe.value) ?? NaN) : conEntre;
-    const renombrados = guardar ? cambiarConcepto(conImporte, gasto.id, campo.value) : gastos;
+    const conPago = guardar && pago?.pagan() ? cambiarPago(conImporte, gasto.id, pago.pagan()) : conImporte;
+    const renombrados = guardar ? cambiarConcepto(conPago, gasto.id, campo.value) : gastos;
     const fechados = dia ? cambiarDia(renombrados, gasto.id, dia) : renombrados;
     const nuevos = fijo === undefined ? fechados : marcarFijo(fechados, gasto.id, fijo);
     // Pasar a fijos o volver de ahí también es moverse de sitio en la lista.
@@ -13378,8 +13507,10 @@ function editarConcepto(gasto, que) {
     notaFila.append(mover);
     cristalizar(mover);
   }
-  // Siendo varios, quién entra. Al menos uno: un gasto de nadie no cuadra.
   const { personas, gente } = viajeActivo(viajes);
+  const pago = personas > 1 && !esDevolucion(gasto) && !esDelBote(gasto) ? filaPusieron(gasto, personas, gente, () => acabar(true)) : null;
+  importe.addEventListener("input", () => pago?.alTotal(evaluar(importe.value)));
+  // Siendo varios, quién entra. Al menos uno: un gasto de nadie no cuadra.
   const elegidos = new Set(entreDe(gasto, personas) ?? [...Array(personas).keys()]);
   const pesos = { ...partesDe(gasto, personas) };
   let modoPartes = Object.keys(pesos).length > 0;
@@ -13469,9 +13600,9 @@ function editarConcepto(gasto, que) {
   // Pasar del concepto a los días o a la nota no es acabar; irse a otro sitio, sí.
   // La lista de mover flota en el body, pero es de esta fila.
   const fuera = (event) => {
-    if (![fila, tira, notaFila, entreFila, desplegable?.panel].some((parte) => parte?.contains(event.relatedTarget))) acabar(true);
+    if (![fila, tira, notaFila, pago?.fila, entreFila, desplegable?.panel].some((parte) => parte?.contains(event.relatedTarget))) acabar(true);
   };
-  for (const parte of [campo, importe, tira, notaFila, entreFila].filter(Boolean)) {
+  for (const parte of [campo, importe, tira, notaFila, pago?.fila, entreFila].filter(Boolean)) {
     parte.addEventListener("focusout", fuera);
     parte.addEventListener("keydown", (event) => {
       if (event.key !== "Escape") return;
@@ -13486,7 +13617,7 @@ function editarConcepto(gasto, que) {
   codigo.textContent = gasto.from;
   deAntes?.replaceWith(importe, codigo);
   fila.classList.add("is-editando");
-  fila.after(tira, notaFila, ...(entreFila ? [entreFila] : []));
+  fila.after(tira, notaFila, ...[pago?.fila, entreFila].filter(Boolean));
   campo.focus();
   campo.select();
 }
