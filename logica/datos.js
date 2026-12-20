@@ -649,12 +649,64 @@ function crearCopia(crudo, ahora = new Date(), tiques = {}) {
   return { app: COPIA_APP, version: COPIA_VERSION, creada: ahora.toISOString(), datos, ...(Object.keys(fotos).length ? { tiques: fotos } : {}) };
 }
 
+// La copia con contraseña, con lo que ya trae el navegador. Las vueltas son para
+// que probar claves a lo bruto salga carísimo; abrirla tarda menos de un segundo.
+const CLAVE_MIN = 8;
+const CIFRADO_VUELTAS = 600000;
+const CIFRADO_VUELTAS_MAX = 5000000;
+
+// A trozos, que con las fotos de los tiques son megas y de una vez revienta la pila.
+function bytesABase64(bytes) {
+  let texto = "";
+  for (let i = 0; i < bytes.length; i += 32768) texto += String.fromCharCode(...bytes.subarray(i, i + 32768));
+  return btoa(texto);
+}
+
+const base64ABytes = (texto) => Uint8Array.from(atob(texto), (c) => c.charCodeAt(0));
+
+// La misma clave con la ñ o la tilde escritas en otro ordenador tiene que valer.
+async function llaveDeCopia(clave, sal, vueltas) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(clave.normalize("NFKC")), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: sal, iterations: vueltas }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+
+async function cifrarCopia(copia, clave) {
+  const sal = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const llave = await llaveDeCopia(clave, sal, CIFRADO_VUELTAS);
+  const datos = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, llave, new TextEncoder().encode(JSON.stringify(copia)));
+  return {
+    app: COPIA_APP, version: COPIA_VERSION,
+    cifrada: { vueltas: CIFRADO_VUELTAS, sal: bytesABase64(sal), iv: bytesABase64(iv), datos: bytesABase64(new Uint8Array(datos)) },
+  };
+}
+
+const esCifradaBuena = (c) => Boolean(c) && ["sal", "iv", "datos"].every((k) => typeof c[k] === "string" && c[k])
+  && Number.isInteger(c.vueltas) && c.vueltas > 0 && c.vueltas <= CIFRADO_VUELTAS_MAX;
+
+// Con la clave mal o el archivo tocado falla igual: AES-GCM no distingue, y mejor así.
+async function descifrarCopia(cifrada, clave) {
+  let texto;
+  try {
+    const llave = await llaveDeCopia(clave, base64ABytes(cifrada.sal), cifrada.vueltas);
+    const datos = await crypto.subtle.decrypt({ name: "AES-GCM", iv: base64ABytes(cifrada.iv) }, llave, base64ABytes(cifrada.datos));
+    texto = new TextDecoder().decode(datos);
+  } catch {
+    return { error: "clave" };
+  }
+  return leerCopia(texto);
+}
+
 function leerCopia(texto) {
   let copia;
   try {
     copia = JSON.parse(texto);
   } catch {
     return { error: "json" };
+  }
+  if (copia?.app === COPIA_APP && copia.cifrada) {
+    if (!Number.isInteger(copia.version) || copia.version > COPIA_VERSION) return { error: "version" };
+    return esCifradaBuena(copia.cifrada) ? { cifrada: copia.cifrada } : { error: "json" };
   }
   if (!copia || copia.app !== COPIA_APP || !copia.datos || typeof copia.datos !== "object") return { error: "otra" };
   if (!Number.isInteger(copia.version) || copia.version > COPIA_VERSION) return { error: "version" };

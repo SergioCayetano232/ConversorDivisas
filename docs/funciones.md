@@ -805,6 +805,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   porque sustituye lo que tienes. Las fotos de los tiques van también, en el
   mismo archivo ("🧾 Con 2 fotos de tiques"). Como la extensión se carga a
   mano, si borras la carpeta lo perderías todo. Si hace un mes de la última y hay gastos nuevos, el escudo se enciende y, pasando el ratón, dice cuántos se perderían ("Última copia hace 34 días · 12 gastos sin guardar")
+- La copia con contraseña, con el candado de al lado de **Descargar la copia**: el archivo sale cifrado (AES-256, con lo que ya trae el navegador) y al restaurarlo te la pide. No se guarda en ningún sitio, así que si la olvidas no se puede abrir
 - Copias automáticas: una al día dentro de Chrome, las siete últimas. En la página de la copia de seguridad sale cada una con lo que cambiaría ("2 gastos más que ahora"); con **Ver** y **Restaurar** vuelves a ella, y lo que tenías se queda en **Antes de volver** por si te arrepientes. Van sin las fotos de los tiques
 - Los gastos del banco, en esa misma página: sueltas el CSV de movimientos de
   tu banco (BBVA, Santander, CaixaBank, ING… el que da los importes en euros)

@@ -5,6 +5,16 @@ const el = {
   cifras: document.getElementById("cifras"),
   descargar: document.getElementById("descargar"),
   descargarTexto: document.getElementById("descargar-texto"),
+  cifrar: document.getElementById("cifrar"),
+  cifrarPoner: document.getElementById("cifrar-poner"),
+  cifrarCampos: document.getElementById("cifrar-campos"),
+  cifrarClave: document.getElementById("cifrar-clave"),
+  cifrarRepetir: document.getElementById("cifrar-repetir"),
+  cifrarError: document.getElementById("cifrar-error"),
+  cerrada: document.getElementById("cerrada"),
+  cerradaClave: document.getElementById("cerrada-clave"),
+  cerradaAbrir: document.getElementById("cerrada-abrir"),
+  cerradaError: document.getElementById("cerrada-error"),
   soltar: document.getElementById("soltar"),
   archivo: document.getElementById("archivo"),
   error: document.getElementById("error"),
@@ -231,9 +241,46 @@ function bajarJson(objeto, nombre) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-async function onDescargar() {
+function onPonerClave() {
+  const abrir = el.cifrarCampos.hidden;
+  el.cifrarCampos.hidden = !abrir;
+  el.cifrarPoner.setAttribute("aria-expanded", String(abrir));
+  el.cifrarError.hidden = true;
+  for (const campo of [el.cifrarClave, el.cifrarRepetir]) campo.classList.remove("is-mal");
+  el.cifrar.reset();
+  if (abrir) el.cifrarClave.focus();
+}
+
+function claveMal(campo, texto) {
+  el.cifrarError.textContent = texto;
+  el.cifrarError.hidden = false;
+  reiniciar(campo, "is-mal");
+  campo.focus();
+}
+
+async function onDescargar(event) {
+  event.preventDefault();
+  if (el.descargar.disabled) return;
+  const clave = el.cifrarCampos.hidden ? null : el.cifrarClave.value;
+  if (clave !== null) {
+    if ([...clave].length < CLAVE_MIN) return claveMal(el.cifrarClave, tr("cifrar.corta", { n: CLAVE_MIN }));
+    if (clave !== el.cifrarRepetir.value) return claveMal(el.cifrarRepetir, tr("cifrar.distinta"));
+  }
   const ahora = new Date();
-  bajarJson(crearCopia(await leerTodo(), ahora, await leerTiques()), `${tr("copia.archivo")}-${hoy()}.json`);
+  el.cifrarError.hidden = true;
+  el.descargar.disabled = true;
+  try {
+    const copia = crearCopia(await leerTodo(), ahora, await leerTiques());
+    const nombre = [tr("copia.archivo"), hoy(), ...(clave === null ? [] : [tr("cifrar.sufijo")])].join("-");
+    bajarJson(clave === null ? copia : await cifrarCopia(copia, clave), `${nombre}.json`);
+  } catch (error) {
+    console.warn("No se pudo hacer la copia", error);
+    if (clave === null) throw error;
+    return claveMal(el.cifrarClave, tr("cifrar.fallo"));
+  } finally {
+    el.descargar.disabled = false;
+  }
+  if (clave !== null) onPonerClave();
   chrome.storage.local.set({ ultimaCopia: ahora.getTime() }).catch((error) => console.warn("No se pudo guardar cuándo fue la copia", error));
 
   el.descargarTexto.textContent = tr("copia.descargada");
@@ -249,6 +296,7 @@ function mostrarError(clave) {
   pendiente = null;
   tiquesPendientes = {};
   el.previa.hidden = true;
+  soltarCerrada();
   el.hecho.hidden = true;
   el.error.textContent = tr(clave);
   el.error.hidden = false;
@@ -260,12 +308,59 @@ async function leerArchivo(archivo) {
   el.hecho.hidden = true;
   const leida = leerCopia(await archivo.text());
   if (leida.error) return mostrarError(`copia.error.${leida.error}`);
+  if (leida.cifrada) return pedirClave(leida.cifrada);
+  autoElegida = null;
+  ensenarPrevia(leida);
+  pintarAhora();
+}
+
+// La copia que espera su contraseña.
+let cerrada = null;
+
+function soltarCerrada() {
+  cerrada = null;
+  el.cerrada.hidden = true;
+  el.cerrada.reset();
+}
+
+function pedirClave(cifrada) {
+  pendiente = null;
+  tiquesPendientes = {};
+  el.previa.hidden = true;
+  el.error.hidden = true;
+  el.cerradaError.hidden = true;
+  el.cerradaClave.classList.remove("is-mal");
+  el.cerrada.reset();
+  cerrada = cifrada;
+  el.cerrada.hidden = false;
+  reiniciar(el.cerrada, "is-nueva");
+  el.cerradaClave.focus();
+}
+
+async function onAbrirCerrada(event) {
+  event.preventDefault();
+  const esta = cerrada;
+  if (!esta || el.cerradaAbrir.disabled) return;
+  el.cerradaAbrir.disabled = true;
+  const leida = await descifrarCopia(esta, el.cerradaClave.value);
+  el.cerradaAbrir.disabled = false;
+  // Mientras pensaba has soltado otra: esta ya no pinta nada.
+  if (cerrada !== esta) return;
+  if (leida.error === "clave") {
+    el.cerradaError.textContent = tr("cifrar.mal");
+    el.cerradaError.hidden = false;
+    reiniciar(el.cerradaClave, "is-mal");
+    el.cerradaClave.select();
+    return;
+  }
+  if (leida.error || leida.cifrada) return mostrarError(`copia.error.${leida.error ?? "json"}`);
   autoElegida = null;
   ensenarPrevia(leida);
   pintarAhora();
 }
 
 function ensenarPrevia(leida) {
+  soltarCerrada();
   el.hecho.hidden = true;
   pendiente = leida.datos;
   tiquesPendientes = leida.tiques ?? {};
@@ -920,8 +1015,21 @@ function bindEvents() {
   el.bancoCancelar.addEventListener("click", onCancelarBanco);
   el.comisionRealPoner.addEventListener("click", onPonerComision);
   el.bancoDeshacer.addEventListener("click", onDeshacerBanco);
-  el.descargar.addEventListener("click", onDescargar);
-  el.archivo.addEventListener("change", () => leerArchivo(el.archivo.files[0]));
+  el.cifrar.addEventListener("submit", onDescargar);
+  el.cifrarPoner.addEventListener("click", onPonerClave);
+  el.cerrada.addEventListener("submit", onAbrirCerrada);
+  // Al corregir se va el rojo.
+  for (const [campo, aviso] of [[el.cifrarClave, el.cifrarError], [el.cifrarRepetir, el.cifrarError], [el.cerradaClave, el.cerradaError]]) {
+    campo.addEventListener("input", () => {
+      campo.classList.remove("is-mal");
+      aviso.hidden = true;
+    });
+  }
+  el.archivo.addEventListener("change", async () => {
+    await leerArchivo(el.archivo.files[0]);
+    // Vacío, para que elegir otra vez el mismo archivo también cuente.
+    el.archivo.value = "";
+  });
   el.restaurar.addEventListener("click", onRestaurar);
   el.cancelar.addEventListener("click", onCancelar);
   el.soltar.addEventListener("animationend", () => el.soltar.classList.remove("is-mal"));

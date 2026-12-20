@@ -769,6 +769,102 @@ body::after {
   display: none;
 }
 
+/* La copia con contraseña: el candado se cierra al abrir los campos. */
+.cifrar__botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.boton:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.candado {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.candado__arco {
+  transform-origin: 11px 7.5px;
+  transition: transform var(--medio) var(--muelle);
+}
+
+.cifrar__poner[aria-expanded="false"] .candado__arco {
+  transform: translateY(-1px) rotate(24deg);
+}
+
+.cifrar__poner[aria-expanded="true"] {
+  border-color: var(--dorado);
+  color: var(--dorado);
+}
+
+.cifrar__campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  animation: aparecer var(--medio) var(--muelle);
+}
+
+#cifrar:has(> [hidden]),
+.cerrada[hidden] {
+  display: none;
+}
+
+.cifrar__nota {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.campo__control.is-mal {
+  border-color: var(--cinabrio);
+  animation: clave-mal 360ms var(--suave);
+}
+
+@keyframes clave-mal {
+  25% { transform: translateX(-5px); }
+  55% { transform: translateX(4px); }
+  80% { transform: translateX(-2px); }
+}
+
+.cerrada__titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.cerrada__titulo .candado {
+  color: var(--dorado);
+}
+
+.cerrada__fila {
+  display: flex;
+  gap: 8px;
+}
+
+.cerrada__fila .campo__control {
+  flex: 1;
+  height: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cifrar__campos,
+  .campo__control.is-mal {
+    animation: none;
+  }
+
+  .candado__arco {
+    transition: none;
+  }
+}
+
 /* Cuándo fue la última, con su punto: verde al día, dorado si ya toca. */
 .copia__estado {
   display: flex;

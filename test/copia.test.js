@@ -194,3 +194,41 @@ test("lo que cambiaría al volver", () => {
   assert.equal(textoCopiaAuto(conEstos("1"), conEstos("1", "2")), "1 gasto menos que ahora");
   assert.equal(textoCopiaAuto(conEstos("1"), conEstos("2")), "Los mismos gastos que ahora");
 });
+
+const { CLAVE_MIN, cifrarCopia, descifrarCopia } = require("../logica.js");
+
+test("cifrada no se lee nada, y con la contraseña vuelve igual", async () => {
+  const copia = crearCopia(guardado, new Date("2026-10-03T10:00:00Z"));
+  const texto = JSON.stringify(await cifrarCopia(copia, "contraseña larga"));
+  for (const secreto of ["Japón", "Lisboa", "USD", "contraseña"]) assert.ok(!texto.includes(secreto), secreto);
+  const { cifrada, datos } = leerCopia(texto);
+  assert.equal(datos, undefined);
+  assert.deepEqual(await descifrarCopia(cifrada, "contraseña larga"), leerCopia(JSON.stringify(copia)));
+  // La ñ escrita como n + tilde es la misma contraseña.
+  assert.ok((await descifrarCopia(cifrada, "contraseña larga".normalize("NFD"))).datos);
+});
+
+test("con otra contraseña o el archivo tocado, no se abre", async () => {
+  const { cifrada } = await cifrarCopia(crearCopia(guardado), "contraseña");
+  assert.deepEqual(await descifrarCopia(cifrada, "Contraseña"), { error: "clave" });
+  const tocada = { ...cifrada, datos: `${cifrada.datos[0] === "A" ? "B" : "A"}${cifrada.datos.slice(1)}` };
+  assert.deepEqual(await descifrarCopia(tocada, "contraseña"), { error: "clave" });
+});
+
+test("dos copias iguales no salen iguales, y una con fotos grandes también cabe", async () => {
+  const copia = { ...crearCopia(guardado), relleno: "x".repeat(300000) };
+  const [a, b] = await Promise.all([cifrarCopia(copia, "contraseña"), cifrarCopia(copia, "contraseña")]);
+  assert.notEqual(a.cifrada.datos, b.cifrada.datos);
+  assert.notEqual(a.cifrada.sal, b.cifrada.sal);
+  assert.ok((await descifrarCopia(a.cifrada, "contraseña")).datos);
+  assert.ok(CLAVE_MIN >= 8);
+});
+
+test("una cifrada rota o de una versión nueva lo dice", () => {
+  const con = (cifrada, version = COPIA_VERSION) => leerCopia(JSON.stringify({ app: COPIA_APP, version, cifrada }));
+  const buena = { vueltas: 600000, sal: "AA==", iv: "AA==", datos: "AA==" };
+  assert.deepEqual(con(buena), { cifrada: buena });
+  assert.deepEqual(con({ ...buena, vueltas: 1e12 }), { error: "json" });
+  assert.deepEqual(con({ ...buena, sal: 3 }), { error: "json" });
+  assert.deepEqual(con(buena, COPIA_VERSION + 1), { error: "version" });
+});
