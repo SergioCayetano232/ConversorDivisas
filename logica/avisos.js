@@ -516,6 +516,16 @@ function cuentaSuscripciones(lista, tasas = {}) {
   return { filas, totales: [...totales.values()].sort((a, b) => b.n - a.n) };
 }
 
+// ¿Compensa pagarla al año? Lo que ahorras, y el mes en que lo pagado mes a mes
+// ya pasa del año entero: si la vas a tener menos, mejor al mes.
+function compensaAnual(alMes, alAnio) {
+  if (!(alMes > 0) || !(alAnio > 0) || !Number.isFinite(alMes) || !Number.isFinite(alAnio)) return null;
+  const doce = Math.round(alMes * 1200);
+  const ahorro = (doce - Math.round(alAnio * 100)) / 100;
+  const meses = Math.floor(Math.round(alAnio * 100) / Math.round(alMes * 100)) + 1;
+  return { ahorro, pct: ahorro / (doce / 100), meses: ahorro > 0 ? meses : null };
+}
+
 // Si solo por el cambio una suscripción te sale un 5 % más cara que al darte de
 // alta, aviso. Una vez cada vez que lo pasa: si vuelve a bajar, se rearma.
 const SUBIDA_SUSCRIPCION = 0.05;

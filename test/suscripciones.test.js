@@ -300,3 +300,20 @@ test("cd suscripciones: sin tasa, en prueba, en pausa o sin ninguna", () => {
   assert.equal(resumenSuscripcionesBarra([{ ...prueba, pausada: true }]).principal, "Todas tus suscripciones están en pausa");
   assert.equal(resumenSuscripcionesBarra([]).detalle.length, 0);
 });
+
+const { compensaAnual } = require("../logica.js");
+
+test("¿compensa el plan anual?", () => {
+  // 9,99 al mes son 119,88 al año: con 99, ahorras 20,88 y a partir del décimo mes ya compensa.
+  const r = compensaAnual(9.99, 99);
+  assert.equal(r.ahorro, 20.88);
+  assert.equal(Math.round(r.pct * 1000) / 1000, 0.174);
+  assert.equal(r.meses, 10);
+  // Justo diez meses de precio: el décimo ya iguala, compensa desde el undécimo.
+  assert.equal(compensaAnual(10, 100).meses, 11);
+  assert.equal(compensaAnual(10, 119.99).meses, 12);
+  assert.deepEqual(compensaAnual(10, 120), { ahorro: 0, pct: 0, meses: null });
+  assert.equal(compensaAnual(10, 130).ahorro, -10);
+  assert.equal(compensaAnual(10, 130).meses, null);
+  for (const [a, b] of [[0, 99], [9.99, 0], [NaN, 1], [1, Infinity], [null, 5]]) assert.equal(compensaAnual(a, b), null);
+});

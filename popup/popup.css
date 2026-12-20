@@ -18253,6 +18253,127 @@ button.suscripcion__nombre:is(:hover, :focus-visible) {
   60% { transform: rotate(8deg); }
 }
 
+/* La balanza del plan anual: los platos se mecen al pulsarla. */
+.suscripciones__balanza {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  cursor: pointer;
+  color: var(--muted);
+  transition: color var(--fast) var(--ease), border-color var(--fast) var(--ease);
+}
+
+.suscripciones__balanza svg {
+  width: 14px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+
+.suscripciones__balanza:hover {
+  color: var(--tinta);
+}
+
+.suscripciones__balanza[aria-pressed="true"] {
+  color: var(--brass);
+  border-color: var(--brass-dim);
+}
+
+.suscripciones__balanza.is-pesa svg {
+  animation: balanza-mece 620ms var(--ease-spring);
+  transform-origin: 7px 1.5px;
+}
+
+@keyframes balanza-mece {
+  30% { transform: rotate(-12deg); }
+  60% { transform: rotate(7deg); }
+  85% { transform: rotate(-2deg); }
+}
+
+.anual {
+  display: flex;
+  flex-basis: 100%;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 8px;
+  border: 1px solid var(--brass-dim);
+  border-radius: var(--r-sm, 8px);
+  background: var(--brass-ghost);
+  animation: enter var(--mid) var(--ease-out);
+}
+
+.anual[hidden],
+.anual__meses[hidden] {
+  display: none;
+}
+
+.anual__fila {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.suscripciones__nueva .anual__precio {
+  flex: 0 1 70px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.anual__divisa {
+  font-family: var(--font-mono);
+}
+
+/* Doce meses: los que ya salen a cuenta pagando el año se encienden. */
+.anual__meses {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 2px;
+}
+
+.anual__mes {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--hairline-strong);
+  transition: background-color var(--mid) var(--ease) calc(var(--i) * 25ms);
+}
+
+.anual__mes.is-gana {
+  background: var(--brass);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--brass) 45%, transparent);
+}
+
+.anual__veredicto {
+  font-size: 10px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.anual__veredicto[data-tono="si"] {
+  color: var(--jade);
+}
+
+.anual__veredicto[data-tono="no"] {
+  color: var(--cinnabar);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .suscripciones__balanza.is-pesa svg,
+  .anual {
+    animation: none;
+  }
+
+  .anual__mes {
+    transition: none;
+  }
+}
+
 .suscripciones__prueba {
   display: flex;
   flex-basis: 100%;

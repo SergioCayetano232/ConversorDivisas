@@ -656,11 +656,21 @@
               <button class="tramos__desde suscripciones__periodo" type="button" id="suscripciones-periodo" data-periodo="mes"></button>
               <button class="tramos__desde suscripciones__entre" type="button" id="suscripciones-entre"></button>
               <button class="tramos__desde suscripciones__regalo" type="button" id="suscripciones-regalo" aria-pressed="false" title="¿Es una prueba gratis? Dime cuándo acaba y te aviso antes de que te cobren" aria-label="¿Es una prueba gratis? Dime cuándo acaba y te aviso antes de que te cobren" data-t-title="suscripciones.prueba.botonTitulo" data-t-aria-label="suscripciones.prueba.botonTitulo">🎁</button>
+              <button class="tramos__desde suscripciones__balanza" type="button" id="suscripciones-balanza" aria-pressed="false" aria-controls="suscripciones-anual" title="¿Compensa pagarla al año? Pon el otro precio y te lo digo" aria-label="¿Compensa pagarla al año? Pon el otro precio y te lo digo" data-t-title="anualSub.boton" data-t-aria-label="anualSub.boton"><svg viewBox="0 0 14 12" aria-hidden="true"><path d="M7 1.5v9M4 10.5h6M2 3.2h10"/><path class="balanza__plato" d="M2 3.2L.8 6.4a1.3 1.3 0 0 0 2.4 0z"/><path class="balanza__plato balanza__plato--otro" d="M12 3.2l-1.2 3.2a1.3 1.3 0 0 0 2.4 0z"/></svg></button>
               <input class="tramos__desde suscripciones__alta" type="date" id="suscripciones-alta" aria-label="Desde cuándo la pagas" title="Desde cuándo la pagas: es el cambio contra el que comparo" data-t-aria-label="suscripciones.alta" data-t-title="suscripciones.altaTitulo">
               <label class="suscripciones__prueba" id="suscripciones-prueba-fila" hidden>
                 <span data-t="suscripciones.prueba.hasta">La prueba acaba el</span>
                 <input class="tramos__desde" type="date" id="suscripciones-prueba">
               </label>
+              <div class="anual" id="suscripciones-anual" hidden>
+                <label class="anual__fila">
+                  <span id="suscripciones-anual-que"></span>
+                  <input class="gastos__concepto anual__precio" type="text" id="suscripciones-anual-precio" inputmode="decimal" autocomplete="off" placeholder="99">
+                  <span class="anual__divisa" id="suscripciones-anual-divisa"></span>
+                </label>
+                <span class="anual__meses" id="suscripciones-anual-meses" aria-hidden="true"></span>
+                <span class="anual__veredicto" id="suscripciones-anual-veredicto" role="status"></span>
+              </div>
               <button class="gastos__apuntar" type="submit" id="suscripciones-anadir" aria-label="Añadir la suscripción" data-t-aria-label="suscripciones.anadir">+</button>
               <button class="gastos__quitar historial__quitar suscripciones__cerrar" type="button" id="suscripciones-cerrar" aria-label="Cancelar" data-t-aria-label="suscripciones.cancelar">✕</button>
             </form>

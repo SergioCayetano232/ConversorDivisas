@@ -60,6 +60,13 @@ const el = {
   suscripcionesRegalo: document.getElementById("suscripciones-regalo"),
   suscripcionesPruebaFila: document.getElementById("suscripciones-prueba-fila"),
   suscripcionesPrueba: document.getElementById("suscripciones-prueba"),
+  suscripcionesBalanza: document.getElementById("suscripciones-balanza"),
+  suscripcionesAnual: document.getElementById("suscripciones-anual"),
+  suscripcionesAnualQue: document.getElementById("suscripciones-anual-que"),
+  suscripcionesAnualPrecio: document.getElementById("suscripciones-anual-precio"),
+  suscripcionesAnualDivisa: document.getElementById("suscripciones-anual-divisa"),
+  suscripcionesAnualMeses: document.getElementById("suscripciones-anual-meses"),
+  suscripcionesAnualVeredicto: document.getElementById("suscripciones-anual-veredicto"),
   suscripcionesNota: document.getElementById("suscripciones-nota"),
   suscripcionesAbrir: document.getElementById("suscripciones-abrir"),
   suscripcionesCalendario: document.getElementById("suscripciones-calendario"),
@@ -3500,6 +3507,9 @@ function prepararFormSuscripcion() {
   pintarPeriodo();
   conPrueba = false;
   pintarRegalo();
+  conAnual = false;
+  el.suscripcionesAnualPrecio.value = "";
+  pintarAnualSuscripcion();
   entreNuevo = 1;
   pintarEntreSuscripcion();
 }
@@ -3524,6 +3534,41 @@ function pintarRegalo() {
   if (!el.suscripcionesPrueba.value || el.suscripcionesPrueba.value < el.suscripcionesPrueba.min) {
     el.suscripcionesPrueba.value = isoLocal(new Date(a, m, d));
   }
+}
+
+// La balanza: con el precio del otro plan, si compensa pagarla al año. Solo
+// mira, no guarda nada: lo que apuntas es lo que pagas.
+let conAnual = false;
+
+function pintarAnualSuscripcion() {
+  el.suscripcionesBalanza.setAttribute("aria-pressed", String(conAnual));
+  el.suscripcionesAnual.hidden = !conAnual;
+  if (!conAnual) return;
+  const otro = periodoNuevo === "mes" ? "anio" : "mes";
+  el.suscripcionesAnualQue.textContent = tr(`anualSub.${otro}`);
+  el.suscripcionesAnualPrecio.setAttribute("aria-label", tr(`anualSub.${otro}`));
+  el.suscripcionesAnualDivisa.textContent = el.suscripcionesDivisa.value;
+  const este = leerImporte(el.suscripcionesImporte.value);
+  const aquel = leerImporte(el.suscripcionesAnualPrecio.value);
+  const r = periodoNuevo === "mes" ? compensaAnual(este, aquel) : compensaAnual(aquel, este);
+  const dinero = (n) => `${nf.format(n)} ${el.suscripcionesDivisa.value}`;
+  const pct = r && numeros({ style: "percent", maximumFractionDigits: 0 }).format(Math.abs(r.pct));
+  el.suscripcionesAnualVeredicto.dataset.tono = !r ? "" : r.ahorro > 0 ? "si" : r.ahorro < 0 ? "no" : "";
+  el.suscripcionesAnualVeredicto.textContent = !r ? tr("anualSub.pista")
+    : r.ahorro > 0 ? tr(r.meses > 12 ? "anualSub.siAnio" : "anualSub.si", { ahorro: dinero(r.ahorro), pct, n: r.meses })
+      : r.ahorro < 0 ? tr("anualSub.no", { mas: dinero(-r.ahorro) }) : tr("anualSub.igual");
+  // Doce meses: los que ya salen a cuenta pagando el año, en dorado.
+  const clave = JSON.stringify([r?.meses ?? null]);
+  if (el.suscripcionesAnualMeses.dataset.clave === clave) return;
+  el.suscripcionesAnualMeses.dataset.clave = clave;
+  el.suscripcionesAnualMeses.hidden = !r?.meses;
+  el.suscripcionesAnualMeses.replaceChildren(...Array.from({ length: 12 }, (_, i) => {
+    const mes = document.createElement("span");
+    mes.className = "anual__mes";
+    mes.classList.toggle("is-gana", Boolean(r?.meses) && i + 1 >= r.meses);
+    mes.style.setProperty("--i", i);
+    return mes;
+  }));
 }
 
 function pintarPeriodo() {
@@ -17162,7 +17207,12 @@ function bindEvents() {
   }
   el.suscripcionesPeriodo.addEventListener("click", () => {
     periodoNuevo = periodoNuevo === "mes" ? "anio" : "mes";
+    // El otro precio es ahora el de antes: lo cambio de sitio, que no se pierda.
+    if (conAnual && leerImporte(el.suscripcionesAnualPrecio.value) > 0) {
+      [el.suscripcionesImporte.value, el.suscripcionesAnualPrecio.value] = [el.suscripcionesAnualPrecio.value, el.suscripcionesImporte.value];
+    }
     pintarPeriodo();
+    pintarAnualSuscripcion();
     restartAnimation(el.suscripcionesPeriodo, "is-cambiado");
   });
   // Con Shift, hacia atrás: con ocho de tope, dar la vuelta entera cansa.
@@ -17171,6 +17221,18 @@ function bindEvents() {
     entreNuevo = ((entreNuevo - 1 + paso + SUSCRIPCION_ENTRE_MAX) % SUSCRIPCION_ENTRE_MAX) + 1;
     pintarEntreSuscripcion();
     restartAnimation(el.suscripcionesEntre, "is-cambiado");
+  });
+  el.suscripcionesBalanza.addEventListener("click", () => {
+    conAnual = !conAnual;
+    pintarAnualSuscripcion();
+    restartAnimation(el.suscripcionesBalanza, "is-pesa");
+    if (conAnual) el.suscripcionesAnualPrecio.focus();
+  });
+  for (const campo of [el.suscripcionesImporte, el.suscripcionesAnualPrecio]) campo.addEventListener("input", pintarAnualSuscripcion);
+  el.suscripcionesDivisa.addEventListener("change", pintarAnualSuscripcion);
+  // Enter en el otro precio no apunta: ese no es el que pagas.
+  el.suscripcionesAnualPrecio.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") event.preventDefault();
   });
   el.suscripcionesRegalo.addEventListener("click", () => {
     conPrueba = !conPrueba;
