@@ -200,7 +200,9 @@ const { CLAVE_MIN, cifrarCopia, descifrarCopia } = require("../logica.js");
 test("cifrada no se lee nada, y con la contraseña vuelve igual", async () => {
   const copia = crearCopia(guardado, new Date("2026-10-03T10:00:00Z"));
   const texto = JSON.stringify(await cifrarCopia(copia, "contraseña larga"));
-  for (const secreto of ["Japón", "Lisboa", "USD", "contraseña"]) assert.ok(!texto.includes(secreto), secreto);
+  // Solo textos que no pueden salir por casualidad en lo cifrado: con tilde o ñ,
+  // o largos. "USD" sí salía alguna vez, que son tres letras sueltas.
+  for (const secreto of ["Japón", "Lisboa", "contraseña"]) assert.ok(!texto.includes(secreto), secreto);
   const { cifrada, datos } = leerCopia(texto);
   assert.equal(datos, undefined);
   assert.deepEqual(await descifrarCopia(cifrada, "contraseña larga"), leerCopia(JSON.stringify(copia)));
