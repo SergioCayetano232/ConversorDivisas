@@ -320,16 +320,44 @@ function leerMezcla(texto, par) {
   if (!isValidCode(to)) return null;
   const trozos = (destino ? texto.slice(0, destino.index) : texto).split("+");
   if (trozos.length < 2) return null;
-  const partes = [];
-  for (const trozo of trozos) {
-    const palabras = trozo.replace(/([€$£¥₹₩₪฿₱₺])/g, " $1 ").trim().split(/\s+/).filter(Boolean);
-    const divisas = palabras.map((p) => (isValidCode(p.toUpperCase()) ? p.toUpperCase() : /[a-z€$£¥₹₩₪฿₱₺]/i.test(p) ? divisaDe(p) : null));
-    if (divisas.filter(Boolean).length !== 1) return null;
-    const cantidad = leerImporte(palabras.filter((_, i) => !divisas[i]).join(" "));
-    if (!(cantidad > 0)) return null;
-    partes.push({ cantidad, divisa: divisas.find(Boolean) });
-  }
-  return { partes, to };
+  const partes = trozos.map(leerConDivisa);
+  return partes.every(Boolean) ? { partes, to } : null;
+}
+
+// "20 usd", "$20": una cantidad con su divisa, y solo una.
+function leerConDivisa(trozo) {
+  const palabras = trozo.replace(/([€$£¥₹₩₪฿₱₺])/g, " $1 ").trim().split(/\s+/).filter(Boolean);
+  const divisas = palabras.map((p) => (isValidCode(p.toUpperCase()) ? p.toUpperCase() : /[a-z€$£¥₹₩₪฿₱₺]/i.test(p) ? divisaDe(p) : null));
+  if (divisas.filter(Boolean).length !== 1) return null;
+  const cantidad = leerImporte(palabras.filter((_, i) => !divisas[i]).join(" "));
+  return cantidad > 0 ? { cantidad, divisa: divisas.find(Boolean) } : null;
+}
+
+// "cd 20 usd vs 18 eur": lo mismo en dos tiendas, cuál sale más barato. En tu
+// divisa, o en la que digas al final.
+const CONTRA = /\s(?:vs\.?|versus|contra)\s/i;
+
+function leerDuelo(texto, par, casa = null) {
+  if (typeof texto !== "string" || !CONTRA.test(texto)) return null;
+  const destino = texto.match(HAY_DESTINO_MEZCLA);
+  const to = destino ? destino[1].toUpperCase() : casa ?? par.to;
+  if (!isValidCode(to)) return null;
+  const partes = (destino ? texto.slice(0, destino.index) : texto).split(CONTRA).map(leerConDivisa);
+  return partes.length === 2 && partes.every(Boolean) ? { partes, to } : null;
+}
+
+function textoDuelo({ partes, to }, rates) {
+  const dinero = (n) => numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+  const valores = partes.map(({ cantidad, divisa }) => Math.round((divisa === to ? cantidad : cantidad / rates?.[divisa]) * 100) / 100);
+  if (!valores.every((v) => Number.isFinite(v))) return null;
+  const escrito = partes.map((p) => `${dinero(p.cantidad)} ${p.divisa}`);
+  const detalle = partes.map((p, i) => (p.divisa === to ? null : `${escrito[i]} = ${dinero(valores[i])} ${to}`)).filter(Boolean).join(" · ");
+  const [a, b] = valores;
+  if (a === b) return { principal: tr("barra.dueloIgual", { uno: escrito[0], otro: escrito[1] }), detalle };
+  const gana = a < b ? 0 : 1;
+  const menos = Math.abs(a - b);
+  const pct = numeros({ style: "percent", maximumFractionDigits: 1 }).format(menos / Math.max(a, b));
+  return { principal: tr("barra.duelo", { barato: escrito[gana], menos: `${dinero(menos)} ${to}`, pct }), detalle };
 }
 
 // Las tasas, desde la de destino: una sola petición para todas las partes.

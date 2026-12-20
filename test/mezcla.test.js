@@ -38,3 +38,26 @@ test("en inglés", () => {
   assert.equal(textoMezcla(leerMezcla("20 usd + 15 gbp", par), { USD: 1.12, GBP: 0.85 }).principal, "20.00 USD + 15.00 GBP = 35.51 EUR");
   ponerIdioma("es");
 });
+
+const { leerDuelo, textoDuelo } = require("../logica.js");
+
+test("cuál sale más barato, en tu divisa", () => {
+  ponerIdioma("es");
+  const r = (t, casa) => textoDuelo(leerDuelo(t, par, casa), { USD: 1.12, JPY: 160 });
+  assert.deepEqual(r("20 usd vs 18 eur"), { principal: "🏆 Más barato, 20,00 USD: 0,14 EUR menos (0,8\u00a0%)", detalle: "20,00 USD = 17,86 EUR" });
+  assert.equal(r("$30 contra 20€").principal, "🏆 Más barato, 20,00 EUR: 6,79 EUR menos (25,3\u00a0%)");
+  // Las dos de fuera: se ve lo que vale cada una.
+  assert.equal(r("20 usd vs. 3000 jpy").detalle, "20,00 USD = 17,86 EUR · 3.000,00 JPY = 18,75 EUR");
+  assert.equal(r("11,2 usd versus 10 eur").principal, "🤝 11,20 USD y 10,00 EUR son lo mismo");
+});
+
+test("la divisa: la que digas, la de casa o la del par", () => {
+  assert.equal(leerDuelo("20 usd vs 18 eur a gbp", par, "CHF").to, "GBP");
+  assert.equal(leerDuelo("20 usd vs 18 eur", par, "CHF").to, "CHF");
+  assert.equal(leerDuelo("20 usd vs 18 eur", par).to, "EUR");
+});
+
+test("sin dos cantidades con su divisa no compara, y sin tasa tampoco", () => {
+  for (const t of ["20 usd vs 18", "20 vs 18 eur", "usd vs eur", "20 usd vs", "1 usd vs 2 eur vs 3 gbp", "20 usd", "", undefined]) assert.equal(leerDuelo(t, par), null, String(t));
+  assert.equal(textoDuelo(leerDuelo("20 usd vs 18 eur", par), {}), null);
+});
