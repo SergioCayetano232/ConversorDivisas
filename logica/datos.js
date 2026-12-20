@@ -393,6 +393,40 @@ function datosTarjeta(viaje, hoyIso = hoy()) {
   };
 }
 
+// Revivir el viaje: día a día, lo de ese día y lo que llevabas, en la divisa
+// del total. Lo de antes de salir (el vuelo, el hotel) cae el primer día, y lo
+// de después, el último: si no, la película empezaría meses antes.
+function diasRevivir(viaje) {
+  const t = datosTarjeta(viaje);
+  if (!t) return null;
+  const { to } = t.total;
+  const notas = leerNotasDia(viaje.notasDia);
+  const porDia = new Map();
+  for (const g of viaje.gastos) {
+    if (g.to !== to) continue;
+    const iso = isoLocal(new Date(g.cuando));
+    const dia = iso < t.desde ? t.desde : iso > t.hasta ? t.hasta : iso;
+    const d = porDia.get(dia) ?? { centimos: 0, caro: null };
+    d.centimos += Math.round(g.valor * 100);
+    if (!d.caro || g.valor > d.caro.valor) d.caro = g;
+    porDia.set(dia, d);
+  }
+  const [a, m, d] = t.desde.split("-").map(Number);
+  let llevas = 0;
+  const dias = Array.from({ length: t.dias }, (_, i) => {
+    const dia = isoLocal(new Date(a, m - 1, d + i));
+    const suyo = porDia.get(dia);
+    llevas += suyo?.centimos ?? 0;
+    const caro = suyo?.caro;
+    return {
+      dia, n: i + 1, gastado: (suyo?.centimos ?? 0) / 100, llevas: llevas / 100,
+      caro: caro ? { concepto: caro.concepto || nombreCategoria(caro.categoria), categoria: caro.categoria } : null,
+      nota: notas[dia] ?? null,
+    };
+  });
+  return { to, dias };
+}
+
 // Adónde fuiste, para la tarjeta de embarque: la divisa de allí que más pesa
 // en lo gastado. Si todo fue en la tuya (una escapada sin cambiar), ninguna.
 function divisaDelDestino(gastos, tuya) {

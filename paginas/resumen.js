@@ -16,6 +16,8 @@ const el = {
   calorMeses: document.getElementById("calor-meses"),
   calorRejilla: document.getElementById("calor-rejilla"),
   calorResumen: document.getElementById("calor-resumen"),
+  revivir: document.getElementById("revivir"),
+  revivirTexto: document.getElementById("revivir-texto"),
 };
 
 // Los colores de los viajes, los del popup en oscuro. Repetidos aquí porque el
@@ -897,6 +899,10 @@ async function init() {
     return;
   }
   piezas = anio !== null ? montarPiezasAnio(datos) : montarPiezas(datos);
+  // Revivir, con un día por lo menos de dos: con uno no hay película.
+  pelicula = anio !== null ? null : diasRevivir(todosLosViajes(todos).find((v) => v.id === id) ?? viajeActivo(todos));
+  el.revivir.hidden = !(pelicula?.dias.length >= 2);
+  el.revivir.addEventListener("click", onRevivir);
   el.formato.querySelector('[data-formato="embarque"]').hidden = !piezas.embarque;
   el.formato.classList.toggle("is-dos", !piezas.embarque);
   pintarPostal(piezas);
@@ -910,9 +916,82 @@ async function init() {
   el.postal.addEventListener("pointerleave", enderezar);
 }
 
+// Revivir el viaje sobre la postal: el día, lo de ese día y el total subiendo.
+// Solo en la página: la imagen sale siempre con el viaje entero.
+let pelicula = null;
+let revivir = null;
+
+function pararRevivir() {
+  if (!revivir) return;
+  cancelAnimationFrame(revivir.frame);
+  const { total, fechas, raya } = revivir;
+  total.textContent = piezas.total;
+  fechas.textContent = piezas.fechas;
+  fechas.classList.remove("is-reviviendo");
+  raya.remove();
+  el.postal.classList.remove("is-reviviendo");
+  revivir = null;
+  el.revivir.setAttribute("aria-pressed", "false");
+  el.revivirTexto.textContent = tr("revivir.boton");
+}
+
+function onRevivir() {
+  if (revivir) return pararRevivir();
+  const total = el.postal.querySelector(".postal__total");
+  const fechas = el.postal.querySelector(".postal__fechas");
+  if (!pelicula || !total || !fechas) return;
+  const { to, dias } = pelicula;
+  // Doce segundos el viaje entero, y cada día entre un cuarto de segundo y casi uno.
+  const paso = Math.min(Math.max(12000 / dias.length, 250), 900);
+  const raya = document.createElement("span");
+  raya.className = "postal__avance";
+  raya.setAttribute("aria-hidden", "true");
+  el.postal.append(raya);
+  el.postal.classList.add("is-reviviendo");
+  fechas.classList.add("is-reviviendo");
+  el.revivir.setAttribute("aria-pressed", "true");
+  el.revivirTexto.textContent = tr("revivir.parar");
+  revivir = { total, fechas, raya, frame: 0 };
+  const inicio = performance.now();
+  const dia = (d) => {
+    const cuando = tr("revivir.dia", { n: d.n, fecha: fechaDiaRevivir(d.dia) });
+    const que = d.gastado ? `+${dinero(d.gastado, to)}` : tr("revivir.nada");
+    const extra = d.nota ?? (d.caro ? `${emojiCategoria(d.caro.categoria)} ${d.caro.concepto}` : null);
+    return [cuando, que, extra].filter(Boolean).join(" · ");
+  };
+  let pintado = -1;
+  const fotograma = (ahora) => {
+    if (!revivir) return;
+    const t = (ahora - inicio) / paso;
+    const i = Math.min(Math.floor(t), dias.length - 1);
+    if (i !== pintado) {
+      pintado = i;
+      fechas.textContent = dia(dias[i]);
+      restartAnimacion(fechas, "is-dia");
+    }
+    // Dentro de cada día el total sube suave hasta lo que llevabas; sin movimiento, de golpe.
+    const antes = i ? dias[i - 1].llevas : 0;
+    const dentro = sinMovimiento.matches ? 1 : Math.min(t - i, 1);
+    total.textContent = dinero(antes + (dias[i].llevas - antes) * (1 - (1 - dentro) ** 3), to);
+    raya.style.setProperty("--avance", Math.min(t / dias.length, 1));
+    if (t >= dias.length + 1.5) return pararRevivir();
+    revivir.frame = requestAnimationFrame(fotograma);
+  };
+  revivir.frame = requestAnimationFrame(fotograma);
+}
+
+const fechaDiaRevivir = (iso) => fechas({ weekday: "short", day: "numeric", month: "short" }).format(new Date(`${iso}T12:00:00`)).replace(".", "");
+
+function restartAnimacion(nodo, clase) {
+  nodo.classList.remove(clase);
+  void nodo.offsetWidth;
+  nodo.classList.add(clase);
+}
+
 // Postal o historia. La vista se estira hasta el 9:16 con el contenido en su
 // sitio, que es lo que pasa en la imagen: solo crece el fondo.
 function ponerFormato(formato, animar = true) {
+  pararRevivir();
   const antes = formatoTarjeta;
   formatoTarjeta = medidasTarjeta(formato).formato;
   // La de embarque solo es del viaje: el año no va de un sitio a otro.
@@ -938,6 +1017,7 @@ function ponerFormato(formato, animar = true) {
     pintarPostal(piezas);
   }
   el.postal.classList.toggle("postal--embarque", embarque);
+  el.revivir.disabled = embarque;
   if (embarque && animar && !sinMovimiento.matches) el.postal.animate([
     { transform: "translateY(-14%) rotate(-3deg)", opacity: 0 },
     { transform: "translateY(2%) rotate(0.6deg)", opacity: 1, offset: 0.7 },

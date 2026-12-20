@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { datosTarjeta, crearGasto } = require("../logica.js");
+const { datosTarjeta, crearGasto, diasRevivir } = require("../logica.js");
 
 const dia = (d) => new Date(2026, 10, d, 12).getTime();
 const gasto = (id, valor, d, extra = {}) => crearGasto({
@@ -44,4 +44,18 @@ test("sin nombre, el de siempre, y la comisión si la hubo", () => {
   const t = datosTarjeta(viaje({ nombre: "", gastos: [gasto("a", 101, 2, { comision: 1 }), gasto("b", 50, 3)] }), "2026-11-10");
   assert.ok(t.nombre.length > 0);
   assert.equal(Math.round(t.comisiones.total * 100), 100);
+});
+
+test("revivir: un día detrás de otro, y lo de antes de salir el primero", () => {
+  const v = viaje({ presupuesto: { importe: 2000, to: "EUR", desde: "2026-11-02", hasta: "2026-11-05" }, notasDia: { "2026-11-03": "Kioto" } });
+  const r = diasRevivir(v);
+  assert.equal(r.to, "EUR");
+  assert.deepEqual(r.dias.map((d) => d.dia), ["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05"]);
+  // El vuelo del día 1 va al primero, con el taxi.
+  assert.deepEqual(r.dias.map((d) => d.gastado), [930, 60, 12, 0]);
+  assert.deepEqual(r.dias.map((d) => d.llevas), [930, 990, 1002, 1002]);
+  assert.equal(r.dias[1].nota, "Kioto");
+  assert.equal(r.dias[0].caro.concepto, "Vuelo");
+  assert.equal(r.dias[3].caro, null);
+  assert.equal(diasRevivir({ gastos: [] }), null);
 });
