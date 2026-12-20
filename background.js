@@ -955,6 +955,16 @@ async function sugerirNota({ consulta }, sugerir, actual) {
   sugerir(r.filas.slice(1).map((l) => ({ content: `nota ${l.linea}`, description: `📝 ${escaparXml(l.linea)}` })));
 }
 
+async function sugerirMaleta(sugerir, actual) {
+  sugerir([]);
+  const r = resumenMaletaBarra(await viajeDeLaBarra(), (await leerPar()).from);
+  if (actual !== barraId || !r) return;
+  const detalle = [...r.detalle, ...(r.abre ? [tr("barra.maletaEnter")] : [])];
+  chrome.omnibox.setDefaultSuggestion({
+    description: `<match>${escaparXml(r.principal)}</match>${detalle.length ? ` <dim>${escaparXml(detalle.map((t) => `· ${t}`).join(" "))}</dim>` : ""}`,
+  });
+}
+
 async function sugerirSuscripciones(sugerir, actual) {
   sugerir([]);
   const { suscripciones } = await chrome.storage.local.get("suscripciones");
@@ -1056,6 +1066,7 @@ async function sugerirEnBarra(texto, sugerir) {
   const nota = leerNotaBarra(texto);
   if (nota) return sugerirNota(nota, sugerir, actual);
   if (esSuscripcionesBarra(texto)) return sugerirSuscripciones(sugerir, actual);
+  if (esMaletaBarra(texto)) return sugerirMaleta(sugerir, actual);
   const conFecha = leerFechaBarra(texto, await leerPar(), await leerCasa());
   if (conFecha) return sugerirFecha(conFecha, sugerir, actual);
   const horaZona = leerHoraZona(texto);
@@ -2110,6 +2121,10 @@ async function abrirDesdeBarra(texto) {
     const r = resumenNotaBarra(await viajeDeLaBarra(), nota.consulta);
     if (r?.abrir) await chrome.tabs.create({ url: r.abrir.url });
     else await abrirConGastos("libreta");
+    return;
+  }
+  if (esMaletaBarra(texto)) {
+    await abrirConGastos("maleta");
     return;
   }
   if (esSuscripcionesBarra(texto)) {

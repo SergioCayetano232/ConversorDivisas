@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { destinoDelViaje, antesDeSalir, leerListo, marcarListo, progresoMaleta, leerViajes, duplicarViaje, leerCosasMias, apuntarCosasMias, marcarCosaMia, quitarCosaMia, COSAS_MIAS_MAX, CURRENCIES } = require("../logica.js");
+const { esMaletaBarra, resumenMaletaBarra, destinoDelViaje, antesDeSalir, leerListo, marcarListo, progresoMaleta, leerViajes, duplicarViaje, leerCosasMias, apuntarCosasMias, marcarCosaMia, quitarCosaMia, COSAS_MIAS_MAX, CURRENCIES } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 const claves = (alli, aqui) => antesDeSalir(alli, aqui).map((c) => c.clave);
@@ -119,4 +119,26 @@ test("lo tuyo se guarda con el viaje, con tope y sin lo roto", () => {
   assert.equal("cosasMias" in viajes.lista[1], false, "los viajes de antes, como estaban");
   const copia = duplicarViaje(viajes, "v", "z").lista.at(-1);
   assert.deepEqual(copia.cosasMias, [{ id: "a", texto: "libro", hecha: false }], "al repetirlo, por hacer");
+});
+
+test("cd maleta: lo que te falta, sin abrir nada", () => {
+  ponerIdioma("es");
+  for (const t of ["maleta", " Packing ", "equipaje"]) assert.ok(esMaletaBarra(t), t);
+  assert.ok(!esMaletaBarra("maleta grande"));
+  const ahora = new Date(2026, 11, 20, 12);
+  const japon = {
+    nombre: "Japón", presupuesto: { importe: 2000, to: "EUR", desde: "2026-12-26", hasta: "2027-01-05" }, gastos: [],
+    tramos: [{ id: "t", nombre: "Tokio", divisa: "JPY", desde: "2026-12-26" }],
+    listo: ["visado", "sanitaria"], cosasMias: [{ id: "c", texto: "Cargador", hecha: false }],
+  };
+  const r = resumenMaletaBarra(japon, null, "2026-12-20", ahora);
+  // Las dos hechas no cuentan; el total lleva también el jet lag, que va con la hora de allí.
+  const [, faltan, total] = r.principal.match(/^🧳 Te faltan (\d+) de (\d+) · sales en 6 días$/).map(Number);
+  assert.equal(faltan, total - 2);
+  assert.ok(total > antesDeSalir("JPY", "EUR").length);
+  assert.equal(r.detalle.length, 2);
+  assert.ok(!r.detalle.some((t) => t.startsWith("Pasaporte")), "lo hecho no sale");
+  assert.equal(resumenMaletaBarra({ ...japon, presupuesto: { ...japon.presupuesto, desde: "2026-12-19" } }, null, "2026-12-20").principal,
+    "La maleta de Japón sale con el día de salida puesto, antes de irte");
+  assert.equal(resumenMaletaBarra(null), null);
 });

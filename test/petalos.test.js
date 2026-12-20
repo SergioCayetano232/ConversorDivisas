@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { tocaPetalos, crearPetalos, PETALO_TONOS, tocaNieve, tocaFuegos } = require("../logica.js");
+const { tocaPetalos, crearPetalos, PETALO_TONOS, tocaNieve, tocaFuegos, tocaHojas, crearHojas, HOJA_TONOS } = require("../logica.js");
 
 test("del 20 de marzo a final de abril, una vez al día", () => {
   assert.equal(tocaPetalos("2027-03-19", null), false);
@@ -34,4 +34,31 @@ test("cada pétalo empieza arriba, dentro del ancho y con su tono", () => {
   }
   // Unos giran a un lado y otros al otro
   assert.ok(petalos.some((p) => p.vgiro > 0) && petalos.some((p) => p.vgiro < 0));
+});
+
+test("hojas de otoño: del 1 de octubre al 20 de noviembre, una vez al día", () => {
+  assert.equal(tocaHojas("2026-09-30", null), false);
+  assert.equal(tocaHojas("2026-10-01", null), true);
+  assert.equal(tocaHojas("2026-11-20", null), true);
+  assert.equal(tocaHojas("2026-11-21", null), false);
+  assert.equal(tocaHojas("2026-10-15", "2026-10-15"), false);
+  assert.equal(tocaHojas("otoño", null), false);
+  // Ningún día se pisa con la nieve, los pétalos ni los fuegos.
+  for (let m = 1; m <= 12; m += 1) {
+    for (let d = 1; d <= 31; d += 1) {
+      const iso = `2027-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+      if (tocaHojas(iso, null)) assert.ok(!tocaNieve(iso, null) && !tocaFuegos(iso, null) && !tocaPetalos(iso, null), iso);
+    }
+  }
+});
+
+test("cada hoja empieza arriba, dentro del ancho y con su tono", () => {
+  let i = 0;
+  const azar = () => ((i += 1) * 0.618034) % 1;
+  const hojas = crearHojas(30, 400, azar);
+  assert.equal(hojas.length, 30);
+  for (const h of hojas) {
+    assert.ok(h.x >= 0 && h.x <= 400 && h.y < 0);
+    assert.ok(Number.isInteger(h.tono) && h.tono >= 0 && h.tono < HOJA_TONOS);
+  }
 });

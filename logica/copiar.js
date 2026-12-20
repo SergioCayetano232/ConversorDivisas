@@ -860,6 +860,32 @@ function crearPetalos(n, ancho, azar = Math.random) {
   }));
 }
 
+// En otoño, hojas: del 1 de octubre al 20 de noviembre, que es cuando se ponen
+// rojos los arces en Kioto y en Ordesa. Más grandes que los pétalos y cayendo
+// más deprisa, con más vaivén. Una vez al día, como los demás.
+function tocaHojas(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  const [, m, d] = hoyIso.split("-").map(Number);
+  return m === 10 || (m === 11 && d <= 20);
+}
+
+const HOJA_TONOS = 4;
+
+function crearHojas(n, ancho, azar = Math.random) {
+  return Array.from({ length: n }, () => ({
+    x: azar() * ancho,
+    y: -18 - azar() * 300,
+    r: 3.4 + azar() * 2.8,
+    v: 34 + azar() * 34,
+    deriva: 20 + azar() * 30,
+    fase: azar() * Math.PI * 2,
+    giro: azar() * Math.PI * 2,
+    vgiro: (azar() - 0.5) * 4,
+    volteo: 1 + azar() * 2,
+    tono: Math.floor(azar() * HOJA_TONOS),
+  }));
+}
+
 // Nochevieja y Año Nuevo: en vez de nieve, fuegos artificiales. También una vez al día.
 function tocaFuegos(hoyIso, vista) {
   if (!esIso(hoyIso) || hoyIso === vista) return false;

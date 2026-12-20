@@ -367,6 +367,31 @@ function apuntarCosasMias(lista, texto, id) {
 const marcarCosaMia = (lista, id) => leerCosasMias(lista).map((c) => (c.id === id ? { ...c, hecha: !c.hecha } : c));
 const quitarCosaMia = (lista, id) => leerCosasMias(lista).filter((c) => c.id !== id);
 
+// "cd maleta": lo que te falta antes de salir, sin abrir nada. La misma lista
+// que la del popup, que solo sale con la cuenta atrás puesta.
+const esMaletaBarra = (texto) => /^\s*(maleta|equipaje|packing|pack|suitcase)\s*$/i.test(String(texto ?? ""));
+
+function resumenMaletaBarra(viaje, from = null, hoyIso = hoy(), ahora = new Date()) {
+  if (!viaje) return null;
+  const nombre = viaje.nombre || tr("viajes.sinNombre");
+  const p = viaje.presupuesto;
+  const faltanDias = cuentaAtras(p, hoyIso);
+  if (faltanDias === null) return { principal: tr("barra.maletaSinSalida", { viaje: nombre }), detalle: [], abre: false };
+  const destino = destinoDelViaje(viaje, { aqui: p.to, from });
+  const mias = leerCosasMias(viaje.cosasMias).map(({ id, texto, hecha }) => ({ clave: id, texto, hecha }));
+  const cosas = [...antesDeSalir(destino, p.to, horaAlli(destino, ahora)?.diferencia), ...mias];
+  const salida = faltanDias === 1 ? tr("barra.maletaManana") : tr("barra.maletaSale", { n: faltanDias });
+  if (!cosas.length) return { principal: tr("barra.maletaVacia", { viaje: nombre }), detalle: [salida], abre: true };
+  const listo = new Set(leerListo(viaje.listo));
+  const faltan = cosas.filter((c) => !c.hecha && !listo.has(c.clave));
+  if (!faltan.length) return { principal: `🧳 ${tr("maleta.listo")}`, detalle: [nombre, salida], abre: true };
+  return {
+    principal: tr(faltan.length === 1 ? "barra.maletaFaltaUna" : "barra.maletaFaltan", { n: faltan.length, total: cosas.length, salida }),
+    detalle: faltan.slice(0, 2).map((c) => c.texto),
+    abre: true,
+  };
+}
+
 // Cuánto apartar cada semana hasta salir para llegar con el presupuesto. Lo ya
 // pagado (el vuelo, el hotel reservado) ya no hay que ahorrarlo; lo pendiente sí,
 // que aún no ha salido de la cuenta. Hacia arriba a la unidad: mejor que sobre.

@@ -14134,6 +14134,38 @@ const NIEVE_PETALOS = 34;
 const NIEVE_CAE_MS = 4200;
 const NIEVE_FUNDE_MS = 1400;
 const PETALO_COLORES = ["#F6BCCD", "#F2A7BE", "#FAD3DF", "#EC97B1"];
+const NIEVE_HOJAS = 26;
+const HOJA_COLORES = ["#D9572B", "#E8892F", "#E8B75C", "#A8642A"];
+
+// Una hoja de arce, de cinco puntas, con su rabillo. Se encoge al voltearse
+// como el pétalo, que así parece que da vueltas al caer.
+function pintarHoja(ctx, x, y, p, t) {
+  const r = p.r * 1.6;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(p.giro);
+  ctx.scale(p.posado ? 1 : 0.3 + 0.7 * Math.abs(Math.cos((t / 1000) * p.volteo + p.fase)), 1);
+  ctx.fillStyle = HOJA_COLORES[p.tono];
+  ctx.beginPath();
+  // Las cinco puntas, de una en una, con un entrante entre cada dos.
+  for (let i = 0; i < 5; i += 1) {
+    const punta = -Math.PI / 2 + (i - 2) * 0.72;
+    const hueco = punta + 0.36;
+    const largo = i === 2 ? r : i === 1 || i === 3 ? r * 0.9 : r * 0.62;
+    ctx.lineTo(Math.cos(punta) * largo, Math.sin(punta) * largo);
+    if (i < 4) ctx.lineTo(Math.cos(hueco) * r * 0.38, Math.sin(hueco) * r * 0.38);
+  }
+  ctx.lineTo(0, r * 0.25);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = HOJA_COLORES[p.tono];
+  ctx.lineWidth = Math.max(0.8, r * 0.12);
+  ctx.beginPath();
+  ctx.moveTo(0, r * 0.2);
+  ctx.lineTo(0, r * 0.75);
+  ctx.stroke();
+  ctx.restore();
+}
 
 // Un pétalo de cerezo: una gota con la muesca en la punta. Se encoge a lo
 // ancho al voltearse, que es lo que hace que parezca que planea.
@@ -14158,11 +14190,13 @@ function pintarPetalo(ctx, x, y, p, t) {
 async function nevar() {
   if (sinMovimiento.matches || document.hidden) return;
   let petalos = false;
+  let hojas = false;
   try {
     const vista = (await chrome.storage.local.get(NIEVE_KEY))[NIEVE_KEY];
     const fuegos = tocaFuegos(hoy(), vista);
     petalos = tocaPetalos(hoy(), vista);
-    if (!fuegos && !petalos && !tocaNieve(hoy(), vista)) return;
+    hojas = tocaHojas(hoy(), vista);
+    if (!fuegos && !petalos && !hojas && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (fuegos) return lanzarFuegos();
   } catch (error) {
@@ -14183,13 +14217,17 @@ async function nevar() {
   const superficies = [...document.querySelectorAll(".field__caja, .buscador__boton, .result")]
     .map((n) => n.getBoundingClientRect())
     .filter((r) => r.width > 0 && r.top > 0 && r.top < alto);
-  const copos = petalos ? crearPetalos(NIEVE_PETALOS, ancho) : crearCopos(NIEVE_COPOS, ancho);
+  const copos = hojas ? crearHojas(NIEVE_HOJAS, ancho) : petalos ? crearPetalos(NIEVE_PETALOS, ancho) : crearCopos(NIEVE_COPOS, ancho);
+  // Pétalos y hojas van igual: dan vueltas y se tumban al posarse.
+  const gira = petalos || hojas;
+  const pintarGira = hojas ? pintarHoja : pintarPetalo;
   for (const c of copos) c.posa = dondeSePosa(c.x, c.y, superficies);
   const oscuro = matchMedia("(prefers-color-scheme: dark)").matches;
   // En claro el blanco no se ve sobre el fondo crema: un poco de azul y sombra.
   // Los pétalos, con una sombra rosa oscura, que en claro se pierden igual.
   ctx.fillStyle = oscuro ? "rgba(255, 255, 255, 0.85)" : "#ffffff";
-  ctx.shadowColor = petalos ? (oscuro ? "rgba(236, 151, 177, 0.35)" : "rgba(150, 50, 90, 0.3)")
+  ctx.shadowColor = hojas ? (oscuro ? "rgba(232, 137, 47, 0.35)" : "rgba(110, 50, 15, 0.3)")
+    : petalos ? (oscuro ? "rgba(236, 151, 177, 0.35)" : "rgba(150, 50, 90, 0.3)")
     : oscuro ? "rgba(255, 255, 255, 0.5)" : "rgba(70, 95, 140, 0.55)";
   ctx.shadowBlur = oscuro ? 4 : 3;
   const empieza = performance.now();
@@ -14205,18 +14243,18 @@ async function nevar() {
         // Pasada la mitad ya no salen más: los de arriba del todo se quedan sin caer.
         if (t > NIEVE_CAE_MS * 0.6 && c.y < 0) continue;
         c.y += c.v * dt;
-        if (petalos) c.giro += c.vgiro * dt;
+        if (gira) c.giro += c.vgiro * dt;
         const x = c.x + Math.sin(t / 900 + c.fase) * c.deriva;
         if (c.posa !== null && c.y + c.r >= c.posa) {
           c.posado = true;
           c.y = c.posa - c.r * 0.6;
           c.x = x;
           // Un pétalo se queda tumbado, de lado, no de punta.
-          if (petalos) c.giro = Math.PI / 2 + (c.fase % 0.6) - 0.3;
+          if (gira) c.giro = Math.PI / 2 + (c.fase % 0.6) - 0.3;
         } else if (c.y - c.r > alto) {
           continue;
-        } else if (petalos) {
-          pintarPetalo(ctx, x, c.y, c, t);
+        } else if (gira) {
+          pintarGira(ctx, x, c.y, c, t);
           continue;
         } else {
           ctx.beginPath();
@@ -14225,8 +14263,8 @@ async function nevar() {
           continue;
         }
       }
-      if (petalos) {
-        pintarPetalo(ctx, c.x, c.y, c, t);
+      if (gira) {
+        pintarGira(ctx, c.x, c.y, c, t);
         continue;
       }
       // Posado, se aplasta un poco: es nieve, no una bola.
@@ -18137,6 +18175,7 @@ async function init() {
   if (abrir) abrirGastos();
   if (abrir === "gente") recordarCuentas();
   if (abrir === "libreta") abrirLibreta();
+  if (abrir === "maleta") abrirMaleta();
   if (typeof abrir === "string" && abrir.startsWith("tope:")) recordarTope(abrir.slice(5));
   if (typeof abrir === "string" && abrir.startsWith("buscar:")) {
     buscarEnGastos(abrir.slice(7));
