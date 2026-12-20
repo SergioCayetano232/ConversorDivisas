@@ -43,7 +43,7 @@ Lo que pasa después (la bienvenida, el tema, los atajos) está en
 ## Cómo está hecho
 
 JavaScript a pelo con Manifest V3: sin frameworks, sin build y sin dependencias.
-Las cuentas y los formatos van aparte, en los 12 módulos de `logica/`, sin tocar
+Las cuentas y los formatos van aparte, en los 13 módulos de `logica/`, sin tocar
 la pantalla, y tienen más de 2.300 tests que van con lo que ya trae Node:
 
 ```

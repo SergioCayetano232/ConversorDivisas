@@ -4,6 +4,8 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
 
 ![Captura del popup](screenshot.png)
 
+## El conversor
+
 - Convierte entre 55 divisas: las 30 que publica el Banco Central Europeo y 25
   más de los sitios a los que se viaja (Vietnam, Marruecos, Perú, Argentina…)
 - Escribes en cualquiera de las dos cantidades y calcula la otra. Si el
@@ -51,467 +53,142 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   subido o bajado desde el día anterior, en verde o en rojo. Si llevabas días
   sin abrirlo, al entrar te dice cuánto se ha movido desde entonces ("▲ 1,01 %
   desde el 1 oct, la última vez que miraste")
+- Al cambiar de pestaña debajo del resultado, la píldora va como una gota: se estira hasta la nueva, adelgaza por el camino y se encoge al llegar (con "reducir movimiento", el salto de siempre)
+- Devolver la columna convertida: al pegar una columna de precios, debajo de la cantidad sale **Copiar las 4 en EUR**, que copia cada línea convertida, una por fila y con la coma de la hoja ("11,49", "1194,86"), para pegarla al lado en Excel o Sheets. Se va en cuanto tocas la cantidad o cambias la divisa de origen
+- Pastillas con tus últimos pares, para cambiar de uno a otro con un clic. Con
+  la chincheta que sale al pasar el ratón fijas uno, y ese ya no se va aunque
+  cambies mucho de par. Hasta tres. El que tienes puesto, con la `F`
+- En la pestaña de al lado, la misma cantidad en otras divisas a la vez (hasta
+  cinco, las eliges tú). Pulsando una la pones como destino, y arrastrándola (o con Alt y las flechas) la cambias de sitio: se levanta y las demás le hacen hueco. Detrás de cada una
+  va un minigráfico de su última semana, verde si ahora te dan más que hace
+  siete días y rojo si menos, con una flechita al lado del código; pasando el
+  ratón ves el porcentaje. Con el botón de **WhatsApp** las copias todas, con su
+  bandera ("🇯🇵 9.030,06 JPY"), para mandar en cuánto sale algo en cada sitio
+- Una chuleta de viaje en otra pestaña: 1, 5, 10, 20, 50 y 100 en las dos
+  divisas, para mirar precios de un vistazo. Si la divisa es muy pequeña (yenes,
+  rupias…) empieza en 100 o en 10.000, que si no la tabla no sirve. Pulsando una
+  fila la pones como cantidad. Abajo, el truco para hacerlo de cabeza en la
+  tienda ("Quítale un 10 %", "Quita 3 ceros, × 6"), el más fácil que no se
+  aparte más de un 4 %; pasando el ratón, cuánto se aparta. Pulsando el truco
+  lo practicas: en el sitio de la tabla te pregunta un precio de allí ("¿Cuánto
+  son 1.200 JPY?"), escribes tu cuenta y te dice si lo has clavado (hasta un 5 %),
+  si te has acercado (hasta un 15 %) o cuánto te has ido, con una racha 🔥 de
+  aciertos seguidos y la mejor guardada. Con Enter, otra; con Esc, la tabla. Con el botón de **WhatsApp** la copias en
+  columna, lista para pegar en el grupo del viaje, y con **Imprimir** te la
+  llevas en papel: sale del tamaño de una tarjeta de crédito, por un lado los
+  precios de allí y por el otro lo que te dan por lo tuyo, para recortarla,
+  doblarla y meterla en la cartera
+- La tasa de un día concreto: eliges la fecha (o "hace 1 mes, 6 meses, 1 año")
+  y te dice cuánto era tu cantidad entonces y cuánto ha cambiado hasta hoy. Si
+  ese día fue fin de semana o festivo, te avisa y usa la del último día con tasa
+- Si te cambian bien: en la pestaña de la lupa pones la tasa que te ofrecen en
+  la casa de cambio o el cajero y te dice cuánto pierdes con tu cantidad, qué
+  margen se quedan y si es "Bien", "Normal", "Caro" o "Te timan". Da igual
+  que la escribas al derecho o al revés (`1 EUR = 1,10 USD` o `1 USD = 0,91
+  EUR`), la entiende igual. Si tienes puesta la comisión de tu tarjeta, te dice
+  qué te sale mejor. Y si cobran algo fijo por operación, al lado de la tasa lo pones ("+ 3") y cuenta en lo que pierdes y en el veredicto, con desde cuánto compensa ("Compensa desde 183 EUR; si no, tu tarjeta")
+- Varias casas de cambio: en esa misma pestaña, con **📌 Guardar** apuntas la oferta de cada ventanilla ("Aeropuerto", "Centro") y salen ordenadas de la que menos te quita a la que más, con tu cantidad y tu tarjeta compitiendo. Hasta cuatro por par, y a la semana se borran solas
+- Tu propia tasa, para el dólar blue o lo que te dio la casa de cambio: en la pestaña de la lupa, con **✋ Convertir con esta**, las conversiones y los gastos de ese par van con ella y no con la oficial (también al revés, desde la barra y en las webs). Arriba sale "✋ Tu tasa · +20 % vs. la oficial", y pulsándola vuelves a la oficial. El gráfico sigue con la oficial
+- La hora que es allí, al lado de la divisa de origen, con un relojito que la
+  marca de verdad: si es de noche sale una luna, que estará todo cerrado.
+  Pasando el ratón, la ciudad y cuántas horas te lleva. El fondo va con esa
+  hora: rosado al amanecer, naranja y morado al atardecer y azul con estrellas
+  de noche, y se funde al cambiar de divisa
+- Si allí es caro o barato: encima de la divisa de destino sale "🛒 allí −11 %"
+  (en verde) o "allí +67 %" (en rojo), lo que cuesta la vida allí comparado
+  con tu casa. Pasando el ratón, la frase entera y a cuánto te sale de verdad
+  ("Pagar esto allí es como pagar 28,58 EUR en casa"). Sale de la paridad de
+  poder adquisitivo del FMI de 2026 y la tasa del día, así que si su moneda se
+  hunde, allí se abarata. Con el euro, compara con el país de tu navegador
+  (España con `es-ES`) o con la media de la zona euro. Por debajo de un 10 % de
+  diferencia no sale, y tampoco si ninguna de las dos divisas es la tuya
+- Dónde rinde más tu dinero, en la pestaña del globo (o `Alt+8`): los seis
+  sitios donde lo de cada día te sale más barato que en casa ("🇪🇬 Egipto
+  −77 %"), con una barra verde de lo que te ahorras. Pulsando uno lo pones como
+  destino. Sale de la misma paridad del FMI y la tasa de hoy, no de cuánto ha
+  caído su moneda: si cae porque allí suben los precios, no es más barato
+- La primera vez elige el par según el idioma del navegador: con `es-MX` empieza
+  en MXN → USD, con `en-GB` en GBP → EUR. Si no lo tiene claro, EUR → USD
+- Recuerda la última pareja de divisas, la cantidad, el periodo del gráfico,
+  la pestaña y las divisas que tienes puestas
+- Guarda las tasas del día, así que al abrirlo ya está el número puesto. Si
+  la que tiene es de hace días (llevas tiempo sin conexión y el BCE ha
+  publicado otras), al lado de la tasa sale "del lunes" en ámbar, y pulsándolo
+  lo vuelve a intentar. Sabe que el BCE no publica los fines de semana ni en
+  los festivos de TARGET, Semana Santa incluida. Abajo pone de cuándo es
+  ("BCE hoy 16:00", a tu hora) y, pasando el ratón, cuándo sale la siguiente
+- La tasa de tu par en el propio icono de la barra, en verde si ha subido desde
+  el día anterior, en rojo si ha bajado. Se actualiza cada hora; si no la
+  quieres, clic derecho en el icono y la quitas. Pasando el ratón por el icono,
+  lo que llevas gastado hoy en el viaje ("Hoy llevas 42,00 de 100,00 EUR en
+  Japón"), que cambia en cuanto apuntas algo. Antes de salir, lo que falta ("✈ Japón en 12 días"). Y con presupuesto, durante el
+  viaje, un aro alrededor del icono con lo de hoy contra lo que toca hoy: verde,
+  dorado pasado el 80 % y rojo si te pasas. Al apuntar algo, corre hasta su sitio
+
+## El historial
+
 - Las últimas cincuenta conversiones, en el reloj que hay al lado de **Copiar**. Pulsando
   una copias su resultado (con Shift, la frase entera; con Alt, con su símbolo,
   igual que en **Copiar**); con la flecha de al lado la vuelves a poner. Se
   apunta sola cuando dejas de escribir, al darle a Enter o al copiar
-- Los gastos del viaje, en la cartera que hay al lado del reloj: con una
-  cantidad puesta, le das a **+ 38,90 EUR** (con un concepto si quieres, "Cena",
-  "Taxi"…) y se apunta. El concepto se completa con los que ya has usado
-  (escribes "ca" y sale "Café", con su categoría), y lo aceptas con Tab o →. Y con el campo vacío, debajo salen los cuatro que más repites ("🍽️ Café", "🚕 Metro"), para ponerlos con un clic. Si lo escribiste mal, pulsas el concepto y lo cambias, y ahí mismo el importe: si pusiste 4.500 en vez de 450, lo de tu divisa se rehace con la tasa y la comisión de aquel día, no con las de hoy. Con doble clic en la cifra copias el gasto, "Cena · 27,60 EUR (4.500,00 JPY)", para mandarlo suelto, y en el total, el del viaje ("Japón: 40,46 EUR en 3 días").
-  Ahí mismo sale una tira con **Hoy**, **Ayer** y un calendario, para la cena
-  que se te olvidó apuntar: el gasto se va a su día con lo que valía.
-  Con las flechas de al lado lo vuelves a apuntar hoy, para el metro o el café
-  de cada día, con la tasa de hoy. Y si algo lo apuntaste ayer y anteayer y hoy
-  aún no, arriba de la lista te pregunta "¿Hoy también?" con el metro o el
-  desayuno ("🚕 Metro 300 JPY"), y pulsándolo se apunta. Con la ✕, hoy no
-  vuelve a preguntar. Arriba sale el total en tu divisa y lo que llevas de media
-  al día, y debajo los gastos por días con lo de cada día, cuántos son y una barrita que dice cuánto pesa al lado del día que más. La barrita va partida por categorías, cada trozo con su color (coral la comida, azul el transporte…). Al bajar por la lista, el día en el que estás se queda arriba, en cristal, hasta que llega el siguiente. Entre
-  dos días con gastos, los que no apuntaste nada salen a rayas ("🧘 2 días sin
-  gastos"), por si se te olvidó algo. Cada uno se guarda con la tasa y la comisión de
-  ese momento, así que lo que gastaste el lunes no cambia aunque el euro suba
-  el martes. Hasta 200, y para vaciarlo hay que darle dos veces. Si
-  quitas uno o los vacías todos sin querer, tienes cinco segundos para
-  deshacerlo. También se quita arrastrándolo a la izquierda: se va tiñendo de
-  rojo y, pasado un tercio de la fila (o lanzándolo rápido), sale volando. A la derecha, en verde, se vuelve a apuntar hoy
-- La papelera: lo que quitas de un viaje (uno, varios o con **Vaciar**) se queda 30 días debajo de la lista, en **Papelera · 3**. Dentro, cada uno con los días que le quedan, y con ↩ vuelve a su sitio por fecha, con su nota y su foto. Va en la copia de seguridad, pero no en el archivo que le pasas al grupo
-- Varios gastos a la vez, con la casilla de al lado de ordenar: tocas los que quieras (con Shift, todo el tramo) y abajo te dice cuántos y cuánto suman, para cambiarles la categoría, llevarlos a otro viaje o quitarlos de golpe. Todo se puede deshacer, y con `Esc` dejas de elegir
-- La nota del día: pasando por el nombre de un día sale "✎ ¿Qué tal el día?",
-  y pulsándolo le pones una línea ("Playa en Kamakura") que se queda debajo, en
-  cursiva, como en un diario. Va también en el resumen para WhatsApp, al lado
-  de lo de ese día, y en la tarjeta del viaje junto al día que más gastaste
-- ¿Mereció la pena? Al pulsar el concepto, con 👍 o 👎 lo dices de cada gasto
-  (otra vez el mismo y se quita). Sale pequeño en la esquina de su icono, y en
-  el resumen para WhatsApp va lo que más mereció la pena y lo que te sobró
-  ("👎 Lo que no: 45,00 EUR en 2 cosas")
-- Dictar el gasto, con el micrófono del concepto: dices "cena cuarenta y
-  cinco", "doce con cincuenta de taxi" o "500 de metro en efectivo" y se
-  apunta, con su concepto, su categoría y cómo pagaste (eso, solo para ese
-  gasto). La cantidad puede ir delante o detrás, en número o en palabras, y
-  si dices la divisa la cambia ("taxi 30 dólares"); si es la tuya ("12 euros
-  con 50"), la pone abajo. Pasa por los mismos avisos que uno escrito. La
-  primera vez abre una pestaña para dar permiso al micrófono, que desde el
-  popup Chrome no lo pregunta. Ojo: el reconocimiento de voz es el de Chrome,
-  que manda el audio a Google
-- El viaje en un calendario, con el botón de los cuatro cuadritos: cada día
-  teñido de dorado según lo que gastaste, de lunes a domingo, con hoy
-  recuadrado, lo que falta del viaje a rayas y un puntito rojo en los días que
-  pasan de lo que tocaba al día con el presupuesto. Pulsando un día vas a él en
-  la lista. Lo pagado aparte no cuenta, y como mucho enseña ocho semanas
-- Modo discreto, con el ojo de arriba de los gastos: las cifras se difuminan
-  para enseñar la pantalla sin que se vea lo que llevas. Pasando el ratón por
-  una, se asoma. Se queda como lo dejes
-- Lo del viaje, en pastillas debajo del total: a la vista la gente, el efectivo, los tramos y las notas, y con **+6** salen las comisiones, el cambio, el tax free y lo demás. Se queda como lo dejes
-- Buscar en los gastos con la lupa: escribes "taxi" y salen solo esos, con lo
-  que coincide marcado y cuántos son y cuánto suman al lado. Busca también por
-  la categoría, así que "comida" encuentra la cena aunque no lo pusieras. Y con
-  el botón de las tres barras, del más caro al más barato, con una barra de
-  fondo en cada uno que dice lo que pesa al lado del que más
-- Buscar por importe en la lupa: ">50", "<20", "más de 30", "18-30" (o "over 50"), solo o junto a palabras ("taxi >20"). Sale una pastilla con el filtro y la cifra que lo cumple marcada; con la divisa detrás (">5000 jpy") va contra lo pagado allí.
-- Buscar por día en la lupa: "ayer", "12 dic", "del 8 al 12 dic", "esta semana", "finde" o "lunes" (todos los lunes), solo o con lo demás ("taxi ayer", "finde >20"). Vale igual en `Ctrl+K` y en `cd buscar`
-- La lupa busca también en tus otros viajes, archivados incluidos: debajo de lo del viaje abierto sale **En otros viajes**, con cuántos son, lo que suman y su día. Pulsando uno vas a él, en su viaje y con la búsqueda puesta (en los archivados solo se lee)
-- Etiquetas para lo que no es una categoría sino un plan: escribes "Cena
-  #cumpleAna" o "Taxi #boda" (en el concepto o en la nota) y la etiqueta sale
-  como una pastilla. Al abrir la lupa salen todas, con cuántos gastos llevan, y
-  pulsando una ves solo esos y lo que suman. #Málaga y #malaga son la misma, y
-  #cumple no trae los de #cumpleAna. Las tres que más suman van en el resumen
-- Varios viajes, cada uno con sus gastos y su presupuesto: pulsando el nombre
-  del viaje, arriba del panel, cambias de uno a otro, ves cuánto llevas en
-  cada uno y empiezas otro ("Japón", "Lisboa"). Si no le pones nombre, coge
-  el país de la divisa de arriba, con su bandera ("🇯🇵 Japón"). Se les cambia el nombre con el
-  lápiz, y para borrar uno hay que darle dos veces. Con el botón de las dos
-  hojas, al lado del +, empiezas uno como el que tienes abierto, con su
-  presupuesto y la gente pero sin gastos, para la escapada que repites: empieza
-  hoy y dura lo mismo. Se ordenan arrastrándolos por el nombre (o con `Alt` y las flechas). Hasta ocho. Lo que tenías
-  apuntado antes de esto pasa al primero, sin perder nada
-- Archivar los viajes acabados, para que no cuenten en los ocho: al darle a
-  la ✕ de uno, al lado de **Borrar** sale la caja para archivarlo. Abajo, en
-  **Archivados**, siguen con sus gastos y su media al día para compararlos, y
-  se puede abrir su tarjeta, sacarlos (vuelven a la lista y se abren) o
-  borrarlos. Caben cuarenta, y van en el CSV de todos y en la copia de seguridad
-- Aviso para archivar al volver: el día de vuelta, a partir de las seis de la tarde (o hasta dos días después), una notificación te propone archivar el viaje con lo que gastaste ("🧳 ¿Archivas Japón? Ya estás de vuelta: 2 gastos, 42,50 EUR"). Con su botón **Archivar** se archiva sin abrir nada, y en la siguiente hay un **Deshacer**. Con un solo viaje no sale, que ese no se puede archivar
-- Comparar los viajes: en esa misma lista, debajo de cada uno, lo que gastaste
-  de media al día y en qué se fue más ("110,00/día · 🏨 80 %"), con una barrita
-  medida contra el que más gasta al día. El más caro y el más barato llevan su
-  marca. Va por días y no por el total, que una semana en Japón siempre suma
-  más que un finde en Lisboa. En los archivados, además, lo que te saldría hoy
-  lo mismo que gastaste, con el cambio de hoy ("Hoy, un 12 % más barato (−114
-  EUR)"). Solo cuenta la divisa, no lo que hayan subido los precios allí. Y
-  debajo, lo que te habrías ahorrado comprando la divisa el mejor día del mes
-  antes de salir ("Cambiando el 22 sept: 12 EUR menos (4 %)"), o "Cambiaste
-  bien" si ese mes no estuvo mejor. Sin la comisión, que esa la pagas igual
-- Contra tu viaje anterior al mismo día: de viaje, debajo del total sale cómo vas comparado con lo que llevabas en el último viaje a esas alturas ("−25 % vs. Lisboa"), con dos barritas; pasando el ratón, las dos cifras. Sin lo pagado aparte y desde el segundo día
-- Lo mismo en cada viaje: debajo de los archivados, **☕ Lo mismo en cada
-  viaje** pone lado a lado lo que has comprado en más de uno (el café, el
-  metro, la cerveza), con lo que te costó en cada sitio, del más barato al más
-  caro, y cuántas veces más ("×3,7"). Va con lo normal de cada viaje y no con
-  la media, que un "café" de cuatro no te suba el de Lisboa. Los cinco que
-  salen en más viajes
-- Dos viajes cara a cara: en la lista de viajes, **🆚 Dos viajes cara a cara** enfrenta dos, los que elijas, categoría por categoría y siempre al día, con las barras saliendo del centro. Abajo, el resumen: "En Lisboa gastaste un 45 % menos al día, sobre todo en 🏨 Alojamiento (−50,00)". Cuentan también los archivados, pero no lo pagado aparte
-- Cada viaje con su color (dorado, azul, coral, turquesa, lila o rosa): el panel
-  de los gastos se tiñe del suyo, así sabes de un vistazo en cuál apuntas. Se
-  cambia pulsando el puntito de delante del nombre, y el nuevo coge uno libre
-- ¿Más caro que quedarte en casa? Debajo de la media, con **🏠 ¿Y en casa?**
-  pones lo que gastas al mes en casa sin el alquiler ni las facturas (que esos
-  los pagas igual), y te dice cuánto más o menos te cuesta cada día del viaje
-  ("🏠 +30,43/día vs. casa"). Va con la media, que ya no cuenta el vuelo ni lo
-  pagado aparte. Por debajo de un 5 % es "Como en casa"
-- Cuántos sois: debajo del total, con el − y el +, y te dice lo que sale por
-  cabeza. Va también en el resumen para WhatsApp ("Entre 3: 40,00 EUR cada uno")
-- Quién ha pagado: siendo varios, al lado de tarjeta/efectivo sale un botón
-  con tu inicial; pulsándolo apuntas el gasto a otro. Y pulsando lo de cada
-  uno se abren las cuentas: lo que ha puesto cada cual, con sus nombres, y
-  quién le debe a quién ("Ana te debe 32,75 EUR"), con los mínimos pagos para
-  quedar en paz. Arriba de esos pagos, a quién le toca la próxima ("🍻 La próxima la paga Luis"), el que más por debajo va de lo suyo, y pulsándolo el siguiente gasto va a su nombre: así las cuentas se cuadran solas. Si un gasto no es de todos (el museo de Ana y tuyo), al
-  pulsar su concepto sale la fila **Entre** con las caras: quitas a los que no
-  entran, te dice lo que sale cada uno y en la lista se queda "👥 Solo Ana y
-  tú". Las cuentas lo reparten solo entre ellos. Y si no todos cuentan lo
-  mismo (la pareja, el niño), con la balanza ⚖ de esa fila pulsas su cara y
-  cuenta ×2, ×3 o ×½ ("👥 Ana ×2, Luis y tú"). Entonces el por cabeza de
-  arriba pasa a ser lo tuyo ("tú 70,00"), en las cuentas sale lo que le toca
-  a cada uno debajo de lo que puso, y en el resumen para WhatsApp, lo de
-  cada uno con su nombre. Cuando alguien te lo da, le pulsas **Pagado** y deja de
-  contar ("✓ Ana te pagó 32,75 EUR"), con lo que lleváis pagado y lo que
-  queda debajo. Si luego cambia un gasto, sale solo la diferencia, y con la ✕
-  lo desmarcas. Si alguien más ha pagado algo, va también en el resumen.
-  Para cobrarle por privado, el 💬 de al lado de **Pagado** copia un mensaje
-  solo para esa persona: lo que le toca, lo que puso ella, los gastos de solo
-  algunos en los que entraba y lo que ya te dio ("💸 *Me debes 30,00 EUR*").
-  Debajo, en **Cómo te pagan**, pones tu enlace o tu Bizum y va al final del
-  mensaje; si es un `paypal.me`, con el importe ya puesto (`paypal.me/tu/30EUR`).
-  Y si lo que has puesto es un enlace, al lado del 💬 sale un botón con su QR:
-  lo enseñas, lo escanean con el móvil y te pagan en la mesa. Y al día siguiente de volver, si aún
-  queda algo, te salta una notificación ("Luis te debe 40,00 EUR · Ana te debe 10,00 EUR"), que es
-  cuando se olvida cobrar; pulsándola se abren las cuentas con los **Pagado** latiendo. Solo con
-  fecha de vuelta, si alguien más pagó algo, y una vez por viaje
-- Las deudas dibujadas: encima de la lista de pagos, los que deben a la izquierda y los que cobran a la derecha, con una flecha de cada uno a quien le paga, más gruesa cuanto más es, y monedas que van cayendo por ella. Pasando por una deuda de la lista se enciende la suya. Con más de diez caras no sale
-- Pagos a medias: si solo te ha dado una parte, con el **½** de al lado de **Pagado** pones cuánto ("20" de 32,75). Se queda con su sello de **A cuenta**, la deuda baja a lo que falta y una raya dice cuánto lleva
-- Un gasto pagado entre dos: al pulsar el concepto, en **Pagó** tocas las caras de los que pusieron dinero y cuánto cada uno ("Pagaron Ana 5.000 y tú 3.000 JPY"). El último se queda con el resto, y las cuentas y el efectivo cuentan solo lo de cada cual. Sirve también para cambiar quién lo pagó
-- Parejas: en las cuentas, en **Pagan juntos** pulsas dos caras y al saldar cuentan como uno ("Ana y Luis te deben 40,00 EUR"), con menos pagos. Vale también para ti ("Luis os debe"), y pulsando la pareja se separa
-- Al pulsar **Pagado**, un sello de tinta torcido cae sobre la deuda y la fila acusa el golpe; las saldadas se quedan con su sello "PAGADO".
-- Cuándo estuvo cada uno: en las cuentas, al lado de cada nombre hay un calendario con **Llega** y **Se va**. Lo que es de todos se reparte solo entre los que estaban ese día: si Ana llega el 13, la cena del 11 no la paga. Lo que repartiste a mano ("solo Ana y tú") se queda como lo pusiste. Cuenta también en el por cabeza, en lo de al día de cada uno, en el resumen para WhatsApp y en los avisos de deudas
-- El bote: en las cuentas, pones cuánto echa cada uno (o **Todos**, "50 cada uno") y el tarro se llena. Con el botón de quién paga, después del último sale 🫙: ese gasto sale del bote. El tarro se vacía según gastáis, y lo que sobra se reparte solo en las cuentas ("🫙 Del bote le tocan 20,00 EUR a Ana"); si se acaba, dice cuánto tiene que poner cada uno
-- Si un gasto es cinco veces lo normal de su categoría, te avisa antes de
-  apuntarlo ("11 veces lo normal en comida"), que un cero de más se cuela
-  fácil. Para apuntarlo igual, le das otra vez. Lo mismo si apuntas otra vez
-  lo que acabas de apuntar hace menos de dos minutos ("Este ya lo apuntaste
-  hace 20 s"), que un doble clic sin querer descuadra el viaje
-- El más caro de cada día lleva una corona 👑, y cuando otro le quita el
-  puesto, cae y rebota
-- El resumen del viaje para mandarlo: el bocadillo que hay al lado de **CSV**
-  copia el total, lo más caro, el día que más, si el finde gastáis más que entre
-  semana ("un 50 % más al día"), lo que más se repite ("🍽️ Café: 12 veces,
-  38,40 EUR"), lo que se ha llevado el banco, en
-  qué se ha ido, lo de cada día y cómo va el presupuesto,
-  con negritas y emojis para que en WhatsApp se lea bien
-- Y al móvil, con el cuadradito de al lado: el mismo resumen en un código QR,
-  para leerlo con la cámara y copiarlo o mandarlo desde ahí. El QR está hecho a
-  mano, sin librerías (modo byte en UTF-8, corrección M). Si el viaje es muy
-  largo, va sin la lista de días, que con todos los módulos saldrían
-  demasiado pequeños para la cámara
-- Cada gasto dice si fue con tarjeta o en efectivo, con el botón que hay al
-  lado de la categoría. En efectivo no se le suma la comisión del banco, y en
-  la lista lleva un puntito verde. Se queda como lo dejes. Arriba, con un
-  puntito rojo, lo que llevas pagado en comisiones en el viaje, y con uno verde
-  lo que te has ahorrado pagando en efectivo, con la comisión que tengas puesta.
-  Si pagaste una parte en efectivo y el resto con tarjeta, al pulsar el concepto
-  el 💵💳 lo parte en dos, ya con lo que te queda en la cartera puesto: cada
-  parte con lo suyo (la comisión solo en la de tarjeta), unidas en la lista como
-  un tique roto por el troquel
-- La devolución del IVA (tax free): con compras en Japón, Suiza, Noruega,
-  Corea, Singapur, Tailandia, Australia, Turquía, Islandia o los países de la
-  UE sin euro, debajo del total sale lo que te pueden devolver ("🧾 9,07 de tax
-  free"). Cuenta solo las compras que llegan al mínimo de allí por tique, y
-  pasando el ratón te dice cuántas son y cuántas se quedan cerca. Si vives en la
-  UE, dentro de la UE no te lo devuelven, así que esos no los cuenta. Y el
-  penúltimo día del viaje (o el último, si ese no abriste Chrome) te salta una
-  notificación para que no se te olvide en el aeropuerto: "En Japón tienes 2
-  compras con tax free, unos 18,00 EUR. Lleva los tiques y el pasaporte…".
-  Solo con fecha de vuelta en el presupuesto, y una vez por viaje
-- Las propinas del viaje, debajo del tax free: "🫴 12,57 en propinas". Suma tu parte de propina de las cuentas que apuntas desde dividir la cuenta y los gastos que se llaman propina o tip; en el title, cuántas son y qué parte de lo gastado.
-- El viaje en trabajo, al lado de las propinas: con lo que ganas a la hora puesto (en la burbuja de la comisión), lo que llevas gastado son "⏳ ≈ 8 días de trabajo". Solo si el sueldo va en la divisa del total, y cuando apuntas algo la arena vuelve a caer
-- Los días de vacaciones que te cuesta: con la vuelta puesta, "🌅 3 días de vacaciones", los de entre semana que no son festivo en casa. Con el euro y el navegador en `es-ES` cuenta también los nacionales de España (Reyes, Viernes Santo, 12 de octubre, 6 y 8 de diciembre); los de cada comunidad no. Pasando el ratón, cuántos son de finde y qué festivos pillas
-- La huella del vuelo, debajo de las propinas: "✈ ≈ 2,2 t CO₂", lo que supone ir y volver en turista de tu ciudad a la del viaje (con la zona horaria del ordenador sabe si vives en Madrid o en Lisboa). Pasando el ratón, las ciudades y los km; pulsándola, el avión vuelve a cruzar y el CO₂ sube mientras vuela. Por debajo de 400 km no sale, que eso es tren
-- La nube del viaje, debajo de la huella: si las fechas del viaje caen en la época de lluvias o de tifones de allí, una nubecilla que llueve ("Tifones", con un rayo de vez en cuando si es tormenta). Pasando el ratón, lo de `cd temporada`. Cuando vuelves del viaje se quita
-- A cuánto te ha salido el cambio en el viaje: debajo de las comisiones,
-  "⇄ Cambio: 162,9 JPY", lo que te ha dado cada euro de media con la comisión
-  dentro. Pasando el ratón, a cuánto te saldría hoy ("un 6 % más barato"), y
-  va también en el resumen para WhatsApp
-- El efectivo que te queda: pulsando la línea verde apuntas lo que sacas del
-  cajero ("20k" son veinte mil) y los gastos en efectivo lo van descontando, en
-  yenes y no en euros, que es lo que llevas en la cartera. Arriba pone "Quedan
-  3.000 JPY", en dorado si te queda menos de una quinta parte y en rojo si has
-  pagado más de lo sacado. Al lado, un relojito de arena con hasta cuándo te
-  dura a lo que pagas en efectivo esta semana ("⌛ jue", en rojo si es hoy o
-  mañana, y "✓" si te llega hasta el final del viaje). Si al sacarlo pones también lo que te ha cobrado el
-  banco ("20k" que te costaron 120 EUR), lo que pagues en efectivo va a ese
-  cambio y no al del BCE, y al lado te dice cuánto se ha quedado ("+6,1 %").
-  Eso cuenta en las comisiones, y si el cajero te sale más caro que la
-  tarjeta, en vez de lo ahorrado sale en rojo lo que has perdido. Cada viaje con el suyo. Con presupuesto, te dice
-  también cuánto sacar para lo que queda ("Saca 24.000 JPY para los 3 días que
-  quedan"): lo que te toca al día, por la parte que sueles pagar en efectivo,
-  menos lo que llevas, y redondeado a lo que da un cajero. Pulsándolo se pone.
-  El último día y a la vuelta te dice lo que te sobra y lo que vale en tu
-  divisa ("Te sobran 3.000 JPY ≈ 16,92"), para gastarlo o cambiarlo. O
-  para el siguiente: en otro viaje con la misma divisa, la línea verde te
-  dice "Tienes 3.000 JPY de 🇯🇵 Japón", y con **🧳 Ponerme los 3.000 JPY**
-  pasan a este, con lo que te costaron, y en el otro dejan de contar. Si los
-  quitas de cualquiera de los dos, vuelven a donde estaban
-- Contar la cartera: en el efectivo, con **🧮 Contar**, pulsas cada billete que llevas (con el − o el botón derecho lo quitas) y pones lo suelto en monedas. Te dice si cuadra con lo apuntado, si faltan ("Faltan 1.000 JPY: algo pagaste sin apuntarlo", y con **+ Apuntarlo** va como gasto en efectivo) o si sobran
-- Lo que puedes sacar gratis este mes: en el mismo panel del efectivo le dices
-  cuánto deja sacar sin comisión la tarjeta que tienes elegida (Revolut, 200
-  EUR al mes) y te dice "te quedan 50,00 EUR de 200,00 EUR", sumando lo que has
-  sacado con ella este mes en todos los viajes, archivados también. Mientras
-  escribes lo que vas a sacar, si te pasas te dice cuánto ("Con esto te pasas
-  64,38 EUR del gratis"). Cada tarjeta con el suyo, y con varias, cada retirada
-  dice con cuál fue. Lo que pasa de un viaje a otro no cuenta. Si tu banco no
-  empieza a contar el día 1 sino otro (el de cuando abriste la cuenta), se lo
-  pones al lado y cuenta desde ahí ("desde el 12 nov"); con el 31, en los meses
-  cortos vale el último día
-- Cada gasto con su categoría (comida, transporte, alojamiento, ocio, compras
-  u otros), que sale sola por el concepto ("taxi", "cena", "hotel") y se cambia
-  con un clic. Arriba, en qué se te va el dinero en porcentajes; pulsando una
-  ves solo esos gastos, y pasando el ratón, lo que llevas al día en ella
-
-  ("Comida: 120,00 EUR, 30,00 al día"). Y hasta tres tuyas ("Buceo",
-  "Regalos"), con el + del final al elegir la categoría: salen con su inicial,
-  cuentan en los porcentajes, en los topes, en el resumen y en la búsqueda.
-  Para quitar una, la ✕ de su esquina, dos veces: sus gastos pasan a Otros
-- A qué hora gastas: al final de las categorías sale la franja que más se
-  lleva ("🌙 53 %"), y pulsándola, las cinco (madrugada, mañana, mediodía,
-  tarde y noche) en barras, con "La noche se lleva el 53 %, sobre todo en
-  comida". Sale de la hora a la que apuntas cada gasto, sin preguntar nada.
-  Lo pagado aparte, las devoluciones, las noches del hotel repartidas y lo
-  traído del banco no cuentan, que no dicen la hora de verdad. A partir de
-  ocho gastos
-- Un presupuesto para el viaje: le dices cuánto quieres gastar, qué día sales y
-  hasta qué día (si aún no has salido, lo de al día se reparte entre los días del viaje),
-  y una barra te enseña lo que llevas (verde, dorada pasado el 80 %, roja si te
-  pasas) y cuánto te queda al día, también en la divisa de allí ("🇯🇵 ≈ 8.600
-  JPY/día"), que es la de los precios que ves. Antes de apuntar un gasto, sale a rayas en
-  la barra lo que se llevaría y cuántos días de presupuesto son ("≈ 0,6 días"). Al lado, en qué
-  día del viaje vas ("Día 3/7"), y una marca en la barra con lo que llevarías
-  gastado hoy yendo parejo: si la pasas, vas rápido. Detrás de lo gastado, una
-  sombra hasta donde llegarás al acabar el viaje a este ritmo, en rojo si te vas a
-  pasar, y pasando el ratón, cuánto ("acabarás gastando unos 735 EUR: te pasarás
-  35"). Las noches de hotel ya apuntadas cuentan una vez, no dos. Cuando un gasto te lleva
-  al 80 % o te pasas, te salta una notificación, y la barra da un latido con
-  un brillo dorado. Arriba, una llamita con los días seguidos que llevas
-  gastando lo que toca o menos ("🔥 3"), y un aro que se va cerrando con lo que
-  llevas hoy contra lo que te toca hoy. Antes de salir, en vez del día del
-  viaje, cuántos faltan ("✈ 12 días"), y debajo de la barra cuánto apartar cada semana
-  hasta salir para llegar con el presupuesto ("🐷 Aparta 150 EUR a la semana"),
-  sin contar lo que ya has pagado, como el vuelo. Con menos de una semana, lo
-  que falta de una vez. Y debajo, si el cambio se ha movido desde el día que
-  pusiste el presupuesto, lo que eso te da o te quita allí ("💱 +13.258 JPY
-  desde el 24 oct", en verde, o en rojo si es menos). Por debajo de medio punto
-  no sale, y al cambiar el importe o las fechas cuenta desde el primer día. Si no sabes cuánto poner, mira tus otros viajes y te lo
-  propone ("💡 Sueles gastar 100 al día: 7 días, 700 EUR"), y pulsándolo se pone.
-  Si sabe adónde vas, lo ajusta a lo que cuestan las cosas allí y en cada viaje
-  que hiciste: con 60 al día en Tailandia, para Suiza te propone unos 234 ("💡 En
-  🇨🇭 Suiza, unos 234 al día: 7 días, 1.600 EUR"). Sale de la paridad del FMI y
-  de la tasa a la que te salió cada viaje
-- Para qué te da lo que vas a ahorrar: si a tu ritmo te va a sobrar, debajo de la barra del presupuesto sale en días de viaje ("🌴 Te da para 3 días más"), con el hotel dentro y sin el vuelo
-- Lo que hay que hacer antes de salir: con el día de salida puesto, al lado de
-  la curva sale una maleta con lo que llevas hecho ("🧳 2/8"). Dentro, lo de
-  allí sacado de los `cd`: el visado o el ESTA, la tarjeta sanitaria o el
-  seguro, la eSIM, el adaptador si tu enchufe no entra, el voltaje, el permiso
-  de conducir, el efectivo y los teléfonos de emergencia. Y si allí hay tres
-  horas o más de diferencia, el jet lag: hacia dónde mover el sueño las tres
-  noches de antes y cuántos días tardarás en hacerte ("Jet lag de +8 h…"). Solo lo que pide
-  hacer algo, y lo vas marcando. El destino lo saca del primer tramo, de los
-  gastos o, si aún no hay nada, de la divisa de arriba. Debajo metes lo tuyo
-  ("cargador, gafas" son dos), que también cuenta, y si duplicas el viaje se
-  viene sin marcar
-- Cómo va el gasto día a día: con la curva que hay al lado de la barra del
-  presupuesto se abre un gráfico con lo que llevas gastado, la línea de ir
-  parejo hasta el último día y, a puntos, adónde llegas a este ritmo (en rojo
-  si te pasas). Pasando el ratón, o con las flechas, cada día te dice lo que
-  llevabas y lo que tocaba. Debajo, desde cuándo vas por encima ("Desde el 5
-  nov vas por encima de lo justo: 80,00 EUR de más") o cuánto margen te queda
-- Un tope por categoría, en el mismo sitio que el presupuesto: debajo de las
-  fechas pones lo máximo para comida, ocio… (los que quieras, vacío es sin
-  tope). En las pastillas de las categorías sale una rayita con lo que llevas
-  de él, verde, dorada pasado el 80 % y roja si te pasas, y pasando el ratón,
-  cuánto te queda ("85,00 de 100,00: te quedan 15,00 EUR")
-- Aviso al pasarte de un tope: el gasto que te pasa del de comida (u otro) te salta en una notificación ("Japón · Te has pasado en 🍽️ Comida · 110,00 EUR de los 100,00 EUR que te diste"). Una vez por tope, y si lo subes y te vuelves a pasar, otra. Pulsándola se abren los gastos de esa categoría
-- Y si no sabes qué tope poner, en cada campo sale de pista lo que te tocaría repartiendo el presupuesto como en tus otros viajes ("≈ 420"), y con **💡 Topes como sueles repartir** se ponen en los que tengas vacíos
-- **🛂 Pasaporte**, en la lista de viajes: una página con un sello por cada país en el que has pagado algo, del color del viaje, que caen uno detrás de otro; pulsar uno abre la tarjeta de ese viaje. Encima, el mapa del mundo en puntitos, donde se encienden los sitios en los que has pagado; pulsar uno te lleva a su sello. Debajo, ocho logros ("Cinco países", "En el presupuesto", "En pandilla"…) que salen de lo que ya tienes apuntado: los que faltan, en gris con lo que llevas ("3 de 5"), y los ganados desde la última vez caen como un sello con la cinta de "¡Nuevo!"
-- El pasaporte en una imagen para compartir: el mapa con tus sitios encendidos y los sellos sobre una hoja (los veinte últimos, si tienes más). Se descarga o se copia, sin importes
-- Sello nuevo: el primer gasto en una divisa en la que nunca habías pagado estampa un sello encima de la lista ("Sello nuevo en tu pasaporte: Corea del Sur"); pulsándolo, el pasaporte se abre en ese sello, que brilla al caer
-- En la gráfica de la tasa, tus viajes con ese par salen como franjas del color de cada viaje y con su bandera; al pasar por encima, el globo dice de qué viaje es
-- Conceptos que son lo mismo escrito distinto ("Taxi" y "taxis", "7eleven" y "7-Eleven", una errata): encima de la lista pregunta **¿Es lo mismo?**, y con **Juntar** pasan todos a llamarse como el que más usas (se puede deshacer); con ✕ no vuelve a preguntar
-- Tus avisos de tasa en la gráfica: cada uno del par (o del par al revés) es una raya dorada a trazos a su altura, con la tasa en la punta; si se sale del gráfico va al borde con una flecha ("↑ 1,5000"), y si está al caer la campana se mueve
-- Contra hace un año: con el reloj de debajo de la gráfica (en 7 días, 1 mes, 3 meses o un año) sale a trazos grises cómo iba el par las mismas fechas del año pasado, y debajo "↺ Hace un año, 1,1666: hoy te dan un 7,4 % menos". Se queda como lo dejes
-- Media móvil en la gráfica de la tasa: una línea de puntos con la media de los últimos 5, 20, 50 o 200 días según el periodo; el botón **media N d** la enciende o la apaga, y su título dice cuánto va hoy la tasa por encima o por debajo
 - Fijar conversiones en el historial: al pasar por una fila sale la ☆, y pulsándola esa conversión (el alquiler, el sueldo) se queda arriba con una cinta dorada y no se va aunque conviertas otras cincuenta. Hasta diez, y **Borrar** se las salta
 - El historial por días: las conversiones van bajo "Hoy", "Ayer" o "3 dic", con cuántas hay ese día, y la cabecera se queda arriba en cristal al bajar. De ayer para atrás la fila dice la hora, que la fecha ya está encima. Las fijadas, aparte y arriba
 - El historial de conversiones guarda las últimas 50 y, a partir de 6, lleva un buscador: por código, por el nombre de la divisa ("yen", "dólar") o por la cantidad ("1000" encuentra 1.000,00); Escape borra lo escrito
-- Al cambiar de pestaña debajo del resultado, la píldora va como una gota: se estira hasta la nueva, adelgaza por el camino y se encoge al llegar (con "reducir movimiento", el salto de siempre)
-- Apuntar con `cd +` lo de otro día: `cd + 20 cena ayer`, `cd + 1500 jpy taxi el lunes` o `cd + 30 museo 12 dic`. Va a su día y con la tasa de ese día
-- Deshacer desde la notificación: al apuntar con `cd +`, la notificación trae **↩ Deshacer** (en Mac, en "Opciones"), por si se coló un cero. Si ya lo quitaste desde el popup, te lo dice y no toca nada
-- Deshacer también lo que cambias al pulsar el concepto (el importe, el nombre, el día, la nota o quién entra): abajo sale lo que cambió ("Cena: 4.500,00 → 450,00 JPY") con **Deshacer**, o `Cmd+Z`
-- Rehacer: si deshaces sin querer, `Cmd+Shift+Z` (o `Ctrl+Shift+Z`, o `Shift+Z`) lo deja como estaba, con su **Deshacer** otra vez. Vale para gastos y viajes, mientras no cambies nada más
-- Deshacer al borrar un viaje entero, también uno archivado: debajo de la lista sale "Borrado: Japón, con 12 gastos" con **Deshacer** (o `Z`) durante cinco segundos, y vuelve a su sitio, abierto si lo estaba
-- Deshacer también al quitar una suscripción, un aviso, un tramo, una compra o algo pendiente: debajo de su lista sale "Quitado: Netflix" con **Deshacer** (o `Z`) durante cinco segundos, y vuelve a su sitio
-- Copiar los gastos como tabla, con el botón de la cuadrícula al lado de **CSV**: se pegan directamente en Excel o en Google Sheets, cada cosa en su columna y con las mismas que el CSV. Copia lo que ves, así que buscando "taxi" van solo los taxis
-- Lo que te cobró de verdad el banco, gasto a gasto: al pulsar el concepto, con el 🏦 pones lo que sale en la app del banco ("27,81") y te dice cuánto se aparta del BCE ("+3,0 %"). Ese pasa a ser el importe y su comisión, la real, así que las comisiones del viaje dejan de ser a ojo. La cifra lleva un sello dorado. Solo con tarjeta, y una errata (un cero de más) no la deja pasar
-- Los tramos se ven como una línea de metro: cada sitio es una parada, el tren está en la de hoy y lo que falta por recorrer va con la vía a trazos
-- El enchufe de allí, dibujado en la maleta: tu clavija prueba a entrar en el suyo, cada uno con sus patas de verdad, y entra o rebota. Al marcar el adaptador, sale en medio y ya encaja
-- Un tope al día para cada tramo, que en Kioto no se gasta lo mismo que en el pueblo: en **📍 Tramos**, pulsando el "/día" de uno pones lo que quieres gastar allí. Sale "65,00 de 60/día" con una raya debajo, verde, dorada pasado el 80 % y roja si te pasas, y arriba el del tramo de ahora con el mismo color
+
+## La tasa, el gráfico y los avisos
+
+- En la gráfica de la tasa, tus viajes con ese par salen como franjas del color de cada viaje y con su bandera; al pasar por encima, el globo dice de qué viaje es
+- Tus avisos de tasa en la gráfica: cada uno del par (o del par al revés) es una raya dorada a trazos a su altura, con la tasa en la punta; si se sale del gráfico va al borde con una flecha ("↑ 1,5000"), y si está al caer la campana se mueve
+- Contra hace un año: con el reloj de debajo de la gráfica (en 7 días, 1 mes, 3 meses o un año) sale a trazos grises cómo iba el par las mismas fechas del año pasado, y debajo "↺ Hace un año, 1,1666: hoy te dan un 7,4 % menos". Se queda como lo dejes
+- Media móvil en la gráfica de la tasa: una línea de puntos con la media de los últimos 5, 20, 50 o 200 días según el periodo; el botón **media N d** la enciende o la apaga, y su título dice cuánto va hoy la tasa por encima o por debajo
+- La racha de la tasa: al lado de lo de ayer, si lleva tres días con tasa o más hacia el mismo lado sale "▲▲▲ 3 días", con una flecha por día que se encienden en cadena. Pasando el ratón, cuánto lleva desde que empezó ("+1,10 % desde el 4 dic"). Un día quieto la corta
+- La notificación de un aviso de tasa trae la curva del último mes del par, con la raya del aviso (las dos si es de porcentaje) y un punto donde está ahora. Si no se puede dibujar, llega sin imagen, como antes. En Mac Chrome no enseña imágenes en las notificaciones
+- Un gráfico de cómo ha ido la tasa, a 7 días, 1 mes, 3 meses, 1 año o 5 años (con una raya en cada cambio de año). Pasando
+  el ratón ves la tasa de cada día, y marca el máximo y el mínimo del periodo.
+  Pulsando un día (o con Enter) te lleva a la pestaña del día con esa fecha.
+  Arrastrando de un día a otro (o con Shift y las flechas) mides ese tramo: "6 nov → 24 nov (18 días):
+  ▲ 1,84 %", y con tu cantidad, lo que es en dinero ("tus 1.000,00 USD, +16,50 EUR"), con la franja en
+  verde si ha subido y en rojo si ha bajado.
+  Con la cámara de al lado de **Comparar con…** copias el gráfico como imagen, con el par, el periodo, lo que ha subido, el máximo y el mínimo, para pegarlo en el chat; con Shift, se descarga.
+  Y con la flecha de al lado, o desde Ctrl+K, lo bajas en CSV: la tasa de cada día, con la otra divisa y la de hace un año si las tienes puestas.
+  Con **⇄ Comparar con…**, debajo, pones otra divisa encima, a rayas: con EUR → USD y la libra, las dos
+  salen del mismo punto y se ve cuál ha subido más ("USD −3,21 % · GBP −0,23 %"). Se queda puesta
+  Los días que sacaste del cajero (con lo que te costó apuntado) salen como
+  monedas sobre la línea, con aro verde o rojo según lo que se quedó el banco;
+  pasando por encima, lo que sacaste y el % sobre el BCE de ese día, y debajo,
+  la media de todas ("el banco se quedó +4,2 % sobre el BCE")
+- Si es buen momento para cambiar: arriba a la derecha sale "Buen momento",
+  "Momento normal" o "Mal momento", según si la tasa de hoy es mejor que la de
+  tres de cada cuatro días del periodo del gráfico, y cuánto se aparta de la
+  media. En el gráfico, la media es la línea de puntos
+- Buen momento para cambiar antes de salir: con el viaje a dos semanas o menos y sabiendo adónde vas, si un día te dan más que tres de cada cuatro de los últimos tres meses, te salta una notificación ("🇯🇵 Buen momento para cambiar a JPY · Faltan 6 días para Japón y 1 EUR da 165,90 JPY…"). Una vez por viaje; pulsándola se abre ese par con el gráfico de tres meses y el "Buen momento" latiendo
+- El año en cuadritos, debajo del gráfico de un año: cada día en verde si la tasa subió o en rojo si bajó, más fuerte cuanto más se movió. Al pasar por uno ves cuánto ("12 mar · ▲ 1,02 %") y se marca en la línea; pulsándolo, la conversión de ese día
+- Si esperas un mes, cuánto te juegas: debajo del gráfico (de 1 mes, 3 meses o
+  un año) sale entre qué tasas estará 8 de cada 10 veces ("entre 0,8895 y
+  0,9267, ±2,1 %") y lo que serían tus cantidades ("Tus 1.000,00 USD serían de
+  889,51 a 926,75 EUR"). Sale de cuánto se ha movido en ese periodo, no dice si
+  subirá o bajará. La barra va siempre de −10 % a +10 %, para comparar pares
+- Qué día de la semana suele salir mejor, debajo del gráfico de 3 meses o de un
+  año: "Los lunes suele darte un 0,09 % más que los jueves", con una barrita por
+  día. Cada día se compara con la media de su semana, para que no gane el
+  viernes solo porque la divisa vaya subiendo. Ya te digo que la diferencia es
+  poca; con menos de dos meses de datos no lo enseña
+- Avisos de tasa: pones a cuánto quieres que llegue ("avísame si el dólar pasa
+  de 1,15") y te salta una notificación cuando pase, aunque tengas el popup
+  cerrado. Hasta cuatro a la vez. También vale un porcentaje: con "2 %" te
+  avisa si se mueve eso para cualquier lado, y con "+2 %" o "-1 %", solo
+  hacia ese. Debajo te dice en qué tasa saltará. Con la bolsa 🛍 de al lado
+  el aviso es por precio: pones arriba lo que cuesta (180 USD) y lo máximo que
+  quieres pagar (152 EUR), y te avisa cuando el cambio lo deje ahí. Pulsando
+  la pastilla vuelves a ver lo que cuesta hoy. Pulsando otra vez esa bolsa sale el 🏆: sin
+  poner ninguna cifra, te avisa el día que tu par marque su mejor tasa de los
+  últimos 3 meses
+- Avisos que caducan: con el calendario de dentro del campo eliges hasta qué día vale (te propone la vuelta del viaje), y al día siguiente se quita solo. Los que caducan llevan un ⏳ en la esquina
+- Los avisos que ya saltaron no desaparecen sin más: los últimos ocupan los huecos libres de la pestaña, en gris y con un ✓ ("✓ EUR→USD 1,0801"); pasando el ratón, qué día fue, pulsándolo vas a ese par y con la ✕ lo olvidas
+
+## En las webs
+
 - Arrastrar un precio de una web al panel lateral: seleccionas "£1,299.00" y lo sueltas encima, y sale convertido, con la divisa cambiada. Varios precios a la vez se suman, como en la tarjeta. En el popup no, que al pulsar en la página Chrome lo cierra
-- Las pistas de los botones, en un rótulo de cristal a juego en vez del recuadro gris de Chrome: sale encima (o debajo, si arriba no cabe) con una flecha al botón, y pasando de uno a otro ya no hay que esperar. Con `Tab` también salen
-- Los desplegables pequeños (comparar con, la divisa del tramo y de la suscripción, mover un gasto a otro viaje) con su lista de cristal en vez de la gris de Chrome. En las de divisas puedes escribir para filtrar, también por el nombre ("yen"), y van con flechas, `Enter` y `Esc`
-- Las fechas, con un calendario de cristal en vez del gris de Chrome: de lunes a domingo, con hoy marcado y los días que no valen tachados. En el presupuesto eliges la ida y luego la vuelta sin cerrarlo, y el viaje se estira hasta donde pasas el ratón. Con las flechas, `RePág`/`AvPág` para cambiar de mes y `Esc`
-- Notas en los gastos: al pulsar el concepto, debajo de la tira de días hay
-  un campo para lo que no cabe en él ("pedir factura", "pagó Ana"). Sale en
-  pequeño debajo del gasto y la lupa también busca ahí. Al volver a apuntarlo
-  hoy la nota no se copia, que era de aquel
-- La foto del tique, para los gastos de empresa o para reclamar: al pulsar el
-  concepto, con el 📎 de al lado de la nota (o pegándola con Ctrl+V mientras
-  lo editas). Desde el popup se abre una pestaña para elegirla, que Chrome no
-  deja coger archivos desde ahí; en el panel lateral, directamente. El gasto
-  lleva un 🧾 y pulsándolo la ves en grande, la cambias o la quitas. Se guarda
-  reducida (una de 4000 px queda en unos 30 KB) en este ordenador, y va en la
-  copia de seguridad
-- Lista de compras: con **🛍️ Compras**, debajo del total, apuntas lo que quieres comprar allí con su precio. Cada una dice lo que te cuesta a la tasa de hoy y si llega al tax free ("🧾 Tax free: hasta 6,27 EUR", o "800 JPY más y hay tax free"); con **Comprado** pasa a gasto de compras
-- Notas del viaje: con **📝 Notas**, debajo del total, una libreta con rayas para la dirección del hotel, la reserva o el wifi. Cada línea se copia con un clic, y con "Wifi: sakura2026" se copia solo la clave. Si pones también la red, "Wifi: Sakura_Guest / sakura2026", al lado sale un botón con un QR: lo lees con el móvil y te ofrece conectarte
-- Notas que se abren: una línea con un enlace lleva un botón que lo abre en una pestaña, y una dirección ("Hotel: Calle Mayor 3, Kioto"), una chincheta que la busca en Google Maps. Solo sale de tu navegador cuando la pulsas
-- Lo pendiente de pagar: el hotel que se paga al salir o la cena ya
-  reservada. Con **⏳ Pendiente**, debajo del total, lo apuntas con lo que
-  vale hoy. No cuenta como gastado, pero sí sale de lo que te queda al día y
-  de la previsión, y en la barra del presupuesto va a rayas detrás de lo
-  gastado. El día que lo pagas, con **Pagar** pasa a gasto con la tasa y la
-  comisión de ese momento. Si le pones el día en que toca pagarlo, salen los más
-  urgentes arriba ("📅 Mañana"), y ese día a partir de las nueve te salta una
-  notificación ("Hoy toca pagar Hotel Kioto"), o al abrir Chrome si ese día no lo
-  abriste. El día se cambia pulsándolo. Si es en otra divisa, debajo de la
-  lista sale lo que vale a la tasa de hoy frente a cuando lo apuntaste ("625,78
-  EUR: 34,22 menos que al apuntarlo") y, si el gráfico tiene la franja de un
-  mes, cuánto puede moverse hasta entonces ("±17,02 EUR")
-- Tramos dentro del viaje (Tokio, Kioto, Osaka): con **📍 Tramos**, debajo
-  del total, pones dónde estás desde qué día. Cada tramo dura hasta que
-  empieza el siguiente, así los gastos caen solos en el suyo por la fecha.
-  Sale lo de cada uno, sus días y lo que gastas al día allí, con 🔥 en el
-  más caro, y en la lista una marca en el día que empieza cada uno. Arriba
-  se queda el de ahora ("📍 Kioto · 46,67/día"). Lo pagado aparte no cuenta,
-  que el vuelo no es de ninguna ciudad. Cada tramo puede llevar su divisa
-  (Viena en euros, Budapest en forintos): el día que llegas, al abrir, la pone
-  arriba sola ("🇭🇺 HUF para Budapest"). Una vez por tramo, así que si luego
-  cambias tú la divisa, se queda la tuya
-- Los gastos de empresa: al pulsar el concepto, con el 💼 de al lado de la nota
-  dices que te lo paga el trabajo. Sale de tus cuentas (el total, el presupuesto,
-  el resumen) y va a su propia lista, con **CSV** e **Imprimir** para sacar la
-  nota de gastos. Si fue en efectivo, sí sigue saliendo de tu cartera. En esa
-  lista cada uno lleva su 📎 para ponerle la foto del tique, y la nota sale con
-  una columna **Tique** ("#1", "#2") y debajo las fotos con su número, fecha,
-  concepto e importe, de dos en dos y sin partirse entre páginas
-- Mover un gasto a otro viaje, si lo apuntaste con el que no era abierto: al
-  pulsar el concepto, con las flechas ⇄ que hay al lado de **↩ Devuelto**,
-  eliges a cuál. Se va con su tasa, su fecha y su nota, y con **Deshacer**
-  vuelve a su sitio
-- Las devoluciones: al pulsar el concepto, al lado de la nota, con **↩
-  Devuelto** apuntas que te han devuelto ese gasto (la compra que llevas a la
-  tienda, la fianza del piso). Sale en verde y en negativo, y resta del total,
-  del día, de su categoría y del presupuesto. Va al cambio de aquel día pero sin
-  la comisión, que el banco no la devuelve. Si fue en efectivo, vuelve a la cartera
-- Pegar el correo de la reserva: copias el de Booking, Airbnb o el hotel y lo
-  pegas en el popup (fuera de los campos o en un concepto). Saca el nombre, el
-  total, las noches y la fecha de entrada. Si dice que se paga en el
-  alojamiento, abre **⏳ Pendiente** relleno, con la fecha; si ya está pagada,
-  deja el gasto listo con sus noches. No apunta nada solo: lo confirmas tú
-- Lo pagado aparte: el vuelo, el hotel reservado meses antes o el seguro. Al
-  pulsar el concepto, con el 📌 de la tira de días lo sacas del día a día: sale
-  arriba, en "Pagado aparte", y cuenta en el total, en las categorías y en el
-  presupuesto, pero no en la media al día, en lo de hoy, en la corona ni en
-  hasta cuándo te llega el presupuesto. En el resumen va en su propia línea
-- El hotel por noches: si apuntas algo de alojamiento sale una fila con las
-  noches, y con 5 se apunta un gasto por noche desde ese día ("1/5 · Hotel"),
-  para que el día que pagas no parezca el más caro del viaje. Lo mismo, por días, con
-  lo que se paga una vez y dura: el coche de alquiler, el abono del metro, el
-  forfait o la eSIM ("Alquiler de coche" de 7 días sale a "38,80 EUR/día")
-- Al acabar un viaje sin pasarte del presupuesto, la primera vez que abres sus
-  gastos sale confeti y lo que te ha sobrado
-- La tarjeta del viaje: en la lista de viajes, al lado de duplicar, el botón
-  del cuadro abre el viaje en una imagen para mandarla al grupo: el total, lo
-  de cada día, lo más caro, el día que más, en qué se fue, si sobró
-  presupuesto y el cambio medio, con el color del viaje. Con tramos, también por dónde fuiste ("Tokio 30/día --- 🔥 Kioto 85/día --- Osaka 40/día"), con el más caro al día relleno; con cuatro o más, solo ese lleva la cifra. Se descarga en JPG o
-  se copia para pegarla directamente en el chat
-- El viaje al calendario: en la lista de viajes, el botón del calendario
-  baja un `.ics` con las fechas del viaje, cada tramo ("📍 Kioto", del día que
-  empieza al antes del siguiente) y lo pendiente el día que toca pagarlo, con
-  un aviso a las nueve ("💳 Pagar Hotel Kioto · 72.000 JPY"). Todo de día
-  entero, que la hora del vuelo no la sé. Lo abres y tu calendario lo añade;
-  si lo importas otra vez, se actualiza en vez de duplicarse. Solo sale si el
-  viaje tiene algo con fecha
-- Tal día como hoy: si un día como este de otro año estabas de viaje, encima del pie sale una polaroid que se revela ("Hace un año, en 🇯🇵 Japón · «Playa en Kamakura» · 129,00 EUR en 2 gastos"). Pulsándola se abre la tarjeta de ese viaje, y con la ✕ no vuelve hasta mañana
-- Lo que te das al año para viajar: en la lista de viajes, encima del pie, **🎯 ¿Cuánto te das para viajar en 2026?**. Con el tope puesto, "2026: 1.240 de 2.500 EUR · quedan 540", con una barra de lo gastado, a rayas lo que falta de los viajes con presupuesto que tienes por delante y una raya de dónde irías yendo parejo. Cuenta los archivados, va en la copia y, vacío, se quita
-- Tu año viajando: abajo del todo en la lista de viajes, **✨ Mi 2026** abre
-  el año entero en una imagen como la del viaje: cuántos viajes, los días
-  fuera (sin contar dos veces los que se solapan), el total, lo de media al
-  día, dónde gastaste más y menos al día, lo más caro y las banderas de las
-  divisas por orden de llegada. Cuenta también los archivados, y si tienes
-  más de un año, arriba eliges cuál
-- Al aterrizar en otro país, si el ordenador cambia solo de hora, te avisa:
-  "¿Estás en Japón? 🇯🇵", y pulsando pone JPY → tu divisa. Una vez por cambio
-  de zona; de vuelta en casa o con el par ya puesto no dice nada. Lo mira al
-  abrir Chrome y cada hora
-- Si estás de viaje y a las nueve de la noche no has apuntado nada, te lo
-  recuerda con una notificación, una vez al día. Pulsándola se abren los gastos
-  de ese viaje. Con clic derecho en el icono lo pasas a las ocho o a las diez,
-  o lo quitas
-- "Hoy no he gastado nada": la notificación de las nueve trae **🧘 Nada, hoy no he gastado**, y ese día ya no sale a rayas como un olvido (con **Deshacer** en la siguiente). En la lista, pulsando el hueco de "3 días sin gastos" los marcas igual: se queda liso y en verde
-- Tu semana de viaje: en los viajes con fechas, cada siete días (y no el último,
-  que tiene su resumen) a esa misma hora te llega lo de la semana: "300,00 EUR
-  en 7 días, 42,86 al día", dónde se fue más ("🍽️ Comida, un 67 %") y, desde la
-  segunda, si vas por encima o por debajo de la anterior. Se quita con el
-  recordatorio
-- Las conversiones y los gastos se bajan en CSV con el botón **CSV** de cada
-  panel, listos para abrir en Excel o en Google Sheets: en español van con
-  punto y coma y "12,50", en inglés con coma y "12.50", y las tildes no se rompen.
-  Los gastos llevan una columna con la comisión de cada uno. En la lista de
-  viajes, **CSV** baja los de todos juntos, con el viaje en la primera columna
-- Dividir la cuenta, en el tique que hay al lado de la cartera: con lo que
-  pone la cuenta arriba, eliges la propina (sin, 5, 10, 15, 18, 20, 25 % o la que quieras)
-  y entre cuántos sois, y te dice lo que paga cada uno, en esa divisa y en la
-  tuya. Se redondea hacia arriba al céntimo, para que en la mesa no falte nada.
-  Puedes cambiar la cantidad con el panel abierto, y la propina y la gente se
-  quedan guardadas. Debajo de la propina sale la que se suele dejar allí
-  ("🇺🇸 Allí se suele dejar un 18 %"), y pulsándola se pone. Más abajo, con
-  qué billetes lo pagas justo ("20 + 10 + 5 + 2,20") y, si no llevas suelto,
-  con qué puedes pagar y cuánto te devuelven ("Pagas con 50: te devuelven
-  12,80"), y debajo, con qué te debería llegar esa vuelta ("10 + 2,80 en
-  monedas"), para contarla en la mano. Arriba, con **+ 19,02 EUR**, apuntas tu parte en los gastos del
-  viaje, propina incluida, y se queda en verde para que no la metas dos veces
-- Y si cada uno pidió lo suyo, con **Lo suyo** en la misma cuenta: pones lo de cada uno ("12+4,50") y lo que queda (el pan, el vino) va a partes iguales, con la propina en proporción ("Tú 27,50 · Ana 33,00 · Luis 5,50")
-- La comisión de tu banco: pones el % que te cobra la tarjeta (0, 1, 2, 3 o el
-  que quieras) y al lado del resultado sale lo que pagarías de verdad. También
-  va sumada en la chuleta y en las otras divisas. Se queda guardada para la
-  próxima vez. Si llevas varias tarjetas (hasta cuatro), las apuntas en esa misma
-  burbuja con su comisión ("Revolut 0 %", "BBVA 3 %"): el botón de tarjeta/efectivo
-  va pasando por ellas, con la inicial de la que llevas, y si tienes una más barata
-  te lo dice antes de apuntar ("💳 Con Revolut te ahorras 1,70 EUR"), y pulsándolo
-  se pone
-- Lo de cada tarjeta: pulsando la línea roja de las comisiones, lo que has pagado con cada una en el viaje y lo que se ha quedado el banco ("BBVA · 154,50 EUR · 4,50 al banco"), con el efectivo y su cajero aparte y una barra partida por colores. Si tienes una más barata, cuánto te habrías ahorrado con ella en todo, y pulsándolo la pones
-- El impuesto de venta, en la misma burbuja que la comisión: en Estados Unidos
-  y Canadá la etiqueta va sin él, así que pones el tuyo (5, 8, 10 % o el 8,875
-  de Nueva York) y la pastilla te da lo que pasa por caja, con la comisión
-  encima
-- Cuántos cafés son: en esa misma burbuja pones lo que te cuesta un café en
-  casa, y al lado de la cifra sale "☕ ≈ 30". Para hacerse a la idea
-- Y cuánto trabajo es: pones lo que ganas a la hora y sale "⏳ 7 h", en
-  minutos si es poco y en días de 8 horas si es mucho. Con los cafés puestos
-  también, se turnan en el mismo sitio
-- Dónde sale más barato, en la balanza que hay al lado del tique: con el precio
-  de allí puesto arriba, escribes lo que cuesta aquí y te dice dónde te ahorras
-  y cuánto ("Allí te ahorras 255,20 EUR, un 22 %"). La balanza baja hacia el
-  lado caro. Lo de allí lleva tu comisión y tu impuesto, y por debajo de un 1 %
-  lo da por igual
-- Qué tamaño sale más barato, en la misma balanza, con **Tamaños** arriba: pones
-  el precio y el tamaño de los dos ("500 g" a 3,20 y "1 kg" a 5,90) y te dice
-  lo que sale el kilo, el litro o la unidad de cada uno, también en tu divisa, y
-  cuál gana ("El de 1 kg sale un 8 % más barato"). Vale con packs ("6 x 330
-  ml") y con onzas y libras. Se queda en el modo que lo dejes
 - Seleccionas un precio en cualquier web, clic derecho, **Convertir**, y te sale
   el resultado en una tarjeta al lado del texto. Entiende "1.299,00 €",
   "$1,049.99", "R$ 10,50" o "20 euros". Si seleccionas varios, como el carrito
@@ -588,162 +265,11 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   después (el scroll infinito de las tiendas, el "ver más") también sale
   convertido, mientras las tengas puestas. Los precios con los céntimos en
   pequeño (`$49⁹⁹`) se los salta, que los leería mal
-- Las suscripciones que pagas en otra divisa, en la pestaña de las flechas en
-  círculo (o con `7`): Netflix en dólares, iCloud en libras al año. Te dice lo
-  que te cuestan en la tuya al mes y al año, y cuánto te han subido o bajado
-  solo por el cambio desde que te diste de alta ("▼ 2,2 %"), con el cambio de
-  ese día. Tu divisa es la de tus gastos de viaje, o la de tu idioma si aún
-  no tienes. Si pones otra vez una con el mismo nombre, le cambias el precio.
-  Hasta doce, y van en la copia de seguridad. Cada una dice cuándo te cobra
-  ("15 dic", o "Mañana" en dorado), que es cada mes o cada año el día que
-  pusiste de alta, con una raya debajo que se llena según se acerca. Y el día
-  antes, a partir de las nueve, te salta una notificación con lo que será en la
-  tuya al cambio de hoy ("Mañana te cobra Netflix: 15,49 USD ≈ 14,14 EUR")
-- Lo que llevas pagado: pasando por una suscripción, su cifra gira y dice lo que te ha costado desde el alta ("Σ 376 EUR"), y en el rótulo, cuántos cobros y en su divisa. Al cambio de hoy, y sin contar la prueba gratis
-- Cada suscripción lleva su ficha, con su letra y su color, para encontrarla de un vistazo
-- Cambiar una suscripción: pulsando su nombre se abre el formulario ya relleno, con el precio elegido. Si no tocas el día ni la divisa, sigue comparándose con el cambio de cuando te diste de alta
-- Las compartidas (Spotify familiar, YouTube entre cuatro): en el formulario, el botón de las dos caras dice entre cuántos la pagáis (con Shift, hacia atrás). La ficha lleva el número, y al mes, al año, lo que sube por el cambio y lo pagado cuentan solo tu parte. El aviso de la víspera sigue diciendo lo que te cobran entero
-- Los cobros al calendario: con el calendario de al lado del **+** de las suscripciones bajas un `.ics` con cada una repitiéndose su día (del 29 en adelante, el último que tenga el mes) y un aviso la víspera a las nueve. Las pausadas no van, y si lo importas otra vez se actualiza
-- El mes de cobros: encima de las suscripciones, una tira del 1 al 31 con un punto por cobro (en verde los que ya pasaron, con un número si coinciden varios) y lo que falta ("quedan 23,40 EUR"). Pulsando un punto, la lista va a esa
-- Pausar una suscripción, con el ⏸ de su fila: se queda al final de la lista, rayada, pero no cuenta en los totales ni en el mes de cobros y no te avisa de nada. Con ▶ vuelve como estaba
-- Las de al año, un mes antes: a 30 días de que se renueve una anual te salta "🔁 Dropbox se renueva en 30 días · El 16 de enero te cobra otro año: 119,88 USD ≈ 107,89 EUR. Si ya no la usas, es el momento de cancelarla". Una vez por renovación, y la víspera avisa del cobro como siempre
-- Las pruebas gratis: al apuntar una suscripción, con el 🎁 dices hasta cuándo es gratis. La fila va envuelta en lila con el día que acaba ("🎁 4 ene", en coral los tres últimos días), el primer cobro es ese día y te avisa tres días antes y la víspera: "🎁 En 3 días acaba la prueba de Disney+ · Si no la cancelas, te cobra 13,99 USD ≈ 12,59 EUR"
-- Si una suscripción te sube por el cambio: el día que pasa de un 5 % más cara que al darte de alta, te salta una notificación ("📈 Netflix te sale un 15,2 % más cara · … Al año, 22,30 EUR más"). Una vez cada vez que lo pasa; pulsándola se abre la pestaña con esa latiendo
-- Color de acento: latón (el de siempre), cobre o plata, en el menú del icono (Tema) o con Ctrl+K "color". Se funde al cambiar, va en la copia y a tus otros ordenadores; con alto contraste manda su paleta
-- Rosco de categorías delante de las pastillas del viaje: cada una con su color, se abre en abanico al abrir el panel o si cambia el reparto, y al filtrar se queda encendida solo la tuya
-- En «Mi año», debajo de la postal, el año en cuadritos como el de GitHub: cada día teñido por lo que gastaste (sin vuelos ni lo fijo), los días de viaje sin gastos con borde y el más caro con halo. Solo en la página, no en la imagen
-- Al apuntar un gasto su icono hace su escena: el taxi llega con rayas de velocidad, la comida humea, la cama suelta zetas, la entrada tira confeti, la bolsa cae y levanta polvo, y las demás hacen una onda. Solo el recién apuntado, no al editar; sin nada si pides menos movimiento
-- Modo compacto: las filas de gastos e historial más bajas y juntas (caben un par más sin desplazar). En el menú del icono (Tema) o con Ctrl+K "compacto"; va en la copia y a tus otros ordenadores
-- El cajón, en la lista de viajes: los billetes que te sobraron de todos los viajes, por divisa, con lo que valen hoy y el total en el botón ("🪙 El cajón · ≈ 149,71 EUR"). El viaje que estás haciendo no cuenta, que eso aún es la cartera. Pulsando una, pone ese par con esa cantidad
-- La racha de la tasa: al lado de lo de ayer, si lleva tres días con tasa o más hacia el mismo lado sale "▲▲▲ 3 días", con una flecha por día que se encienden en cadena. Pasando el ratón, cuánto lleva desde que empezó ("+1,10 % desde el 4 dic"). Un día quieto la corta
-- El diario del viaje, con el botón del libro en la lista de viajes (o Ctrl+K "diario"): una página como un cuaderno, con cada día numerado, su nota escrita a mano, lo que gastaste a la hora que fue, las fotos de los tiques pegadas y el total del día. El tramo sale el día que llegas, los días con nota y sin gastos también, y lo pagado aparte va al final. Para imprimirlo o guardarlo en PDF
-- La galería de tiques, con el botón del tique arriba de los gastos (sale con el número de fotos): todas las del viaje en miniatura, como fotos sueltas, con su concepto, su importe y su día, las de empresa con 💼. Pulsando una se abre en grande y al cerrarla vuelves a la galería. Si algún gasto de empresa no tiene la suya, te lo dice arriba
-- El tique del día: en la cabecera de cada día de los gastos, al pasar, sale un papelito; pulsándolo, sus gastos salen por la ranura como el recibo de una caja, con lo de allí, el total, la nota y la carita de ese día. Se copia como imagen o se descarga. Con Ctrl+K "tique" sale el del último día
-- Cómo fue el día: delante del nombre de cada día, al pasar, sale una carita; pulsándola va de 😄 a 😐, a 😩 y a nada. Con dos distintas, el resumen para WhatsApp dice lo que gastaste al día según cómo lo pasaste ("😄 60,00 EUR · 😩 12,00 EUR al día") y cada día lleva la suya. También salen en el diario
-- El resumen antes de mandarlo: al pasar por el botón de copiar el resumen sale tal cual lo verá el otro en WhatsApp, en su burbuja verde, con las negritas puestas, la hora y los dos checks, que se ponen azules al copiarlo
-- Semanas plegables en los viajes de más de una semana: la lista va por semanas del viaje ("Semana 3 · 2 dic – 8 dic"), con su total y siete barritas, una por día. Al abrir solo está desplegada la de ahora; pulsando una se abre en cascada. Buscando o filtrando no se pliega nada, y si vas a un día desde el calendario, su semana se abre sola
-- Devolver la columna convertida: al pegar una columna de precios, debajo de la cantidad sale **Copiar las 4 en EUR**, que copia cada línea convertida, una por fila y con la coma de la hoja ("11,49", "1194,86"), para pegarla al lado en Excel o Sheets. Se va en cuanto tocas la cantidad o cambias la divisa de origen
-- En diciembre y hasta Reyes, la primera vez que abres el popup cada día caen unos copos, y los que dan con el borde de la cantidad se quedan posados un rato antes de fundirse. No tapan ningún clic, y con "reducir movimiento" no salen
-- En primavera, pétalos de cerezo: del 20 de marzo a final de abril, la primera vez que abres el popup cada día caen unos pétalos rosas que dan vueltas y se posan en las tarjetas, como la nieve en diciembre. Tampoco tapan ningún clic, y con "reducir movimiento" no salen
-- En otoño, hojas de arce: del 1 de octubre al 20 de noviembre, la primera vez que abres el popup cada día caen unas cuantas, rojas, naranjas y doradas, y alguna se queda un rato encima de las tarjetas. Tampoco tapan ningún clic, y con "reducir movimiento" no salen
-- En Nochevieja y Año Nuevo, en vez de nieve, fuegos artificiales: la primera vez que abres el popup ese día suben seis cohetes de los colores de los viajes, revientan en chispas que caen y sale "¡Feliz 2027!". Tampoco tapan ningún clic, y con "reducir movimiento" no salen
-- La notificación de un aviso de tasa trae la curva del último mes del par, con la raya del aviso (las dos si es de porcentaje) y un punto donde está ahora. Si no se puede dibujar, llega sin imagen, como antes. En Mac Chrome no enseña imágenes en las notificaciones
-- La tarjeta del viaje y la del año se pueden sacar en **Historia** (9:16, 1080 × 1920) además de en **Postal** (4:5): lo mismo, centrado, con aire arriba y abajo para que no lo tapen las barras de Instagram. La vista se estira al cambiar, y el archivo sale con "-historia" en el nombre
-- Y como **Embarque**, la tarjeta de embarque del viaje, como la del móvil: de tu divisa a la de allí en grande ("EUR ✈ JPY"), la salida, la vuelta, los días, los gastos, lo de al día y la categoría que más se llevó como clase, y bajo el troquel la tarifa, que es el total, con su código de barras. El mismo viaje lleva siempre el mismo código. Solo en la del viaje, no en la del año
-- Con el viaje sin gastos, en vez de la cartera sale una maleta que se dibuja sola (la etiqueta cae y se balancea, le pegan una pegatina) y debajo tres ejemplos: **Café**, **Metro** y **Museo**. Pulsar uno lo pone de concepto con su categoría
-- Pastillas con tus últimos pares, para cambiar de uno a otro con un clic. Con
-  la chincheta que sale al pasar el ratón fijas uno, y ese ya no se va aunque
-  cambies mucho de par. Hasta tres. El que tienes puesto, con la `F`
-- Un gráfico de cómo ha ido la tasa, a 7 días, 1 mes, 3 meses, 1 año o 5 años (con una raya en cada cambio de año). Pasando
-  el ratón ves la tasa de cada día, y marca el máximo y el mínimo del periodo.
-  Pulsando un día (o con Enter) te lleva a la pestaña del día con esa fecha.
-  Arrastrando de un día a otro (o con Shift y las flechas) mides ese tramo: "6 nov → 24 nov (18 días):
-  ▲ 1,84 %", y con tu cantidad, lo que es en dinero ("tus 1.000,00 USD, +16,50 EUR"), con la franja en
-  verde si ha subido y en rojo si ha bajado.
-  Con la cámara de al lado de **Comparar con…** copias el gráfico como imagen, con el par, el periodo, lo que ha subido, el máximo y el mínimo, para pegarlo en el chat; con Shift, se descarga.
-  Y con la flecha de al lado, o desde Ctrl+K, lo bajas en CSV: la tasa de cada día, con la otra divisa y la de hace un año si las tienes puestas.
-  Con **⇄ Comparar con…**, debajo, pones otra divisa encima, a rayas: con EUR → USD y la libra, las dos
-  salen del mismo punto y se ve cuál ha subido más ("USD −3,21 % · GBP −0,23 %"). Se queda puesta
-  Los días que sacaste del cajero (con lo que te costó apuntado) salen como
-  monedas sobre la línea, con aro verde o rojo según lo que se quedó el banco;
-  pasando por encima, lo que sacaste y el % sobre el BCE de ese día, y debajo,
-  la media de todas ("el banco se quedó +4,2 % sobre el BCE")
-- Si es buen momento para cambiar: arriba a la derecha sale "Buen momento",
-  "Momento normal" o "Mal momento", según si la tasa de hoy es mejor que la de
-  tres de cada cuatro días del periodo del gráfico, y cuánto se aparta de la
-  media. En el gráfico, la media es la línea de puntos
-- Buen momento para cambiar antes de salir: con el viaje a dos semanas o menos y sabiendo adónde vas, si un día te dan más que tres de cada cuatro de los últimos tres meses, te salta una notificación ("🇯🇵 Buen momento para cambiar a JPY · Faltan 6 días para Japón y 1 EUR da 165,90 JPY…"). Una vez por viaje; pulsándola se abre ese par con el gráfico de tres meses y el "Buen momento" latiendo
-- El año en cuadritos, debajo del gráfico de un año: cada día en verde si la tasa subió o en rojo si bajó, más fuerte cuanto más se movió. Al pasar por uno ves cuánto ("12 mar · ▲ 1,02 %") y se marca en la línea; pulsándolo, la conversión de ese día
-- Si esperas un mes, cuánto te juegas: debajo del gráfico (de 1 mes, 3 meses o
-  un año) sale entre qué tasas estará 8 de cada 10 veces ("entre 0,8895 y
-  0,9267, ±2,1 %") y lo que serían tus cantidades ("Tus 1.000,00 USD serían de
-  889,51 a 926,75 EUR"). Sale de cuánto se ha movido en ese periodo, no dice si
-  subirá o bajará. La barra va siempre de −10 % a +10 %, para comparar pares
-- Qué día de la semana suele salir mejor, debajo del gráfico de 3 meses o de un
-  año: "Los lunes suele darte un 0,09 % más que los jueves", con una barrita por
-  día. Cada día se compara con la media de su semana, para que no gane el
-  viernes solo porque la divisa vaya subiendo. Ya te digo que la diferencia es
-  poca; con menos de dos meses de datos no lo enseña
-- En la pestaña de al lado, la misma cantidad en otras divisas a la vez (hasta
-  cinco, las eliges tú). Pulsando una la pones como destino, y arrastrándola (o con Alt y las flechas) la cambias de sitio: se levanta y las demás le hacen hueco. Detrás de cada una
-  va un minigráfico de su última semana, verde si ahora te dan más que hace
-  siete días y rojo si menos, con una flechita al lado del código; pasando el
-  ratón ves el porcentaje. Con el botón de **WhatsApp** las copias todas, con su
-  bandera ("🇯🇵 9.030,06 JPY"), para mandar en cuánto sale algo en cada sitio
-- Una chuleta de viaje en otra pestaña: 1, 5, 10, 20, 50 y 100 en las dos
-  divisas, para mirar precios de un vistazo. Si la divisa es muy pequeña (yenes,
-  rupias…) empieza en 100 o en 10.000, que si no la tabla no sirve. Pulsando una
-  fila la pones como cantidad. Abajo, el truco para hacerlo de cabeza en la
-  tienda ("Quítale un 10 %", "Quita 3 ceros, × 6"), el más fácil que no se
-  aparte más de un 4 %; pasando el ratón, cuánto se aparta. Pulsando el truco
-  lo practicas: en el sitio de la tabla te pregunta un precio de allí ("¿Cuánto
-  son 1.200 JPY?"), escribes tu cuenta y te dice si lo has clavado (hasta un 5 %),
-  si te has acercado (hasta un 15 %) o cuánto te has ido, con una racha 🔥 de
-  aciertos seguidos y la mejor guardada. Con Enter, otra; con Esc, la tabla. Con el botón de **WhatsApp** la copias en
-  columna, lista para pegar en el grupo del viaje, y con **Imprimir** te la
-  llevas en papel: sale del tamaño de una tarjeta de crédito, por un lado los
-  precios de allí y por el otro lo que te dan por lo tuyo, para recortarla,
-  doblarla y meterla en la cartera
-- La tasa de un día concreto: eliges la fecha (o "hace 1 mes, 6 meses, 1 año")
-  y te dice cuánto era tu cantidad entonces y cuánto ha cambiado hasta hoy. Si
-  ese día fue fin de semana o festivo, te avisa y usa la del último día con tasa
-- Si te cambian bien: en la pestaña de la lupa pones la tasa que te ofrecen en
-  la casa de cambio o el cajero y te dice cuánto pierdes con tu cantidad, qué
-  margen se quedan y si es "Bien", "Normal", "Caro" o "Te timan". Da igual
-  que la escribas al derecho o al revés (`1 EUR = 1,10 USD` o `1 USD = 0,91
-  EUR`), la entiende igual. Si tienes puesta la comisión de tu tarjeta, te dice
-  qué te sale mejor. Y si cobran algo fijo por operación, al lado de la tasa lo pones ("+ 3") y cuenta en lo que pierdes y en el veredicto, con desde cuánto compensa ("Compensa desde 183 EUR; si no, tu tarjeta")
-- Varias casas de cambio: en esa misma pestaña, con **📌 Guardar** apuntas la oferta de cada ventanilla ("Aeropuerto", "Centro") y salen ordenadas de la que menos te quita a la que más, con tu cantidad y tu tarjeta compitiendo. Hasta cuatro por par, y a la semana se borran solas
-- Tu propia tasa, para el dólar blue o lo que te dio la casa de cambio: en la pestaña de la lupa, con **✋ Convertir con esta**, las conversiones y los gastos de ese par van con ella y no con la oficial (también al revés, desde la barra y en las webs). Arriba sale "✋ Tu tasa · +20 % vs. la oficial", y pulsándola vuelves a la oficial. El gráfico sigue con la oficial
-- La hora que es allí, al lado de la divisa de origen, con un relojito que la
-  marca de verdad: si es de noche sale una luna, que estará todo cerrado.
-  Pasando el ratón, la ciudad y cuántas horas te lleva. El fondo va con esa
-  hora: rosado al amanecer, naranja y morado al atardecer y azul con estrellas
-  de noche, y se funde al cambiar de divisa
-- Si allí es caro o barato: encima de la divisa de destino sale "🛒 allí −11 %"
-  (en verde) o "allí +67 %" (en rojo), lo que cuesta la vida allí comparado
-  con tu casa. Pasando el ratón, la frase entera y a cuánto te sale de verdad
-  ("Pagar esto allí es como pagar 28,58 EUR en casa"). Sale de la paridad de
-  poder adquisitivo del FMI de 2026 y la tasa del día, así que si su moneda se
-  hunde, allí se abarata. Con el euro, compara con el país de tu navegador
-  (España con `es-ES`) o con la media de la zona euro. Por debajo de un 10 % de
-  diferencia no sale, y tampoco si ninguna de las dos divisas es la tuya
-- Dónde rinde más tu dinero, en la pestaña del globo (o `Alt+8`): los seis
-  sitios donde lo de cada día te sale más barato que en casa ("🇪🇬 Egipto
-  −77 %"), con una barra verde de lo que te ahorras. Pulsando uno lo pones como
-  destino. Sale de la misma paridad del FMI y la tasa de hoy, no de cuánto ha
-  caído su moneda: si cae porque allí suben los precios, no es más barato
-- La primera vez elige el par según el idioma del navegador: con `es-MX` empieza
-  en MXN → USD, con `en-GB` en GBP → EUR. Si no lo tiene claro, EUR → USD
-- Recuerda la última pareja de divisas, la cantidad, el periodo del gráfico,
-  la pestaña y las divisas que tienes puestas
-- Guarda las tasas del día, así que al abrirlo ya está el número puesto. Si
-  la que tiene es de hace días (llevas tiempo sin conexión y el BCE ha
-  publicado otras), al lado de la tasa sale "del lunes" en ámbar, y pulsándolo
-  lo vuelve a intentar. Sabe que el BCE no publica los fines de semana ni en
-  los festivos de TARGET, Semana Santa incluida. Abajo pone de cuándo es
-  ("BCE hoy 16:00", a tu hora) y, pasando el ratón, cuándo sale la siguiente
-- La tasa de tu par en el propio icono de la barra, en verde si ha subido desde
-  el día anterior, en rojo si ha bajado. Se actualiza cada hora; si no la
-  quieres, clic derecho en el icono y la quitas. Pasando el ratón por el icono,
-  lo que llevas gastado hoy en el viaje ("Hoy llevas 42,00 de 100,00 EUR en
-  Japón"), que cambia en cuanto apuntas algo. Antes de salir, lo que falta ("✈ Japón en 12 días"). Y con presupuesto, durante el
-  viaje, un aro alrededor del icono con lo de hoy contra lo que toca hoy: verde,
-  dorado pasado el 80 % y rojo si te pasas. Al apuntar algo, corre hasta su sitio
-- Avisos de tasa: pones a cuánto quieres que llegue ("avísame si el dólar pasa
-  de 1,15") y te salta una notificación cuando pase, aunque tengas el popup
-  cerrado. Hasta cuatro a la vez. También vale un porcentaje: con "2 %" te
-  avisa si se mueve eso para cualquier lado, y con "+2 %" o "-1 %", solo
-  hacia ese. Debajo te dice en qué tasa saltará. Con la bolsa 🛍 de al lado
-  el aviso es por precio: pones arriba lo que cuesta (180 USD) y lo máximo que
-  quieres pagar (152 EUR), y te avisa cuando el cambio lo deje ahí. Pulsando
-  la pastilla vuelves a ver lo que cuesta hoy. Pulsando otra vez esa bolsa sale el 🏆: sin
-  poner ninguna cifra, te avisa el día que tu par marque su mejor tasa de los
-  últimos 3 meses
-- Avisos que caducan: con el calendario de dentro del campo eliges hasta qué día vale (te propone la vuelta del viaje), y al día siguiente se quita solo. Los que caducan llevan un ⏳ en la esquina
-- Los avisos que ya saltaron no desaparecen sin más: los últimos ocupan los huecos libres de la pestaña, en gris y con un ✓ ("✓ EUR→USD 1,0801"); pasando el ratón, qué día fue, pulsándolo vas a ese par y con la ✕ lo olvidas
-- Se abre con `Ctrl+Shift+U` (en Mac, `Cmd+Shift+U`). Con clic derecho en el
-  icono → **Gastos del viaje**, se abre directamente en los gastos, y desde cualquier pestaña, con `Alt+Shift+G` (`⌥⇧G`)
+
+## Desde la barra de direcciones
+
+- Apuntar con `cd +` lo de otro día: `cd + 20 cena ayer`, `cd + 1500 jpy taxi el lunes` o `cd + 30 museo 12 dic`. Va a su día y con la tasa de ese día
+- Deshacer desde la notificación: al apuntar con `cd +`, la notificación trae **↩ Deshacer** (en Mac, en "Opciones"), por si se coló un cero. Si ya lo quitaste desde el popup, te lo dice y no toca nada
 - Desde la barra de direcciones, sin abrir nada: escribes `cd`, espacio, y
   luego `20 usd`, `50 eur a gbp` o `100-15% jpy`. El resultado sale en las
   sugerencias de Chrome, con tus otras divisas debajo, y con Enter se abre el
@@ -766,32 +292,507 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   = 2,4 bar", y si el coche lo pone en kPa, `cd 250 kpa`: "250 kPa = 36 psi", y en kg/cm², como en Asia y en Latinoamérica, `cd 2,2 kg/cm2`: "2,2 kg/cm² = 31 psi", y en atmósferas, como en las ollas exprés, `cd 2 atm`: "2 atm = 29 psi", y en MPa, como en las bombonas, `cd 20 mpa`: "20 MPa = 2.901 psi". Y para las recetas, `cd 2 cups` o `cd 250ml`: "2 cups = 473 ml", y con lo que lleva, `cd 1 cup harina` o `cd 1/2 cup sugar`: "1 taza de harina = 125 g", o `cd 2 dl` para las de aquí: "2 dl = 0,85 cups", y `cd 2 tbsp` o `cd 1 tsp` para las cucharas: "2 tbsp = 29,6 ml", `cd 1 stick` para la mantequilla: "1 stick = 113 g", y `cd gas 4` para el horno: "Gas 4 = 180 °C (350 °F)". Y
   para el golf o las telas, `cd 100yd`: "100 yd = 91,4 m". Y
   para el peso en Reino Unido, `cd 11st` o `cd 11 st 4 lb`: "11 st 4 lb = 71,7 kg", y para las básculas de Estados Unidos, `cd 5 lb 4 oz`: "5 lb 4 oz = 2,38 kg", y los quintales, que según el país son de 100 kg o de 100 libras, `cd 2 qq`: "2 qq = 200 kg · 200 lb (90,7 kg)". Y las arrobas, que en Brasil son de 15 kg, `cd 2 @`: "2 @ = 23 kg · 🇧🇷 30 kg". Y el hundredweight del grano y el ganado, que en Estados Unidos son 100 libras y en Reino Unido 112, `cd 2 cwt`: "2 cwt = 🇺🇸 90,7 kg · 🇬🇧 101,6 kg". Y para las latas y las botellas, `cd 12 fl oz`: "12 fl oz = 354,9 ml", y la inglesa, `cd 10 fl oz uk`: "10 fl oz UK = 284,1 ml", y al revés, para el vino, `cd 75 cl`: "75 cl = 25,4 fl oz". Y para el pub, `cd 1 pint`: "1 pt = 568 ml". La americana, con `cd 1 pint us`: "1 pt US = 473 ml". Con `uk` detrás, `cd 1 pint uk`, la del pub igual. Y para los cócteles de los libros antiguos, `cd 1 gill`: "1 gill = 🇺🇸 118 ml · 🇬🇧 142 ml". Y para la leche de allí, `cd 2 qt`: "2 qt = 1,89 l", y el inglés, `cd 2 qt uk`: "2 qt UK = 2,27 l". Y para el barco o el viento, `cd 20 kn`: "20 kn = 37 km/h", y `cd 3 nmi` para la distancia: "3 nmi = 5,6 km", y `cd 10 fathoms` para la profundidad de las cartas y del buceo: "10 fathoms = 18,3 m". Y para los libros y los caminos de antes, `cd 3 leguas`, la castellana y la inglesa: "3 leguas = 🇪🇸 16,7 km · 🇬🇧 14,5 km". Y para la alzada de los caballos, `cd 15.2 hh`, que son 15 manos y 2 pulgadas: "15.2 hh = 157 cm". Y para las carreras de allí, `cd 6 furlongs`: "6 furlongs = 1.207 m". Y para el críquet, `cd 1 chain`: "1 chain = 20,1 m". Y para las fincas y los porteos de las canoas, `cd 10 rods`: "10 rods = 50,3 m". Y para los mercados de China, `cd 2 jin` (o `cd 2 斤`): "2 jin = 🇨🇳 1 kg · 🇭🇰 1,21 kg", que en Hong Kong sigue siendo el catty de antes. Y para los pisos de Japón, `cd 20 tsubo`: "20 tsubo = 66,1 m²", que en Corea se llaman pyeong y en Taiwán ping, `cd 32 pyeong`: "32 pyeong = 105,8 m²". Y para las habitaciones de esos mismos anuncios, que van en tatamis, `cd 6 jo` (o `cd 6 畳`): "6 jo = 9,7 m²". Y para los precios y los sueldos de India, `cd 5 lakh`: "5 lakh = 500.000", y `cd 2 crore` (o `cd 2 cr`): "2 crore = 20.000.000". Y para el oro de India y de Dubái, `cd 10 tola`: "10 tola = 116,6 g · 3,75 ozt", con las onzas troy, que es como viene el precio. Y para el té y el oro de Hong Kong, `cd 1 tael` (o `cd 1 兩`): "1 tael = 🇭🇰 37,8 g · 🇨🇳 50 g · oro 37,43 g", que el del oro pesa un poco menos. Y para los aviones de las noticias, `cd mach 2`: "Mach 2 = 🌊 2.450 km/h · ✈️ 2.125 km/h", a nivel del mar y a 11 km de altura, que allí arriba el sonido va más lento. Y para el grosor de las bolsas y el plástico de allí, `cd 2 thou`: "2 thou = 0,051 mm · 51 µm". Y para las toallas y el papel, `cd 200 gsm`: "200 g/m² = 5,9 oz/yd²", y al revés, para las telas americanas, `cd 6 oz/yd2`: "6 oz/yd² = 203 g/m²". Y para las sábanas de seda y las perlas japonesas, `cd 22 momme` (o `cd 22 匁`): "22 momme = 🧵 95,5 g/m² · ⚖️ 82,5 g", el gramaje de la seda y el peso de las perlas. Y para las kettlebells rusas, `cd 2 pood` (o `cd 2 пуд`): "2 pood = 32,8 kg · 🏋️ pesa de 32 kg", que las pesas van a 16 kg justos por pood. Y para las novelas rusas, `cd 5 verst` (o `cd 5 вёрст`): "5 versts = 5,3 km". Y por curiosidad, las estrellas, `cd 4,2 ly` (o `cd 4,2 años luz`): "4,2 años luz = 39,7 billones de km", y `cd 1 parsec`: "1 pc = 3,26 años luz · 30,9 billones de km". Y para los embalses de las noticias de allí, `cd 1000 acre-ft`: "1.000 acre-ft = 1.233.482 m³ · 1,23 hm³". Y para los terrenos de Bangladesh y Nepal, `cd 10 bigha`: "10 bigha = 🇧🇩 1,34 ha · 🇳🇵 6,77 ha", que en India cada estado tiene la suya. Y para las fincas de China, `cd 30 mu` o `cd 30 亩`: "30 mu = 2 ha". Y para el grano de los mercados de India y Pakistán, `cd 5 maund`: "5 maund = 🇮🇳 186,6 kg · 🇵🇰 200 kg". Y para el arroz y el té de Asia, `cd 2 picul`: "2 picul = 🇨🇳 100 kg · 🇭🇰 121 kg". Y para los zapatos de allí, `cd talla 42`: "Talla 42 = 🇺🇸 9 hombre · 10,5 mujer · 🇬🇧 8". Y para los anillos, `cd anillo 7`: "Anillo 🇺🇸 7 = 🇪🇸 14 · 🇬🇧 N½ · ⌀ 17,3 mm", y al revés, `cd anillo 14`. Y para las camisas, que allí van por el cuello en pulgadas, `cd camisa 40`: "Camisa 🇪🇺 40 = 🇺🇸🇬🇧 15¾ · M", o `cd camisa 16` o `cd camisa L`. Y para la ropa de mujer, que entre Europa, Reino Unido y Estados Unidos cambia mucho, `cd ropa 38`: "Ropa de mujer 🇪🇺 38 = 🇬🇧 10 · 🇺🇸 6 · M", o desde allí con `cd ropa us 6` o `cd ropa uk 10`. Y para las chaquetas de hombre, que fuera van por el pecho, `cd traje 50`: "Traje 🇪🇺 50 = 🇺🇸🇬🇧 40 · L". Y para los sujetadores, `cd sujetador 75B` (o `cd bra 34C`): "Sujetador 🇪🇺 75B = 🇬🇧🇺🇸 34B · 🇫🇷 90B", que a partir de la D cada uno sigue a su manera: "🇪🇺 80F = 🇬🇧 36E · 🇺🇸 36DDD · 🇫🇷 95F". La francesa, con `fr` delante, que choca con la europea. Y para la cama del hotel, `cd cama queen`: "🛏️ 🇺🇸 Queen 152×203 cm ≈ 🇬🇧 King 150×200 · 🇪🇺 150×200", o por el ancho de aquí, `cd colchón 135`. La king sin decir de dónde sale doble, que la americana mide 193 y la inglesa 150; con `us` o `uk`, la suya. Y para imprimir allí, `cd a4` o `cd letter`: "📄 A4 = 210×297 mm · 8,3×11,7 in · en EE. UU. y Canadá usan Letter (216×279 mm)", y `cd papel usd`, si allí imprimen en A4 o en Letter, que si no lo cambias la impresora del hotel se queda pidiendo papel. Y para el wifi del hotel, `cd 100 mbps`: "100 Mbps = 12,5 MB/s · 1 GB en 1 min 20 s". Y para la batería externa, `cd 20000 mah`: "20.000 mAh = 74 Wh · ✅ Puede ir en cabina, nunca facturada", que las aerolíneas cuentan en Wh. Y para el glucómetro, que en Estados Unidos va en mg/dL, `cd 120 mg/dl`: "120 mg/dL = 6,7 mmol/L (glucosa)", y al revés, `cd 6,7 mmol/l`. Y para la arrocera japonesa, `cd 2 go` (o `cd 2 合`): "2 go = 361 ml · 🍚 300 g de arroz". Y para la carpintería japonesa, `cd 6 shaku` o `cd 6 尺`: "6 shaku = 🇯🇵 1,82 m · 🇨🇳 2 m". Y para los caminos antiguos de Japón, `cd 3 ri` (o `cd 3 里`): "3 ri = 🇯🇵 11,78 km · 🇨🇳 1,5 km", que en China el mismo carácter es medio kilómetro. Y para los cartuchos de caza, `cd 3 dram`: "3 dram = 5,32 g", y para los frascos de perfume, `cd 1 fl dr`: "1 fl dr = 3,7 ml". Y para las escrituras de la finca del pueblo, `cd 10 fanegas`: "10 fanegas = 6,44 ha", con la fanega de Castilla, que cada comarca tenía la suya. Y para las varas de esas mismas escrituras, `cd 10 varas`: "10 varas = 🇪🇸 8,36 m · 🇦🇷 8,66 m", con la castellana y la argentina, que salió más larga. Y para las fincas de Centroamérica, que van por manzanas de 100 por 100 varas, `cd 2 manzanas` (o `cd 2 mz`): "2 manzanas = 1,4 ha · 13.975 m²". Y por curiosidad, el arca de Noé, `cd 300 codos`: "300 codos = 📜 137,2 m · 🇪🇬 157,1 m", con el codo de la Biblia y el real egipcio. Y si el parte da el viento en metros por segundo, `cd 10 m/s`: "10 m/s = 36 km/h", y en pies por segundo, `cd 100 ft/s`: "100 ft/s = 30,5 m/s". Y para la casa rural, `cd 2 acres` o `cd 2 ha`: "2 acres = 0,81 ha". Y para las fincas de Quebec y de Luisiana, `cd 10 arpents`: "10 arpents = 3,42 ha · 8,45 acres". Y para las etiquetas de la comida, `cd 250 kcal` o `cd 1000 kJ`: "1.000 kJ = 239 kcal". Y para el coche de alquiler, `cd 150 hp`, `cd 150 cv` o `cd 110 kW`: "150 hp = 112 kW · 152 CV", y los PS de los coches alemanes, `cd 150 ps`: "150 PS = 110 kW · 148 hp". Y para el aire acondicionado del hotel, `cd 12000 btu`: "12.000 BTU = 3,5 kW". Y para la factura del gas de allí, `cd 50 therm`: "50 therm = 1.465 kWh". Y para el parte del tiempo de allí, `cd 30 inhg`: "30 inHg = 1.016 hPa", o en mmHg, como lo dan en Rusia, `cd 760 mmhg`: "760 mmHg = 1.013 hPa". Y en torr, `cd 760 torr`: "760 Torr = 1.013 hPa". Y al revés, `cd 1013 hpa`: "1.013 hPa = 29,91 inHg". Y para la nevera o el maletero, `cd 10 cu ft`: "10 cu ft = 283 l". Y para la leña de la chimenea, `cd 1 cord`: "1 cord = 3,62 m³". Y para la tierra o el hormigón, `cd 2 cu yd`: "2 cu yd = 1,53 m³". Y al revés, `cd 2 m³`: "2 m³ = 2,62 cu yd". Y para los coches americanos, `cd 350 ci`: "350 ci = 5,7 l", y al revés, para las motos, `cd 1000 cc`: "1.000 cc = 61 ci". Y para el petróleo de las noticias, `cd 1 bbl`: "1 bbl = 159 l". Y para el trigo y el maíz, `cd 2 bu`: "2 bu = 70,5 l". Y para la fruta de los mercados, `cd 1 peck`: "1 peck = 8,8 l". Y para el par del coche de alquiler, `cd 300 lb-ft`: "300 lb-ft = 407 Nm", y al revés, `cd 400 Nm`: "400 Nm = 295 lb-ft" (con la N mayúscula, que "nm" son millas náuticas), y los kgf·m de los coches japoneses, `cd 40 kgm`: "40 kgf·m = 392 Nm". Y para los límites de peso de los puentes, `cd 2 ton`: "2 ton = 1,81 t", y al revés, `cd 2 t`: "2 t = 2,2 ton", y en Reino Unido, `cd 2 long ton`: "2 long ton = 2,03 t"
-- Un buscador de funciones, con `Ctrl+K` (`Cmd+K` en Mac) o la lupa del pie:
-  escribes "presupuesto", "tax free", "netflix" o "excel" y te lleva ahí, con
-  las flechas y Enter. Busca por el principio de las palabras, sin tildes y
-  en los dos idiomas, y al lado de cada una sale su atajo, si tiene. Lo que
-  no se puede hacer ahora no sale: sin gastos no hay CSV que bajar. También
-  se le pregunta a los gastos del viaje: "taxis en Kioto", "comida ayer" o
-  "cuánto en efectivo hoy", y arriba del todo sale "🔎 3 gastos: 40,00 EUR".
-  Entiende el tramo por su nombre, hoy y ayer, tarjeta o efectivo, y el
-  plural ("taxis" encuentra el "Taxi"). Con Enter abre los gastos con la lupa
-  puesta
-- Atajos dentro del popup: `S` da la vuelta al par, `I` a la tasa de arriba, `C` copia, `T` copia la tasa ("1 EUR = 1,1253 USD"; con Shift, al revés), `Y` copia el resultado con su símbolo ("42,79 $"; con Shift, la frase: "38,90 € = 42,79 $"), `D` y `A` abren
-  los desplegables, `G` los gastos, `U` apunta la cantidad en ellos (con Shift, en efectivo), `/` busca en ellos, `E` cambia entre tarjeta y efectivo, `V` abre la lista de viajes, `N` empieza uno nuevo, `P` dividir la cuenta, `B` la balanza, `R` las últimas conversiones, `O` el modo discreto, `M` cambia el periodo del gráfico, `X` baja los gastos en CSV (con Shift, los de todos los viajes), `W` copia el resumen del viaje para WhatsApp, `J` copia el total del viaje ("Japón: 40,46 EUR en 3 días"; con Shift, lo de hoy: "Japón, hoy: 42,00 EUR en 3 gastos"), `Q` el último gasto ("Cena · 27,60 EUR (4.500,00 JPY)"; con Shift, el más caro del viaje), `K` la chuleta (con Shift, la imprime), `L` las otras divisas, `F` fija el par que tienes puesto, `Z` (o `Cmd+Z`, `Ctrl+Z`) deshace lo último que
-  has quitado de los gastos y del `1` al `6` cambian de pestaña, y el `0` pone la cantidad en 1, para ver la tasa. Si estás escribiendo en
-  un campo, con `Alt` delante (`⌥` en Mac). En la cantidad, `↑` y `↓` suben o
-  bajan 1, y con Shift, 10. La rueda del ratón hace lo mismo, con el cursor puesto en ella. Con
-  Alt, por diez o entre diez: de 50 a 500. Y `Esc` la vacía; con ella vacía, otro `Esc` cierra el popup Con `?` salen todos
-- La ayuda de los atajos (`?`) empieza con un teclado dibujado: las teclas que hacen algo, en latón, se encienden una detrás de otra. Pasando por una, o pulsándola de verdad, se hunde, dice qué hace (y con Shift) y se marca su fila en la lista, sin hacerlo. El teclado se queda arriba al bajar por la lista
-- En el panel lateral de Chrome, con el botón que hay al lado del nombre: se
-  queda abierto mientras miras otras pestañas, para ir apuntando gastos o
-  comparando precios sin que se cierre a cada clic. Ocupa el alto entero, así
-  que la cartera enseña más gastos, y lo que apuntes desde la barra (`cd + 20
-  taxi`) o la copia de seguridad aparece en él sin tener que cerrarlo
-- Tiene modo claro y oscuro, según cómo tengas el sistema
-- En español o en inglés, según el idioma de Chrome o el que elijas con clic
-  derecho en el icono → **Idioma**. En inglés los números van a la inglesa
-  (1,084.70), pero si escribes "12,50" también lo entiende
+
+## Los gastos del viaje
+
+- Los gastos del viaje, en la cartera que hay al lado del reloj: con una
+  cantidad puesta, le das a **+ 38,90 EUR** (con un concepto si quieres, "Cena",
+  "Taxi"…) y se apunta. El concepto se completa con los que ya has usado
+  (escribes "ca" y sale "Café", con su categoría), y lo aceptas con Tab o →. Y con el campo vacío, debajo salen los cuatro que más repites ("🍽️ Café", "🚕 Metro"), para ponerlos con un clic. Si lo escribiste mal, pulsas el concepto y lo cambias, y ahí mismo el importe: si pusiste 4.500 en vez de 450, lo de tu divisa se rehace con la tasa y la comisión de aquel día, no con las de hoy. Con doble clic en la cifra copias el gasto, "Cena · 27,60 EUR (4.500,00 JPY)", para mandarlo suelto, y en el total, el del viaje ("Japón: 40,46 EUR en 3 días").
+  Ahí mismo sale una tira con **Hoy**, **Ayer** y un calendario, para la cena
+  que se te olvidó apuntar: el gasto se va a su día con lo que valía.
+  Con las flechas de al lado lo vuelves a apuntar hoy, para el metro o el café
+  de cada día, con la tasa de hoy. Y si algo lo apuntaste ayer y anteayer y hoy
+  aún no, arriba de la lista te pregunta "¿Hoy también?" con el metro o el
+  desayuno ("🚕 Metro 300 JPY"), y pulsándolo se apunta. Con la ✕, hoy no
+  vuelve a preguntar. Arriba sale el total en tu divisa y lo que llevas de media
+  al día, y debajo los gastos por días con lo de cada día, cuántos son y una barrita que dice cuánto pesa al lado del día que más. La barrita va partida por categorías, cada trozo con su color (coral la comida, azul el transporte…). Al bajar por la lista, el día en el que estás se queda arriba, en cristal, hasta que llega el siguiente. Entre
+  dos días con gastos, los que no apuntaste nada salen a rayas ("🧘 2 días sin
+  gastos"), por si se te olvidó algo. Cada uno se guarda con la tasa y la comisión de
+  ese momento, así que lo que gastaste el lunes no cambia aunque el euro suba
+  el martes. Hasta 200, y para vaciarlo hay que darle dos veces. Si
+  quitas uno o los vacías todos sin querer, tienes cinco segundos para
+  deshacerlo. También se quita arrastrándolo a la izquierda: se va tiñendo de
+  rojo y, pasado un tercio de la fila (o lanzándolo rápido), sale volando. A la derecha, en verde, se vuelve a apuntar hoy
+- La papelera: lo que quitas de un viaje (uno, varios o con **Vaciar**) se queda 30 días debajo de la lista, en **Papelera · 3**. Dentro, cada uno con los días que le quedan, y con ↩ vuelve a su sitio por fecha, con su nota y su foto. Va en la copia de seguridad, pero no en el archivo que le pasas al grupo
+- Varios gastos a la vez, con la casilla de al lado de ordenar: tocas los que quieras (con Shift, todo el tramo) y abajo te dice cuántos y cuánto suman, para cambiarles la categoría, llevarlos a otro viaje o quitarlos de golpe. Todo se puede deshacer, y con `Esc` dejas de elegir
+- La nota del día: pasando por el nombre de un día sale "✎ ¿Qué tal el día?",
+  y pulsándolo le pones una línea ("Playa en Kamakura") que se queda debajo, en
+  cursiva, como en un diario. Va también en el resumen para WhatsApp, al lado
+  de lo de ese día, y en la tarjeta del viaje junto al día que más gastaste
+- ¿Mereció la pena? Al pulsar el concepto, con 👍 o 👎 lo dices de cada gasto
+  (otra vez el mismo y se quita). Sale pequeño en la esquina de su icono, y en
+  el resumen para WhatsApp va lo que más mereció la pena y lo que te sobró
+  ("👎 Lo que no: 45,00 EUR en 2 cosas")
+- Dictar el gasto, con el micrófono del concepto: dices "cena cuarenta y
+  cinco", "doce con cincuenta de taxi" o "500 de metro en efectivo" y se
+  apunta, con su concepto, su categoría y cómo pagaste (eso, solo para ese
+  gasto). La cantidad puede ir delante o detrás, en número o en palabras, y
+  si dices la divisa la cambia ("taxi 30 dólares"); si es la tuya ("12 euros
+  con 50"), la pone abajo. Pasa por los mismos avisos que uno escrito. La
+  primera vez abre una pestaña para dar permiso al micrófono, que desde el
+  popup Chrome no lo pregunta. Ojo: el reconocimiento de voz es el de Chrome,
+  que manda el audio a Google
+- El viaje en un calendario, con el botón de los cuatro cuadritos: cada día
+  teñido de dorado según lo que gastaste, de lunes a domingo, con hoy
+  recuadrado, lo que falta del viaje a rayas y un puntito rojo en los días que
+  pasan de lo que tocaba al día con el presupuesto. Pulsando un día vas a él en
+  la lista. Lo pagado aparte no cuenta, y como mucho enseña ocho semanas
+- Modo discreto, con el ojo de arriba de los gastos: las cifras se difuminan
+  para enseñar la pantalla sin que se vea lo que llevas. Pasando el ratón por
+  una, se asoma. Se queda como lo dejes
+- Lo del viaje, en pastillas debajo del total: a la vista la gente, el efectivo, los tramos y las notas, y con **+6** salen las comisiones, el cambio, el tax free y lo demás. Se queda como lo dejes
+- Buscar en los gastos con la lupa: escribes "taxi" y salen solo esos, con lo
+  que coincide marcado y cuántos son y cuánto suman al lado. Busca también por
+  la categoría, así que "comida" encuentra la cena aunque no lo pusieras. Y con
+  el botón de las tres barras, del más caro al más barato, con una barra de
+  fondo en cada uno que dice lo que pesa al lado del que más
+- Buscar por importe en la lupa: ">50", "<20", "más de 30", "18-30" (o "over 50"), solo o junto a palabras ("taxi >20"). Sale una pastilla con el filtro y la cifra que lo cumple marcada; con la divisa detrás (">5000 jpy") va contra lo pagado allí.
+- Buscar por día en la lupa: "ayer", "12 dic", "del 8 al 12 dic", "esta semana", "finde" o "lunes" (todos los lunes), solo o con lo demás ("taxi ayer", "finde >20"). Vale igual en `Ctrl+K` y en `cd buscar`
+- La lupa busca también en tus otros viajes, archivados incluidos: debajo de lo del viaje abierto sale **En otros viajes**, con cuántos son, lo que suman y su día. Pulsando uno vas a él, en su viaje y con la búsqueda puesta (en los archivados solo se lee)
+- Etiquetas para lo que no es una categoría sino un plan: escribes "Cena
+  #cumpleAna" o "Taxi #boda" (en el concepto o en la nota) y la etiqueta sale
+  como una pastilla. Al abrir la lupa salen todas, con cuántos gastos llevan, y
+  pulsando una ves solo esos y lo que suman. #Málaga y #malaga son la misma, y
+  #cumple no trae los de #cumpleAna. Las tres que más suman van en el resumen
+- Si un gasto es cinco veces lo normal de su categoría, te avisa antes de
+  apuntarlo ("11 veces lo normal en comida"), que un cero de más se cuela
+  fácil. Para apuntarlo igual, le das otra vez. Lo mismo si apuntas otra vez
+  lo que acabas de apuntar hace menos de dos minutos ("Este ya lo apuntaste
+  hace 20 s"), que un doble clic sin querer descuadra el viaje
+- El más caro de cada día lleva una corona 👑, y cuando otro le quita el
+  puesto, cae y rebota
+- Cada gasto dice si fue con tarjeta o en efectivo, con el botón que hay al
+  lado de la categoría. En efectivo no se le suma la comisión del banco, y en
+  la lista lleva un puntito verde. Se queda como lo dejes. Arriba, con un
+  puntito rojo, lo que llevas pagado en comisiones en el viaje, y con uno verde
+  lo que te has ahorrado pagando en efectivo, con la comisión que tengas puesta.
+  Si pagaste una parte en efectivo y el resto con tarjeta, al pulsar el concepto
+  el 💵💳 lo parte en dos, ya con lo que te queda en la cartera puesto: cada
+  parte con lo suyo (la comisión solo en la de tarjeta), unidas en la lista como
+  un tique roto por el troquel
+- Cada gasto con su categoría (comida, transporte, alojamiento, ocio, compras
+  u otros), que sale sola por el concepto ("taxi", "cena", "hotel") y se cambia
+  con un clic. Arriba, en qué se te va el dinero en porcentajes; pulsando una
+  ves solo esos gastos, y pasando el ratón, lo que llevas al día en ella
+
+  ("Comida: 120,00 EUR, 30,00 al día"). Y hasta tres tuyas ("Buceo",
+  "Regalos"), con el + del final al elegir la categoría: salen con su inicial,
+  cuentan en los porcentajes, en los topes, en el resumen y en la búsqueda.
+  Para quitar una, la ✕ de su esquina, dos veces: sus gastos pasan a Otros
+- A qué hora gastas: al final de las categorías sale la franja que más se
+  lleva ("🌙 53 %"), y pulsándola, las cinco (madrugada, mañana, mediodía,
+  tarde y noche) en barras, con "La noche se lleva el 53 %, sobre todo en
+  comida". Sale de la hora a la que apuntas cada gasto, sin preguntar nada.
+  Lo pagado aparte, las devoluciones, las noches del hotel repartidas y lo
+  traído del banco no cuentan, que no dicen la hora de verdad. A partir de
+  ocho gastos
+- Conceptos que son lo mismo escrito distinto ("Taxi" y "taxis", "7eleven" y "7-Eleven", una errata): encima de la lista pregunta **¿Es lo mismo?**, y con **Juntar** pasan todos a llamarse como el que más usas (se puede deshacer); con ✕ no vuelve a preguntar
+- Deshacer también lo que cambias al pulsar el concepto (el importe, el nombre, el día, la nota o quién entra): abajo sale lo que cambió ("Cena: 4.500,00 → 450,00 JPY") con **Deshacer**, o `Cmd+Z`
+- Rehacer: si deshaces sin querer, `Cmd+Shift+Z` (o `Ctrl+Shift+Z`, o `Shift+Z`) lo deja como estaba, con su **Deshacer** otra vez. Vale para gastos y viajes, mientras no cambies nada más
+- Deshacer al borrar un viaje entero, también uno archivado: debajo de la lista sale "Borrado: Japón, con 12 gastos" con **Deshacer** (o `Z`) durante cinco segundos, y vuelve a su sitio, abierto si lo estaba
+- Deshacer también al quitar una suscripción, un aviso, un tramo, una compra o algo pendiente: debajo de su lista sale "Quitado: Netflix" con **Deshacer** (o `Z`) durante cinco segundos, y vuelve a su sitio
+- Copiar los gastos como tabla, con el botón de la cuadrícula al lado de **CSV**: se pegan directamente en Excel o en Google Sheets, cada cosa en su columna y con las mismas que el CSV. Copia lo que ves, así que buscando "taxi" van solo los taxis
+- Lo que te cobró de verdad el banco, gasto a gasto: al pulsar el concepto, con el 🏦 pones lo que sale en la app del banco ("27,81") y te dice cuánto se aparta del BCE ("+3,0 %"). Ese pasa a ser el importe y su comisión, la real, así que las comisiones del viaje dejan de ser a ojo. La cifra lleva un sello dorado. Solo con tarjeta, y una errata (un cero de más) no la deja pasar
+- Notas en los gastos: al pulsar el concepto, debajo de la tira de días hay
+  un campo para lo que no cabe en él ("pedir factura", "pagó Ana"). Sale en
+  pequeño debajo del gasto y la lupa también busca ahí. Al volver a apuntarlo
+  hoy la nota no se copia, que era de aquel
+- La foto del tique, para los gastos de empresa o para reclamar: al pulsar el
+  concepto, con el 📎 de al lado de la nota (o pegándola con Ctrl+V mientras
+  lo editas). Desde el popup se abre una pestaña para elegirla, que Chrome no
+  deja coger archivos desde ahí; en el panel lateral, directamente. El gasto
+  lleva un 🧾 y pulsándolo la ves en grande, la cambias o la quitas. Se guarda
+  reducida (una de 4000 px queda en unos 30 KB) en este ordenador, y va en la
+  copia de seguridad
+- Lo pendiente de pagar: el hotel que se paga al salir o la cena ya
+  reservada. Con **⏳ Pendiente**, debajo del total, lo apuntas con lo que
+  vale hoy. No cuenta como gastado, pero sí sale de lo que te queda al día y
+  de la previsión, y en la barra del presupuesto va a rayas detrás de lo
+  gastado. El día que lo pagas, con **Pagar** pasa a gasto con la tasa y la
+  comisión de ese momento. Si le pones el día en que toca pagarlo, salen los más
+  urgentes arriba ("📅 Mañana"), y ese día a partir de las nueve te salta una
+  notificación ("Hoy toca pagar Hotel Kioto"), o al abrir Chrome si ese día no lo
+  abriste. El día se cambia pulsándolo. Si es en otra divisa, debajo de la
+  lista sale lo que vale a la tasa de hoy frente a cuando lo apuntaste ("625,78
+  EUR: 34,22 menos que al apuntarlo") y, si el gráfico tiene la franja de un
+  mes, cuánto puede moverse hasta entonces ("±17,02 EUR")
+- Los gastos de empresa: al pulsar el concepto, con el 💼 de al lado de la nota
+  dices que te lo paga el trabajo. Sale de tus cuentas (el total, el presupuesto,
+  el resumen) y va a su propia lista, con **CSV** e **Imprimir** para sacar la
+  nota de gastos. Si fue en efectivo, sí sigue saliendo de tu cartera. En esa
+  lista cada uno lleva su 📎 para ponerle la foto del tique, y la nota sale con
+  una columna **Tique** ("#1", "#2") y debajo las fotos con su número, fecha,
+  concepto e importe, de dos en dos y sin partirse entre páginas
+- Mover un gasto a otro viaje, si lo apuntaste con el que no era abierto: al
+  pulsar el concepto, con las flechas ⇄ que hay al lado de **↩ Devuelto**,
+  eliges a cuál. Se va con su tasa, su fecha y su nota, y con **Deshacer**
+  vuelve a su sitio
+- Las devoluciones: al pulsar el concepto, al lado de la nota, con **↩
+  Devuelto** apuntas que te han devuelto ese gasto (la compra que llevas a la
+  tienda, la fianza del piso). Sale en verde y en negativo, y resta del total,
+  del día, de su categoría y del presupuesto. Va al cambio de aquel día pero sin
+  la comisión, que el banco no la devuelve. Si fue en efectivo, vuelve a la cartera
+- Pegar el correo de la reserva: copias el de Booking, Airbnb o el hotel y lo
+  pegas en el popup (fuera de los campos o en un concepto). Saca el nombre, el
+  total, las noches y la fecha de entrada. Si dice que se paga en el
+  alojamiento, abre **⏳ Pendiente** relleno, con la fecha; si ya está pagada,
+  deja el gasto listo con sus noches. No apunta nada solo: lo confirmas tú
+- Lo pagado aparte: el vuelo, el hotel reservado meses antes o el seguro. Al
+  pulsar el concepto, con el 📌 de la tira de días lo sacas del día a día: sale
+  arriba, en "Pagado aparte", y cuenta en el total, en las categorías y en el
+  presupuesto, pero no en la media al día, en lo de hoy, en la corona ni en
+  hasta cuándo te llega el presupuesto. En el resumen va en su propia línea
+- El hotel por noches: si apuntas algo de alojamiento sale una fila con las
+  noches, y con 5 se apunta un gasto por noche desde ese día ("1/5 · Hotel"),
+  para que el día que pagas no parezca el más caro del viaje. Lo mismo, por días, con
+  lo que se paga una vez y dura: el coche de alquiler, el abono del metro, el
+  forfait o la eSIM ("Alquiler de coche" de 7 días sale a "38,80 EUR/día")
+- Las conversiones y los gastos se bajan en CSV con el botón **CSV** de cada
+  panel, listos para abrir en Excel o en Google Sheets: en español van con
+  punto y coma y "12,50", en inglés con coma y "12.50", y las tildes no se rompen.
+  Los gastos llevan una columna con la comisión de cada uno. En la lista de
+  viajes, **CSV** baja los de todos juntos, con el viaje en la primera columna
+- Rosco de categorías delante de las pastillas del viaje: cada una con su color, se abre en abanico al abrir el panel o si cambia el reparto, y al filtrar se queda encendida solo la tuya
+- Al apuntar un gasto su icono hace su escena: el taxi llega con rayas de velocidad, la comida humea, la cama suelta zetas, la entrada tira confeti, la bolsa cae y levanta polvo, y las demás hacen una onda. Solo el recién apuntado, no al editar; sin nada si pides menos movimiento
+- La galería de tiques, con el botón del tique arriba de los gastos (sale con el número de fotos): todas las del viaje en miniatura, como fotos sueltas, con su concepto, su importe y su día, las de empresa con 💼. Pulsando una se abre en grande y al cerrarla vuelves a la galería. Si algún gasto de empresa no tiene la suya, te lo dice arriba
+- El tique del día: en la cabecera de cada día de los gastos, al pasar, sale un papelito; pulsándolo, sus gastos salen por la ranura como el recibo de una caja, con lo de allí, el total, la nota y la carita de ese día. Se copia como imagen o se descarga. Con Ctrl+K "tique" sale el del último día
+- Cómo fue el día: delante del nombre de cada día, al pasar, sale una carita; pulsándola va de 😄 a 😐, a 😩 y a nada. Con dos distintas, el resumen para WhatsApp dice lo que gastaste al día según cómo lo pasaste ("😄 60,00 EUR · 😩 12,00 EUR al día") y cada día lleva la suya. También salen en el diario
+- El resumen antes de mandarlo: al pasar por el botón de copiar el resumen sale tal cual lo verá el otro en WhatsApp, en su burbuja verde, con las negritas puestas, la hora y los dos checks, que se ponen azules al copiarlo
+- Semanas plegables en los viajes de más de una semana: la lista va por semanas del viaje ("Semana 3 · 2 dic – 8 dic"), con su total y siete barritas, una por día. Al abrir solo está desplegada la de ahora; pulsando una se abre en cascada. Buscando o filtrando no se pliega nada, y si vas a un día desde el calendario, su semana se abre sola
+- Con el viaje sin gastos, en vez de la cartera sale una maleta que se dibuja sola (la etiqueta cae y se balancea, le pegan una pegatina) y debajo tres ejemplos: **Café**, **Metro** y **Museo**. Pulsar uno lo pone de concepto con su categoría
+
+## Los viajes
+
+- Varios viajes, cada uno con sus gastos y su presupuesto: pulsando el nombre
+  del viaje, arriba del panel, cambias de uno a otro, ves cuánto llevas en
+  cada uno y empiezas otro ("Japón", "Lisboa"). Si no le pones nombre, coge
+  el país de la divisa de arriba, con su bandera ("🇯🇵 Japón"). Se les cambia el nombre con el
+  lápiz, y para borrar uno hay que darle dos veces. Con el botón de las dos
+  hojas, al lado del +, empiezas uno como el que tienes abierto, con su
+  presupuesto y la gente pero sin gastos, para la escapada que repites: empieza
+  hoy y dura lo mismo. Se ordenan arrastrándolos por el nombre (o con `Alt` y las flechas). Hasta ocho. Lo que tenías
+  apuntado antes de esto pasa al primero, sin perder nada
+- Archivar los viajes acabados, para que no cuenten en los ocho: al darle a
+  la ✕ de uno, al lado de **Borrar** sale la caja para archivarlo. Abajo, en
+  **Archivados**, siguen con sus gastos y su media al día para compararlos, y
+  se puede abrir su tarjeta, sacarlos (vuelven a la lista y se abren) o
+  borrarlos. Caben cuarenta, y van en el CSV de todos y en la copia de seguridad
+- Aviso para archivar al volver: el día de vuelta, a partir de las seis de la tarde (o hasta dos días después), una notificación te propone archivar el viaje con lo que gastaste ("🧳 ¿Archivas Japón? Ya estás de vuelta: 2 gastos, 42,50 EUR"). Con su botón **Archivar** se archiva sin abrir nada, y en la siguiente hay un **Deshacer**. Con un solo viaje no sale, que ese no se puede archivar
+- Comparar los viajes: en esa misma lista, debajo de cada uno, lo que gastaste
+  de media al día y en qué se fue más ("110,00/día · 🏨 80 %"), con una barrita
+  medida contra el que más gasta al día. El más caro y el más barato llevan su
+  marca. Va por días y no por el total, que una semana en Japón siempre suma
+  más que un finde en Lisboa. En los archivados, además, lo que te saldría hoy
+  lo mismo que gastaste, con el cambio de hoy ("Hoy, un 12 % más barato (−114
+  EUR)"). Solo cuenta la divisa, no lo que hayan subido los precios allí. Y
+  debajo, lo que te habrías ahorrado comprando la divisa el mejor día del mes
+  antes de salir ("Cambiando el 22 sept: 12 EUR menos (4 %)"), o "Cambiaste
+  bien" si ese mes no estuvo mejor. Sin la comisión, que esa la pagas igual
+- Contra tu viaje anterior al mismo día: de viaje, debajo del total sale cómo vas comparado con lo que llevabas en el último viaje a esas alturas ("−25 % vs. Lisboa"), con dos barritas; pasando el ratón, las dos cifras. Sin lo pagado aparte y desde el segundo día
+- Lo mismo en cada viaje: debajo de los archivados, **☕ Lo mismo en cada
+  viaje** pone lado a lado lo que has comprado en más de uno (el café, el
+  metro, la cerveza), con lo que te costó en cada sitio, del más barato al más
+  caro, y cuántas veces más ("×3,7"). Va con lo normal de cada viaje y no con
+  la media, que un "café" de cuatro no te suba el de Lisboa. Los cinco que
+  salen en más viajes
+- Dos viajes cara a cara: en la lista de viajes, **🆚 Dos viajes cara a cara** enfrenta dos, los que elijas, categoría por categoría y siempre al día, con las barras saliendo del centro. Abajo, el resumen: "En Lisboa gastaste un 45 % menos al día, sobre todo en 🏨 Alojamiento (−50,00)". Cuentan también los archivados, pero no lo pagado aparte
+- Cada viaje con su color (dorado, azul, coral, turquesa, lila o rosa): el panel
+  de los gastos se tiñe del suyo, así sabes de un vistazo en cuál apuntas. Se
+  cambia pulsando el puntito de delante del nombre, y el nuevo coge uno libre
+- ¿Más caro que quedarte en casa? Debajo de la media, con **🏠 ¿Y en casa?**
+  pones lo que gastas al mes en casa sin el alquiler ni las facturas (que esos
+  los pagas igual), y te dice cuánto más o menos te cuesta cada día del viaje
+  ("🏠 +30,43/día vs. casa"). Va con la media, que ya no cuenta el vuelo ni lo
+  pagado aparte. Por debajo de un 5 % es "Como en casa"
+- Lo que hay que hacer antes de salir: con el día de salida puesto, al lado de
+  la curva sale una maleta con lo que llevas hecho ("🧳 2/8"). Dentro, lo de
+  allí sacado de los `cd`: el visado o el ESTA, la tarjeta sanitaria o el
+  seguro, la eSIM, el adaptador si tu enchufe no entra, el voltaje, el permiso
+  de conducir, el efectivo y los teléfonos de emergencia. Y si allí hay tres
+  horas o más de diferencia, el jet lag: hacia dónde mover el sueño las tres
+  noches de antes y cuántos días tardarás en hacerte ("Jet lag de +8 h…"). Solo lo que pide
+  hacer algo, y lo vas marcando. El destino lo saca del primer tramo, de los
+  gastos o, si aún no hay nada, de la divisa de arriba. Debajo metes lo tuyo
+  ("cargador, gafas" son dos), que también cuenta, y si duplicas el viaje se
+  viene sin marcar
+- Los tramos se ven como una línea de metro: cada sitio es una parada, el tren está en la de hoy y lo que falta por recorrer va con la vía a trazos
+- El enchufe de allí, dibujado en la maleta: tu clavija prueba a entrar en el suyo, cada uno con sus patas de verdad, y entra o rebota. Al marcar el adaptador, sale en medio y ya encaja
+- Un tope al día para cada tramo, que en Kioto no se gasta lo mismo que en el pueblo: en **📍 Tramos**, pulsando el "/día" de uno pones lo que quieres gastar allí. Sale "65,00 de 60/día" con una raya debajo, verde, dorada pasado el 80 % y roja si te pasas, y arriba el del tramo de ahora con el mismo color
+- Lista de compras: con **🛍️ Compras**, debajo del total, apuntas lo que quieres comprar allí con su precio. Cada una dice lo que te cuesta a la tasa de hoy y si llega al tax free ("🧾 Tax free: hasta 6,27 EUR", o "800 JPY más y hay tax free"); con **Comprado** pasa a gasto de compras
+- Notas del viaje: con **📝 Notas**, debajo del total, una libreta con rayas para la dirección del hotel, la reserva o el wifi. Cada línea se copia con un clic, y con "Wifi: sakura2026" se copia solo la clave. Si pones también la red, "Wifi: Sakura_Guest / sakura2026", al lado sale un botón con un QR: lo lees con el móvil y te ofrece conectarte
+- Notas que se abren: una línea con un enlace lleva un botón que lo abre en una pestaña, y una dirección ("Hotel: Calle Mayor 3, Kioto"), una chincheta que la busca en Google Maps. Solo sale de tu navegador cuando la pulsas
+- Tramos dentro del viaje (Tokio, Kioto, Osaka): con **📍 Tramos**, debajo
+  del total, pones dónde estás desde qué día. Cada tramo dura hasta que
+  empieza el siguiente, así los gastos caen solos en el suyo por la fecha.
+  Sale lo de cada uno, sus días y lo que gastas al día allí, con 🔥 en el
+  más caro, y en la lista una marca en el día que empieza cada uno. Arriba
+  se queda el de ahora ("📍 Kioto · 46,67/día"). Lo pagado aparte no cuenta,
+  que el vuelo no es de ninguna ciudad. Cada tramo puede llevar su divisa
+  (Viena en euros, Budapest en forintos): el día que llegas, al abrir, la pone
+  arriba sola ("🇭🇺 HUF para Budapest"). Una vez por tramo, así que si luego
+  cambias tú la divisa, se queda la tuya
+- Al acabar un viaje sin pasarte del presupuesto, la primera vez que abres sus
+  gastos sale confeti y lo que te ha sobrado
+- El viaje al calendario: en la lista de viajes, el botón del calendario
+  baja un `.ics` con las fechas del viaje, cada tramo ("📍 Kioto", del día que
+  empieza al antes del siguiente) y lo pendiente el día que toca pagarlo, con
+  un aviso a las nueve ("💳 Pagar Hotel Kioto · 72.000 JPY"). Todo de día
+  entero, que la hora del vuelo no la sé. Lo abres y tu calendario lo añade;
+  si lo importas otra vez, se actualiza en vez de duplicarse. Solo sale si el
+  viaje tiene algo con fecha
+- Lo que te das al año para viajar: en la lista de viajes, encima del pie, **🎯 ¿Cuánto te das para viajar en 2026?**. Con el tope puesto, "2026: 1.240 de 2.500 EUR · quedan 540", con una barra de lo gastado, a rayas lo que falta de los viajes con presupuesto que tienes por delante y una raya de dónde irías yendo parejo. Cuenta los archivados, va en la copia y, vacío, se quita
+- Al aterrizar en otro país, si el ordenador cambia solo de hora, te avisa:
+  "¿Estás en Japón? 🇯🇵", y pulsando pone JPY → tu divisa. Una vez por cambio
+  de zona; de vuelta en casa o con el par ya puesto no dice nada. Lo mira al
+  abrir Chrome y cada hora
+- Si estás de viaje y a las nueve de la noche no has apuntado nada, te lo
+  recuerda con una notificación, una vez al día. Pulsándola se abren los gastos
+  de ese viaje. Con clic derecho en el icono lo pasas a las ocho o a las diez,
+  o lo quitas
+- "Hoy no he gastado nada": la notificación de las nueve trae **🧘 Nada, hoy no he gastado**, y ese día ya no sale a rayas como un olvido (con **Deshacer** en la siguiente). En la lista, pulsando el hueco de "3 días sin gastos" los marcas igual: se queda liso y en verde
+- Tu semana de viaje: en los viajes con fechas, cada siete días (y no el último,
+  que tiene su resumen) a esa misma hora te llega lo de la semana: "300,00 EUR
+  en 7 días, 42,86 al día", dónde se fue más ("🍽️ Comida, un 67 %") y, desde la
+  segunda, si vas por encima o por debajo de la anterior. Se quita con el
+  recordatorio
+- El cajón, en la lista de viajes: los billetes que te sobraron de todos los viajes, por divisa, con lo que valen hoy y el total en el botón ("🪙 El cajón · ≈ 149,71 EUR"). El viaje que estás haciendo no cuenta, que eso aún es la cartera. Pulsando una, pone ese par con esa cantidad
+
+## La gente y las cuentas
+
+- Cuántos sois: debajo del total, con el − y el +, y te dice lo que sale por
+  cabeza. Va también en el resumen para WhatsApp ("Entre 3: 40,00 EUR cada uno")
+- Quién ha pagado: siendo varios, al lado de tarjeta/efectivo sale un botón
+  con tu inicial; pulsándolo apuntas el gasto a otro. Y pulsando lo de cada
+  uno se abren las cuentas: lo que ha puesto cada cual, con sus nombres, y
+  quién le debe a quién ("Ana te debe 32,75 EUR"), con los mínimos pagos para
+  quedar en paz. Arriba de esos pagos, a quién le toca la próxima ("🍻 La próxima la paga Luis"), el que más por debajo va de lo suyo, y pulsándolo el siguiente gasto va a su nombre: así las cuentas se cuadran solas. Si un gasto no es de todos (el museo de Ana y tuyo), al
+  pulsar su concepto sale la fila **Entre** con las caras: quitas a los que no
+  entran, te dice lo que sale cada uno y en la lista se queda "👥 Solo Ana y
+  tú". Las cuentas lo reparten solo entre ellos. Y si no todos cuentan lo
+  mismo (la pareja, el niño), con la balanza ⚖ de esa fila pulsas su cara y
+  cuenta ×2, ×3 o ×½ ("👥 Ana ×2, Luis y tú"). Entonces el por cabeza de
+  arriba pasa a ser lo tuyo ("tú 70,00"), en las cuentas sale lo que le toca
+  a cada uno debajo de lo que puso, y en el resumen para WhatsApp, lo de
+  cada uno con su nombre. Cuando alguien te lo da, le pulsas **Pagado** y deja de
+  contar ("✓ Ana te pagó 32,75 EUR"), con lo que lleváis pagado y lo que
+  queda debajo. Si luego cambia un gasto, sale solo la diferencia, y con la ✕
+  lo desmarcas. Si alguien más ha pagado algo, va también en el resumen.
+  Para cobrarle por privado, el 💬 de al lado de **Pagado** copia un mensaje
+  solo para esa persona: lo que le toca, lo que puso ella, los gastos de solo
+  algunos en los que entraba y lo que ya te dio ("💸 *Me debes 30,00 EUR*").
+  Debajo, en **Cómo te pagan**, pones tu enlace o tu Bizum y va al final del
+  mensaje; si es un `paypal.me`, con el importe ya puesto (`paypal.me/tu/30EUR`).
+  Y si lo que has puesto es un enlace, al lado del 💬 sale un botón con su QR:
+  lo enseñas, lo escanean con el móvil y te pagan en la mesa. Y al día siguiente de volver, si aún
+  queda algo, te salta una notificación ("Luis te debe 40,00 EUR · Ana te debe 10,00 EUR"), que es
+  cuando se olvida cobrar; pulsándola se abren las cuentas con los **Pagado** latiendo. Solo con
+  fecha de vuelta, si alguien más pagó algo, y una vez por viaje
+- Las deudas dibujadas: encima de la lista de pagos, los que deben a la izquierda y los que cobran a la derecha, con una flecha de cada uno a quien le paga, más gruesa cuanto más es, y monedas que van cayendo por ella. Pasando por una deuda de la lista se enciende la suya. Con más de diez caras no sale
+- Pagos a medias: si solo te ha dado una parte, con el **½** de al lado de **Pagado** pones cuánto ("20" de 32,75). Se queda con su sello de **A cuenta**, la deuda baja a lo que falta y una raya dice cuánto lleva
+- Un gasto pagado entre dos: al pulsar el concepto, en **Pagó** tocas las caras de los que pusieron dinero y cuánto cada uno ("Pagaron Ana 5.000 y tú 3.000 JPY"). El último se queda con el resto, y las cuentas y el efectivo cuentan solo lo de cada cual. Sirve también para cambiar quién lo pagó
+- Parejas: en las cuentas, en **Pagan juntos** pulsas dos caras y al saldar cuentan como uno ("Ana y Luis te deben 40,00 EUR"), con menos pagos. Vale también para ti ("Luis os debe"), y pulsando la pareja se separa
+- Al pulsar **Pagado**, un sello de tinta torcido cae sobre la deuda y la fila acusa el golpe; las saldadas se quedan con su sello "PAGADO".
+- Cuándo estuvo cada uno: en las cuentas, al lado de cada nombre hay un calendario con **Llega** y **Se va**. Lo que es de todos se reparte solo entre los que estaban ese día: si Ana llega el 13, la cena del 11 no la paga. Lo que repartiste a mano ("solo Ana y tú") se queda como lo pusiste. Cuenta también en el por cabeza, en lo de al día de cada uno, en el resumen para WhatsApp y en los avisos de deudas
+- El bote: en las cuentas, pones cuánto echa cada uno (o **Todos**, "50 cada uno") y el tarro se llena. Con el botón de quién paga, después del último sale 🫙: ese gasto sale del bote. El tarro se vacía según gastáis, y lo que sobra se reparte solo en las cuentas ("🫙 Del bote le tocan 20,00 EUR a Ana"); si se acaba, dice cuánto tiene que poner cada uno
+- El resumen del viaje para mandarlo: el bocadillo que hay al lado de **CSV**
+  copia el total, lo más caro, el día que más, si el finde gastáis más que entre
+  semana ("un 50 % más al día"), lo que más se repite ("🍽️ Café: 12 veces,
+  38,40 EUR"), lo que se ha llevado el banco, en
+  qué se ha ido, lo de cada día y cómo va el presupuesto,
+  con negritas y emojis para que en WhatsApp se lea bien
+- Y al móvil, con el cuadradito de al lado: el mismo resumen en un código QR,
+  para leerlo con la cámara y copiarlo o mandarlo desde ahí. El QR está hecho a
+  mano, sin librerías (modo byte en UTF-8, corrección M). Si el viaje es muy
+  largo, va sin la lista de días, que con todos los módulos saldrían
+  demasiado pequeños para la cámara
+- Dividir la cuenta, en el tique que hay al lado de la cartera: con lo que
+  pone la cuenta arriba, eliges la propina (sin, 5, 10, 15, 18, 20, 25 % o la que quieras)
+  y entre cuántos sois, y te dice lo que paga cada uno, en esa divisa y en la
+  tuya. Se redondea hacia arriba al céntimo, para que en la mesa no falte nada.
+  Puedes cambiar la cantidad con el panel abierto, y la propina y la gente se
+  quedan guardadas. Debajo de la propina sale la que se suele dejar allí
+  ("🇺🇸 Allí se suele dejar un 18 %"), y pulsándola se pone. Más abajo, con
+  qué billetes lo pagas justo ("20 + 10 + 5 + 2,20") y, si no llevas suelto,
+  con qué puedes pagar y cuánto te devuelven ("Pagas con 50: te devuelven
+  12,80"), y debajo, con qué te debería llegar esa vuelta ("10 + 2,80 en
+  monedas"), para contarla en la mano. Arriba, con **+ 19,02 EUR**, apuntas tu parte en los gastos del
+  viaje, propina incluida, y se queda en verde para que no la metas dos veces
+- Y si cada uno pidió lo suyo, con **Lo suyo** en la misma cuenta: pones lo de cada uno ("12+4,50") y lo que queda (el pan, el vino) va a partes iguales, con la propina en proporción ("Tú 27,50 · Ana 33,00 · Luis 5,50")
+
+## El dinero: presupuesto, efectivo y comisiones
+
+- La devolución del IVA (tax free): con compras en Japón, Suiza, Noruega,
+  Corea, Singapur, Tailandia, Australia, Turquía, Islandia o los países de la
+  UE sin euro, debajo del total sale lo que te pueden devolver ("🧾 9,07 de tax
+  free"). Cuenta solo las compras que llegan al mínimo de allí por tique, y
+  pasando el ratón te dice cuántas son y cuántas se quedan cerca. Si vives en la
+  UE, dentro de la UE no te lo devuelven, así que esos no los cuenta. Y el
+  penúltimo día del viaje (o el último, si ese no abriste Chrome) te salta una
+  notificación para que no se te olvide en el aeropuerto: "En Japón tienes 2
+  compras con tax free, unos 18,00 EUR. Lleva los tiques y el pasaporte…".
+  Solo con fecha de vuelta en el presupuesto, y una vez por viaje
+- Las propinas del viaje, debajo del tax free: "🫴 12,57 en propinas". Suma tu parte de propina de las cuentas que apuntas desde dividir la cuenta y los gastos que se llaman propina o tip; en el title, cuántas son y qué parte de lo gastado.
+- El viaje en trabajo, al lado de las propinas: con lo que ganas a la hora puesto (en la burbuja de la comisión), lo que llevas gastado son "⏳ ≈ 8 días de trabajo". Solo si el sueldo va en la divisa del total, y cuando apuntas algo la arena vuelve a caer
+- Los días de vacaciones que te cuesta: con la vuelta puesta, "🌅 3 días de vacaciones", los de entre semana que no son festivo en casa. Con el euro y el navegador en `es-ES` cuenta también los nacionales de España (Reyes, Viernes Santo, 12 de octubre, 6 y 8 de diciembre); los de cada comunidad no. Pasando el ratón, cuántos son de finde y qué festivos pillas
+- La huella del vuelo, debajo de las propinas: "✈ ≈ 2,2 t CO₂", lo que supone ir y volver en turista de tu ciudad a la del viaje (con la zona horaria del ordenador sabe si vives en Madrid o en Lisboa). Pasando el ratón, las ciudades y los km; pulsándola, el avión vuelve a cruzar y el CO₂ sube mientras vuela. Por debajo de 400 km no sale, que eso es tren
+- La nube del viaje, debajo de la huella: si las fechas del viaje caen en la época de lluvias o de tifones de allí, una nubecilla que llueve ("Tifones", con un rayo de vez en cuando si es tormenta). Pasando el ratón, lo de `cd temporada`. Cuando vuelves del viaje se quita
+- A cuánto te ha salido el cambio en el viaje: debajo de las comisiones,
+  "⇄ Cambio: 162,9 JPY", lo que te ha dado cada euro de media con la comisión
+  dentro. Pasando el ratón, a cuánto te saldría hoy ("un 6 % más barato"), y
+  va también en el resumen para WhatsApp
+- El efectivo que te queda: pulsando la línea verde apuntas lo que sacas del
+  cajero ("20k" son veinte mil) y los gastos en efectivo lo van descontando, en
+  yenes y no en euros, que es lo que llevas en la cartera. Arriba pone "Quedan
+  3.000 JPY", en dorado si te queda menos de una quinta parte y en rojo si has
+  pagado más de lo sacado. Al lado, un relojito de arena con hasta cuándo te
+  dura a lo que pagas en efectivo esta semana ("⌛ jue", en rojo si es hoy o
+  mañana, y "✓" si te llega hasta el final del viaje). Si al sacarlo pones también lo que te ha cobrado el
+  banco ("20k" que te costaron 120 EUR), lo que pagues en efectivo va a ese
+  cambio y no al del BCE, y al lado te dice cuánto se ha quedado ("+6,1 %").
+  Eso cuenta en las comisiones, y si el cajero te sale más caro que la
+  tarjeta, en vez de lo ahorrado sale en rojo lo que has perdido. Cada viaje con el suyo. Con presupuesto, te dice
+  también cuánto sacar para lo que queda ("Saca 24.000 JPY para los 3 días que
+  quedan"): lo que te toca al día, por la parte que sueles pagar en efectivo,
+  menos lo que llevas, y redondeado a lo que da un cajero. Pulsándolo se pone.
+  El último día y a la vuelta te dice lo que te sobra y lo que vale en tu
+  divisa ("Te sobran 3.000 JPY ≈ 16,92"), para gastarlo o cambiarlo. O
+  para el siguiente: en otro viaje con la misma divisa, la línea verde te
+  dice "Tienes 3.000 JPY de 🇯🇵 Japón", y con **🧳 Ponerme los 3.000 JPY**
+  pasan a este, con lo que te costaron, y en el otro dejan de contar. Si los
+  quitas de cualquiera de los dos, vuelven a donde estaban
+- Contar la cartera: en el efectivo, con **🧮 Contar**, pulsas cada billete que llevas (con el − o el botón derecho lo quitas) y pones lo suelto en monedas. Te dice si cuadra con lo apuntado, si faltan ("Faltan 1.000 JPY: algo pagaste sin apuntarlo", y con **+ Apuntarlo** va como gasto en efectivo) o si sobran
+- Lo que puedes sacar gratis este mes: en el mismo panel del efectivo le dices
+  cuánto deja sacar sin comisión la tarjeta que tienes elegida (Revolut, 200
+  EUR al mes) y te dice "te quedan 50,00 EUR de 200,00 EUR", sumando lo que has
+  sacado con ella este mes en todos los viajes, archivados también. Mientras
+  escribes lo que vas a sacar, si te pasas te dice cuánto ("Con esto te pasas
+  64,38 EUR del gratis"). Cada tarjeta con el suyo, y con varias, cada retirada
+  dice con cuál fue. Lo que pasa de un viaje a otro no cuenta. Si tu banco no
+  empieza a contar el día 1 sino otro (el de cuando abriste la cuenta), se lo
+  pones al lado y cuenta desde ahí ("desde el 12 nov"); con el 31, en los meses
+  cortos vale el último día
+- Un presupuesto para el viaje: le dices cuánto quieres gastar, qué día sales y
+  hasta qué día (si aún no has salido, lo de al día se reparte entre los días del viaje),
+  y una barra te enseña lo que llevas (verde, dorada pasado el 80 %, roja si te
+  pasas) y cuánto te queda al día, también en la divisa de allí ("🇯🇵 ≈ 8.600
+  JPY/día"), que es la de los precios que ves. Antes de apuntar un gasto, sale a rayas en
+  la barra lo que se llevaría y cuántos días de presupuesto son ("≈ 0,6 días"). Al lado, en qué
+  día del viaje vas ("Día 3/7"), y una marca en la barra con lo que llevarías
+  gastado hoy yendo parejo: si la pasas, vas rápido. Detrás de lo gastado, una
+  sombra hasta donde llegarás al acabar el viaje a este ritmo, en rojo si te vas a
+  pasar, y pasando el ratón, cuánto ("acabarás gastando unos 735 EUR: te pasarás
+  35"). Las noches de hotel ya apuntadas cuentan una vez, no dos. Cuando un gasto te lleva
+  al 80 % o te pasas, te salta una notificación, y la barra da un latido con
+  un brillo dorado. Arriba, una llamita con los días seguidos que llevas
+  gastando lo que toca o menos ("🔥 3"), y un aro que se va cerrando con lo que
+  llevas hoy contra lo que te toca hoy. Antes de salir, en vez del día del
+  viaje, cuántos faltan ("✈ 12 días"), y debajo de la barra cuánto apartar cada semana
+  hasta salir para llegar con el presupuesto ("🐷 Aparta 150 EUR a la semana"),
+  sin contar lo que ya has pagado, como el vuelo. Con menos de una semana, lo
+  que falta de una vez. Y debajo, si el cambio se ha movido desde el día que
+  pusiste el presupuesto, lo que eso te da o te quita allí ("💱 +13.258 JPY
+  desde el 24 oct", en verde, o en rojo si es menos). Por debajo de medio punto
+  no sale, y al cambiar el importe o las fechas cuenta desde el primer día. Si no sabes cuánto poner, mira tus otros viajes y te lo
+  propone ("💡 Sueles gastar 100 al día: 7 días, 700 EUR"), y pulsándolo se pone.
+  Si sabe adónde vas, lo ajusta a lo que cuestan las cosas allí y en cada viaje
+  que hiciste: con 60 al día en Tailandia, para Suiza te propone unos 234 ("💡 En
+  🇨🇭 Suiza, unos 234 al día: 7 días, 1.600 EUR"). Sale de la paridad del FMI y
+  de la tasa a la que te salió cada viaje
+- Para qué te da lo que vas a ahorrar: si a tu ritmo te va a sobrar, debajo de la barra del presupuesto sale en días de viaje ("🌴 Te da para 3 días más"), con el hotel dentro y sin el vuelo
+- Cómo va el gasto día a día: con la curva que hay al lado de la barra del
+  presupuesto se abre un gráfico con lo que llevas gastado, la línea de ir
+  parejo hasta el último día y, a puntos, adónde llegas a este ritmo (en rojo
+  si te pasas). Pasando el ratón, o con las flechas, cada día te dice lo que
+  llevabas y lo que tocaba. Debajo, desde cuándo vas por encima ("Desde el 5
+  nov vas por encima de lo justo: 80,00 EUR de más") o cuánto margen te queda
+- Un tope por categoría, en el mismo sitio que el presupuesto: debajo de las
+  fechas pones lo máximo para comida, ocio… (los que quieras, vacío es sin
+  tope). En las pastillas de las categorías sale una rayita con lo que llevas
+  de él, verde, dorada pasado el 80 % y roja si te pasas, y pasando el ratón,
+  cuánto te queda ("85,00 de 100,00: te quedan 15,00 EUR")
+- Aviso al pasarte de un tope: el gasto que te pasa del de comida (u otro) te salta en una notificación ("Japón · Te has pasado en 🍽️ Comida · 110,00 EUR de los 100,00 EUR que te diste"). Una vez por tope, y si lo subes y te vuelves a pasar, otra. Pulsándola se abren los gastos de esa categoría
+- Y si no sabes qué tope poner, en cada campo sale de pista lo que te tocaría repartiendo el presupuesto como en tus otros viajes ("≈ 420"), y con **💡 Topes como sueles repartir** se ponen en los que tengas vacíos
+- La comisión de tu banco: pones el % que te cobra la tarjeta (0, 1, 2, 3 o el
+  que quieras) y al lado del resultado sale lo que pagarías de verdad. También
+  va sumada en la chuleta y en las otras divisas. Se queda guardada para la
+  próxima vez. Si llevas varias tarjetas (hasta cuatro), las apuntas en esa misma
+  burbuja con su comisión ("Revolut 0 %", "BBVA 3 %"): el botón de tarjeta/efectivo
+  va pasando por ellas, con la inicial de la que llevas, y si tienes una más barata
+  te lo dice antes de apuntar ("💳 Con Revolut te ahorras 1,70 EUR"), y pulsándolo
+  se pone
+- Lo de cada tarjeta: pulsando la línea roja de las comisiones, lo que has pagado con cada una en el viaje y lo que se ha quedado el banco ("BBVA · 154,50 EUR · 4,50 al banco"), con el efectivo y su cajero aparte y una barra partida por colores. Si tienes una más barata, cuánto te habrías ahorrado con ella en todo, y pulsándolo la pones
+- El impuesto de venta, en la misma burbuja que la comisión: en Estados Unidos
+  y Canadá la etiqueta va sin él, así que pones el tuyo (5, 8, 10 % o el 8,875
+  de Nueva York) y la pastilla te da lo que pasa por caja, con la comisión
+  encima
+- Cuántos cafés son: en esa misma burbuja pones lo que te cuesta un café en
+  casa, y al lado de la cifra sale "☕ ≈ 30". Para hacerse a la idea
+- Y cuánto trabajo es: pones lo que ganas a la hora y sale "⏳ 7 h", en
+  minutos si es poco y en días de 8 horas si es mucho. Con los cafés puestos
+  también, se turnan en el mismo sitio
+- Dónde sale más barato, en la balanza que hay al lado del tique: con el precio
+  de allí puesto arriba, escribes lo que cuesta aquí y te dice dónde te ahorras
+  y cuánto ("Allí te ahorras 255,20 EUR, un 22 %"). La balanza baja hacia el
+  lado caro. Lo de allí lleva tu comisión y tu impuesto, y por debajo de un 1 %
+  lo da por igual
+- Qué tamaño sale más barato, en la misma balanza, con **Tamaños** arriba: pones
+  el precio y el tamaño de los dos ("500 g" a 3,20 y "1 kg" a 5,90) y te dice
+  lo que sale el kilo, el litro o la unidad de cada uno, también en tu divisa, y
+  cuál gana ("El de 1 kg sale un 8 % más barato"). Vale con packs ("6 x 330
+  ml") y con onzas y libras. Se queda en el modo que lo dejes
+
+## Los recuerdos: tarjetas, pasaporte y diario
+
+- **🛂 Pasaporte**, en la lista de viajes: una página con un sello por cada país en el que has pagado algo, del color del viaje, que caen uno detrás de otro; pulsar uno abre la tarjeta de ese viaje. Encima, el mapa del mundo en puntitos, donde se encienden los sitios en los que has pagado; pulsar uno te lleva a su sello. Debajo, ocho logros ("Cinco países", "En el presupuesto", "En pandilla"…) que salen de lo que ya tienes apuntado: los que faltan, en gris con lo que llevas ("3 de 5"), y los ganados desde la última vez caen como un sello con la cinta de "¡Nuevo!"
+- El pasaporte en una imagen para compartir: el mapa con tus sitios encendidos y los sellos sobre una hoja (los veinte últimos, si tienes más). Se descarga o se copia, sin importes
+- Sello nuevo: el primer gasto en una divisa en la que nunca habías pagado estampa un sello encima de la lista ("Sello nuevo en tu pasaporte: Corea del Sur"); pulsándolo, el pasaporte se abre en ese sello, que brilla al caer
+- La tarjeta del viaje: en la lista de viajes, al lado de duplicar, el botón
+  del cuadro abre el viaje en una imagen para mandarla al grupo: el total, lo
+  de cada día, lo más caro, el día que más, en qué se fue, si sobró
+  presupuesto y el cambio medio, con el color del viaje. Con tramos, también por dónde fuiste ("Tokio 30/día --- 🔥 Kioto 85/día --- Osaka 40/día"), con el más caro al día relleno; con cuatro o más, solo ese lleva la cifra. Se descarga en JPG o
+  se copia para pegarla directamente en el chat
+- Tal día como hoy: si un día como este de otro año estabas de viaje, encima del pie sale una polaroid que se revela ("Hace un año, en 🇯🇵 Japón · «Playa en Kamakura» · 129,00 EUR en 2 gastos"). Pulsándola se abre la tarjeta de ese viaje, y con la ✕ no vuelve hasta mañana
+- Tu año viajando: abajo del todo en la lista de viajes, **✨ Mi 2026** abre
+  el año entero en una imagen como la del viaje: cuántos viajes, los días
+  fuera (sin contar dos veces los que se solapan), el total, lo de media al
+  día, dónde gastaste más y menos al día, lo más caro y las banderas de las
+  divisas por orden de llegada. Cuenta también los archivados, y si tienes
+  más de un año, arriba eliges cuál
+- En «Mi año», debajo de la postal, el año en cuadritos como el de GitHub: cada día teñido por lo que gastaste (sin vuelos ni lo fijo), los días de viaje sin gastos con borde y el más caro con halo. Solo en la página, no en la imagen
+- El diario del viaje, con el botón del libro en la lista de viajes (o Ctrl+K "diario"): una página como un cuaderno, con cada día numerado, su nota escrita a mano, lo que gastaste a la hora que fue, las fotos de los tiques pegadas y el total del día. El tramo sale el día que llegas, los días con nota y sin gastos también, y lo pagado aparte va al final. Para imprimirlo o guardarlo en PDF
+- La tarjeta del viaje y la del año se pueden sacar en **Historia** (9:16, 1080 × 1920) además de en **Postal** (4:5): lo mismo, centrado, con aire arriba y abajo para que no lo tapen las barras de Instagram. La vista se estira al cambiar, y el archivo sale con "-historia" en el nombre
+- Y como **Embarque**, la tarjeta de embarque del viaje, como la del móvil: de tu divisa a la de allí en grande ("EUR ✈ JPY"), la salida, la vuelta, los días, los gastos, lo de al día y la categoría que más se llevó como clase, y bajo el troquel la tarifa, que es el total, con su código de barras. El mismo viaje lleva siempre el mismo código. Solo en la del viaje, no en la del año
+- Revivir el viaje: en la tarjeta del viaje, con **▶ Revivir** pasan los días uno a uno sobre la postal, cada uno con lo que gastaste y su nota o lo más caro, mientras el total sube hasta el del viaje. Solo en la página: la imagen sale igual
+- Tu año contra el anterior: en la tarjeta del año, debajo de los cuadritos, los días fuera, lo gastado y lo que salió al día, con la barra del año pasado y la de este enfrentadas y lo que ha cambiado ("▲ 12 %"). El dinero solo si los dos años van en la misma divisa
+
+## Las suscripciones
+
+- Las suscripciones que pagas en otra divisa, en la pestaña de las flechas en
+  círculo (o con `7`): Netflix en dólares, iCloud en libras al año. Te dice lo
+  que te cuestan en la tuya al mes y al año, y cuánto te han subido o bajado
+  solo por el cambio desde que te diste de alta ("▼ 2,2 %"), con el cambio de
+  ese día. Tu divisa es la de tus gastos de viaje, o la de tu idioma si aún
+  no tienes. Si pones otra vez una con el mismo nombre, le cambias el precio.
+  Hasta doce, y van en la copia de seguridad. Cada una dice cuándo te cobra
+  ("15 dic", o "Mañana" en dorado), que es cada mes o cada año el día que
+  pusiste de alta, con una raya debajo que se llena según se acerca. Y el día
+  antes, a partir de las nueve, te salta una notificación con lo que será en la
+  tuya al cambio de hoy ("Mañana te cobra Netflix: 15,49 USD ≈ 14,14 EUR")
+- Lo que llevas pagado: pasando por una suscripción, su cifra gira y dice lo que te ha costado desde el alta ("Σ 376 EUR"), y en el rótulo, cuántos cobros y en su divisa. Al cambio de hoy, y sin contar la prueba gratis
+- Cada suscripción lleva su ficha, con su letra y su color, para encontrarla de un vistazo
+- Cambiar una suscripción: pulsando su nombre se abre el formulario ya relleno, con el precio elegido. Si no tocas el día ni la divisa, sigue comparándose con el cambio de cuando te diste de alta
+- Las compartidas (Spotify familiar, YouTube entre cuatro): en el formulario, el botón de las dos caras dice entre cuántos la pagáis (con Shift, hacia atrás). La ficha lleva el número, y al mes, al año, lo que sube por el cambio y lo pagado cuentan solo tu parte. El aviso de la víspera sigue diciendo lo que te cobran entero
+- Los cobros al calendario: con el calendario de al lado del **+** de las suscripciones bajas un `.ics` con cada una repitiéndose su día (del 29 en adelante, el último que tenga el mes) y un aviso la víspera a las nueve. Las pausadas no van, y si lo importas otra vez se actualiza
+- El mes de cobros: encima de las suscripciones, una tira del 1 al 31 con un punto por cobro (en verde los que ya pasaron, con un número si coinciden varios) y lo que falta ("quedan 23,40 EUR"). Pulsando un punto, la lista va a esa
+- Pausar una suscripción, con el ⏸ de su fila: se queda al final de la lista, rayada, pero no cuenta en los totales ni en el mes de cobros y no te avisa de nada. Con ▶ vuelve como estaba
+- Las de al año, un mes antes: a 30 días de que se renueve una anual te salta "🔁 Dropbox se renueva en 30 días · El 16 de enero te cobra otro año: 119,88 USD ≈ 107,89 EUR. Si ya no la usas, es el momento de cancelarla". Una vez por renovación, y la víspera avisa del cobro como siempre
+- Las pruebas gratis: al apuntar una suscripción, con el 🎁 dices hasta cuándo es gratis. La fila va envuelta en lila con el día que acaba ("🎁 4 ene", en coral los tres últimos días), el primer cobro es ese día y te avisa tres días antes y la víspera: "🎁 En 3 días acaba la prueba de Disney+ · Si no la cancelas, te cobra 13,99 USD ≈ 12,59 EUR"
+- Si una suscripción te sube por el cambio: el día que pasa de un 5 % más cara que al darte de alta, te salta una notificación ("📈 Netflix te sale un 15,2 % más cara · … Al año, 22,30 EUR más"). Una vez cada vez que lo pasa; pulsándola se abre la pestaña con esa latiendo
+- ¿Compensa el plan anual?: en el formulario de una suscripción, con la balanza pones el precio del otro plan y te dice cuánto ahorras al año y desde cuántos meses sale a cuenta ("Al año ahorras 20,88 USD (un 17 %). Compensa si la vas a tener 10 meses o más"). Solo mira: no se guarda
+
+## Tus datos: copias e importar
+
 - Tus preferencias en todos tus ordenadores, con tu cuenta de Chrome: la
   comisión del banco, el impuesto, los cafés y el sueldo, cómo sueles pagar,
   las divisas de la otra pestaña, los pares fijados, el idioma y el
@@ -807,9 +808,6 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   mismo archivo ("🧾 Con 2 fotos de tiques"). Como la extensión se carga a
   mano, si borras la carpeta lo perderías todo. Si hace un mes de la última y hay gastos nuevos, el escudo se enciende y, pasando el ratón, dice cuántos se perderían ("Última copia hace 34 días · 12 gastos sin guardar")
 - La copia con contraseña, con el candado de al lado de **Descargar la copia**: el archivo sale cifrado (AES-256, con lo que ya trae el navegador) y al restaurarlo te la pide. No se guarda en ningún sitio, así que si la olvidas no se puede abrir
-- ¿Compensa el plan anual?: en el formulario de una suscripción, con la balanza pones el precio del otro plan y te dice cuánto ahorras al año y desde cuántos meses sale a cuenta ("Al año ahorras 20,88 USD (un 17 %). Compensa si la vas a tener 10 meses o más"). Solo mira: no se guarda
-- Revivir el viaje: en la tarjeta del viaje, con **▶ Revivir** pasan los días uno a uno sobre la postal, cada uno con lo que gastaste y su nota o lo más caro, mientras el total sube hasta el del viaje. Solo en la página: la imagen sale igual
-- Tu año contra el anterior: en la tarjeta del año, debajo de los cuadritos, los días fuera, lo gastado y lo que salió al día, con la barra del año pasado y la de este enfrentadas y lo que ha cambiado ("▲ 12 %"). El dinero solo si los dos años van en la misma divisa
 - Copias automáticas: una al día dentro de Chrome, las siete últimas. En la página de la copia de seguridad sale cada una con lo que cambiaría ("2 gastos más que ahora"); con **Ver** y **Restaurar** vuelves a ella, y lo que tenías se queda en **Antes de volver** por si te arrepientes. Van sin las fotos de los tiques
 - Los gastos del banco, en esa misma página: sueltas el CSV de movimientos de
   tu banco (BBVA, Santander, CaixaBank, ING… el que da los importes en euros)
@@ -837,7 +835,48 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   nombre y no se repite lo que ya tienes, aunque el archivo vaya y vuelva. Si
   algo coincide en día e importe, sale desmarcado por si es la misma cena. Los
   de otra divisa se quedan fuera, y se puede deshacer
+
+## Cómo se usa y cómo se ve
+
+- Las pistas de los botones, en un rótulo de cristal a juego en vez del recuadro gris de Chrome: sale encima (o debajo, si arriba no cabe) con una flecha al botón, y pasando de uno a otro ya no hay que esperar. Con `Tab` también salen
+- Los desplegables pequeños (comparar con, la divisa del tramo y de la suscripción, mover un gasto a otro viaje) con su lista de cristal en vez de la gris de Chrome. En las de divisas puedes escribir para filtrar, también por el nombre ("yen"), y van con flechas, `Enter` y `Esc`
+- Las fechas, con un calendario de cristal en vez del gris de Chrome: de lunes a domingo, con hoy marcado y los días que no valen tachados. En el presupuesto eliges la ida y luego la vuelta sin cerrarlo, y el viaje se estira hasta donde pasas el ratón. Con las flechas, `RePág`/`AvPág` para cambiar de mes y `Esc`
+- Color de acento: latón (el de siempre), cobre o plata, en el menú del icono (Tema) o con Ctrl+K "color". Se funde al cambiar, va en la copia y a tus otros ordenadores; con alto contraste manda su paleta
+- Modo compacto: las filas de gastos e historial más bajas y juntas (caben un par más sin desplazar). En el menú del icono (Tema) o con Ctrl+K "compacto"; va en la copia y a tus otros ordenadores
+- En diciembre y hasta Reyes, la primera vez que abres el popup cada día caen unos copos, y los que dan con el borde de la cantidad se quedan posados un rato antes de fundirse. No tapan ningún clic, y con "reducir movimiento" no salen
+- En primavera, pétalos de cerezo: del 20 de marzo a final de abril, la primera vez que abres el popup cada día caen unos pétalos rosas que dan vueltas y se posan en las tarjetas, como la nieve en diciembre. Tampoco tapan ningún clic, y con "reducir movimiento" no salen
+- En otoño, hojas de arce: del 1 de octubre al 20 de noviembre, la primera vez que abres el popup cada día caen unas cuantas, rojas, naranjas y doradas, y alguna se queda un rato encima de las tarjetas. Tampoco tapan ningún clic, y con "reducir movimiento" no salen
+- En Nochevieja y Año Nuevo, en vez de nieve, fuegos artificiales: la primera vez que abres el popup ese día suben seis cohetes de los colores de los viajes, revientan en chispas que caen y sale "¡Feliz 2027!". Tampoco tapan ningún clic, y con "reducir movimiento" no salen
+- Se abre con `Ctrl+Shift+U` (en Mac, `Cmd+Shift+U`). Con clic derecho en el
+  icono → **Gastos del viaje**, se abre directamente en los gastos, y desde cualquier pestaña, con `Alt+Shift+G` (`⌥⇧G`)
+- Un buscador de funciones, con `Ctrl+K` (`Cmd+K` en Mac) o la lupa del pie:
+  escribes "presupuesto", "tax free", "netflix" o "excel" y te lleva ahí, con
+  las flechas y Enter. Busca por el principio de las palabras, sin tildes y
+  en los dos idiomas, y al lado de cada una sale su atajo, si tiene. Lo que
+  no se puede hacer ahora no sale: sin gastos no hay CSV que bajar. También
+  se le pregunta a los gastos del viaje: "taxis en Kioto", "comida ayer" o
+  "cuánto en efectivo hoy", y arriba del todo sale "🔎 3 gastos: 40,00 EUR".
+  Entiende el tramo por su nombre, hoy y ayer, tarjeta o efectivo, y el
+  plural ("taxis" encuentra el "Taxi"). Con Enter abre los gastos con la lupa
+  puesta
+- Atajos dentro del popup: `S` da la vuelta al par, `I` a la tasa de arriba, `C` copia, `T` copia la tasa ("1 EUR = 1,1253 USD"; con Shift, al revés), `Y` copia el resultado con su símbolo ("42,79 $"; con Shift, la frase: "38,90 € = 42,79 $"), `D` y `A` abren
+  los desplegables, `G` los gastos, `U` apunta la cantidad en ellos (con Shift, en efectivo), `/` busca en ellos, `E` cambia entre tarjeta y efectivo, `V` abre la lista de viajes, `N` empieza uno nuevo, `P` dividir la cuenta, `B` la balanza, `R` las últimas conversiones, `O` el modo discreto, `M` cambia el periodo del gráfico, `X` baja los gastos en CSV (con Shift, los de todos los viajes), `W` copia el resumen del viaje para WhatsApp, `J` copia el total del viaje ("Japón: 40,46 EUR en 3 días"; con Shift, lo de hoy: "Japón, hoy: 42,00 EUR en 3 gastos"), `Q` el último gasto ("Cena · 27,60 EUR (4.500,00 JPY)"; con Shift, el más caro del viaje), `K` la chuleta (con Shift, la imprime), `L` las otras divisas, `F` fija el par que tienes puesto, `Z` (o `Cmd+Z`, `Ctrl+Z`) deshace lo último que
+  has quitado de los gastos y del `1` al `6` cambian de pestaña, y el `0` pone la cantidad en 1, para ver la tasa. Si estás escribiendo en
+  un campo, con `Alt` delante (`⌥` en Mac). En la cantidad, `↑` y `↓` suben o
+  bajan 1, y con Shift, 10. La rueda del ratón hace lo mismo, con el cursor puesto en ella. Con
+  Alt, por diez o entre diez: de 50 a 500. Y `Esc` la vacía; con ella vacía, otro `Esc` cierra el popup Con `?` salen todos
+- La ayuda de los atajos (`?`) empieza con un teclado dibujado: las teclas que hacen algo, en latón, se encienden una detrás de otra. Pasando por una, o pulsándola de verdad, se hunde, dice qué hace (y con Shift) y se marca su fila en la lista, sin hacerlo. El teclado se queda arriba al bajar por la lista
+- En el panel lateral de Chrome, con el botón que hay al lado del nombre: se
+  queda abierto mientras miras otras pestañas, para ir apuntando gastos o
+  comparando precios sin que se cierre a cada clic. Ocupa el alto entero, así
+  que la cartera enseña más gastos, y lo que apuntes desde la barra (`cd + 20
+  taxi`) o la copia de seguridad aparece en él sin tener que cerrarlo
+- Tiene modo claro y oscuro, según cómo tengas el sistema
+- En español o en inglés, según el idioma de Chrome o el que elijas con clic
+  derecho en el icono → **Idioma**. En inglés los números van a la inglesa
+  (1,084.70), pero si escribes "12,50" también lo entiende
 - Si algo falla te dice qué ha pasado, no se queda en blanco
+## Lo que pide
 
 Pide lo justo: guardar tus preferencias, hablar con la API de las tasas, una
 alarma para refrescar el icono y mirar los avisos cada hora, mandar las
