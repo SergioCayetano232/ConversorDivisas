@@ -17,6 +17,12 @@ const el = {
   calorRejilla: document.getElementById("calor-rejilla"),
   calorResumen: document.getElementById("calor-resumen"),
   revivir: document.getElementById("revivir"),
+  contra: document.getElementById("contra"),
+  contraTitulo: document.getElementById("contra-titulo"),
+  contraAnterior: document.getElementById("contra-anterior"),
+  contraEste: document.getElementById("contra-este"),
+  contraFilas: document.getElementById("contra-filas"),
+  contraNota: document.getElementById("contra-nota"),
   revivirTexto: document.getElementById("revivir-texto"),
 };
 
@@ -295,6 +301,55 @@ function pintarCalor(anio) {
   }));
 }
 
+// El año contra el anterior: cada cosa con dos barras que salen del centro,
+// la de antes hacia la izquierda y la de ahora hacia la derecha.
+function pintarContra(anio) {
+  const c = anioContraAnterior(viajesDelAnio, anio);
+  el.contra.hidden = !c;
+  if (!c) return;
+  el.contraTitulo.textContent = tr("contraAnio.titulo", { anterior: c.anterior });
+  el.contraAnterior.textContent = c.anterior;
+  el.contraEste.textContent = c.anio;
+  const valor = (f, n) => (f.que === "dias" ? numeros({ maximumFractionDigits: 0 }).format(n) : dinero(n, c.to));
+  const pct = (n) => numeros({ style: "percent", maximumFractionDigits: 0 }).format(n);
+  el.contraFilas.replaceChildren(...c.filas.map((f, i) => {
+    const fila = document.createElement("li");
+    fila.className = "contra-anio__fila";
+    fila.style.setProperty("--i", i);
+    const mayor = Math.max(f.este, f.antes) || 1;
+    const lado = (clase, n) => {
+      const barra = document.createElement("span");
+      barra.className = `contra-anio__barra ${clase}`;
+      barra.style.setProperty("--parte", n / mayor);
+      const relleno = document.createElement("i");
+      relleno.className = "contra-anio__relleno";
+      barra.append(relleno);
+      const cifra = document.createElement("span");
+      cifra.className = "contra-anio__cifra";
+      cifra.textContent = valor(f, n);
+      barra.append(cifra);
+      return barra;
+    };
+    const centro = document.createElement("span");
+    centro.className = "contra-anio__que";
+    const nombre = document.createElement("span");
+    nombre.textContent = tr(`contraAnio.${f.que}`);
+    centro.append(nombre);
+    if (f.cambio !== null) {
+      const cambio = document.createElement("span");
+      cambio.className = "contra-anio__cambio";
+      cambio.dataset.sentido = Math.abs(f.cambio) < 0.005 ? "" : f.cambio > 0 ? "sube" : "baja";
+      cambio.textContent = Math.abs(f.cambio) < 0.005 ? "=" : `${f.cambio > 0 ? "▲" : "▼"} ${pct(Math.abs(f.cambio))}`;
+      centro.append(cambio);
+    }
+    fila.setAttribute("aria-label", tr("contraAnio.fila", { que: tr(`contraAnio.${f.que}`), antes: valor(f, f.antes), este: valor(f, f.este), anterior: c.anterior, anio: c.anio }));
+    fila.append(lado("is-antes", f.antes), centro, lado("is-este", f.este));
+    return fila;
+  }));
+  el.contraNota.hidden = c.filas.length > 1;
+  el.contraNota.textContent = tr("contraAnio.otraDivisa", { anterior: c.anterior });
+}
+
 // Cambiar de año sin recargar: la página nueva se pintaría primero vacía,
 // porque los datos llegan de chrome.storage, y la postal parpadearía. Así la
 // vieja se va de lado y la nueva entra del otro, y la URL cambia igual.
@@ -309,6 +364,7 @@ function ponerAnio(anio) {
   pintarPostal(piezas);
   pintarAnios(aniosConGastos(viajesDelAnio), anio);
   pintarCalor(anio);
+  pintarContra(anio);
 }
 
 function onElegirAnio(event) {
@@ -906,7 +962,10 @@ async function init() {
   el.formato.querySelector('[data-formato="embarque"]').hidden = !piezas.embarque;
   el.formato.classList.toggle("is-dos", !piezas.embarque);
   pintarPostal(piezas);
-  if (anio !== null) pintarCalor(anio);
+  if (anio !== null) {
+    pintarCalor(anio);
+    pintarContra(anio);
+  }
   ponerFormato(new URLSearchParams(location.search).get("formato"), false);
   el.formato.addEventListener("click", onFormato);
   el.formato.addEventListener("keydown", onFormatoTecla);

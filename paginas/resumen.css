@@ -664,6 +664,140 @@
   }
 }
 
+/* Tu año contra el anterior: dos barras que salen del centro, la de antes
+   en gris hacia la izquierda y la de ahora en dorado hacia la derecha. */
+.contra-anio__cabeza,
+.contra-anio__fila {
+  display: grid;
+  grid-template-columns: 1fr minmax(84px, auto) 1fr;
+  align-items: center;
+  gap: 10px;
+}
+
+.contra-anio__cabeza {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--tenue);
+}
+
+.contra-anio__cabeza span:first-child {
+  grid-column: 1;
+  text-align: right;
+}
+
+.contra-anio__cabeza span:last-child {
+  grid-column: 3;
+  color: var(--dorado);
+}
+
+.contra-anio__filas {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  list-style: none;
+}
+
+/* La cifra va fuera, al final de la barra: dentro no cabe cuando es corta. */
+.contra-anio__barra {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 22px;
+  min-width: 0;
+}
+
+.contra-anio__barra.is-antes {
+  flex-direction: row-reverse;
+}
+
+.contra-anio__relleno {
+  flex: 0 0 calc(var(--parte) * (100% - 80px));
+  min-width: 3px;
+  height: 100%;
+  border-radius: 6px;
+  animation: contra-crece 700ms var(--muelle) backwards;
+  animation-delay: calc(var(--i, 0) * 90ms + 120ms);
+}
+
+.is-antes .contra-anio__relleno {
+  background: var(--borde-fuerte);
+  transform-origin: right;
+}
+
+.is-este .contra-anio__relleno {
+  background: linear-gradient(90deg, var(--dorado-tenue), var(--dorado));
+  box-shadow: 0 0 14px var(--dorado-halo);
+  transform-origin: left;
+}
+
+/* En el móvil, el nombre encima y las dos barras debajo, a lo ancho. */
+@media (max-width: 520px) {
+  .contra-anio__cabeza,
+  .contra-anio__fila {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 4px;
+  }
+
+  .contra-anio__cabeza span:last-child {
+    grid-column: 2;
+  }
+
+  .contra-anio__que {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+}
+
+@keyframes contra-crece {
+  from { transform: scaleX(0); }
+}
+
+.contra-anio__cifra {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--tenue);
+}
+
+.is-este .contra-anio__cifra {
+  font-weight: 600;
+  color: var(--texto);
+}
+
+.contra-anio__que {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.contra-anio__cambio {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--tenue);
+}
+
+.contra-anio__cambio[data-sentido="sube"] {
+  color: var(--dorado);
+}
+
+.contra-anio__nota {
+  font-size: 12px;
+  color: var(--tenue);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contra-anio__relleno {
+    animation: none;
+  }
+}
+
 /* Revivir: la raya de arriba avanza con los días y la fecha entra de lado. */
 .revivir svg path {
   fill: currentColor;

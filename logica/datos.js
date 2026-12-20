@@ -556,6 +556,23 @@ function datosAnio(lista, anio) {
   };
 }
 
+// Tu año contra el anterior: días fuera, lo gastado y lo de cada día. El dinero
+// solo si los dos años van en la misma divisa, que si no no se pueden comparar.
+function anioContraAnterior(lista, anio) {
+  const este = datosAnio(lista, anio);
+  const antes = datosAnio(lista, anio - 1);
+  if (!este || !antes) return null;
+  const filas = [{ que: "dias", este: este.dias, antes: antes.dias }];
+  if (este.total.to === antes.total.to) {
+    filas.push({ que: "gasto", este: este.total.total, antes: antes.total.total });
+    if (este.media && antes.media) filas.push({ que: "media", este: este.media.valor, antes: antes.media.valor });
+  }
+  return {
+    anio, anterior: anio - 1, to: este.total.to,
+    filas: filas.map((f) => ({ ...f, cambio: f.antes > 0 ? f.este / f.antes - 1 : null })),
+  };
+}
+
 // Lo que te das al año para viajar. Cuenta lo gastado ese año en todos los
 // viajes (archivados también) y, aparte, lo que aún te queda por gastar de los
 // que tienes por delante con presupuesto: si no, en enero parece que sobra todo.

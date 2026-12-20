@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { aniosConGastos, datosAnio } = require("../logica.js");
+const { aniosConGastos, datosAnio, anioContraAnterior } = require("../logica.js");
 
 const el = (a, m, d) => new Date(a, m - 1, d, 12).getTime();
 let n = 0;
@@ -70,4 +70,21 @@ test("lo pagado aparte cuenta en el total, pero no en lo más caro ni en la medi
 test("un año sin gastos no tiene tarjeta", () => {
   assert.equal(datosAnio([japon], 2024), null);
   assert.equal(datosAnio([], 2026), null);
+});
+
+test("el año contra el anterior: días, dinero y al día", () => {
+  const este = viaje("e", "Roma", [gasto("EUR", 200, el(2026, 5, 1)), gasto("EUR", 100, el(2026, 5, 4))]);
+  const antes = viaje("a", "Oporto", [gasto("EUR", 100, el(2025, 3, 1)), gasto("EUR", 100, el(2025, 3, 2))]);
+  const c = anioContraAnterior([este, antes], 2026);
+  assert.deepEqual([c.anio, c.anterior, c.to], [2026, 2025, "EUR"]);
+  assert.deepEqual(c.filas.map((f) => [f.que, f.antes, f.este]), [["dias", 2, 4], ["gasto", 200, 300], ["media", 100, 75]]);
+  assert.deepEqual(c.filas.map((f) => Math.round(f.cambio * 100)), [100, 50, -25]);
+  assert.equal(anioContraAnterior([este], 2026), null, "sin el anterior no hay con qué");
+  assert.equal(anioContraAnterior([este, antes], 2027), null);
+});
+
+test("el año contra el anterior: en otra divisa, solo los días", () => {
+  const este = viaje("e", "Roma", [gasto("EUR", 200, el(2026, 5, 1))]);
+  const antes = viaje("a", "Nueva York", [gasto("USD", 100, el(2025, 3, 1), { to: "USD" })]);
+  assert.deepEqual(anioContraAnterior([este, antes], 2026).filas.map((f) => f.que), ["dias"]);
 });
