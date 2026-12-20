@@ -955,6 +955,26 @@ async function sugerirNota({ consulta }, sugerir, actual) {
   sugerir(r.filas.slice(1).map((l) => ({ content: `nota ${l.linea}`, description: `📝 ${escaparXml(l.linea)}` })));
 }
 
+async function sugerirSuscripciones(sugerir, actual) {
+  sugerir([]);
+  const { suscripciones } = await chrome.storage.local.get("suscripciones");
+  // Lo que vale 1 de la suya en la tuya: las tasas de la barra van al revés.
+  const tasas = {};
+  for (const to of new Set(leerSuscripciones(suscripciones).map((s) => s.to))) {
+    try {
+      tasas[to] = Object.fromEntries(Object.entries(await tasasDe(to)).map(([code, r]) => [code, 1 / r]));
+    } catch (error) {
+      console.warn("No se pudieron pedir las tasas de las suscripciones", error);
+    }
+  }
+  const r = resumenSuscripcionesBarra(suscripciones, tasas);
+  if (actual !== barraId) return;
+  const detalle = [...r.detalle, ...(leerSuscripciones(suscripciones).length ? [tr("barra.subsEnter")] : [])];
+  chrome.omnibox.setDefaultSuggestion({
+    description: `<match>${escaparXml(r.principal)}</match>${detalle.length ? ` <dim>${escaparXml(detalle.map((t) => `· ${t}`).join(" "))}</dim>` : ""}`,
+  });
+}
+
 async function sugerirBuscar({ consulta }, sugerir, actual) {
   const r = resumenBuscarBarra(await viajeDeLaBarra(), consulta);
   if (actual !== barraId || !r) return;
@@ -1035,6 +1055,7 @@ async function sugerirEnBarra(texto, sugerir) {
   if (esDeudasBarra(texto)) return sugerirDeudas(sugerir, actual);
   const nota = leerNotaBarra(texto);
   if (nota) return sugerirNota(nota, sugerir, actual);
+  if (esSuscripcionesBarra(texto)) return sugerirSuscripciones(sugerir, actual);
   const conFecha = leerFechaBarra(texto, await leerPar(), await leerCasa());
   if (conFecha) return sugerirFecha(conFecha, sugerir, actual);
   const horaZona = leerHoraZona(texto);
@@ -2089,6 +2110,15 @@ async function abrirDesdeBarra(texto) {
     const r = resumenNotaBarra(await viajeDeLaBarra(), nota.consulta);
     if (r?.abrir) await chrome.tabs.create({ url: r.abrir.url });
     else await abrirConGastos("libreta");
+    return;
+  }
+  if (esSuscripcionesBarra(texto)) {
+    await chrome.storage.local.set({ vistaPanel: "suscripciones" });
+    try {
+      await chrome.action.openPopup();
+    } catch (error) {
+      console.warn("No se pudo abrir el popup", error);
+    }
     return;
   }
   const buscar = leerBuscarBarra(texto);

@@ -648,6 +648,29 @@ function cobrosDelMes(lista, tasas = {}, hoyIso = hoy()) {
   };
 }
 
+// "cd suscripciones": lo que pagas al mes en tu divisa y lo próximo que te cobran.
+const esSuscripcionesBarra = (texto) => /^\s*(suscripci[oó]n(es)?|subs?|subscriptions?)\s*$/i.test(String(texto ?? ""));
+
+function resumenSuscripcionesBarra(lista, tasas = {}, hoyIso = hoy()) {
+  const activas = enMarcha(lista);
+  if (!activas.length) return { principal: tr(leerSuscripciones(lista).length ? "barra.subsPausadas" : "barra.subsNada"), detalle: [] };
+  const dinero = (n) => numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+  const [total] = cuentaSuscripciones(activas, tasas).totales;
+  const principal = total
+    ? tr(total.n === 1 ? "barra.subsUna" : "barra.subs", { mes: `${dinero(total.alMes)} ${total.to}`, n: total.n })
+    : tr(activas.length === 1 ? "barra.subsSinTasaUna" : "barra.subsSinTasa", { n: activas.length });
+  // Las que cobran el mismo día, juntas; el importe solo si es una.
+  const cuando = activas.map((s) => ({ s, dia: proximoCobro(s, hoyIso) })).sort((a, b) => a.dia.localeCompare(b.dia));
+  const mismoDia = cuando.filter((c) => c.dia === cuando[0].dia);
+  const { s, dia } = cuando[0];
+  const cuandoEs = dia === hoyIso ? tr("dia.hoy") : dia === sumarDiasIso(hoyIso, 1) ? tr("dia.manana") : fechaCorta(dia, Number(hoyIso.slice(0, 4)));
+  const nombres = new Intl.ListFormat(localeActual(), { type: "conjunction" }).format(mismoDia.map((c) => c.s.nombre));
+  const proximo = mismoDia.length === 1 && s.prueba === dia
+    ? tr("barra.subsPrueba", { nombre: s.nombre, dia: cuandoEs.toLocaleLowerCase(localeActual()) })
+    : tr("barra.subsProximo", { nombres, dia: cuandoEs.toLocaleLowerCase(localeActual()), importe: mismoDia.length === 1 ? ` (${dinero(s.importe)} ${s.divisa})` : "" });
+  return { principal, detalle: [proximo, ...(total ? [tr("barra.subsAnio", { anio: `${dinero(total.alAnio)} ${total.to}` })] : [])] };
+}
+
 // Como lo pendiente, a las nueve. El día antes, para que no te pille; y si ese
 // día no abriste Chrome, el mismo día del cobro.
 const SUSCRIPCION_HORA = 9;

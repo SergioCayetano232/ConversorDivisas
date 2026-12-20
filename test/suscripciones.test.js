@@ -270,3 +270,33 @@ test("cada una con su letra y su color, y sin repetir hasta la séptima", () => 
   assert.equal(de("Netflix")[0].color, de("NETFLIX")[0].color);
   assert.equal(fichasSuscripciones([]).size, 0);
 });
+
+const { esSuscripcionesBarra, resumenSuscripcionesBarra } = require("../logica.js");
+
+test("cd suscripciones: lo del mes y el próximo cobro", () => {
+  require("../comun/textos.js").ponerIdioma("es");
+  for (const t of ["suscripciones", "Suscripción", "subs", "subscriptions"]) assert.ok(esSuscripcionesBarra(t), t);
+  assert.ok(!esSuscripcionesBarra("suscripciones netflix"));
+  const base = { divisa: "USD", to: "EUR", tasa: 0.9 };
+  const lista = [
+    { ...base, id: "n", nombre: "Netflix", importe: 15.49, periodo: "mes", alta: "2026-01-21" },
+    { ...base, id: "s", nombre: "Spotify", importe: 11.99, periodo: "mes", alta: "2026-03-21" },
+    { ...base, id: "i", nombre: "iCloud", importe: 120, periodo: "anio", alta: "2026-05-02", entre: 2 },
+    { ...base, id: "p", nombre: "Viejo", importe: 5, periodo: "mes", alta: "2026-01-01", pausada: true },
+  ];
+  const r = resumenSuscripcionesBarra(lista, { EUR: { USD: 0.9 } }, "2026-12-20");
+  // (15,49 + 11,99 + 60/12) × 0,9 = 29,23
+  assert.equal(r.principal, "🔁 29,23 EUR al mes en 3 suscripciones");
+  assert.deepEqual(r.detalle, ["Próximo cobro: Netflix y Spotify, mañana", "350,78 EUR al año"]);
+  assert.equal(resumenSuscripcionesBarra(lista.slice(2), { EUR: { USD: 0.9 } }, "2026-12-20").detalle[0], "Próximo cobro: iCloud, 2 may 2027 (120,00 USD)");
+});
+
+test("cd suscripciones: sin tasa, en prueba, en pausa o sin ninguna", () => {
+  require("../comun/textos.js").ponerIdioma("es");
+  const prueba = { id: "d", nombre: "Disney+", importe: 9.99, divisa: "USD", to: "EUR", tasa: 0.9, periodo: "mes", alta: "2026-12-01", prueba: "2026-12-20" };
+  const r = resumenSuscripcionesBarra([prueba], {}, "2026-12-20");
+  assert.equal(r.principal, "🔁 1 suscripción (sin conexión no sé cuánto en la tuya)");
+  assert.deepEqual(r.detalle, ["Acaba la prueba de Disney+, hoy"]);
+  assert.equal(resumenSuscripcionesBarra([{ ...prueba, pausada: true }]).principal, "Todas tus suscripciones están en pausa");
+  assert.equal(resumenSuscripcionesBarra([]).detalle.length, 0);
+});
