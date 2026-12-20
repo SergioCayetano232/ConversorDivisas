@@ -218,6 +218,8 @@ const el = {
   genteLista: document.getElementById("gente-lista"),
   gentePagos: document.getElementById("gente-pagos"),
   genteDeudas: document.getElementById("gente-deudas"),
+  parejas: document.getElementById("parejas"),
+  parejasCaras: document.getElementById("parejas-caras"),
   genteProxima: document.getElementById("gente-proxima"),
   genteProximaTexto: document.getElementById("gente-proxima-texto"),
   gastosTramo: document.getElementById("gastos-tramo"),
@@ -7730,7 +7732,8 @@ function nodoSvg(tipo, atributos = {}) {
 function pintarDeudas(cuentas, gente) {
   const svg = el.genteDeudas;
   const dibujo = dibujoDeudas(cuentas.pagos);
-  const cara = (quien) => (quien === BOTE ? "🫙" : inicialPersona(gente, quien));
+  const par = (quien) => cuentas.parejas?.find((p) => p[0] === quien);
+  const cara = (quien) => (quien === BOTE ? "🫙" : (par(quien) ?? [quien]).map((i) => inicialPersona(gente, i)).join(""));
   // Si no ha cambiado nada no lo rehago: las monedas volverían a empezar a cada tecla.
   const clave = dibujo ? JSON.stringify([cuentas.pagos, dibujo.nodos.map((n) => cara(n.quien))]) : "";
   // Un <svg> no tiene .hidden como los elementos HTML: va por el atributo.
@@ -7761,7 +7764,7 @@ function pintarDeudas(cuentas, gente) {
     return g;
   });
   const caras = dibujo.nodos.map((n, k) => {
-    const g = nodoSvg("g", { class: `deudas__cara${n.quien === BOTE ? " is-bote" : ""}`, transform: `translate(${n.x} ${n.y})`, style: `--k: ${k}` });
+    const g = nodoSvg("g", { class: `deudas__cara${n.quien === BOTE ? " is-bote" : par(n.quien) ? " is-pareja" : ""}`, transform: `translate(${n.x} ${n.y})`, style: `--k: ${k}` });
     if (n.quien !== BOTE) g.dataset.n = n.quien % 6;
     g.dataset.lado = n.lado;
     g.append(nodoSvg("circle", { r: DEUDAS_CARA }));
@@ -7814,10 +7817,76 @@ function onEstancia(i, fila) {
   pintarPersonas();
 }
 
+// La primera cara que pulsas espera a la segunda; al tenerlas, se juntan.
+let parejaPrimera = null;
+let parejasPintadas = "";
+
+function pintarParejas(nueva = null) {
+  const { personas, gente, parejas } = viajeActivo(viajes);
+  el.parejas.hidden = personas < 3;
+  if (el.parejas.hidden) return;
+  const juntas = parejasDe(parejas, personas);
+  if (parejaPrimera >= personas || juntas.some((p) => p.includes(parejaPrimera))) parejaPrimera = null;
+  // Al guardar se repinta todo: si es lo mismo no lo toco, que se perdería el foco.
+  const clave = JSON.stringify([idiomaActual(), personas, gente, juntas, parejaPrimera]);
+  if (clave === parejasPintadas) return;
+  parejasPintadas = clave;
+  const cara = (i) => {
+    const c = document.createElement("span");
+    c.className = "gastos__quien gastos__entre-cara";
+    c.dataset.n = i % 6;
+    c.textContent = inicialPersona(gente, i);
+    return c;
+  };
+  const boton = (clase, titulo, alPulsar, ...caras) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = clase;
+    b.title = titulo;
+    b.setAttribute("aria-label", titulo);
+    b.append(...caras);
+    b.addEventListener("click", alPulsar);
+    return b;
+  };
+  const pares = juntas.map((p) => {
+    const b = boton("parejas__par", tr("parejas.separar", { nombres: nombresJuntos(gente, p) }), () => cambiarParejas(separarPareja(parejas, p[0])), ...p.map(cara));
+    if (nueva?.includes(p[0])) b.classList.add("is-nueva");
+    return b;
+  });
+  const sueltos = [...Array(personas).keys()].filter((i) => !juntas.some((p) => p.includes(i))).map((i) => {
+    const nombre = nombrePersona(gente, i);
+    const titulo = parejaPrimera === null || parejaPrimera === i ? tr("parejas.elegir", { nombre }) : tr("parejas.con", { nombre: nombrePersona(gente, parejaPrimera), otro: nombre });
+    const b = boton("parejas__suelto", titulo, () => {
+      if (parejaPrimera !== null && parejaPrimera !== i) {
+        const par = [parejaPrimera, i];
+        return cambiarParejas(juntarPareja(parejas, ...par), par);
+      }
+      parejaPrimera = parejaPrimera === i ? null : i;
+      pintarParejas();
+      el.parejasCaras.querySelector(`[data-quien="${i}"]`)?.focus();
+    }, cara(i));
+    b.dataset.quien = i;
+    b.setAttribute("aria-pressed", String(parejaPrimera === i));
+    return b;
+  });
+  el.parejasCaras.classList.toggle("is-eligiendo", parejaPrimera !== null);
+  el.parejasCaras.replaceChildren(...pares, ...(sueltos.length > 1 ? sueltos : []));
+}
+
+function cambiarParejas(parejas, nueva = null) {
+  parejaPrimera = null;
+  viajes = cambiarViaje(viajes, viajes.activo, { parejas });
+  guardarViajes();
+  pintarParejas(nueva);
+  pintarCuentasGente();
+  el.parejasCaras.querySelector(nueva ? ".is-nueva" : "button")?.focus();
+}
+
 function pintarCuentasGente() {
-  const { personas, gente, saldados, bote, estancias } = viajeActivo(viajes);
-  const cuentas = cuentasViaje(gastos, personas, saldados, bote, estancias);
+  const { personas, gente, saldados, bote, estancias, parejas } = viajeActivo(viajes);
+  const cuentas = cuentasViaje(gastos, personas, saldados, bote, estancias, parejas);
   if (!cuentas) return cerrarGente();
+  pintarParejas();
   const consumo = consumoGente(gastos, personas, estancias);
   const limites = diasParaEstancias();
   const dinero = (n) => `${nf.format(n)} ${cuentas.to}`;
@@ -7905,7 +7974,7 @@ function pintarCuentasGente() {
       boton.addEventListener("click", () => onSaldar(pago, cuentas.to));
       // Solo a quien te debe a ti: lo que se deben entre ellos no lo cobras tú.
       if (pago.a === 0 && pago.de !== BOTE) {
-        const nombre = nombrePersona(gente, pago.de);
+        const nombre = pago.deJuntos ? nombresJuntos(gente, pago.deJuntos) : nombrePersona(gente, pago.de);
         const cobrar = document.createElement("button");
         cobrar.type = "button";
         cobrar.className = "gente__cobrar";
@@ -8073,8 +8142,8 @@ function pintarProxima(cuentas, gente) {
 }
 
 function onProxima() {
-  const { personas, saldados, bote, estancias } = viajeActivo(viajes);
-  const toca = quienPagaLaProxima(cuentasViaje(gastos, personas, saldados, bote, estancias));
+  const { personas, saldados, bote, estancias, parejas } = viajeActivo(viajes);
+  const toca = quienPagaLaProxima(cuentasViaje(gastos, personas, saldados, bote, estancias, parejas));
   if (!toca) return;
   pagadorNuevo = toca.i;
   cerrarGente();

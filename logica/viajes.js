@@ -140,11 +140,40 @@ function inicialPersona(gente, i) {
   return i === 0 ? tr("gente.tuInicial") : String(i + 1);
 }
 
+// Los que van a medias en todo: al saldar cuentan como uno y salen menos pagos.
+// De dos en dos, y nadie en dos parejas a la vez.
+function leerParejas(guardado) {
+  if (!Array.isArray(guardado)) return [];
+  const cogidos = new Set();
+  const buenas = [];
+  for (const par of guardado) {
+    if (!Array.isArray(par) || par.length !== 2) continue;
+    const [a, b] = [...par].sort((x, y) => x - y);
+    if (![a, b].every((i) => Number.isInteger(i) && i >= 0 && i < PERSONAS_MAX && !cogidos.has(i)) || a === b) continue;
+    cogidos.add(a).add(b);
+    buenas.push([a, b]);
+  }
+  return buenas;
+}
+
+// Siendo dos no hay parejas que valgan: no quedaría nadie a quien pagar.
+const parejasDe = (parejas, personas) => (leerPersonas(personas) < 3 ? [] : leerParejas(parejas).filter(([, b]) => b < leerPersonas(personas)));
+
+const juntarPareja = (parejas, a, b) => leerParejas([...leerParejas(parejas).filter((p) => !p.includes(a) && !p.includes(b)), [a, b]]);
+const separarPareja = (parejas, i) => leerParejas(parejas).filter((p) => !p.includes(i));
+
+// "Ana y Luis", y contigo, "Ana y tú".
+function nombresJuntos(gente, quienes) {
+  const nombres = quienes.filter((i) => i !== 0).map((i) => nombrePersona(gente, i));
+  if (quienes.includes(0)) nombres.push(tr("entre.tu"));
+  return new Intl.ListFormat(localeActual(), { type: "conjunction" }).format(nombres);
+}
+
 // Quién ha puesto cuánto y quién le debe a quién, en la divisa del total. Si
 // bajas la gente, lo que pagó alguien que ya no está cuenta como tuyo.
 // Todo en céntimos: la parte de cada uno sale de repartirCentimos y así lo que
 // se debe cuadra siempre con lo pagado, sin un céntimo de más ni de menos.
-function cuentasViaje(gastos, personas, saldados = [], bote = [], estancias = []) {
+function cuentasViaje(gastos, personas, saldados = [], bote = [], estancias = [], parejas = []) {
   const n = leerPersonas(personas);
   const principal = sumarPorDivisa(gastos)[0];
   if (!principal || n < 2) return null;
@@ -199,14 +228,23 @@ function cuentasViaje(gastos, personas, saldados = [], bote = [], estancias = []
 
   // El que más debe paga al que más tiene que cobrar, hasta que no quede nada:
   // salen como mucho n-1 pagos (n, con el bote).
-  const deben = saldo.map((s, i) => ({ i, s: -s })).filter((d) => d.s > 0).sort((a, b) => b.s - a.s);
-  const cobran = saldo.map((s, i) => ({ i, s })).filter((c) => c.s > 0).sort((a, b) => b.s - a.s);
+  // Las parejas, en un solo saldo: el de los dos va al primero.
+  const juntas = parejasDe(parejas, n);
+  const junto = [...saldo];
+  for (const [x, y] of juntas) {
+    junto[x] += junto[y];
+    junto[y] = 0;
+  }
+  const par = (i) => juntas.find((p) => p[0] === i);
+  const deben = junto.map((s, i) => ({ i, s: -s })).filter((d) => d.s > 0).sort((a, b) => b.s - a.s);
+  const cobran = junto.map((s, i) => ({ i, s })).filter((c) => c.s > 0).sort((a, b) => b.s - a.s);
   const pagos = [];
   let d = 0;
   let c = 0;
   while (d < deben.length && c < cobran.length) {
     const importe = Math.min(deben[d].s, cobran[c].s);
-    pagos.push({ de: quien(deben[d].i), a: quien(cobran[c].i), importe: importe / 100 });
+    const [deJuntos, aJuntos] = [par(deben[d].i), par(cobran[c].i)];
+    pagos.push({ de: quien(deben[d].i), a: quien(cobran[c].i), importe: importe / 100, ...(deJuntos ? { deJuntos } : {}), ...(aJuntos ? { aJuntos } : {}) });
     deben[d].s -= importe;
     cobran[c].s -= importe;
     if (deben[d].s === 0) d += 1;
@@ -217,6 +255,7 @@ function cuentasViaje(gastos, personas, saldados = [], bote = [], estancias = []
     gente: pagado.map((p, i) => ({ pagado: p / 100, parte: partes[i] / 100, saldo: saldo[i] / 100 })),
     pagos,
     saldados: hechos,
+    ...(juntas.length ? { parejas: juntas } : {}),
     devuelto: devuelto / 100,
     queda: pagos.reduce((suma, p) => suma + Math.round(p.importe * 100), 0) / 100,
     bote: hayBote ? { puesto: puesto / 100, gastado: delBote / 100, queda: (puesto - delBote) / 100 } : null,
@@ -275,9 +314,16 @@ const PROXIMA_MINIMO = 1;
 
 function quienPagaLaProxima(cuentas) {
   if (!cuentas) return null;
+  // En pareja cuenta lo de los dos: si uno va corto y el otro largo, no les toca.
+  const saldoDe = (k) => {
+    const par = cuentas.parejas?.find((p) => p.includes(k)) ?? [k];
+    return par.reduce((suma, j) => suma + Math.round(cuentas.gente[j].saldo * 100), 0) / 100;
+  };
   let i = 0;
-  cuentas.gente.forEach((p, k) => { if (p.saldo < cuentas.gente[i].saldo) i = k; });
-  const falta = -cuentas.gente[i].saldo;
+  cuentas.gente.forEach((p, k) => {
+    if (saldoDe(k) < saldoDe(i) || (saldoDe(k) === saldoDe(i) && p.saldo < cuentas.gente[i].saldo)) i = k;
+  });
+  const falta = -saldoDe(i);
   return falta < PROXIMA_MINIMO ? null : { i, falta };
 }
 
@@ -351,13 +397,20 @@ function fraseSaldado({ de, a, importe }, gente, to) {
 }
 
 // Contado desde ti, que eres quien lo lee: "Ana te debe", "le debes a Luis".
-function frasePago({ de, a, importe }, gente, to) {
+function frasePago({ de, a, importe, deJuntos, aJuntos }, gente, to) {
   const valor = `${numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(importe)} ${to}`;
   if (de === BOTE) return a === 0 ? tr("bote.teToca", { valor }) : tr("bote.leToca", { a: nombrePersona(gente, a), valor });
   if (a === BOTE) return de === 0 ? tr("bote.pones", { valor }) : tr("bote.pone", { de: nombrePersona(gente, de), valor });
-  if (a === 0) return tr("gente.teDebe", { de: nombrePersona(gente, de), valor });
-  if (de === 0) return tr("gente.lesDebes", { a: nombrePersona(gente, a), valor });
-  return tr("gente.debe", { de: nombrePersona(gente, de), a: nombrePersona(gente, a), valor });
+  const datos = {
+    de: deJuntos ? nombresJuntos(gente, deJuntos) : nombrePersona(gente, de),
+    a: aJuntos ? nombresJuntos(gente, aJuntos) : nombrePersona(gente, a),
+    valor,
+  };
+  if (a === 0) return tr(`gente.${aJuntos ? "os" : "te"}${deJuntos ? "Deben" : "Debe"}`, datos);
+  if (de === 0 && deJuntos) return tr(aJuntos ? "gente.lesDebeis" : "gente.leDebeis", datos);
+  if (de === 0) return tr(aJuntos ? "gente.lesDebesA" : "gente.lesDebes", datos);
+  if (aJuntos) return tr(deJuntos ? "gente.lesDeben" : "gente.lesDebe", datos);
+  return tr(deJuntos ? "gente.deben" : "gente.debe", datos);
 }
 
 // El mensaje para cobrarle a uno por privado, con lo justo para que lo pueda
@@ -394,15 +447,19 @@ function enlaceDePago(como, importe, divisa) {
   return /^[\w-]+(\.[\w-]+)+\/\S+$/.test(linea) ? `https://${linea}` : null;
 }
 
-function mensajeCobro({ nombre, gastos, personas, gente, saldados, bote, estancias, comoPagar }, quien) {
+function mensajeCobro({ nombre, gastos, personas, gente, saldados, bote, estancias, parejas, comoPagar }, quien) {
   const n = leerPersonas(personas);
-  const cuentas = cuentasViaje(gastos, n, saldados, bote, estancias);
+  const cuentas = cuentasViaje(gastos, n, saldados, bote, estancias, parejas);
   const pago = cuentas?.pagos.find((p) => p.de === quien && p.a === 0);
   if (!pago) return "";
   const { to } = cuentas;
   const nf = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const dinero = (v) => `${nf.format(v)} ${to}`;
-  const suyo = cuentas.gente[quien];
+  // A una pareja se le cobra junta: lo de los dos, sumado.
+  const ellos = pago.deJuntos ?? [quien];
+  const sumar = (que) => ellos.reduce((suma, i) => suma + Math.round(cuentas.gente[i][que] * 100), 0) / 100;
+  const suyo = { parte: sumar("parte"), pagado: sumar("pagado") };
+  const esSuyo = (i) => ellos.includes(i);
   const total = sumarPorDivisa(gastos)[0].total;
   const delPrincipal = gastos.filter((g) => g.to === to).sort((a, b) => a.cuando - b.cuando);
   const que = (g) => g.concepto || nombreCategoria(g.categoria);
@@ -413,35 +470,35 @@ function mensajeCobro({ nombre, gastos, personas, gente, saldados, bote, estanci
     return lineas.join(" · ");
   };
 
-  const igual = !delPrincipal.some((g) => esRepartoDesigual(g, n));
+  const igual = ellos.length === 1 && !delPrincipal.some((g) => esRepartoDesigual(g, n));
   const lineas = [
     `*🧳 ${nombre}*`,
-    tr(igual ? "cobro.toca" : "cobro.tocaDe", { nombre: nombrePersona(gente, quien), parte: `*${dinero(suyo.parte)}*`, total: dinero(total), n }),
+    tr(igual ? "cobro.toca" : "cobro.tocaDe", { nombre: ellos.length > 1 ? nombresJuntos(gente, ellos) : nombrePersona(gente, quien), parte: `*${dinero(suyo.parte)}*`, total: dinero(total), n }),
   ];
-  const conEl = delPrincipal.filter((g) => !partesDe(g, n) && entreDe(g, n)?.includes(quien));
+  const conEl = delPrincipal.filter((g) => !partesDe(g, n) && entreDe(g, n)?.some(esSuyo));
   if (conEl.length) {
     lineas.push(`👥 ${tr("cobro.algunos", { gastos: lista(conEl, (g) => tr("cobro.entre", { que: que(g), valor: nf.format(g.valor), n: entreDe(g, n).length })) })}`);
   }
-  const aPartes = delPrincipal.filter((g) => partesDe(g, n) && quienesEntran(g, n).includes(quien));
+  const aPartes = delPrincipal.filter((g) => partesDe(g, n) && quienesEntran(g, n).some(esSuyo));
   if (aPartes.length) {
     const cuantas = numeros({ maximumFractionDigits: 1 });
     lineas.push(`⚖️ ${tr("cobro.aPartes", { gastos: lista(aPartes, (g) => {
       const reparto = partesDe(g, n);
       const total = quienesEntran(g, n).reduce((suma, i) => suma + (reparto[i] ?? 1), 0);
-      return tr("cobro.parte", { que: que(g), valor: nf.format(g.valor), suyas: cuantas.format(reparto[quien] ?? 1), total: cuantas.format(total) });
+      return tr("cobro.parte", { que: que(g), valor: nf.format(g.valor), suyas: cuantas.format(quienesEntran(g, n).filter(esSuyo).reduce((suma, i) => suma + (reparto[i] ?? 1), 0)), total: cuantas.format(total) });
     }) })}`);
   }
-  const puso = delPrincipal.map((g) => ({ g, suyo: pagadoPor(g, n).find((p) => p.i === quien) })).filter((p) => p.suyo);
-  if (puso.length) lineas.push(`💳 ${tr("cobro.puso", { valor: dinero(suyo.pagado), gastos: lista(puso, (p) => `${que(p.g)} ${nf.format(p.suyo.centimos / 100)}`) })}`);
+  const puso = delPrincipal.map((g) => ({ g, suyos: pagadoPor(g, n).filter((p) => esSuyo(p.i)) })).filter((p) => p.suyos.length);
+  if (puso.length) lineas.push(`💳 ${tr("cobro.puso", { valor: dinero(suyo.pagado), gastos: lista(puso, (p) => `${que(p.g)} ${nf.format(p.suyos.reduce((suma, s) => suma + s.centimos, 0) / 100)}`) })}`);
   for (const s of cuentas.saldados) {
-    if (s.de === quien) lineas.push(`✓ ${s.a === 0 ? tr("cobro.meDiste", { valor: dinero(s.importe) }) : tr("cobro.leDiste", { valor: dinero(s.importe), a: nombrePersona(gente, s.a) })}`);
-    else if (s.a === quien) lineas.push(`✓ ${tr("cobro.teDio", { valor: dinero(s.importe), de: nombrePersona(gente, s.de) })}`);
+    if (esSuyo(s.de)) lineas.push(`✓ ${s.a === 0 ? tr("cobro.meDiste", { valor: dinero(s.importe) }) : tr("cobro.leDiste", { valor: dinero(s.importe), a: nombrePersona(gente, s.a) })}`);
+    else if (esSuyo(s.a)) lineas.push(`✓ ${tr("cobro.teDio", { valor: dinero(s.importe), de: nombrePersona(gente, s.de) })}`);
   }
   lineas.push(`💸 *${tr("cobro.meDebes", { valor: dinero(pago.importe) })}*`);
   const como = lineaDePago(comoPagar, pago.importe, to);
   if (como) lineas.push(`👉 ${como}`);
   for (const otro of cuentas.pagos) {
-    if (otro.de === quien && otro.a !== 0) lineas.push(tr("cobro.yA", { a: nombrePersona(gente, otro.a), valor: dinero(otro.importe) }));
+    if (otro.de === quien && otro.a !== 0) lineas.push(tr("cobro.yA", { a: otro.aJuntos ? nombresJuntos(gente, otro.aJuntos) : nombrePersona(gente, otro.a), valor: dinero(otro.importe) }));
   }
   return lineas.join("\n");
 }
@@ -662,6 +719,7 @@ const leerViaje = (v) => ({
   ...(leerSaldados(v.saldados).length ? { saldados: leerSaldados(v.saldados) } : {}),
   ...(leerBote(v.bote).length ? { bote: leerBote(v.bote) } : {}),
   ...(leerEstancias(v.estancias).length ? { estancias: leerEstancias(v.estancias) } : {}),
+  ...(leerParejas(v.parejas).length ? { parejas: leerParejas(v.parejas) } : {}),
   ...(leerLibreta(v.libreta) ? { libreta: leerLibreta(v.libreta) } : {}),
   ...(leerTramos(v.tramos).length ? { tramos: leerTramos(v.tramos) } : {}),
   ...(leerPendientes(v.pendientes).length ? { pendientes: leerPendientes(v.pendientes) } : {}),
@@ -749,6 +807,7 @@ function duplicarViaje(viajes, id, nuevoId, { nombre = "", hoyIso = hoy() } = {}
     presupuesto,
     personas: origen.personas,
     ...(origen.gente?.length ? { gente: origen.gente } : {}),
+    ...(origen.parejas?.length ? { parejas: origen.parejas } : {}),
     // La misma maleta, pero por hacer.
     ...(leerCosasMias(origen.cosasMias).length ? { cosasMias: leerCosasMias(origen.cosasMias).map((c) => ({ ...c, hecha: false })) } : {}),
   };
@@ -1370,7 +1429,7 @@ function indiceCafe(lista) {
 // Para pegarlo en WhatsApp: lo de entre asteriscos sale en negrita, y en
 // cualquier otro sitio se lee igual de bien. Los días van del primero al último,
 // que es como se cuenta un viaje.
-function resumenParaCompartir({ nombre, gastos, presupuesto, personas, gente, saldados, bote, estancias, notasDia, animosDia }, hoyIso = hoy(), { sinDias = false } = {}) {
+function resumenParaCompartir({ nombre, gastos, presupuesto, personas, gente, saldados, bote, estancias, parejas, notasDia, animosDia }, hoyIso = hoy(), { sinDias = false } = {}) {
   if (gastos.length === 0) return "";
   const dinero = (n, to) => `${numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)} ${to}`;
   const sumas = (totales) => totales.map(({ total, to }) => dinero(total, to)).join(" + ");
@@ -1394,7 +1453,7 @@ function resumenParaCompartir({ nombre, gastos, presupuesto, personas, gente, sa
       : tr("compartir.porPersona", datos));
   }
   if (hayOtrosPagadores(gastos, personas, bote)) {
-    const cuentas = cuentasViaje(gastos, personas, saldados, bote, estancias);
+    const cuentas = cuentasViaje(gastos, personas, saldados, bote, estancias, parejas);
     for (const pago of cuentas.pagos) lineas.push(`💸 ${frasePago(pago, gente, cuentas.to)}`);
     if (cuentas.pagos.length === 0) lineas.push(tr("gente.enPaz"));
   }

@@ -8726,6 +8726,104 @@ body::after {
   transition: background var(--fast) var(--ease), transform var(--fast) var(--ease-spring);
 }
 
+/* Quién paga con quién: dos caras que se pulsan y se quedan cogidas. */
+.parejas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+.parejas[hidden] {
+  display: none;
+}
+
+.parejas__titulo {
+  flex-shrink: 0;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.parejas__caras {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.parejas__caras > button {
+  display: inline-flex;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform var(--fast) var(--ease-spring);
+}
+
+.parejas__caras > button:hover {
+  transform: translateY(-1px);
+}
+
+.parejas__caras > button:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 1px;
+}
+
+.parejas__suelto[aria-pressed="true"] .gastos__quien {
+  box-shadow: inset 0 0 0 1.5px var(--tono), 0 0 10px color-mix(in srgb, var(--tono) 55%, transparent);
+}
+
+.parejas__caras.is-eligiendo .parejas__suelto[aria-pressed="false"] {
+  animation: hueco-respira 1.6s var(--ease) infinite;
+}
+
+.parejas__caras > .parejas__par {
+  align-items: center;
+  padding: 1px;
+  background: var(--brass-ghost);
+  box-shadow: inset 0 0 0 1px var(--brass-dim);
+}
+
+.parejas__par .gastos__quien + .gastos__quien {
+  margin-left: -5px;
+}
+
+.parejas__par .gastos__quien {
+  transition: margin var(--mid) var(--ease-spring);
+}
+
+/* Al pasar se sueltan un poco: pulsando, se separan. */
+.parejas__par:hover .gastos__quien + .gastos__quien {
+  margin-left: 4px;
+}
+
+.parejas__par.is-nueva .gastos__quien {
+  animation: pareja-junta 480ms var(--ease-spring) backwards;
+  --desde: -14px;
+}
+
+.parejas__par.is-nueva .gastos__quien + .gastos__quien {
+  --desde: 14px;
+}
+
+@keyframes pareja-junta {
+  from { translate: var(--desde) 0; }
+}
+
+.deudas__cara.is-pareja text {
+  font-size: 7px;
+  letter-spacing: -0.2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .parejas__caras > button,
+  .parejas__caras .gastos__quien {
+    animation: none !important;
+    transition: none;
+  }
+}
+
 .gente__proxima:hover,
 .gente__proxima:focus-visible {
   background: color-mix(in srgb, var(--tono) 22%, transparent);

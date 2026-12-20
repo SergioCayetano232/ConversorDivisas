@@ -172,3 +172,58 @@ test("el mensaje para cobrar dice lo que puso, no la cena entera", () => {
   assert.match(texto, /Cena 20,00/);
   assert.match(texto, /20,00 EUR\*/);
 });
+
+// Parejas.
+const { leerParejas, parejasDe, juntarPareja, separarPareja, frasePago: fraseDePago, quienPagaLaProxima: laProxima, duplicarViaje: duplicar, leerViajes: leerLosViajes } = require("../logica.js");
+const paga = (id, valor, pagador) => nuevoGasto({ id, from: "JPY", to: "EUR", cantidad: valor * 100, valor, concepto: id, cuando: 1764000000000, categoria: "comida", pagador });
+const cuatro = ["", "Ana", "Luis", "Marta"];
+
+test("una pareja sale en un solo pago, y lo suyo se compensa", () => {
+  const gastos = [paga("Hotel", 400, 0), paga("Cena", 40, 1)];
+  const sueltos = cuentas(gastos, 4);
+  const juntos = cuentas(gastos, 4, [], [], [], [[1, 2]]);
+  assert.equal(sueltos.pagos.length, 3);
+  assert.deepEqual(juntos.pagos, [{ de: 1, a: 0, importe: 180, deJuntos: [1, 2] }, { de: 3, a: 0, importe: 110 }]);
+  assert.equal(juntos.queda, sueltos.queda);
+  // Lo de cada uno no cambia: solo cómo os pagáis.
+  assert.deepEqual(juntos.gente, sueltos.gente);
+});
+
+test("las frases, en plural cuando toca", () => {
+  const f = (p) => fraseDePago({ importe: 10, ...p }, cuatro, "EUR");
+  assert.equal(f({ de: 1, a: 0, deJuntos: [1, 2] }), "Ana y Luis te deben 10,00 EUR");
+  assert.equal(f({ de: 2, a: 0, aJuntos: [0, 1] }), "Luis os debe 10,00 EUR");
+  assert.equal(f({ de: 0, a: 2, deJuntos: [0, 1] }), "Ana y tú le debéis 10,00 EUR a Luis");
+  assert.equal(f({ de: 0, a: 1, aJuntos: [1, 2] }), "Les debes 10,00 EUR a Ana y Luis");
+  assert.equal(f({ de: 3, a: 1, aJuntos: [1, 2] }), "Marta les debe 10,00 EUR a Ana y Luis");
+  assert.equal(f({ de: 1, a: 3, deJuntos: [1, 2] }), "Ana y Luis le deben 10,00 EUR a Marta");
+  assert.equal(f({ de: 1, a: 0 }), "Ana te debe 10,00 EUR");
+});
+
+test("juntar, cambiar de pareja y separar", () => {
+  assert.deepEqual(juntarPareja([], 2, 1), [[1, 2]]);
+  assert.deepEqual(juntarPareja([[1, 2]], 2, 3), [[2, 3]]);
+  assert.deepEqual(separarPareja([[0, 1], [2, 3]], 3), [[0, 1]]);
+  assert.deepEqual(leerParejas([[1, 1], [1, 2], [2, 3], "x", [1], [0, 99], null]), [[1, 2]]);
+  assert.deepEqual(parejasDe([[0, 1]], 2), []);
+  assert.deepEqual(parejasDe([[0, 1], [2, 3]], 3), [[0, 1]]);
+});
+
+test("la próxima ronda mira a la pareja junta", () => {
+  // Ana no ha puesto nada y Luis de sobra: entre los dos van bien, le toca a Marta.
+  const c = cuentas([paga("Hotel", 90, 2), paga("Cena", 30, 0)], 4, [], [], [], [[1, 2]]);
+  assert.equal(laProxima(c).i, 3);
+});
+
+test("el mensaje para cobrar a una pareja suma lo de los dos", () => {
+  const texto = mensajeCobro({ nombre: "Japón", gastos: [paga("Hotel", 400, 0), paga("Cena", 40, 1), paga("Taxi", 20, 2)], personas: 4, gente: cuatro, saldados: [], bote: [], estancias: [], parejas: [[1, 2]] }, 1);
+  assert.match(texto, /^.*\nAna y Luis, del viaje te toca \*230,00 EUR\*/);
+  assert.match(texto, /Pusiste 60,00 EUR: Cena 40,00 · Taxi 20,00/);
+  assert.match(texto, /Me debes 170,00 EUR/);
+});
+
+test("la pareja se guarda y va al duplicar el viaje", () => {
+  const v = leerLosViajes({ activo: "v", lista: [{ id: "v", nombre: "Japón", gastos: [], personas: 4, gente: cuatro, parejas: [[2, 1]] }] });
+  assert.deepEqual(v.lista[0].parejas, [[1, 2]]);
+  assert.deepEqual(duplicar(v, "v", "w").lista[1].parejas, [[1, 2]]);
+});
