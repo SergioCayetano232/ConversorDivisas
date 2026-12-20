@@ -1011,7 +1011,7 @@
     </div>
     <div class="historial gastos" id="gastos" role="dialog" aria-labelledby="gastos-titulo" hidden>
       <div class="gastos__total">
-        <div class="gastos__cifra">
+        <div class="gastos__titular">
           <button
             class="viaje"
             type="button"
@@ -1024,10 +1024,6 @@
             <span class="historial__titulo viaje__nombre" id="gastos-titulo">Gastos del viaje</span>
             <svg class="viaje__flecha" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 4l2.5 2.5L7.5 4"/></svg>
           </button>
-          <span class="gastos__suma" id="gastos-suma" aria-live="polite" title="Doble clic para copiar el total" data-t-title="gastos.copiarTotal"></span>
-          <span class="gastos__media" id="gastos-media" hidden></span>
-        </div>
-        <div class="gastos__lado">
           <span class="gastos__arriba">
             <span class="hoy" id="hoy" role="img" hidden>
               <svg class="hoy__aro" viewBox="0 0 16 16" aria-hidden="true">
@@ -1042,39 +1038,43 @@
             <span class="gastos__n" id="gastos-n"></span>
             <button class="gastos__cerrar" type="button" id="gastos-cerrar" aria-label="Cerrar" data-t-aria-label="cerrar">✕</button>
           </span>
-          <div class="historial__botones">
-            <button class="csv compartir elegir__abrir" type="button" id="elegir-abrir" aria-pressed="false" title="Elegir varios gastos" aria-label="Elegir varios gastos" data-t-title="elegir.abrir" data-t-aria-label="elegir.abrir" hidden>
-              <svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1.6" y="1.6" width="8.8" height="8.8" rx="2.4"/><path class="elegir__abrir-tic" d="M3.8 6.1l1.6 1.6 2.9-3.2"/></svg>
-            </button>
-            <button class="csv compartir ordenar" type="button" id="gastos-ordenar" aria-pressed="false" title="Ordenar del más caro al más barato" aria-label="Ordenar del más caro al más barato" data-t-title="ordenar" data-t-aria-label="ordenar" hidden>
-              <svg viewBox="0 0 12 12" aria-hidden="true"><path class="ordenar__barra" d="M2 3h8"/><path class="ordenar__barra" d="M2 6h5.5"/><path class="ordenar__barra" d="M2 9h3"/></svg>
-            </button>
-            <button class="csv compartir buscar__abrir" type="button" id="buscar-abrir" aria-expanded="false" aria-controls="buscar" title="Buscar en los gastos" aria-label="Buscar en los gastos" data-t-title="buscar.abrir" data-t-aria-label="buscar.abrir" hidden>
-              <svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="5.2" cy="5.2" r="3.3"/><path d="M7.7 7.7L10.3 10.3"/></svg>
-            </button>
-            <button class="csv compartir calor__abrir" type="button" id="calor-abrir" aria-expanded="false" aria-controls="calor" title="El viaje en un calendario, cada día con su color" aria-label="El viaje en un calendario, cada día con su color" data-t-title="calor.abrir" data-t-aria-label="calor.abrir" hidden>
-              <svg viewBox="0 0 12 12" aria-hidden="true"><rect class="calor__icono-1" x="1.5" y="1.5" width="4" height="4" rx="1"/><rect class="calor__icono-2" x="6.5" y="1.5" width="4" height="4" rx="1"/><rect class="calor__icono-3" x="1.5" y="6.5" width="4" height="4" rx="1"/><rect class="calor__icono-4" x="6.5" y="6.5" width="4" height="4" rx="1"/></svg>
-            </button>
-            <button class="csv compartir galeria__abrir" type="button" id="galeria-abrir" aria-haspopup="dialog" hidden>
-              <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.5h7v9l-1.2-.8-1.1.8-1.2-.8-1.2.8-1.1-.8-1.2.8z"/><path class="galeria__rayas" d="M4.2 4h3.6M4.2 6h3.6M4.2 8h2"/></svg>
-              <span class="galeria__cuantos" id="galeria-cuantos"></span>
-            </button>
-            <button class="csv compartir" type="button" id="gastos-compartir" title="Copiar el resumen del viaje, listo para pegar en WhatsApp" aria-label="Copiar el resumen del viaje, listo para pegar en WhatsApp" data-t-title="compartir" data-t-aria-label="compartir">
-              <svg class="compartir__icono" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 9.5V3a1.2 1.2 0 0 1 1.2-1.2h5.6A1.2 1.2 0 0 1 10 3v3.6a1.2 1.2 0 0 1-1.2 1.2H4.2z"/><path class="compartir__puntos" d="M4.4 4.8h.01M6 4.8h.01M7.6 4.8h.01"/></svg>
-              <svg class="compartir__ok" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.3l2.3 2.2 4.7-5"/></svg>
-            </button>
-            <button class="csv compartir" type="button" id="gastos-qr" title="Pasar el resumen al móvil con un QR" aria-label="Pasar el resumen al móvil con un QR" data-t-title="qr" data-t-aria-label="qr">
-              <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.8 1.8h3v3h-3zM7.2 1.8h3v3h-3zM1.8 7.2h3v3h-3z"/><path d="M7.2 7.2h1.2v1.2M10.2 7.2v.01M8.4 10.2h1.8V9"/></svg>
-            </button>
-            <button class="csv compartir tabla" type="button" id="gastos-tabla" title="Copiar los gastos como tabla, para pegarlos en Excel o Sheets" aria-label="Copiar los gastos como tabla, para pegarlos en Excel o Sheets" data-t-title="tabla.titulo" data-t-aria-label="tabla.titulo" hidden>
-              <svg class="compartir__icono" viewBox="0 0 12 12" aria-hidden="true"><rect x="1.6" y="2" width="8.8" height="8" rx="1.4"/><path class="tabla__raya" d="M1.6 4.8h8.8"/><path class="tabla__raya" d="M1.6 7.4h8.8"/><path d="M4.8 4.8V10"/></svg>
-              <svg class="compartir__ok" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.3l2.3 2.2 4.7-5"/></svg>
-            </button>
-            <span class="gastos__bajar">
-              <button class="csv" type="button" id="gastos-csv" title="Descargar los gastos en CSV, para una hoja de cálculo" aria-label="Descargar los gastos en CSV, para una hoja de cálculo" data-t="csv.boton" data-t-title="csv.gastos" data-t-aria-label="csv.gastos">CSV</button>
-              <button class="historial__borrar" type="button" id="gastos-vaciar" data-t="gastos.vaciar">Vaciar</button>
-            </span>
-          </div>
+        </div>
+        <div class="gastos__cifra">
+          <span class="gastos__suma" id="gastos-suma" aria-live="polite" title="Doble clic para copiar el total" data-t-title="gastos.copiarTotal"></span>
+          <span class="gastos__media" id="gastos-media" hidden></span>
+        </div>
+        <div class="historial__botones">
+          <button class="csv compartir elegir__abrir" type="button" id="elegir-abrir" aria-pressed="false" title="Elegir varios gastos" aria-label="Elegir varios gastos" data-t-title="elegir.abrir" data-t-aria-label="elegir.abrir" hidden>
+            <svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1.6" y="1.6" width="8.8" height="8.8" rx="2.4"/><path class="elegir__abrir-tic" d="M3.8 6.1l1.6 1.6 2.9-3.2"/></svg>
+          </button>
+          <button class="csv compartir ordenar" type="button" id="gastos-ordenar" aria-pressed="false" title="Ordenar del más caro al más barato" aria-label="Ordenar del más caro al más barato" data-t-title="ordenar" data-t-aria-label="ordenar" hidden>
+            <svg viewBox="0 0 12 12" aria-hidden="true"><path class="ordenar__barra" d="M2 3h8"/><path class="ordenar__barra" d="M2 6h5.5"/><path class="ordenar__barra" d="M2 9h3"/></svg>
+          </button>
+          <button class="csv compartir buscar__abrir" type="button" id="buscar-abrir" aria-expanded="false" aria-controls="buscar" title="Buscar en los gastos" aria-label="Buscar en los gastos" data-t-title="buscar.abrir" data-t-aria-label="buscar.abrir" hidden>
+            <svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="5.2" cy="5.2" r="3.3"/><path d="M7.7 7.7L10.3 10.3"/></svg>
+          </button>
+          <button class="csv compartir calor__abrir" type="button" id="calor-abrir" aria-expanded="false" aria-controls="calor" title="El viaje en un calendario, cada día con su color" aria-label="El viaje en un calendario, cada día con su color" data-t-title="calor.abrir" data-t-aria-label="calor.abrir" hidden>
+            <svg viewBox="0 0 12 12" aria-hidden="true"><rect class="calor__icono-1" x="1.5" y="1.5" width="4" height="4" rx="1"/><rect class="calor__icono-2" x="6.5" y="1.5" width="4" height="4" rx="1"/><rect class="calor__icono-3" x="1.5" y="6.5" width="4" height="4" rx="1"/><rect class="calor__icono-4" x="6.5" y="6.5" width="4" height="4" rx="1"/></svg>
+          </button>
+          <button class="csv compartir galeria__abrir" type="button" id="galeria-abrir" aria-haspopup="dialog" hidden>
+            <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.5h7v9l-1.2-.8-1.1.8-1.2-.8-1.2.8-1.1-.8-1.2.8z"/><path class="galeria__rayas" d="M4.2 4h3.6M4.2 6h3.6M4.2 8h2"/></svg>
+            <span class="galeria__cuantos" id="galeria-cuantos"></span>
+          </button>
+          <button class="csv compartir" type="button" id="gastos-compartir" title="Copiar el resumen del viaje, listo para pegar en WhatsApp" aria-label="Copiar el resumen del viaje, listo para pegar en WhatsApp" data-t-title="compartir" data-t-aria-label="compartir">
+            <svg class="compartir__icono" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 9.5V3a1.2 1.2 0 0 1 1.2-1.2h5.6A1.2 1.2 0 0 1 10 3v3.6a1.2 1.2 0 0 1-1.2 1.2H4.2z"/><path class="compartir__puntos" d="M4.4 4.8h.01M6 4.8h.01M7.6 4.8h.01"/></svg>
+            <svg class="compartir__ok" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.3l2.3 2.2 4.7-5"/></svg>
+          </button>
+          <button class="csv compartir" type="button" id="gastos-qr" title="Pasar el resumen al móvil con un QR" aria-label="Pasar el resumen al móvil con un QR" data-t-title="qr" data-t-aria-label="qr">
+            <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.8 1.8h3v3h-3zM7.2 1.8h3v3h-3zM1.8 7.2h3v3h-3z"/><path d="M7.2 7.2h1.2v1.2M10.2 7.2v.01M8.4 10.2h1.8V9"/></svg>
+          </button>
+          <button class="csv compartir tabla" type="button" id="gastos-tabla" title="Copiar los gastos como tabla, para pegarlos en Excel o Sheets" aria-label="Copiar los gastos como tabla, para pegarlos en Excel o Sheets" data-t-title="tabla.titulo" data-t-aria-label="tabla.titulo" hidden>
+            <svg class="compartir__icono" viewBox="0 0 12 12" aria-hidden="true"><rect x="1.6" y="2" width="8.8" height="8" rx="1.4"/><path class="tabla__raya" d="M1.6 4.8h8.8"/><path class="tabla__raya" d="M1.6 7.4h8.8"/><path d="M4.8 4.8V10"/></svg>
+            <svg class="compartir__ok" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.3l2.3 2.2 4.7-5"/></svg>
+          </button>
+          <span class="gastos__bajar">
+            <button class="csv" type="button" id="gastos-csv" title="Descargar los gastos en CSV, para una hoja de cálculo" aria-label="Descargar los gastos en CSV, para una hoja de cálculo" data-t="csv.boton" data-t-title="csv.gastos" data-t-aria-label="csv.gastos">CSV</button>
+            <button class="historial__borrar" type="button" id="gastos-vaciar" data-t="gastos.vaciar">Vaciar</button>
+          </span>
         </div>
       </div>
       <div class="gastos__datos" id="gastos-datos">

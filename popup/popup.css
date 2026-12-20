@@ -3696,20 +3696,8 @@ body::after {
   gap: 2px;
 }
 
-/* Con muchos gastos salen hasta nueve botones: en dos filas, que en una se
-   comían el total de la izquierda ("65,70 …"). */
 .gastos .historial__botones {
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  row-gap: 3px;
-}
-
-/* En el panel lateral ancho caben en una. Aquí, siete por fila y ni un píxel
-   más, que lo que sobre le falta a lo de la izquierda. */
-@media (max-width: 400px) {
-  .gastos .historial__botones {
-    max-width: 130px;
-  }
+  justify-content: space-between;
 }
 
 /* CSV y Vaciar van juntos: si bajan, bajan los dos, no Vaciar suelto con su raya. */
@@ -6905,14 +6893,19 @@ body::after {
 
 /* El título va encima del total y no en su propia fila: la caja del resultado
    recorta lo que se sale, y cada fila de la lista cuenta. */
-/* El lado derecho va arriba, a la altura del título: abajo quedaba a media
-   altura de lo de la izquierda y no se alineaba con nada. */
+/* El total va en su fila: al lado de los botones se quedaba en "156,7…". */
 .gastos__total {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: var(--s-2);
+}
+
+.gastos__titular {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   gap: var(--s-2);
-  margin-bottom: var(--s-2);
 }
 
 /* La ruta del viaje nuevo: se abre un hueco, el avión vuela de casa a allí y
@@ -7000,7 +6993,8 @@ body::after {
 
 .gastos__cifra {
   display: flex;
-  flex-direction: column;
+  align-items: baseline;
+  gap: var(--s-2);
   min-width: 0;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -7101,20 +7095,11 @@ body::after {
   }
 }
 
-.gastos__lado {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
-  flex-shrink: 0;
-}
-
+/* Con varias divisas, si no cabe baja de línea: cortado no sirve. */
 .gastos__suma {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 18px;
+  font-size: 20px;
+  line-height: 1.15;
   font-weight: 600;
   color: var(--brass);
   text-shadow: 0 0 18px var(--brass-glow);
@@ -7139,10 +7124,14 @@ body::after {
 .gastos__n {
   font-family: var(--font-mono);
   font-size: 10px;
+  white-space: nowrap;
   color: var(--muted);
 }
 
 .gastos__media {
+  flex: 1 1 84px;
+  min-width: 0;
+  text-align: right;
   font-size: 10px;
   line-height: 1.3;
   text-wrap: balance;
@@ -15495,9 +15484,7 @@ button.tramos__dia.is-sin:focus-visible {
   filter: none;
 }
 
-/* Las herramientas en una barra de cristal, como las del pie. Van muy justas:
-   con la lupa y el de ordenar ya se comían la media del día, así que nada de
-   huecos entre ellas. */
+/* Las herramientas en una barra de cristal, como las del pie. */
 .gastos .historial__botones {
   gap: 0;
   padding: 1px;
@@ -15514,11 +15501,10 @@ button.tramos__dia.is-sin:focus-visible {
 }
 
 .gastos .historial__botones .compartir {
-  width: 18px;
+  width: 22px;
 }
 
-/* Vaciar, apartado con una raya: no es una herramienta más. Sin margen, que
-   cada píxel de aquí se lo quita al título. */
+/* Vaciar, apartado con una raya: no es una herramienta más. */
 .gastos .historial__botones .historial__borrar {
   position: relative;
 }
