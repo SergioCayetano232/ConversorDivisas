@@ -636,6 +636,7 @@ function limpiarCopia(crudo) {
   if (typeof d.compacto === "boolean") datos.compacto = d.compacto;
   if (leerComoPagar(d.comoMePagan)) datos.comoMePagan = leerComoPagar(d.comoMePagan);
   if (leerCategoriasPropias(d.categoriasPropias).length) datos.categoriasPropias = leerCategoriasPropias(d.categoriasPropias);
+  if (Object.keys(leerNotasGrafico(d.notasGrafico)).length) datos.notasGrafico = leerNotasGrafico(d.notasGrafico);
   if (leerTasasPropias(d.tasasPropias).length) datos.tasasPropias = leerTasasPropias(d.tasasPropias);
   return datos;
 }
@@ -645,7 +646,7 @@ function limpiarCopia(crudo) {
 const CLAVES_COPIA = [
   "viajes", "gastosViaje", "presupuestoViaje", "lastPair", "paresRecientes", "divisasExtra", "avisos",
   "historialConversiones", "rangoGrafico", "comisionBanco", "tarjetasBanco", "impuestoVenta", "pagoGasto", "cuentaReparto", "insigniaActiva", "tasaAlReves", "idioma",
-  "recordatorioActivo", "recordatorioHora", "precioCafe", "sueldoHora", "categoriasPropias", "suscripciones", "cajeroGratis", "divisaCasa", "tema", "comoMePagan", "tasasPropias", "acento", "compacto", "topeAnio",
+  "recordatorioActivo", "recordatorioHora", "precioCafe", "sueldoHora", "categoriasPropias", "suscripciones", "cajeroGratis", "divisaCasa", "tema", "comoMePagan", "tasasPropias", "acento", "compacto", "topeAnio", "notasGrafico",
 ];
 
 // Lo que se lleva tu cuenta de Chrome a tus otros ordenadores: cómo lo tienes

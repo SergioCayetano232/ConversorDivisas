@@ -800,6 +800,8 @@ const TEXTOS = {
     "imprimir.error": "No sé qué chuleta imprimir. Vuelve a pulsar Imprimir en el popup.",
 
     "fecha.campo": "Día que quieres consultar",
+    "notaGrafico.pista": "✎ ¿Qué pasó ese día? Sale en la gráfica",
+    "notaGrafico.campo": "Nota de ese día, para verla en la gráfica",
     "fecha.rapidas": "Hace cuánto",
     "fecha.hace": "Hace {texto}",
     "fecha.1": "1 mes",
@@ -3432,6 +3434,8 @@ const TEXTOS = {
     "imprimir.error": "I don't know which cheat sheet to print. Click Print in the popup again.",
 
     "fecha.campo": "Day to look up",
+    "notaGrafico.pista": "✎ What happened that day? Shown on the chart",
+    "notaGrafico.campo": "Note for that day, shown on the chart",
     "fecha.rapidas": "How long ago",
     "fecha.hace": "{texto} ago",
     "fecha.1": "1 mo",

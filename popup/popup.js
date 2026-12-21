@@ -612,6 +612,9 @@ const el = {
   tip: document.getElementById("trend-tip"),
   tipFecha: document.getElementById("tip-fecha"),
   tipValor: document.getElementById("tip-valor"),
+  tipNota: document.getElementById("tip-nota"),
+  trendNotas: document.getElementById("trend-notas"),
+  fechaNota: document.getElementById("fecha-nota"),
   tipCajero: document.getElementById("tip-cajero"),
   vistasPildora: document.getElementById("vistas-pildora"),
   trendMovil: document.getElementById("trend-movil"),
@@ -816,6 +819,9 @@ const SUELDO_KEY = "sueldoHora";
 const CASA_KEY = "gastoCasa";
 const PAGO_KEY = "pagoGasto";
 const FECHA_KEY = "fechaConsulta";
+const NOTAS_GRAFICO_KEY = "notasGrafico";
+let notasGrafico = {};
+let notasDeSerie = [];
 const HISTORIAL_KEY = "historialConversiones";
 // Estas dos son de antes de los viajes: solo se leen para pasarlas al primero.
 const GASTOS_KEY = "gastosViaje";
@@ -2245,6 +2251,9 @@ function mirar(i) {
   const enViaje = viajesGrafico.find((f) => i >= f.i1 && i <= f.i2);
   el.tipViaje.hidden = !enViaje;
   if (enViaje) el.tipViaje.textContent = `${enViaje.bandera} ${enViaje.nombre}`.trim();
+  const apuntado = notasDeSerie.find((n) => n.i === i);
+  el.tipNota.hidden = !apuntado;
+  if (apuntado) el.tipNota.textContent = `✎ ${apuntado.nota}`;
   const sacaste = retiradasGrafico.filter((r) => r.i === i);
   el.tipCajero.hidden = !sacaste.length;
   if (sacaste.length) {
@@ -2995,6 +3004,7 @@ function dibujarLinea(seTransforma = false) {
   restartAnimation(el.trendHoy);
   pintarExtremos(serie.map((p) => p.valor));
   pintarRetiradasGrafico();
+  pintarNotasGrafico();
   pintarViajesGrafico();
   pintarAvisosGrafico();
 }
@@ -3066,6 +3076,26 @@ function pintarViajesGrafico() {
 // una, lo que sacaste y lo que se quedó el banco sobre el BCE de ese día.
 let retiradasGrafico = [];
 const signoPct = (n) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${tr("pct", { n: nfDias.format(Math.abs(n) * 100) })}`;
+
+function pintarNotasGrafico() {
+  notasDeSerie = serie.length === coords.length ? notasEnSerie(notasGrafico, serie) : [];
+  el.trendNotas.replaceChildren(...notasDeSerie.map((n, k) => {
+    const nota = document.createElement("span");
+    nota.className = "trend__nota";
+    nota.style.setProperty("--n", k);
+    colocar(nota, coords[n.i]);
+    return nota;
+  }));
+}
+
+function guardarNotaGrafico() {
+  const nuevas = ponerNotaGrafico(notasGrafico, fecha, el.fechaNota.value);
+  if (nuevas[fecha] === notasGrafico[fecha]) return;
+  notasGrafico = nuevas;
+  chrome.storage.local.set({ [NOTAS_GRAFICO_KEY]: notasGrafico }).catch((error) => console.warn("No se pudo guardar la nota", error));
+  el.fechaNota.classList.toggle("is-puesta", Boolean(notasGrafico[fecha]));
+  pintarNotasGrafico();
+}
 
 function pintarRetiradasGrafico() {
   retiradasGrafico = viajes ? retiradasEnSerie(viajes, el.from.value, el.to.value, serie) : [];
@@ -4680,6 +4710,8 @@ function pintarFecha() {
   el.fechaCampo.min = FECHA_MINIMA;
   el.fechaCampo.max = hoyIso;
   if (el.fechaCampo.value !== fecha) el.fechaCampo.value = fecha;
+  if (document.activeElement !== el.fechaNota) el.fechaNota.value = notasGrafico[fecha] ?? "";
+  el.fechaNota.classList.toggle("is-puesta", Boolean(notasGrafico[fecha]));
   for (const boton of el.fechaRapidas.children) {
     boton.setAttribute("aria-pressed", String(mesesAtras(hoyIso, Number(boton.dataset.meses)) === fecha));
   }
@@ -18019,6 +18051,10 @@ function bindEvents() {
   el.cambioDia.addEventListener("animationend", () => el.cambioDia.classList.remove("is-nuevo"));
   el.gastosComisiones.addEventListener("animationend", () => el.gastosComisiones.classList.remove("is-tic"));
   el.gastosComisiones.addEventListener("click", () => (el.tarjetasViaje.hidden ? abrirTarjetasViaje() : cerrarTarjetasViaje()));
+  // Letra a letra: si cierras el popup sin pulsar Intro, no se pierde.
+  el.fechaNota.addEventListener("input", guardarNotaGrafico);
+  el.fechaNota.addEventListener("change", () => notasGrafico[fecha] && restartAnimation(el.fechaNota, "is-guardada"));
+  el.fechaNota.addEventListener("keydown", (event) => event.key === "Enter" && el.fechaNota.blur());
   el.fechaCampo.addEventListener("input", onCampoFecha);
   el.fechaCampo.addEventListener("blur", onSalirCampoFecha);
   el.fechaCampo.addEventListener("animationend", () => {
@@ -18103,6 +18139,11 @@ function bindEvents() {
     if (cambios[AVISOS_KEY]) {
       avisos = leerAvisos(cambios[AVISOS_KEY].newValue);
       pintarAvisos();
+    }
+    if (cambios[NOTAS_GRAFICO_KEY]) {
+      notasGrafico = leerNotasGrafico(cambios[NOTAS_GRAFICO_KEY].newValue);
+      pintarNotasGrafico();
+      pintarFecha();
     }
     if (cambios[SALTADOS_KEY]) {
       saltados = leerSaltados(cambios[SALTADOS_KEY].newValue);
@@ -18304,6 +18345,11 @@ async function init() {
     cargarComision(), cargarFecha(), cargarHistorial(), cargarViajes(), cargarReparto(), cargarTasaAlReves(), cargarPago(),
     cargarCantidad(), cargarImpuesto(), cargarCafe(), cargarSueldo(), cargarDiscreto(), cargarTarjetas(),
   ]);
+  chrome.storage.local.get(NOTAS_GRAFICO_KEY).then((guardado) => {
+    notasGrafico = leerNotasGrafico(guardado[NOTAS_GRAFICO_KEY]);
+    pintarNotasGrafico();
+    pintarFecha();
+  }).catch((error) => console.warn("No se pudieron leer las notas de la gráfica", error));
   discreto = discretoGuardado;
   pintarDiscreto();
   chrome.storage.local.get(DATOS_KEY).then((guardado) => {

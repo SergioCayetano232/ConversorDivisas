@@ -2362,6 +2362,38 @@ function retiradasEnSerie(viajes, from, to, serie) {
     .sort((a, b) => a.i - b.i);
 }
 
+// Lo que apuntas tú en un día de la gráfica ("compré los vuelos"). Van por día y
+// no por par: lo que pasó ese día pasó, mires la divisa que mires.
+const NOTAS_GRAFICO_MAX = 100;
+
+function leerNotasGrafico(guardado) {
+  if (!guardado || typeof guardado !== "object" || Array.isArray(guardado)) return {};
+  return Object.fromEntries(Object.entries(guardado)
+    .filter(([dia, nota]) => esIso(dia) && typeof nota === "string" && limpiarNota(nota))
+    .map(([dia, nota]) => [dia, limpiarNota(nota)])
+    .sort(([a], [b]) => b.localeCompare(a))
+    .slice(0, NOTAS_GRAFICO_MAX));
+}
+
+// Vacía, se quita.
+function ponerNotaGrafico(notas, dia, texto) {
+  const { [dia]: _, ...resto } = leerNotasGrafico(notas);
+  return leerNotasGrafico({ ...resto, [dia]: String(texto ?? "") });
+}
+
+// En fin de semana no hay punto: cae en el último que hubo, y si ahí ya había
+// otra, van las dos juntas.
+function notasEnSerie(notas, serie) {
+  if (!Array.isArray(serie) || serie.length < 2) return [];
+  const porPunto = new Map();
+  for (const [dia, nota] of Object.entries(leerNotasGrafico(notas)).reverse()) {
+    if (dia < serie[0].fecha || dia > hoy()) continue;
+    const i = serie.findLastIndex((p) => p.fecha <= dia);
+    porPunto.set(i, [...(porPunto.get(i) ?? []), nota]);
+  }
+  return [...porPunto].map(([i, suyas]) => ({ i, nota: suyas.join(" · ") })).sort((a, b) => a.i - b.i);
+}
+
 // Tus viajes encima del gráfico: una franja del primer al último día que
 // pagaste algo con este par, en cualquiera de los dos sentidos. Lo pagado
 // aparte no cuenta, que el vuelo se compra meses antes y estiraría la franja.

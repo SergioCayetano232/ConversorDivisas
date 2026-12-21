@@ -179,3 +179,17 @@ test("foto del gráfico: sin dos puntos o con una divisa rara, nada", () => {
   assert.equal(piezasGrafico(null, { from: "EUR", to: "USD", dias: 7 }), null);
   assert.equal(piezasGrafico(serieFoto, { from: "EUR", to: "XXX", dias: 7 }), null);
 });
+
+test("las notas caen en su día, y las del finde, en el viernes", () => {
+  const { ponerNotaGrafico, notasEnSerie, leerNotasGrafico, limpiarCopia, CLAVES_COPIA } = require("../logica.js");
+  const serie = ["2026-12-10", "2026-12-11", "2026-12-14"].map((fecha) => ({ fecha, valor: 1 }));
+  let notas = ponerNotaGrafico({}, "2026-12-11", "  compré   los vuelos ");
+  notas = ponerNotaGrafico(notas, "2026-12-13", "hotel");
+  notas = ponerNotaGrafico(notas, "2026-01-02", "de antes");
+  assert.deepEqual(notasEnSerie(notas, serie), [{ i: 1, nota: "compré los vuelos · hotel" }]);
+  assert.deepEqual(Object.keys(ponerNotaGrafico(notas, "2026-12-13", " ")), ["2026-12-11", "2026-01-02"], "vacía se quita");
+  assert.deepEqual(leerNotasGrafico({ mal: "x", "2026-12-10": 3 }), {});
+  assert.deepEqual(notasEnSerie(notas, []), []);
+  assert.deepEqual(limpiarCopia({ notasGrafico: notas }).notasGrafico, notas, "va en la copia");
+  assert.ok(CLAVES_COPIA.includes("notasGrafico"));
+});
