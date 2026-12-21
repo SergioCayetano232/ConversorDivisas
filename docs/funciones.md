@@ -853,6 +853,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
 - En diciembre y hasta Reyes, la primera vez que abres el popup cada día caen unos copos, y los que dan con el borde de la cantidad se quedan posados un rato antes de fundirse. No tapan ningún clic, y con "reducir movimiento" no salen
 - En primavera, pétalos de cerezo: del 20 de marzo a final de abril, la primera vez que abres el popup cada día caen unos pétalos rosas que dan vueltas y se posan en las tarjetas, como la nieve en diciembre. Tampoco tapan ningún clic, y con "reducir movimiento" no salen
 - En otoño, hojas de arce: del 1 de octubre al 20 de noviembre, la primera vez que abres el popup cada día caen unas cuantas, rojas, naranjas y doradas, y alguna se queda un rato encima de las tarjetas. Tampoco tapan ningún clic, y con "reducir movimiento" no salen
+- En verano, luciérnagas: del 21 de junio a final de agosto, la primera vez que abres el popup cada día flotan unas cuantas que se encienden y se apagan, cada una a su ritmo. Tampoco tapan ningún clic, y con "reducir movimiento" no salen
 - En Nochevieja y Año Nuevo, en vez de nieve, fuegos artificiales: la primera vez que abres el popup ese día suben seis cohetes de los colores de los viajes, revientan en chispas que caen y sale "¡Feliz 2027!". Tampoco tapan ningún clic, y con "reducir movimiento" no salen
 - Se abre con `Ctrl+Shift+U` (en Mac, `Cmd+Shift+U`). Con clic derecho en el
   icono → **Gastos del viaje**, se abre directamente en los gastos, y desde cualquier pestaña, con `Alt+Shift+G` (`⌥⇧G`)

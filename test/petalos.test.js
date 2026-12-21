@@ -62,3 +62,19 @@ test("cada hoja empieza arriba, dentro del ancho y con su tono", () => {
     assert.ok(Number.isInteger(h.tono) && h.tono >= 0 && h.tono < HOJA_TONOS);
   }
 });
+
+test("luciérnagas del 21 de junio a final de agosto, sin pisar a las demás", () => {
+  const { tocaLuciernagas, crearLuciernagas, brilloLuciernaga } = require("../logica.js");
+  assert.equal(tocaLuciernagas("2027-06-20", null), false);
+  assert.equal(tocaLuciernagas("2027-06-21", null), true);
+  assert.equal(tocaLuciernagas("2027-08-31", null), true);
+  assert.equal(tocaLuciernagas("2027-09-01", null), false);
+  assert.equal(tocaLuciernagas("2027-07-10", "2027-07-10"), false);
+  for (const iso of ["2027-06-21", "2027-07-15", "2027-08-31"]) {
+    assert.ok(!tocaNieve(iso, null) && !tocaPetalos(iso, null) && !tocaHojas(iso, null) && !tocaFuegos(iso, null));
+  }
+  for (const l of crearLuciernagas(40, 420, 600)) {
+    assert.ok(l.x >= 0 && l.x <= 420 && l.y > 0 && l.y < 600);
+    for (let s = 0; s < 7; s += 0.1) assert.ok(brilloLuciernaga(l, s) > 0 && brilloLuciernaga(l, s) <= 1);
+  }
+});

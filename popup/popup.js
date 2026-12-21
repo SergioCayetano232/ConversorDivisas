@@ -14482,9 +14482,11 @@ async function nevar() {
     const fuegos = tocaFuegos(hoy(), vista);
     petalos = tocaPetalos(hoy(), vista);
     hojas = tocaHojas(hoy(), vista);
-    if (!fuegos && !petalos && !hojas && !tocaNieve(hoy(), vista)) return;
+    const luciernagas = tocaLuciernagas(hoy(), vista);
+    if (!fuegos && !petalos && !hojas && !luciernagas && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (fuegos) return lanzarFuegos();
+    if (luciernagas) return soltarLuciernagas();
   } catch (error) {
     console.warn("No se pudo mirar la nieve", error);
     return;
@@ -14559,6 +14561,58 @@ async function nevar() {
       ctx.fill();
     }
     if (t < NIEVE_CAE_MS + NIEVE_FUNDE_MS && !document.hidden) requestAnimationFrame(paso);
+    else lienzo.remove();
+  };
+  requestAnimationFrame(paso);
+}
+
+// Las luciérnagas del verano: suben despacio haciendo eses y se van encendiendo.
+const LUCIERNAGAS = 24;
+const LUCIERNAGAS_MS = 6500;
+
+function soltarLuciernagas() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const { tema } = document.documentElement.dataset;
+  const oscuro = tema === "oscuro" || (tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  // En claro el amarillo se pierde sobre el crema: más verde y más oscuro.
+  const halo = oscuro ? "214, 240, 92" : "138, 164, 0";
+  const punto = oscuro ? "#F4FFC2" : "#7E9400";
+  const bichos = crearLuciernagas(LUCIERNAGAS, ancho, alto);
+  const empieza = performance.now();
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const s = t / 1000;
+    ctx.clearRect(0, 0, ancho, alto);
+    // Entran y se van poco a poco.
+    const vida = Math.max(0, Math.min(t / 700, 1, (LUCIERNAGAS_MS - t) / 1300));
+    for (const l of bichos) {
+      const x = l.x + Math.sin(s * l.ritmo + l.fase) * l.vaiven;
+      const y = l.y - l.sube * s + Math.sin(s * l.ritmo * 1.7 + l.fase) * l.vaiven * 0.35;
+      const brillo = brilloLuciernaga(l, s) * vida;
+      const radio = l.r * 7;
+      const luz = ctx.createRadialGradient(x, y, 0, x, y, radio);
+      luz.addColorStop(0, `rgba(${halo}, ${0.6 * brillo})`);
+      luz.addColorStop(1, `rgba(${halo}, 0)`);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = luz;
+      ctx.fillRect(x - radio, y - radio, radio * 2, radio * 2);
+      ctx.globalAlpha = brillo;
+      ctx.fillStyle = punto;
+      ctx.beginPath();
+      ctx.arc(x, y, l.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (t < LUCIERNAGAS_MS && !document.hidden) requestAnimationFrame(paso);
     else lienzo.remove();
   };
   requestAnimationFrame(paso);

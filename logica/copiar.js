@@ -886,6 +886,30 @@ function crearHojas(n, ancho, azar = Math.random) {
   }));
 }
 
+// En verano, luciérnagas: de la noche de San Juan, más o menos, a final de
+// agosto. No caen: flotan y se encienden cada una a su ritmo.
+function tocaLuciernagas(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  const [, m, d] = hoyIso.split("-").map(Number);
+  return (m === 6 && d >= 21) || m === 7 || m === 8;
+}
+
+function crearLuciernagas(n, ancho, alto, azar = Math.random) {
+  return Array.from({ length: n }, () => ({
+    x: azar() * ancho,
+    y: alto * (0.12 + azar() * 0.85),
+    r: 1.3 + azar() * 1.1,
+    sube: 6 + azar() * 12,
+    vaiven: 16 + azar() * 30,
+    ritmo: 0.5 + azar() * 0.7,
+    late: 1.6 + azar() * 1.8,
+    fase: azar() * Math.PI * 2,
+  }));
+}
+
+// Cuánto brilla, de 0 a 1: un destello corto y luego un buen rato casi apagada.
+const brilloLuciernaga = (l, segundos) => 0.08 + 0.92 * Math.max(0, Math.sin(segundos * l.late + l.fase)) ** 3;
+
 // Nochevieja y Año Nuevo: en vez de nieve, fuegos artificiales. También una vez al día.
 function tocaFuegos(hoyIso, vista) {
   if (!esIso(hoyIso) || hoyIso === vista) return false;
