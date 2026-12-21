@@ -27,6 +27,47 @@ function textoGrados(leido) {
   return `${grados(leido.valor, leido.de)} = ${grados(otro.valor, otro.a)}`;
 }
 
+// "cd 32c 80%": lo que se nota con esa humedad, que es lo que hace duro el
+// Sudeste Asiático. Es el índice de calor del servicio meteorológico de Estados
+// Unidos: a la sombra, y solo desde unos 27 °C.
+const HAY_BOCHORNO = /^\s*(\d+(?:[.,]\d+)?)\s*[°º]?\s*(f|c|fahrenheit|celsius)[\s,]+(?:(?:con|with|y|and)\s+)?(?:un\s+)?(\d+(?:[.,]\d+)?)\s*(?:%\s*(?:(?:de\s+)?humedad|humidity)?|humedad|humidity)\s*$/i;
+const BOCHORNO_MINIMO = 80;
+
+function leerBochorno(texto) {
+  const m = String(texto ?? "").match(HAY_BOCHORNO);
+  if (!m) return null;
+  const valor = Number(m[1].replace(",", "."));
+  const humedad = Number(m[3].replace(",", "."));
+  const de = m[2][0].toLowerCase();
+  return humedad > 100 || valor > (de === "f" ? 140 : 60) ? null : { valor, de, humedad };
+}
+
+// En Fahrenheit, que es como está hecha la fórmula. Null si no hace calor para tanto.
+function indiceCalor(t, h) {
+  if (t < BOCHORNO_MINIMO) return null;
+  const simple = (0.5 * (t + 61 + (t - 68) * 1.2 + h * 0.094) + t) / 2;
+  if (simple < BOCHORNO_MINIMO) return simple;
+  let i = -42.379 + 2.04901523 * t + 10.14333127 * h - 0.22475541 * t * h - 0.00683783 * t * t - 0.05481717 * h * h
+    + 0.00122874 * t * t * h + 0.00085282 * t * h * h - 0.00000199 * t * t * h * h;
+  // Los dos retoques que hacen ellos: muy seco baja, muy húmedo sin tanto calor sube.
+  if (h < 13 && t <= 112) i -= ((13 - h) / 4) * Math.sqrt((17 - Math.abs(t - 95)) / 17);
+  if (h > 85 && t <= 87) i += ((h - 85) / 10) * ((87 - t) / 5);
+  return i;
+}
+
+const nivelBochorno = (f) => (f >= 125 ? "extremo" : f >= 103 ? "peligro" : f >= 90 ? "cuidado" : "llevadero");
+
+function textoBochorno(leido) {
+  if (!leido) return "";
+  const f = leido.de === "f" ? leido.valor : convertirGrados(leido).valor;
+  const enSuya = (g) => (leido.de === "f" ? g : convertirGrados({ valor: g, de: "f" }).valor);
+  const grados = (n) => `${numeros({ maximumFractionDigits: 1 }).format(n)} °${leido.de.toUpperCase()}`;
+  const cabeza = tr("bochorno.con", { grados: grados(leido.valor), pct: tr("pct", { n: numeros({ maximumFractionDigits: 1 }).format(leido.humedad) }) });
+  const nota = indiceCalor(f, leido.humedad);
+  if (nota === null) return `${cabeza} · ${tr("bochorno.fresco", { minimo: grados(Math.round(enSuya(BOCHORNO_MINIMO))) })}`;
+  return `${cabeza} = ${tr("bochorno.como", { grados: grados(Math.round(enSuya(nota))) })} · ${tr(`bochorno.${nivelBochorno(nota)}`)}`;
+}
+
 // "cd gas 4", el horno de las recetas británicas. No es una cuenta: es la tabla
 // de siempre, con los °C redondeados como vienen en los libros.
 const HAY_GAS = /^\s*(?:gas(?:\s+mark)?|marca(?:\s+de)?\s+gas)\s*(¼|½|1\/4|1\/2|0[.,]25|0[.,]5|\d{1,2})\s*$/i;

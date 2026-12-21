@@ -59,3 +59,19 @@ test("en inglés, con punto", () => {
     ponerIdioma("es");
   }
 });
+
+test("con humedad, lo que marca la tabla del servicio meteorológico", () => {
+  const { leerBochorno, indiceCalor, textoBochorno, medidaDeSeleccion } = require("../logica.js");
+  // Fahrenheit, humedad y lo que pone la tabla publicada del NWS.
+  for (const [t, h, tabla] of [[80, 40, 80], [90, 50, 95], [90, 80, 113], [100, 40, 109], [100, 60, 129], [86, 90, 105], [110, 40, 136]]) {
+    assert.ok(Math.abs(indiceCalor(t, h) - tabla) <= 1, `${t} °F ${h} %: ${indiceCalor(t, h)}`);
+  }
+  assert.equal(indiceCalor(75, 90), null);
+  assert.deepEqual(leerBochorno("32c 80%"), { valor: 32, de: "c", humedad: 80 });
+  assert.deepEqual(leerBochorno("90 °F con 70% de humedad"), { valor: 90, de: "f", humedad: 70 });
+  assert.deepEqual(leerBochorno("31,5c 75 humedad"), { valor: 31.5, de: "c", humedad: 75 });
+  for (const no of ["32c", "32 80%", "32c 120%", "80%", "32c 80", "900c 20%"]) assert.equal(leerBochorno(no), null, no);
+  assert.match(textoBochorno(leerBochorno("32c 80%")), /^32 °C con 80 % de humedad = como 44 °C · 🥵/);
+  assert.match(textoBochorno(leerBochorno("20c 80%")), /por debajo de 27 °C/);
+  assert.match(textoBochorno(leerBochorno("90f 50%")), /como 95 °F/);
+});
