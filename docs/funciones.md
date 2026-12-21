@@ -701,6 +701,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   🇨🇭 Suiza, unos 234 al día: 7 días, 1.600 EUR"). Sale de la paridad del FMI y
   de la tasa a la que te salió cada viaje
 - Para qué te da lo que vas a ahorrar: si a tu ritmo te va a sobrar, debajo de la barra del presupuesto sale en días de viaje ("🌴 Te da para 3 días más"), con el hotel dentro y sin el vuelo
+- ¿Y si me quedo más días?: con el calendario del + que hay al lado de la barra del presupuesto, mueves la vuelta hasta dos semanas más (o unos días menos) y ves a cuánto te sale el día y si a tu ritmo te llega ("3 días más: 64,29 EUR al día · te faltarían 120 EUR"). Solo para mirar: la vuelta no cambia
 - Cómo va el gasto día a día: con la curva que hay al lado de la barra del
   presupuesto se abre un gráfico con lo que llevas gastado, la línea de ir
   parejo hasta el último día y, a puntos, adónde llegas a este ritmo (en rojo

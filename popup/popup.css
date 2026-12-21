@@ -14223,6 +14223,104 @@ button.tramos__dia.is-sin:focus-visible {
   animation: beat var(--mid) var(--ease-spring);
 }
 
+/* El ensayo de la vuelta: se abre debajo de la barra, sin tapar los gastos. */
+.ensayo {
+  margin: 0 0 var(--s-2);
+  padding: 8px 10px;
+  background: color-mix(in srgb, var(--brass) 6%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--brass) 40%, transparent);
+  border-radius: 8px;
+  font-size: 10.5px;
+  color: var(--muted);
+  animation: dias-baja 260ms var(--ease-out);
+}
+
+.ensayo[hidden] {
+  display: none;
+}
+
+.ensayo p {
+  margin: 0;
+}
+
+.ensayo__texto {
+  color: var(--mist);
+  font-weight: 500;
+}
+
+/* La pista va teñida del cero al tirador, hacia el lado que tires. */
+.ensayo__barra {
+  --desde: calc(min(var(--cero, 0), var(--va, 0)) * 100%);
+  --hasta: calc(max(var(--cero, 0), var(--va, 0)) * 100%);
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 18px;
+  margin: 4px 0 2px;
+  background: linear-gradient(90deg, var(--hairline-strong) var(--desde), var(--brass) var(--desde) var(--hasta), var(--hairline-strong) var(--hasta)) center / 100% 4px no-repeat;
+  border-radius: 999px;
+  cursor: grab;
+}
+
+.ensayo__barra:active {
+  cursor: grabbing;
+}
+
+.ensayo__barra::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  background: var(--brass);
+  border: 2px solid var(--slate);
+  border-radius: 50%;
+  box-shadow: 0 1px 5px var(--brass-glow);
+  transition: transform var(--fast) var(--ease-spring);
+}
+
+.ensayo__barra:hover::-webkit-slider-thumb,
+.ensayo__barra:active::-webkit-slider-thumb {
+  transform: scale(1.2);
+}
+
+.ensayo__barra:focus-visible {
+  outline: none;
+}
+
+.ensayo__barra:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 4px var(--brass-ghost);
+}
+
+.ensayo__cifras {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.ensayo__cifra {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--brass);
+}
+
+.ensayo__cifra.is-tic {
+  animation: pop 220ms var(--ease-spring);
+}
+
+.ensayo__ritmo {
+  color: color-mix(in srgb, var(--jade) 80%, var(--muted));
+}
+
+.ensayo[data-tono="falta"] .ensayo__ritmo {
+  color: var(--cinnabar);
+}
+
+.ensayo__nota {
+  font-size: 9.5px;
+  opacity: 0.8;
+}
+
 .presupuesto__sugerido {
   flex-basis: 100%;
   min-width: 0;
@@ -23336,6 +23434,8 @@ select.is-cristal {
   .rinde__fila.is-nueva,
   .presupuesto__cambio.is-tic,
   .presupuesto__de-mas.is-tic,
+  .ensayo,
+  .ensayo__cifra.is-tic,
   .trend__anio,
   .trend__aviso,
   .trend__aviso-texto,

@@ -1414,6 +1414,16 @@ Wifi: Sakura_Guest / sakura2026" data-t-placeholder="libreta.pista" aria-label="
         <button class="presupuesto__curva-abrir presupuesto__maleta-abrir" type="button" id="maleta-abrir" aria-expanded="false" aria-controls="maleta" title="Lo que hay que hacer antes de salir" data-t-title="maleta.abrir" hidden>
           <span aria-hidden="true">🧳</span><span class="maleta__cuenta" id="maleta-cuenta"></span>
         </button>
+        <button class="presupuesto__curva-abrir" type="button" id="ensayo-abrir" aria-expanded="false" aria-controls="ensayo" title="¿Y si me quedo más días?" aria-label="¿Y si me quedo más días?" data-t-title="ensayo.titulo" data-t-aria-label="ensayo.titulo" hidden>
+          <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 3h9v7.5h-9zM1.5 5h9M4 1.5V3M8 1.5V3M6 6.3v3M4.5 7.8h3"/></svg>
+        </button>
+      </div>
+      <div class="ensayo" id="ensayo" role="group" aria-labelledby="ensayo-texto" hidden>
+        <p class="ensayo__texto" id="ensayo-texto" aria-live="polite"></p>
+        <input class="ensayo__barra" id="ensayo-barra" type="range" step="1" value="0" aria-label="Días de más o de menos" data-t-aria-label="ensayo.dias">
+        <p class="ensayo__cifras"><span class="ensayo__cifra" id="ensayo-cifra"></span><span class="ensayo__antes" id="ensayo-antes"></span></p>
+        <p class="ensayo__ritmo" id="ensayo-ritmo"></p>
+        <p class="ensayo__nota" data-t="ensayo.nota">Es para mirar: la vuelta no cambia</p>
       </div>
       <div class="cajero horas" id="horas" role="group" aria-labelledby="horas-titulo" hidden>
         <p class="cajero__titulo" id="horas-titulo" data-t="horas.titulo">A qué hora gastas</p>

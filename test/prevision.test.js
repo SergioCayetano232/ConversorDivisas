@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { previsionViaje, textoPrevision, diasDeMas, textoDiasDeMas } = require("../logica.js");
+const { previsionViaje, textoPrevision, diasDeMas, textoDiasDeMas, margenEnsayo, ensayarVuelta, textoEnsayo } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 const p = { importe: 1000, to: "EUR", desde: "2026-10-01", hasta: "2026-10-10" };
@@ -137,4 +137,32 @@ test("días de más: los textos", () => {
   } finally {
     ponerIdioma("es");
   }
+});
+
+test("quedarse más días reparte lo mismo entre más, y no toca el presupuesto", () => {
+  // Día 5, 400 gastados: quedan 600 para 6 días. Con 4 más, para 10.
+  const antes = JSON.stringify(p);
+  const r = ensayarVuelta(p, [gasto(400, 2)], 4, "2026-10-05");
+  assert.equal(r.hasta, "2026-10-14");
+  cerca(r.antes, 100);
+  cerca(r.porDia, 60);
+  // 80 al día: 400 + 80 × 9 = 1.120
+  cerca(r.sobra, -120);
+  assert.equal(textoEnsayo(r, 1000), "A tu ritmo te faltarían 120 EUR");
+  assert.equal(JSON.stringify(p), antes);
+});
+
+test("volver antes también se ensaya, pero no antes de hoy ni de salir", () => {
+  assert.deepEqual(margenEnsayo(p, [], "2026-10-08"), { min: -2, max: 14 });
+  assert.deepEqual(margenEnsayo(p, [], "2026-09-01"), { min: -7, max: 14 });
+  assert.equal(ensayarVuelta(p, [gasto(400, 2)], -3, "2026-10-08"), null);
+  cerca(ensayarVuelta(p, [gasto(400, 2)], -2, "2026-10-08").porDia, 600);
+});
+
+test("acabado el viaje, sin presupuesto o ya pasado no hay nada que ensayar", () => {
+  assert.equal(margenEnsayo(null, [], "2026-10-05"), null);
+  assert.equal(margenEnsayo(p, [], "2026-10-11"), null);
+  assert.equal(margenEnsayo(p, [gasto(1200, 2)], "2026-10-05"), null);
+  assert.equal(textoEnsayo(null, 1000), "");
+  assert.equal(ensayarVuelta(p, [], 3, "2026-10-01").sobra, null, "el primer día no hay ritmo");
 });

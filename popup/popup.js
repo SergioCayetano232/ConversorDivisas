@@ -262,6 +262,13 @@ const el = {
   pendientesDivisa: document.getElementById("pendientes-divisa"),
   pendientesVence: document.getElementById("pendientes-vence"),
   presupuestoPendiente: document.getElementById("presupuesto-pendiente"),
+  ensayoAbrir: document.getElementById("ensayo-abrir"),
+  ensayo: document.getElementById("ensayo"),
+  ensayoTexto: document.getElementById("ensayo-texto"),
+  ensayoBarra: document.getElementById("ensayo-barra"),
+  ensayoCifra: document.getElementById("ensayo-cifra"),
+  ensayoAntes: document.getElementById("ensayo-antes"),
+  ensayoRitmo: document.getElementById("ensayo-ritmo"),
   curvaAbrir: document.getElementById("curva-abrir"),
   etiquetas: document.getElementById("etiquetas"),
   calor: document.getElementById("calor"),
@@ -9324,6 +9331,50 @@ function pintarDiasDeMas(pendientes) {
   if (antes) restartAnimation(el.presupuestoDeMas, "is-tic");
 }
 
+function pintarEnsayo() {
+  const { pendientes } = viajeActivo(viajes);
+  const margen = margenEnsayo(presupuesto, gastos, hoy(), pendientes);
+  el.ensayoAbrir.hidden = !margen;
+  if (!margen) return cerrarEnsayo();
+  if (el.ensayo.hidden) return;
+  el.ensayoBarra.min = margen.min;
+  el.ensayoBarra.max = margen.max;
+  const n = Number(el.ensayoBarra.value);
+  const r = ensayarVuelta(presupuesto, gastos, n, hoy(), pendientes);
+  const clave = n === 0 ? "igual" : `${n > 0 ? "mas" : "menos"}${Math.abs(n) === 1 ? "Uno" : ""}`;
+  el.ensayoTexto.textContent = tr(`ensayo.${clave}`, { n: Math.abs(n), fecha: fechaLarga(r.hasta) });
+  el.ensayoBarra.setAttribute("aria-valuetext", el.ensayoTexto.textContent);
+  // Dónde cae el cero, para teñir solo de ahí al tirador.
+  const sitio = (v) => (v - margen.min) / (margen.max - margen.min);
+  el.ensayoBarra.style.setProperty("--cero", sitio(0));
+  el.ensayoBarra.style.setProperty("--va", sitio(n));
+  const alDia = (v) => tr("presupuesto.alDia", { porDia: `${nf.format(v)} ${r.to}` });
+  const cifra = alDia(r.porDia);
+  if (el.ensayoCifra.textContent && el.ensayoCifra.textContent !== cifra) restartAnimation(el.ensayoCifra, "is-tic");
+  el.ensayoCifra.textContent = cifra;
+  el.ensayoAntes.textContent = n === 0 ? "" : tr("ensayo.ahora", { porDia: nf.format(r.antes) });
+  el.ensayoRitmo.textContent = textoEnsayo(r, presupuesto.importe);
+  el.ensayoRitmo.hidden = !el.ensayoRitmo.textContent;
+  el.ensayo.dataset.tono = r.sobra === null || r.sobra >= -presupuesto.importe * PREVISION_JUSTA ? "bien" : "falta";
+}
+
+function abrirEnsayo() {
+  if (el.ensayoAbrir.hidden) return;
+  dejarDeEditarPresupuesto();
+  el.ensayo.hidden = false;
+  el.ensayoAbrir.setAttribute("aria-expanded", "true");
+  el.ensayoBarra.value = 0;
+  pintarEnsayo();
+  el.ensayoBarra.focus();
+}
+
+function cerrarEnsayo() {
+  if (el.ensayo.hidden) return false;
+  el.ensayo.hidden = true;
+  el.ensayoAbrir.setAttribute("aria-expanded", "false");
+  return true;
+}
+
 function pintarCurvaBoton() {
   const curva = curvaPresupuesto(presupuesto, gastos, hoy(), viajeActivo(viajes).pendientes);
   el.curvaAbrir.hidden = !curva;
@@ -10319,6 +10370,7 @@ function pintarPresupuesto() {
   el.presupuestoVer.hidden = !estado;
   pintarCurvaBoton();
   pintarMaletaBoton();
+  pintarEnsayo();
   if (!estado) {
     delete el.presupuestoVer.dataset.tono;
     el.presupuestoHucha.hidden = true;
@@ -10450,6 +10502,7 @@ function pintarRacha() {
 
 function editarPresupuesto() {
   noVaciar();
+  cerrarEnsayo();
   const to = presupuesto?.to ?? el.to.value;
   el.presupuestoCodigo.textContent = to;
   el.presupuestoImporte.value = presupuesto ? nf.format(presupuesto.importe) : "";
@@ -15473,6 +15526,7 @@ function funcionPosible(accion) {
   if (accion === "panel") return puedePanel;
   if (accion === "empresa") return deEmpresa().length > 0;
   if (accion === "gente") return Boolean(cuentasViaje(gastos, viajeActivo(viajes).personas));
+  if (accion === "ensayo") return Boolean(margenEnsayo(presupuesto, gastos, hoy(), viajeActivo(viajes).pendientes));
   if (accion === "horas") return Boolean(porFranja(gastos));
   if (accion === "csvViajes") return viajes.lista.some((v) => v.gastos.length);
   if (accion === "anio") return aniosConGastos(todosLosViajes(viajes)).length > 0;
@@ -15617,6 +15671,7 @@ function hacerFuncion(accion, funcion = null) {
   else if (accion === "empresa") enGastos(abrirEmpresa);
   else if (accion === "gente") enGastos(abrirGente);
   else if (accion === "curva") enGastos(abrirCurva);
+  else if (accion === "ensayo") enGastos(abrirEnsayo);
   else if (accion === "horas") enGastos(abrirHoras);
   else if (accion === "indiceCafe" || accion === "archivados" || accion === "cajon" || accion === "frente") {
     enGastos(abrirViajes);
@@ -17619,6 +17674,8 @@ function bindEvents() {
   el.gastosEfectivo.addEventListener("click", () => (el.cajero.hidden ? abrirCajero() : cerrarCajero()));
   el.gastosTramo.addEventListener("click", () => (el.tramos.hidden ? abrirTramos() : cerrarTramos()));
   el.tramosForm.addEventListener("submit", onPonerTramo);
+  el.ensayoAbrir.addEventListener("click", () => (el.ensayo.hidden ? abrirEnsayo() : cerrarEnsayo()));
+  el.ensayoBarra.addEventListener("input", pintarEnsayo);
   el.curvaAbrir.addEventListener("click", () => (el.curva.hidden ? abrirCurva() : cerrarCurva()));
   el.calorAbrir.addEventListener("click", () => (el.calor.hidden ? abrirCalor() : cerrarCalor()));
   el.gastosCasa.addEventListener("click", editarCasa);
@@ -17987,6 +18044,7 @@ function bindEvents() {
       else if (cerrarLibreta()) el.gastosLibreta.focus();
       else if (cerrarEmpresa()) el.gastosEmpresa.focus();
       else if (cerrarCurva()) el.curvaAbrir.focus();
+      else if (cerrarEnsayo()) el.ensayoAbrir.focus();
       else if (cerrarCalor()) el.calorAbrir.focus();
       else if (cerrarMaleta()) el.maletaAbrir.focus();
       else if (cerrarHoras()) document.getElementById("horas-abrir")?.focus();

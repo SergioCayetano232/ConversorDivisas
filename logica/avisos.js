@@ -1475,6 +1475,7 @@ const FUNCIONES = [
   { accion: "empresa", claves: "trabajo empresa nota de gastos business work reimburse" },
   { accion: "gente", claves: "quien pago deudas cuentas amigos grupo who paid debts split group" },
   { accion: "curva", claves: "grafico ritmo dia a dia evolucion pace chart" },
+  { accion: "ensayo", claves: "alargar quedarme mas dias vuelta extend stay longer days return" },
   { accion: "horas", claves: "hora franja noche mañana time of day night" },
   { accion: "indiceCafe", claves: "cafe precios comparar mismo coffee prices compare" },
   { accion: "frente", claves: "comparar dos viajes cara a cara versus vs compare two trips head to head" },

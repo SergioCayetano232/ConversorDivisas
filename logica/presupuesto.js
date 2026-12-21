@@ -535,6 +535,38 @@ function curvaPresupuesto(presupuesto, gastos, hoyIso = hoy(), pendientes = []) 
 // una cuenta.
 const PREVISION_JUSTA = 0.02;
 
+// ¿Y si me quedo tres días más? Con lo que queda, a cuánto sale el día con otra
+// vuelta. No toca el presupuesto: es solo para mirar.
+const ENSAYO_MAS = 14;
+const ENSAYO_MENOS = 7;
+
+function margenEnsayo(presupuesto, gastos, hoyIso = hoy(), pendientes = []) {
+  if (!estadoPresupuesto(presupuesto, gastos, hoyIso, pendientes)?.porDia) return null;
+  const primero = presupuesto.desde && presupuesto.desde > hoyIso ? presupuesto.desde : hoyIso;
+  return { min: -Math.min(diasHasta(presupuesto.hasta, primero) - 1, ENSAYO_MENOS), max: ENSAYO_MAS };
+}
+
+function ensayarVuelta(presupuesto, gastos, n, hoyIso = hoy(), pendientes = []) {
+  const margen = margenEnsayo(presupuesto, gastos, hoyIso, pendientes);
+  if (!margen || !Number.isInteger(n) || n < margen.min || n > margen.max) return null;
+  const otro = { ...presupuesto, hasta: sumarDiasIso(presupuesto.hasta, n) };
+  return {
+    hasta: otro.hasta,
+    porDia: estadoPresupuesto(otro, gastos, hoyIso, pendientes).porDia,
+    antes: estadoPresupuesto(presupuesto, gastos, hoyIso, pendientes).porDia,
+    // El primer día aún no hay ritmo del que tirar.
+    sobra: previsionViaje(otro, gastos, hoyIso, pendientes)?.sobra ?? null,
+    to: presupuesto.to,
+  };
+}
+
+function textoEnsayo(r, importe) {
+  if (!r || r.sobra === null) return "";
+  if (Math.abs(r.sobra) < importe * PREVISION_JUSTA) return tr("ensayo.justo");
+  const cifra = `${numeros({ maximumFractionDigits: 0 }).format(Math.abs(r.sobra))} ${r.to}`;
+  return tr(r.sobra > 0 ? "ensayo.sobra" : "ensayo.falta", { cifra });
+}
+
 function textoPrevision(prevision, importe) {
   if (!prevision) return "";
   const entero = numeros({ maximumFractionDigits: 0 });
