@@ -2456,10 +2456,28 @@ body::after {
   stroke: var(--mist);
 }
 
-.alli.is-noche::after {
-  content: "☾";
-  font-size: 10px;
-  color: var(--mist);
+/* La luna de hoy: la parte oscura se adivina, como en el cielo. */
+.alli__luna {
+  display: none;
+  width: 11px;
+  height: 11px;
+  overflow: visible;
+}
+
+.alli.is-noche .alli__luna {
+  display: block;
+  animation: luna-sale 700ms var(--ease-spring) backwards;
+}
+
+.alli__luna circle {
+  fill: color-mix(in srgb, var(--muted) 28%, transparent);
+  stroke: color-mix(in srgb, var(--muted) 60%, transparent);
+  stroke-width: 0.6;
+}
+
+.alli__luna path {
+  fill: var(--brass);
+  filter: drop-shadow(0 0 1.5px var(--brass-glow));
 }
 
 .alli.is-entra {
@@ -23666,6 +23684,7 @@ select.is-cristal {
   .presupuesto__de-mas.is-tic,
   .ensayo,
   .trend__nota,
+  .alli.is-noche .alli__luna,
   .fecha__nota.is-guardada,
   .cobros-anio__mes::before,
   .ensayo__cifra.is-tic,

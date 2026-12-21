@@ -1166,6 +1166,36 @@ function solDelDia(lat, lon, fechaIso) {
   return { sale: aMs(mediodia - angulo), pone: aMs(mediodia + angulo) };
 }
 
+// La luna de verdad: el ángulo va de 0 (nueva) a 360, con 180 en la llena. Es
+// la fórmula corta de Meeus, que se va unos minutos.
+const FASES_LUNA = ["nueva", "creciente", "cuarto", "gibosa", "llena", "gibosaMengua", "cuartoMengua", "menguante"];
+
+function faseLuna(ahora = new Date()) {
+  const rad = Math.PI / 180;
+  const t = (Number(ahora) / 86400000 + 2440587.5 - 2451545) / 36525;
+  const d = 297.8501921 + 445267.1114034 * t;
+  const sol = 357.5291092 + 35999.0502909 * t;
+  const luna = 134.9633964 + 477198.8675055 * t;
+  const sen = (grados) => Math.sin(grados * rad);
+  const crudo = d + 6.289 * sen(luna) - 2.1 * sen(sol) + 1.274 * sen(2 * d - luna) + 0.658 * sen(2 * d) + 0.214 * sen(2 * luna) + 0.11 * sen(d);
+  const angulo = ((crudo % 360) + 360) % 360;
+  // Las cuatro con nombre propio duran su día; lo demás es ir creciendo o menguando.
+  const cuarto = Math.round(angulo / 90);
+  const justa = Math.abs(angulo - cuarto * 90) < 6.1;
+  return { angulo, luz: (1 - Math.cos(angulo * rad)) / 2, fase: FASES_LUNA[justa ? (cuarto % 4) * 2 : Math.floor(angulo / 90) * 2 + 1] };
+}
+
+// El trozo iluminado, para un círculo de radio r en el centro. En el sur la
+// luna se ve al revés.
+function dibujoLuna(angulo, r, alSur = false) {
+  const lado = (angulo < 180) !== alSur ? 1 : 0;
+  const ancho = Math.round(Math.abs(Math.cos(angulo * Math.PI / 180)) * r * 100) / 100;
+  const media = angulo > 90 && angulo < 270 ? lado : 1 - lado;
+  return `M0 ${-r}A${r} ${r} 0 0 ${lado} 0 ${r}A${ancho} ${r} 0 0 ${media} 0 ${-r}Z`;
+}
+
+const textoLuna = ({ fase, luz }) => tr("luna.titulo", { fase: tr(`luna.${fase}`), pct: Math.round(luz * 100) });
+
 // "cd sol": a qué hora amanece y anochece hoy en la ciudad de la divisa, con
 // la hora de allí, y cuántas horas de luz hay.
 const HAY_SOL = /^\s*(?:sol|luz|amanecer|atardecer|anochecer|sunrise|sunset|daylight|sun)(?:\s+([a-z]{3}))?\s*$/i;

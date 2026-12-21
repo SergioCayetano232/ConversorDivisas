@@ -90,8 +90,9 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
 - Varias casas de cambio: en esa misma pestaña, con **📌 Guardar** apuntas la oferta de cada ventanilla ("Aeropuerto", "Centro") y salen ordenadas de la que menos te quita a la que más, con tu cantidad y tu tarjeta compitiendo. Hasta cuatro por par, y a la semana se borran solas
 - Tu propia tasa, para el dólar blue o lo que te dio la casa de cambio: en la pestaña de la lupa, con **✋ Convertir con esta**, las conversiones y los gastos de ese par van con ella y no con la oficial (también al revés, desde la barra y en las webs). Arriba sale "✋ Tu tasa · +20 % vs. la oficial", y pulsándola vuelves a la oficial. El gráfico sigue con la oficial
 - La hora que es allí, al lado de la divisa de origen, con un relojito que la
-  marca de verdad: si es de noche sale una luna, que estará todo cerrado.
-  Pasando el ratón, la ciudad y cuántas horas te lleva. El fondo va con esa
+  marca de verdad: si es de noche sale la luna con la fase que toca
+  hoy (en el hemisferio sur, del revés), que estará todo cerrado. Pasando el
+  ratón, la ciudad y cuántas horas te lleva. El fondo va con esa
   hora: rosado al amanecer, naranja y morado al atardecer y azul con estrellas
   de noche, y se funde al cambiar de divisa
 - Si allí es caro o barato: encima de la divisa de destino sale "🛒 allí −11 %"

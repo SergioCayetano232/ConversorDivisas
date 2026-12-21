@@ -81,3 +81,26 @@ test("cd llamar a casa, con la hora que es ahora", () => {
   assert.ok(leerPrefijo("llamar"));
   assert.equal(leerPrefijo("llamar a casa"), null);
 });
+
+test("la luna de verdad, contra eclipses y fechas conocidas", () => {
+  const { faseLuna, dibujoLuna, textoLuna } = require("../logica.js");
+  const el = (iso) => faseLuna(new Date(iso));
+  // Los eclipses solo pasan con luna nueva (de sol) o llena (de luna).
+  for (const iso of ["2024-04-08T18:21Z", "2026-08-12T17:37Z", "2027-08-02T10:05Z"]) {
+    const { angulo, fase } = el(iso);
+    assert.ok(Math.min(angulo, 360 - angulo) < 0.5, `${iso}: ${angulo}`);
+    assert.equal(fase, "nueva");
+  }
+  for (const iso of ["2025-03-14T06:55Z", "2025-09-07T18:09Z"]) {
+    assert.ok(Math.abs(el(iso).angulo - 180) < 0.5, iso);
+    assert.equal(el(iso).fase, "llena");
+  }
+  assert.equal(el("2026-08-16T12:00Z").fase, "creciente");
+  assert.equal(el("2025-03-11T12:00Z").fase, "gibosa");
+  assert.equal(el("2025-03-18T12:00Z").fase, "gibosaMengua");
+  assert.equal(el("2026-08-09T12:00Z").fase, "menguante");
+  assert.equal(textoLuna(el("2025-03-14T06:55Z")), "Luna llena, 100 % iluminada");
+  assert.equal(dibujoLuna(60, 5), "M0 -5A5 5 0 0 1 0 5A2.5 5 0 0 0 0 -5Z", "creciente: luz a la derecha");
+  assert.equal(dibujoLuna(60, 5, true), "M0 -5A5 5 0 0 0 0 5A2.5 5 0 0 1 0 -5Z", "en el sur, a la izquierda");
+  assert.equal(dibujoLuna(300, 5), dibujoLuna(60, 5, true));
+});

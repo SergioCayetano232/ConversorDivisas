@@ -519,6 +519,7 @@ const el = {
   resultHoras: document.getElementById("result-horas"),
   resultPistas: document.getElementById("result-pistas"),
   alli: document.getElementById("alli"),
+  alliLuna: document.getElementById("alli-luna"),
   alliHora: document.getElementById("alli-hora"),
   burbuja: document.getElementById("comision-burbuja"),
   burbujaDentro: document.getElementById("comision-dentro"),
@@ -5095,7 +5096,9 @@ function pintarHoraAlli() {
   nodo.style.setProperty("--m", `${h.minutos * 6}deg`);
   nodo.classList.toggle("is-noche", esNoche(h.horas));
   el.alliHora.textContent = relojDe(h);
-  nodo.title = tituloHoraAlli(h);
+  const luna = faseLuna();
+  el.alliLuna.setAttribute("d", dibujoLuna(luna.angulo, 5, COORDENADAS[code]?.[0] < 0));
+  nodo.title = tituloHoraAlli(h) + (esNoche(h.horas) ? ` · ${textoLuna(luna)}` : "");
   nodo.setAttribute("aria-label", nodo.title);
   if (nodo.dataset.code !== code) {
     nodo.dataset.code = code;
