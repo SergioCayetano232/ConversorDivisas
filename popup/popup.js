@@ -6817,6 +6817,7 @@ function crearFilaGasto(gasto, i, peso, rey = false) {
   fila.classList.toggle("is-fijo", esFijo(gasto));
   fila.classList.toggle("is-devolucion", esDevolucion(gasto));
   if (gasto.mixto) fila.classList.add(gasto.mixto === gasto.id ? "is-mixto-arriba" : "is-mixto-abajo");
+  else if (gasto.trozo) fila.classList.add(gasto.trozo === gasto.id ? "is-mixto-arriba" : "is-mixto-abajo", "is-trozo");
   if (gasto.vale) fila.dataset.vale = gasto.vale;
   if (cascadaGastos || gasto.id === gastoNuevo) {
     fila.classList.add("is-nueva");
@@ -6889,7 +6890,7 @@ function crearFilaGasto(gasto, i, peso, rey = false) {
   const texto = document.createElement("span");
   texto.className = "gastos__texto";
   texto.setAttribute("aria-label", tr("gastos.fila", { concepto, cantidad: nf.format(gasto.cantidad), from: gasto.from, valor })
-    + (gasto.mixto ? `. ${tr("mixto.fila")}` : "") + (gasto.vale ? `. ${tr(`valio.${gasto.vale}`)}` : ""));
+    + (gasto.mixto ? `. ${tr("mixto.fila")}` : gasto.trozo ? `. ${tr("trozo.fila")}` : "") + (gasto.vale ? `. ${tr(`valio.${gasto.vale}`)}` : ""));
   // El efectivo va como un punto en el icono: en la fila no cabe nada más.
   if (gasto.pago === "efectivo") {
     icono.classList.add("is-efectivo");
@@ -13528,6 +13529,73 @@ function editarConcepto(gasto, que) {
     });
     notaFila.append(mixto);
   }
+  // El tique del súper con la cena y un imán: una parte se va a otra categoría.
+  if (!esDevolucion(gasto) && !gasto.mixto && gastos.length < GASTOS_MAX) {
+    const tijera = document.createElement("button");
+    tijera.type = "button";
+    tijera.className = "gastos__devolver gastos__mixto";
+    tijera.textContent = "✂️";
+    tijera.title = tr("trozo.boton");
+    tijera.setAttribute("aria-label", tr("trozo.boton"));
+    tijera.addEventListener("click", () => {
+      const parte = document.createElement("input");
+      parte.type = "text";
+      parte.inputMode = "decimal";
+      parte.className = "gastos__nota-campo gastos__parte";
+      parte.placeholder = tr("trozo.pista", { divisa: gasto.from });
+      parte.setAttribute("aria-label", parte.placeholder);
+      const resto = document.createElement("span");
+      resto.className = "gastos__con-tarjeta";
+      const destinos = document.createElement("span");
+      destinos.className = "trozo__destinos";
+      const cuanto = () => {
+        const n = evaluar(parte.value);
+        return Number.isFinite(n) && n > 0 && n < gasto.cantidad ? n : null;
+      };
+      destinos.append(...todasCategorias().filter((c) => c !== gasto.categoria).map((c, i) => {
+        const boton = document.createElement("button");
+        boton.type = "button";
+        boton.className = "elegir__opcion";
+        boton.style.setProperty("--i", i);
+        const icono = document.createElement("span");
+        icono.className = "gastos__icono";
+        icono.dataset.categoria = c;
+        icono.innerHTML = iconoCategoria(c);
+        boton.append(icono, nombreCategoria(c));
+        boton.setAttribute("aria-label", tr("trozo.a", { categoria: nombreCategoria(c) }));
+        boton.addEventListener("click", () => {
+          const n = cuanto();
+          if (n === null) {
+            restartAnimation(parte, "is-mal");
+            return parte.focus();
+          }
+          acabar(true);
+          onPartirPorCategoria(gasto.id, n, c);
+        });
+        return boton;
+      }));
+      const pintarResto = () => {
+        const n = cuanto();
+        resto.textContent = n === null ? "" : tr("trozo.resto", { resto: nf.format(gasto.cantidad - n), categoria: nombreCategoria(gasto.categoria) });
+        parte.classList.toggle("is-mal", n === null && parte.value.trim() !== "");
+        destinos.classList.toggle("is-listo", n !== null);
+      };
+      parte.addEventListener("input", pintarResto);
+      parte.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (cuanto() === null) return restartAnimation(parte, "is-mal");
+        destinos.querySelector("button").focus();
+      });
+      notaCampo.replaceWith(parte, resto);
+      parte.focus();
+      for (const otro of notaFila.querySelectorAll("button, select")) otro.hidden = true;
+      notaFila.append(destinos);
+      destinos.scrollIntoView({ block: "nearest" });
+    });
+    notaFila.append(tijera);
+  }
   // Lo que pone la app del banco, para que la comisión deje de ser a ojo.
   if (puedeCobrado(gasto)) {
     const banco = document.createElement("button");
@@ -13834,6 +13902,25 @@ function editarNotaDia(dia, nodo) {
 }
 
 // Sale la parte en efectivo de debajo de la de tarjeta, como si se partiera.
+function onPartirPorCategoria(id, aparte, categoria) {
+  const gasto = gastos.find((g) => g.id === id);
+  const nuevo = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const partes = gasto ? partirPorCategoria(gasto, aparte, { id: nuevo, categoria }) : null;
+  if (!partes) return;
+  gastos = apuntarPartido(gastos, partes);
+  gastoNuevo = nuevo;
+  // Con el filtro puesto en la de antes, el trozo se iría sin que lo vieras.
+  filtroCategoria = null;
+  sonar("moneda");
+  guardarViajes();
+  pintarGastos();
+  const arriba = el.gastosLista.querySelector(`[data-id="${id}"]`);
+  if (arriba) restartAnimation(arriba, "is-partido");
+  ofrecerDeshacer({ varios: { trozo: { antes: gasto, id: nuevo }, texto: tr("trozo.hecho", {
+    concepto: gasto.concepto || tr("gastos.sinConcepto"), cantidad: `${nf.format(partes[1].cantidad)} ${gasto.from}`, categoria: nombreCategoria(categoria),
+  }) } });
+}
+
 function onPartirPago(id, efectivo) {
   const gasto = gastos.find((g) => g.id === id);
   const partes = gasto ? partirPago(gasto, efectivo, { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, comision }) : null;
@@ -14699,7 +14786,8 @@ function devolverQuitado() {
     return;
   }
   if (quitado.varios) {
-    const { quitados, movidos, a: destino, categorias, conceptos } = quitado.varios;
+    const { quitados, movidos, a: destino, categorias, conceptos, trozo } = quitado.varios;
+    if (trozo) gastos = juntarTrozo(gastos, trozo.antes, trozo.id);
     if (quitados) gastos = devolverVarios(gastos, quitados);
     if (categorias) gastos = deshacerCategorias(gastos, categorias);
     if (conceptos) gastos = deshacerConceptos(gastos, conceptos);

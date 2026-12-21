@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const {
-  GASTOS_MAX, CONCEPTO_MAX, crearGasto, leerGastos, efectivoQueda, apuntarGasto, quitarGasto, cambiarConcepto, cambiarImporte, puedeCobrado, margenCobrado, cobradoDeVerdad,deshacerEdicion, fraseEdicion, cambiarDia, cambiarNota, partirPago, apuntarPartido, valorarGasto, loQueValio, resumenParaCompartir, buscarGastos, etiquetasDe, etiquetasDelViaje, trozosEtiquetas, repetirGasto, devolverSuelto, devolverGasto, devolverTodos, sumarPorDivisa, gastosPorDia, mediaPorDia, nombreDia, comisionesPagadas, pagadoEnEfectivo, gastadoHoy,
+  GASTOS_MAX, CONCEPTO_MAX, crearGasto, leerGastos, efectivoQueda, apuntarGasto, quitarGasto, cambiarConcepto, cambiarImporte, puedeCobrado, margenCobrado, cobradoDeVerdad,deshacerEdicion, fraseEdicion, cambiarDia, cambiarNota, partirPago, partirPorCategoria, juntarTrozo, apuntarPartido, valorarGasto, loQueValio, resumenParaCompartir, buscarGastos, etiquetasDe, etiquetasDelViaje, trozosEtiquetas, repetirGasto, devolverSuelto, devolverGasto, devolverTodos, sumarPorDivisa, gastosPorDia, mediaPorDia, nombreDia, comisionesPagadas, pagadoEnEfectivo, gastadoHoy,
 } = require("../logica.js");
 
 const hora = (dia, h = 12) => new Date(...dia.split("-").map((n, i) => (i === 1 ? n - 1 : Number(n))), h).getTime();
@@ -539,4 +539,44 @@ test("si ya no cabe o le han quitado el sitio, la lista se queda igual", () => {
   assert.equal(devolverSuelto(lista, { id: "c" }, 0, { max: 2 }), lista, "llena");
   const nuevo = { id: "c", desde: "2026-12-12" };
   assert.equal(devolverSuelto(lista, nuevo, 0, { choca: (t) => t.desde === nuevo.desde }), lista, "otro tramo ese día");
+});
+
+test("un tique del súper: 30 de comida y 12 de compras, y todo cuadra", () => {
+  const super_ = gasto({ id: "s", from: "JPY", cantidad: 4200, valor: 25.99, categoria: "comida", comision: 2, nota: "el de la estación" });
+  const [comida, compras] = partirPorCategoria(super_, 1200, { id: "s2", categoria: "compras" });
+  assert.deepEqual([comida.id, comida.cantidad, comida.categoria], ["s", 3000, "comida"]);
+  assert.deepEqual([compras.id, compras.cantidad, compras.categoria], ["s2", 1200, "compras"]);
+  assert.equal(Math.round((comida.valor + compras.valor) * 100), 2599);
+  assert.equal(compras.comision, 2);
+  assert.equal(comida.nota, "el de la estación");
+  assert.equal(compras.nota, undefined);
+  assert.deepEqual([comida.trozo, compras.trozo], ["s", "s"]);
+  assert.deepEqual(leerGastos([comida, compras]).map((g) => g.trozo), ["s", "s"], "se guarda");
+});
+
+test("un trozo se puede volver a partir, y juntarlo lo deja como estaba", () => {
+  const todo = gasto({ id: "s", cantidad: 50, valor: 45, categoria: "comida" });
+  const partes = partirPorCategoria(todo, 20, { id: "s2", categoria: "compras" });
+  const [, ocio] = partirPorCategoria(partes[0], 10, { id: "s3", categoria: "ocio" });
+  assert.equal(ocio.trozo, "s");
+  const lista = apuntarPartido([gasto({ id: "x" }), todo], partes);
+  assert.deepEqual(lista.map((g) => g.id), ["x", "s", "s2"]);
+  assert.deepEqual(juntarTrozo(lista, todo, "s2")[1], todo);
+});
+
+test("si lo pagaron entre dos, lo de cada uno se parte igual", () => {
+  const cena = { ...gasto({ id: "c", cantidad: 100, valor: 90, categoria: "comida" }), pusieron: { 0: 33.33, 1: 66.67 } };
+  const partes = partirPorCategoria(cena, 33, { id: "c2", categoria: "ocio" });
+  for (const i of [0, 1]) assert.equal(Math.round((partes[0].pusieron[i] + partes[1].pusieron[i]) * 100), Math.round(cena.pusieron[i] * 100));
+  for (const p of partes) assert.equal(Math.round((p.pusieron[0] + p.pusieron[1]) * 100), Math.round(p.cantidad * 100));
+});
+
+test("por categorías no se parte ni todo, ni nada, ni a la misma categoría", () => {
+  const g = gasto({ id: "c", cantidad: 100, valor: 90, categoria: "comida" });
+  assert.equal(partirPorCategoria(g, 0, { id: "n", categoria: "ocio" }), null);
+  assert.equal(partirPorCategoria(g, 100, { id: "n", categoria: "ocio" }), null);
+  assert.equal(partirPorCategoria(g, 20, { id: "n", categoria: "comida" }), null);
+  assert.equal(partirPorCategoria(g, 20, { id: "n", categoria: "nada" }), null);
+  assert.equal(partirPorCategoria({ ...g, mixto: "c" }, 20, { id: "n", categoria: "ocio" }), null);
+  assert.equal(partirPorCategoria(gasto({ id: "d", cantidad: 100, valor: 0.01 }), 1, { id: "n", categoria: "ocio" }), null);
 });

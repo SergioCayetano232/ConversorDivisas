@@ -394,6 +394,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
 - Deshacer también al quitar una suscripción, un aviso, un tramo, una compra o algo pendiente: debajo de su lista sale "Quitado: Netflix" con **Deshacer** (o `Z`) durante cinco segundos, y vuelve a su sitio
 - Copiar los gastos como tabla, con el botón de la cuadrícula al lado de **CSV**: se pegan directamente en Excel o en Google Sheets, cada cosa en su columna y con las mismas que el CSV. Copia lo que ves, así que buscando "taxi" van solo los taxis
 - Lo que te cobró de verdad el banco, gasto a gasto: al pulsar el concepto, con el 🏦 pones lo que sale en la app del banco ("27,81") y te dice cuánto se aparta del BCE ("+3,0 %"). Ese pasa a ser el importe y su comisión, la real, así que las comisiones del viaje dejan de ser a ojo. La cifra lleva un sello dorado. Solo con tarjeta, y una errata (un cero de más) no la deja pasar
+- Un tique con cosas de dos categorías: al pulsar el concepto, con ✂️ pones lo que va aparte ("800+400") y pulsas a qué categoría. Se queda en dos gastos unidos por el corte, con la misma tasa y comisión, y los topes y los porcentajes cuentan cada parte en la suya. Se puede deshacer
 - Notas en los gastos: al pulsar el concepto, debajo de la tira de días hay
   un campo para lo que no cabe en él ("pedir factura", "pagó Ana"). Sale en
   pequeño debajo del gasto y la lupa también busca ahí. Al volver a apuntarlo

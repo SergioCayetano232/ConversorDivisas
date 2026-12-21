@@ -11531,6 +11531,35 @@ body::after {
   100% { transform: none; }
 }
 
+/* Por categorías, el corte sale en zigzag de tijera y no en troquel. */
+.gastos__fila.is-trozo.is-mixto-abajo .gastos__texto {
+  --diente: 5px;
+  padding-top: var(--diente);
+  height: auto;
+  mask: conic-gradient(from -45deg at 50% 0, #0000 90deg, #000 0) 50% 0 / calc(var(--diente) * 2) 100%;
+}
+
+.trozo__destinos {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  padding-block: 4px 2px;
+}
+
+/* Hasta que la cifra vale se quedan apagadas: aún no hay nada que mover. */
+.trozo__destinos .elegir__opcion {
+  opacity: 0.5;
+  transition: opacity var(--mid) var(--ease), border-color var(--fast) var(--ease),
+    background-color var(--fast) var(--ease), transform var(--fast) var(--ease-spring);
+}
+
+.trozo__destinos.is-listo .elegir__opcion {
+  opacity: 1;
+  border-color: color-mix(in srgb, var(--cat, var(--brass)) 50%, transparent);
+}
+
 .gastos__mixto {
   padding-inline: 5px;
   border-color: color-mix(in srgb, var(--brass) 35%, transparent);

@@ -558,7 +558,7 @@ function leerGastos(guardado) {
   if (!Array.isArray(guardado)) return [];
   // Los de antes de las categorías no traen ninguna: la saco del concepto, como
   // al apuntarlos, y si no dice nada van a "otros".
-  return guardado.filter(esGastoBueno).slice(0, GASTOS_MAX).map(({ pagador, pusieron, fijo, nota, entre, partes, alBce, mixto, vale, cobrado, propina, ...g }) => ({
+  return guardado.filter(esGastoBueno).slice(0, GASTOS_MAX).map(({ pagador, pusieron, fijo, nota, entre, partes, alBce, mixto, trozo, vale, cobrado, propina, ...g }) => ({
     ...g,
     categoria: esCategoria(g.categoria) ? g.categoria : adivinarCategoria(g.concepto) ?? CATEGORIA_POR_DEFECTO,
     pago: leerPago(g.pago),
@@ -573,6 +573,7 @@ function leerGastos(guardado) {
     ...(leerPropinaGasto(propina, g.cantidad) ? { propina: leerPropinaGasto(propina, g.cantidad) } : {}),
     ...(Number.isFinite(alBce) && Math.sign(alBce) === Math.sign(g.valor) ? { alBce } : {}),
     ...(typeof mixto === "string" && mixto ? { mixto } : {}),
+    ...(typeof trozo === "string" && trozo ? { trozo } : {}),
     ...(VALES.includes(vale) ? { vale } : {}),
     ...(cobrado === true && g.pago === "tarjeta" ? { cobrado: true } : {}),
   }));
@@ -1054,6 +1055,38 @@ function partirPago(gasto, efectivo, { id, comision = 0 }) {
     { ...sinNota, id, mixto: gasto.id },
   ];
 }
+
+// El tique del súper con la cena y un imán dentro. Son dos gastos de verdad, como
+// arriba, y con esto los topes y el rosco cuadran solos. El nuevo es lo que se aparta.
+function partirPorCategoria(gasto, aparte, { id, categoria }) {
+  const suya = Math.round(aparte * 100) / 100;
+  if (!esGastoBueno(gasto) || esDevolucion(gasto) || gasto.mixto || !id) return null;
+  if (!(suya > 0) || suya >= gasto.cantidad || !esCategoria(categoria) || categoria === gasto.categoria) return null;
+  const alCentimo = (n) => Math.round(n * 100) / 100;
+  const fraccion = suya / gasto.cantidad;
+  // Una parte sale redondeada y la otra es lo que falta, que si no se pierde un céntimo.
+  const enDos = (total) => {
+    const b = alCentimo(total * fraccion);
+    return [alCentimo(total - b), b];
+  };
+  const partes = [{ ...gasto, cantidad: alCentimo(gasto.cantidad - suya) }, { ...gasto, cantidad: suya, categoria, id }];
+  for (const clave of ["valor", "alBce", "propina"]) {
+    if (Number.isFinite(gasto[clave])) enDos(gasto[clave]).forEach((n, i) => { partes[i][clave] = n; });
+  }
+  if (gasto.pusieron) {
+    partes.forEach((p) => { p.pusieron = {}; });
+    for (const [i, puso] of Object.entries(gasto.pusieron)) enDos(puso).forEach((n, k) => { partes[k].pusieron[i] = n; });
+  }
+  const trozo = gasto.trozo ?? gasto.id;
+  delete partes[1].nota;
+  delete partes[1].vale;
+  // Tan poco que una de las dos se queda en cero: no es un gasto.
+  if (partes.some((p) => !(p.valor > 0))) return null;
+  return partes.map((p) => ({ ...p, trozo }));
+}
+
+// Volver a juntarlo: se va el trozo y el de antes recupera lo suyo.
+const juntarTrozo = (lista, antes, id) => lista.filter((g) => g.id !== id).map((g) => (g.id === antes.id ? antes : g));
 
 function apuntarPartido(lista, partes) {
   if (!partes) return lista;
