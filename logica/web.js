@@ -387,7 +387,7 @@ function avisoDesdeTarjeta(avisos, precio, maximo, rate, id) {
 const MEDIDAS = [
   [leerHoraZona, textoHoraZona], [leerGrados, textoGrados], [leerGas, textoGas], [leerDistancia, textoDistancia],
   [leerRitmo, textoRitmo], [leerPeso, textoPeso], [leerOnzas, textoOnzas], [leerOnzasTroy, textoOnzasTroy],
-  [leerAltura, textoAltura], [leerVelocidad, textoVelocidad], [leerVolumen, textoVolumen], [leerLongitud, textoLongitud],
+  [leerAltura, textoAltura], [leerVelocidad, textoVelocidad], [leerVolumen, textoVolumen], [leerLongitud, textoLongitud], [leerBulto, textoBulto],
   [leerSuperficie, textoSuperficie], [leerMillasCuadradas, textoMillasCuadradas], [leerPulgadasCuadradas, textoPulgadasCuadradas],
   [leerYardasCuadradas, textoYardasCuadradas], [leerConsumo, textoConsumo], [leerElectrico, textoElectrico],
   [leerPresion, textoPresion], [leerTazaDe, textoTazaDe], [leerTazas, textoTazas], [leerCucharadas, textoCucharadas],

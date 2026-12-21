@@ -1192,6 +1192,36 @@ const CAMAS = [
 ];
 const BANDERA_CAMA = { us: "🇺🇸", uk: "🇬🇧", eu: "🇪🇺" };
 
+// "cd 22x14x9 in", la maleta de cabina: las tres medidas, los litros y lo que
+// suman, que es como lo piden al facturar. Sin la unidad sigue siendo una cuenta.
+const UN_LADO = String.raw`(\d+(?:[.,]\d+)?)\s*(?:"|in|cm|mm)?`;
+const HAY_BULTO = new RegExp(String.raw`^\s*${UN_LADO}\s*[x×*]\s*${UN_LADO}\s*[x×*]\s*(\d+(?:[.,]\d+)?)\s*(in|inch(?:es)?|pulgadas?|"|cm|cent[ií]metros?|mm|mil[ií]metros?)?\s*$`, "i");
+const CM_DE_LADO = { in: CM_POR_PULGADA, cm: 1, mm: 0.1 };
+
+function leerBulto(texto) {
+  const t = String(texto ?? "");
+  const m = t.match(HAY_BULTO);
+  if (!m) return null;
+  // "22 in x 14 cm x 9 in" no sé qué es: o todas en lo mismo o nada.
+  const unidades = new Set([...t.matchAll(/"|in|cm|mm/gi)].map(([u]) => (u === '"' ? "in" : u.toLowerCase())));
+  const [escrita] = unidades;
+  const de = m[4] ? (/^c/i.test(m[4]) ? "cm" : /^m/i.test(m[4]) ? "mm" : "in") : escrita;
+  if (!de || unidades.size > 1) return null;
+  const lados = m.slice(1, 4).map((n) => Number(n.replace(",", ".")));
+  return lados.every((n) => n > 0) ? { lados, de } : null;
+}
+
+function textoBulto(leido) {
+  if (!leido) return "";
+  const cifra = (n, d = 1) => numeros({ maximumFractionDigits: d }).format(n);
+  const juntos = (los) => los.map((n) => cifra(n)).join("×");
+  const cm = leido.lados.map((n) => n * CM_DE_LADO[leido.de]);
+  const otro = leido.de === "in" ? `${juntos(cm)} cm` : `${juntos(cm.map((n) => n / CM_POR_PULGADA))} in`;
+  const litros = cm.reduce((a, b) => a * b, 1) / 1000;
+  const suma = `${cifra(cm.reduce((a, b) => a + b, 0), 0)} cm`;
+  return `${juntos(leido.lados)} ${leido.de} = ${otro} · ${cifra(litros, litros < 1 ? 2 : 1)} l · ${tr("bulto.suma", { suma })}`;
+}
+
 const HAY_CAMA = /^\s*(?:camas?|colch[oó]n(?:es)?|beds?|mattress(?:es)?)\s+(?:(us|uk|eu)\s+)?(super\s*king|california\s+king|cal\s+king|small\s+double|twin\s*xl|twin|full|queen|king|double|single|\d{2,3})(?:\s+(us|uk|eu))?\s*$/i;
 
 function leerCama(texto) {

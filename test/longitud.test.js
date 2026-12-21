@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { leerLongitud, convertirLongitud, textoLongitud, leerOmnibox, leerAltura, leerDistancia } = require("../logica.js");
+const { leerLongitud, convertirLongitud, textoLongitud, leerOmnibox, leerAltura, leerDistancia, leerBulto, textoBulto, medidaDeSeleccion, evaluar } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 const cerca = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`);
@@ -59,4 +59,22 @@ test("en inglés, con punto", () => {
   } finally {
     ponerIdioma("es");
   }
+});
+
+test("la maleta de cabina, de pulgadas a centímetros, con los litros y lo que suma", () => {
+  assert.equal(textoBulto(leerBulto("22x14x9 in")), "22×14×9 in = 55,9×35,6×22,9 cm · 45,4 l · suman 114 cm");
+  assert.equal(textoBulto(leerBulto("55 x 40 x 20 cm")), "55×40×20 cm = 21,7×15,7×7,9 in · 44 l · suman 115 cm");
+  assert.equal(textoBulto(leerBulto('22"x14"x9"')), textoBulto(leerBulto("22 in × 14 in × 9 in")));
+  assert.equal(textoBulto(leerBulto("21,5*13.5*8 pulgadas")), "21,5×13,5×8 in = 54,6×34,3×20,3 cm · 38,1 l · suman 109 cm");
+  assert.equal(textoBulto(leerBulto("100x50x20 mm")), "100×50×20 mm = 3,9×2×0,8 in · 0,1 l · suman 17 cm");
+});
+
+test("sin unidad es una cuenta, y con dos medidas o mezclando no es un bulto", () => {
+  for (const t of ["55x40x20", "22x14 in", "22 in x 14 cm x 9 in", "0x14x9 in", "3x2 4,50", "22x14x9 usd", ""]) assert.equal(leerBulto(t), null, t);
+  assert.equal(evaluar("55x40x20"), 44000);
+});
+
+test("también seleccionando las medidas en una tienda", () => {
+  assert.equal(medidaDeSeleccion("Dimensions: 22 x 14 x 9 in.").de, "22×14×9 in");
+  assert.equal(medidaDeSeleccion('22" x 14" x 9"').de, "22×14×9 in", "las comillas del final se las come al limpiar");
 });
