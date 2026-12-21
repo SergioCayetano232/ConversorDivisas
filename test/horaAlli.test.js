@@ -58,3 +58,26 @@ test("de noche, de diez a siete", () => {
   assert.equal(esNoche(7), false);
   assert.equal(esNoche(21), false);
 });
+
+test("cuándo llamar a casa: solo cuando es buena hora en los dos sitios", () => {
+  const { ratosParaLlamar } = require("../logica.js");
+  assert.deepEqual(ratosParaLlamar(-8 * 60), [{ desde: 17 * 60, hasta: 22 * 60 }], "Tokio desde Madrid, en invierno");
+  assert.deepEqual(ratosParaLlamar(6 * 60), [{ desde: 9 * 60, hasta: 16 * 60 }], "Nueva York");
+  assert.deepEqual(ratosParaLlamar(12 * 60), [{ desde: 9 * 60, hasta: 10 * 60 }, { desde: 21 * 60, hasta: 22 * 60 }], "Auckland, dos ratos");
+  assert.deepEqual(ratosParaLlamar(-4.5 * 60), [{ desde: 13.5 * 60, hasta: 22 * 60 }], "India, con su media hora");
+});
+
+test("cd llamar a casa, con la hora que es ahora", () => {
+  const { leerLlamada, textoLlamada, leerPrefijo } = require("../logica.js");
+  const enInvierno = (h) => new Date(Date.UTC(2026, 11, 21, h));
+  assert.equal(textoLlamada("JPY", "EUR", enInvierno(9), 60), "🇯🇵 📞 Tokio · 17:00–22:00 (en casa, 9:00–14:00) · ✅ ahora puedes: en casa son las 10:00");
+  assert.match(textoLlamada("JPY", "EUR", enInvierno(3), 60), /ahora no: en casa son las 4:00$/);
+  // El portátil ya está en hora de Tokio: casa sale de tu divisa.
+  assert.match(textoLlamada("JPY", "GBP", enInvierno(9), 540), /en casa, 9:00–13:00/);
+  assert.match(textoLlamada("JPY", "JPY", enInvierno(9), 540), /misma hora/);
+  assert.deepEqual(leerLlamada("llamar a casa"), { code: null });
+  assert.deepEqual(leerLlamada("call home thb"), { code: "THB" });
+  assert.equal(leerLlamada("llamar"), null, "eso sigue siendo el prefijo");
+  assert.ok(leerPrefijo("llamar"));
+  assert.equal(leerPrefijo("llamar a casa"), null);
+});

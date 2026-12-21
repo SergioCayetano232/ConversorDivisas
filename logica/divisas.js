@@ -1366,6 +1366,51 @@ function textoDiferencia(min) {
   return m ? `${signo}${h} h ${m}` : `${signo}${h} h`;
 }
 
+// "cd llamar a casa": cuándo pillas despiertos a los de casa sin trasnochar tú.
+// "cd llamar" a secas ya era el prefijo.
+const HAY_LLAMADA = /^\s*(?:(?:llamar|llamada|telefonear)\s+(?:a\s+)?(?:mi\s+)?casa|call(?:ing)?\s+home)(?:\s+([a-z]{3}))?\s*$/i;
+const DESPIERTOS = { desde: 9 * 60, hasta: 22 * 60 };
+
+function leerLlamada(texto) {
+  const m = String(texto ?? "").match(HAY_LLAMADA);
+  if (!m) return null;
+  const code = m[1]?.toUpperCase() ?? null;
+  return code && !isValidCode(code) ? null : { code };
+}
+
+// Los ratos del día de allí, en minutos, en que es buena hora en los dos sitios.
+// dif, lo que va casa por delante. Con mucha diferencia salen dos.
+function ratosParaLlamar(dif) {
+  const buena = (min) => min >= DESPIERTOS.desde && min < DESPIERTOS.hasta;
+  const ratos = [];
+  for (let min = 0; min < 1440; min += 15) {
+    if (!buena(min) || !buena((((min + dif) % 1440) + 1440) % 1440)) continue;
+    const ultimo = ratos.at(-1);
+    if (ultimo?.hasta === min) ultimo.hasta = min + 15;
+    else ratos.push({ desde: min, hasta: min + 15 });
+  }
+  return ratos;
+}
+
+// Tu casa es la hora del ordenador; si ya la cambió al aterrizar, la de tu divisa.
+function textoLlamada(code, casa = null, ahora = new Date(), local = -new Date(ahora).getTimezoneOffset()) {
+  const zona = ZONAS[code];
+  if (!zona) return "";
+  const alli = desfase(zona[0], ahora);
+  const suya = local === alli && ZONAS[casa] ? desfase(ZONAS[casa][0], ahora) : local;
+  const cabeza = `${banderaDivisa(code)} 📞 ${idiomaActual() === "en" ? zona[2] : zona[1]}`;
+  if (suya === alli) return `${cabeza} · ${tr("llamada.igual")}`;
+  const hora = (min) => new Intl.DateTimeFormat(localeActual(), { timeZone: "UTC", hour: "numeric", minute: "2-digit" }).format((((min % 1440) + 1440) % 1440) * 60000);
+  const dif = suya - alli;
+  const ratos = ratosParaLlamar(dif);
+  const lista = ratos.map((r) => tr("llamada.rato", {
+    alli: `${hora(r.desde)}–${hora(r.hasta)}`, casa: `${hora(r.desde + dif)}–${hora(r.hasta + dif)}`,
+  })).join(tr("llamada.o"));
+  const minuto = (((Math.floor(ahora / 60000) + alli) % 1440) + 1440) % 1440;
+  const puedes = ratos.some((r) => minuto >= r.desde && minuto < r.hasta);
+  return `${cabeza} · ${lista} · ${tr(puedes ? "llamada.ahoraSi" : "llamada.ahoraNo", { hora: hora(minuto + dif) })}`;
+}
+
 // Para el anillo del pie: cuánto del camino entre la tasa que tengo y la
 // siguiente ha pasado ya, de 0 a 1. Un viernes a las 17:00 el anillo apenas ha
 // empezado: la siguiente es la del lunes.
