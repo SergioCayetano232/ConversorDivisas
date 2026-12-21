@@ -491,8 +491,8 @@ const FORMATOS_TARJETA = { postal: 1350, historia: 1920 };
 
 function medidasTarjeta(formato) {
   const ancho = 1080;
-  // La de embarque mide como la postal, pero es otro dibujo: no se estira.
-  if (formato === "embarque") return { ancho, alto: FORMATOS_TARJETA.postal, arriba: 0, formato };
+  // La de embarque y el tique miden como la postal, pero son otro dibujo: no se estiran.
+  if (formato === "embarque" || formato === "tique") return { ancho, alto: FORMATOS_TARJETA.postal, arriba: 0, formato };
   const alto = FORMATOS_TARJETA[formato] ?? FORMATOS_TARJETA.postal;
   return { ancho, alto, arriba: (alto - FORMATOS_TARJETA.postal) / 2, formato: alto === FORMATOS_TARJETA.historia ? "historia" : "postal" };
 }

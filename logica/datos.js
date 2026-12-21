@@ -360,6 +360,28 @@ function textoComisionReal(r, actual = 0) {
 // La tarjeta del viaje, para enseñarla al volver: lo que cuenta de un vistazo.
 // Los días son los del presupuesto si los tiene; si no, del primer gasto del día
 // a día al último, como la media.
+// El viaje como tique: una línea por categoría y, si hay más de siete, las
+// pequeñas juntas. Van en céntimos y suman lo mismo que el total: el céntimo
+// que baila al redondear va a la más gorda. Lo que te devolvieron, aparte.
+const TIQUE_LINEAS = 7;
+
+function lineasTique(gastos) {
+  const [total] = sumarPorDivisa(gastos);
+  if (!total) return [];
+  const todas = desglose(gastos);
+  if (!todas.length) return [];
+  const cuantos = (categoria) => gastos.filter((g) => g.to === total.to && g.categoria === categoria && g.valor > 0).length;
+  const lineas = todas.map((d) => ({ que: d.categoria, n: cuantos(d.categoria), total: Math.round(d.total * 100) }));
+  if (lineas.length > TIQUE_LINEAS) {
+    const resto = lineas.splice(TIQUE_LINEAS - 1);
+    lineas.push({ que: "resto", n: resto.reduce((s, l) => s + l.n, 0), total: resto.reduce((s, l) => s + l.total, 0) });
+  }
+  const sinCuadrar = Math.round(total.total * 100) - lineas.reduce((s, l) => s + l.total, 0);
+  if (sinCuadrar < -todas.length) lineas.push({ que: "devuelto", n: 0, total: sinCuadrar });
+  else lineas[0].total += sinCuadrar;
+  return lineas.map((l) => ({ ...l, total: l.total / 100 }));
+}
+
 function datosTarjeta(viaje, hoyIso = hoy()) {
   const { gastos = [], presupuesto = null } = viaje ?? {};
   const [total] = sumarPorDivisa(gastos);
@@ -390,6 +412,7 @@ function datosTarjeta(viaje, hoyIso = hoy()) {
     cabeza: porPersona(gastos, viaje.personas, viaje.estancias),
     ruta: paradasTarjeta(viaje, hoyIso),
     destino: divisaDelDestino(gastos, total.to),
+    tique: lineasTique(gastos),
   };
 }
 

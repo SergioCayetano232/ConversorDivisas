@@ -35,3 +35,23 @@ test("el destino es la divisa de allí que más pesa", () => {
   assert.equal(divisaDelDestino([{ from: "EUR", to: "EUR", valor: 10 }], "EUR"), null);
   assert.equal(divisaDelDestino([], "EUR"), null);
 });
+
+test("el tique suma justo el total, con sus devoluciones aparte", () => {
+  const { lineasTique, TIQUE_LINEAS } = require("../logica.js");
+  assert.equal(medidasTarjeta("tique").formato, "tique");
+  const g = (categoria, valor, to = "EUR") => ({ from: "JPY", to, categoria, valor, cantidad: 1 });
+  const suma = (l) => Math.round(l.reduce((s, x) => s + x.total * 100, 0)) / 100;
+  // Tres de 3,334: redondeados suman 9,99 y el total es 10.
+  const tercios = lineasTique([g("comida", 3.334), g("transporte", 3.334), g("ocio", 3.334)]);
+  assert.equal(suma(tercios), 10);
+  assert.deepEqual(lineasTique([g("comida", 10), g("comida", 5), g("ocio", 2), g("ocio", 1, "USD")]), [
+    { que: "comida", n: 2, total: 15 }, { que: "ocio", n: 1, total: 2 },
+  ]);
+  const muchas = lineasTique(Array.from({ length: 10 }, (_, i) => g(`c${i}`, 20 - i)));
+  assert.equal(muchas.length, TIQUE_LINEAS);
+  assert.deepEqual(muchas.at(-1), { que: "resto", n: 4, total: 14 + 13 + 12 + 11 });
+  const devuelto = lineasTique([g("comida", 50), g("compras", -20)]);
+  assert.deepEqual(devuelto.at(-1), { que: "devuelto", n: 0, total: -20 });
+  assert.equal(suma(devuelto), 30);
+  assert.deepEqual(lineasTique([]), []);
+});

@@ -103,6 +103,14 @@ function montarPiezas(t) {
     presupuesto,
     pie,
     matasellos: matasellos(t.nombre, t.hasta),
+    tique: t.tique.length ? {
+      lineas: t.tique.map((l) => ({
+        que: l.que === "resto" || l.que === "devuelto" ? tr(`tiqueViaje.${l.que}`) : nombreCategoria(l.que),
+        n: l.n,
+        valor: numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(l.total),
+      })),
+      semilla: `${t.nombre} ${t.desde} ${t.hasta}`,
+    } : null,
     embarque: {
       de: t.total.to,
       a: t.destino,
@@ -440,6 +448,7 @@ function pintarFondoTarjeta(ctx, alto, color, manchas) {
 function dibujar(p, formato = formatoTarjeta) {
   const m = medidasTarjeta(formato);
   if (m.formato === "embarque" && p.embarque) return dibujarEmbarque(p);
+  if (m.formato === "tique" && p.tique) return dibujarTique(p);
   const lienzo = document.createElement("canvas");
   lienzo.width = ANCHO;
   lienzo.height = m.alto;
@@ -718,15 +727,8 @@ function dibujarEmbarque(p) {
   }
 
   // El código de barras, a lo ancho, con la referencia debajo.
-  const barras = barrasEmbarque(e.semilla);
-  const unidades = barras.reduce((t, x) => t + x.barra + x.hueco, 0) - barras.at(-1).hueco;
-  const paso = util / unidades;
-  let x = izq;
   ctx.fillStyle = TEXTO;
-  for (const { barra, hueco } of barras) {
-    ctx.fillRect(x, 1120, barra * paso, 110);
-    x += (barra + hueco) * paso;
-  }
+  pintarBarras(ctx, e.semilla, izq, 1120, util, 110);
   ctx.fillStyle = TENUE;
   ctx.font = `500 20px ${MONO}`;
   ctx.letterSpacing = "6px";
@@ -734,6 +736,135 @@ function dibujarEmbarque(p) {
   ctx.fillText(e.ref, ANCHO / 2, 1262);
   ctx.textAlign = "left";
   ctx.letterSpacing = "0px";
+  return lienzo;
+}
+
+function pintarBarras(ctx, semilla, x0, y, ancho, alto) {
+  const barras = barrasEmbarque(semilla);
+  const unidades = barras.reduce((t, x) => t + x.barra + x.hueco, 0) - barras.at(-1).hueco;
+  const paso = ancho / unidades;
+  let x = x0;
+  for (const { barra, hueco } of barras) {
+    ctx.fillRect(x, y, barra * paso, alto);
+    x += (barra + hueco) * paso;
+  }
+}
+
+// El tique del súper: papel térmico con los bordes de sierra, un poco torcido
+// sobre el color del viaje. El papel mide lo que haga falta para lo que lleva.
+const TIQUE = { ancho: 720, margen: 56, diente: 20, tinta: "#2B2A27", floja: "#7A756A", papel: "#FBF8EF" };
+
+function dibujarTique(p) {
+  const q = TIQUE;
+  const lienzo = document.createElement("canvas");
+  lienzo.width = ANCHO;
+  lienzo.height = ALTO;
+  const ctx = lienzo.getContext("2d");
+  pintarFondoTarjeta(ctx, ALTO, p.color, [[160, 120, 760, "52"], [980, 1200, 780, "3A"]]);
+  const mayus = (s) => s.toLocaleUpperCase(localeActual());
+  const izq = -q.ancho / 2 + q.margen;
+  const der = q.ancho / 2 - q.margen;
+  const util = der - izq;
+
+  // Cada renglón, con lo que ocupa: primero sumo y luego pinto.
+  const renglones = [];
+  const poner = (alto, pintar) => renglones.push({ alto, pintar });
+  const centrado = (cadena, tam, alto, color = q.tinta, peso = 500) => poner(alto, (y) => {
+    ctx.fillStyle = color;
+    ctx.textAlign = "center";
+    // Encoge antes de cortar, como en la de embarque.
+    let letra = tam;
+    do {
+      ctx.font = `${peso} ${letra}px ${MONO}`;
+      letra -= 2;
+    } while (letra >= tam * 0.6 && ctx.measureText(cadena).width > util);
+    texto(ctx, cadena, 0, y, util);
+  });
+  const raya = () => poner(40, (y) => {
+    ctx.strokeStyle = q.floja;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([9, 7]);
+    ctx.beginPath();
+    ctx.moveTo(izq, y - 16);
+    ctx.lineTo(der, y - 16);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  });
+  const fila = (que, valor, tam, alto, peso = 500) => poner(alto, (y) => {
+    ctx.fillStyle = q.tinta;
+    let letra = tam;
+    do {
+      ctx.font = `${peso} ${letra}px ${MONO}`;
+      letra -= 2;
+    } while (letra >= tam * 0.6 && ctx.measureText(`${que}  ${valor}`).width > util);
+    ctx.textAlign = "right";
+    ctx.fillText(valor, der, y);
+    ctx.textAlign = "left";
+    texto(ctx, que, izq, y, util - ctx.measureText(`  ${valor}`).width);
+  });
+
+  centrado("CONVERSORDIVISAS", 24, 44, q.floja, 600);
+  centrado(mayus(p.nombre), 50, 62, q.tinta, 700);
+  centrado(p.fechas, 25, 46, q.floja);
+  raya();
+  for (const l of p.tique.lineas) fila(`${l.n ? `${l.n} × ` : ""}${l.que}`, l.valor, 30, 46);
+  raya();
+  fila(mayus(tr("tiqueViaje.total")), p.total, 46, 58, 700);
+  if (p.otras) centrado(`+ ${p.otras}`, 25, 40, q.floja);
+  if (p.presupuesto) centrado(p.presupuesto.texto, 25, 42, p.presupuesto.tono === "bien" ? "#2C7A46" : "#B5362D", 600);
+  for (const linea of p.pie) centrado(linea, 23, 36, q.floja);
+  raya();
+  centrado(mayus(tr("tiqueViaje.gracias")), 28, 40, q.tinta, 700);
+  centrado(tr("tiqueViaje.vuelva"), 24, 30, q.floja);
+  poner(118, (y) => {
+    ctx.fillStyle = q.tinta;
+    pintarBarras(ctx, p.tique.semilla, izq + 60, y - 88, util - 120, 88);
+  });
+
+  const alto = renglones.reduce((t, r) => t + r.alto, 0) + q.margen * 2;
+  ctx.save();
+  ctx.translate(ANCHO / 2, ALTO / 2);
+  ctx.rotate(-0.022);
+  const arriba = -alto / 2;
+  ctx.beginPath();
+  ctx.moveTo(-q.ancho / 2, arriba);
+  // La sierra de cortar el papel, arriba y abajo.
+  const dientes = q.ancho / q.diente;
+  for (let i = 0; i < dientes; i += 1) {
+    ctx.lineTo(-q.ancho / 2 + (i + 0.5) * q.diente, arriba - 11);
+    ctx.lineTo(-q.ancho / 2 + (i + 1) * q.diente, arriba);
+  }
+  for (let i = 0; i < dientes; i += 1) {
+    if (i === 0) ctx.lineTo(q.ancho / 2, -arriba);
+    ctx.lineTo(q.ancho / 2 - (i + 0.5) * q.diente, -arriba + 11);
+    ctx.lineTo(q.ancho / 2 - (i + 1) * q.diente, -arriba);
+  }
+  ctx.closePath();
+  ctx.save();
+  ctx.shadowColor = "rgba(0, 0, 0, 0.5)";
+  ctx.shadowBlur = 46;
+  ctx.shadowOffsetY = 20;
+  ctx.fillStyle = q.papel;
+  ctx.fill();
+  ctx.restore();
+  // Las dos dobleces de haberlo llevado en el bolsillo.
+  for (const parte of [-1 / 6, 1 / 6]) {
+    const y = alto * parte;
+    const doblez = ctx.createLinearGradient(0, y - 26, 0, y + 26);
+    doblez.addColorStop(0, "rgba(90, 80, 50, 0)");
+    doblez.addColorStop(0.49, "rgba(90, 80, 50, 0.09)");
+    doblez.addColorStop(0.51, "rgba(255, 255, 255, 0.5)");
+    doblez.addColorStop(1, "rgba(255, 255, 255, 0)");
+    ctx.fillStyle = doblez;
+    ctx.fillRect(-q.ancho / 2, y - 26, q.ancho, 52);
+  }
+  ctx.textBaseline = "alphabetic";
+  let y = arriba + q.margen;
+  for (const r of renglones) {
+    y += r.alto;
+    r.pintar(y - 10);
+  }
+  ctx.restore();
   return lienzo;
 }
 
@@ -862,7 +993,7 @@ function avisar(boton, nodoTexto, clave, vuelta) {
 async function onDescargar() {
   if (!piezas) return;
   const url = URL.createObjectURL(await aImagen(dibujar(piezas), "image/jpeg"));
-  const sufijo = formatoTarjeta === "historia" ? `-${tr("resumen.historiaArchivo")}` : formatoTarjeta === "embarque" ? `-${tr("resumen.embarqueArchivo")}` : "";
+  const sufijo = formatoTarjeta === "postal" ? "" : `-${tr(`resumen.${formatoTarjeta}Archivo`)}`;
   const enlace = document.createElement("a");
   enlace.href = url;
   const nombre = normalizar(piezas.nombre).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
@@ -960,7 +1091,8 @@ async function init() {
   el.revivir.hidden = !(pelicula?.dias.length >= 2);
   el.revivir.addEventListener("click", onRevivir);
   el.formato.querySelector('[data-formato="embarque"]').hidden = !piezas.embarque;
-  el.formato.classList.toggle("is-dos", !piezas.embarque);
+  el.formato.querySelector('[data-formato="tique"]').hidden = !piezas.tique;
+  el.formato.style.setProperty("--cuantos", el.formato.querySelectorAll("[data-formato]:not([hidden])").length);
   pintarPostal(piezas);
   if (anio !== null) {
     pintarCalor(anio);
@@ -1049,14 +1181,16 @@ function restartAnimacion(nodo, clase) {
 
 // Postal o historia. La vista se estira hasta el 9:16 con el contenido en su
 // sitio, que es lo que pasa en la imagen: solo crece el fondo.
+const EN_LIENZO = ["embarque", "tique"];
+
 function ponerFormato(formato, animar = true) {
   pararRevivir();
   const antes = formatoTarjeta;
   formatoTarjeta = medidasTarjeta(formato).formato;
-  // La de embarque solo es del viaje: el año no va de un sitio a otro.
-  if (formatoTarjeta === "embarque" && !piezas?.embarque) formatoTarjeta = "postal";
+  // La de embarque y el tique solo son del viaje: el año no va de un sitio a otro.
+  if (EN_LIENZO.includes(formatoTarjeta) && !piezas?.[formatoTarjeta]) formatoTarjeta = "postal";
   const historia = formatoTarjeta === "historia";
-  const embarque = formatoTarjeta === "embarque";
+  const enLienzo = EN_LIENZO.includes(formatoTarjeta);
   for (const opcion of el.formato.querySelectorAll("[data-formato]")) {
     const elegida = opcion.dataset.formato === formatoTarjeta;
     opcion.setAttribute("aria-checked", String(elegida));
@@ -1064,20 +1198,25 @@ function ponerFormato(formato, animar = true) {
   }
   el.formato.dataset.elegido = formatoTarjeta;
   el.formato.classList.toggle("is-historia", historia);
-  // La de embarque se ve como sale, el mismo canvas: dibujarla dos veces en
+  // Estas dos se ven como salen, el mismo canvas: dibujarlas dos veces en
   // HTML y en canvas acabaría con alguna diferencia.
-  if (embarque) {
-    const lienzo = dibujar(piezas, "embarque");
+  if (enLienzo) {
+    const lienzo = dibujar(piezas);
     lienzo.className = "postal__lienzo";
     lienzo.setAttribute("role", "img");
-    lienzo.setAttribute("aria-label", `${tr("embarque.titulo")}: ${piezas.nombre}, ${piezas.total}`);
+    lienzo.setAttribute("aria-label", `${tr(formatoTarjeta === "tique" ? "resumen.tique" : "embarque.titulo")}: ${piezas.nombre}, ${piezas.total}`);
     el.postal.replaceChildren(lienzo);
-  } else if (antes === "embarque") {
+  } else if (EN_LIENZO.includes(antes)) {
     pintarPostal(piezas);
   }
-  el.postal.classList.toggle("postal--embarque", embarque);
-  el.revivir.disabled = embarque;
-  if (embarque && animar && !sinMovimiento.matches) el.postal.animate([
+  el.postal.classList.toggle("postal--lienzo", enLienzo);
+  el.revivir.disabled = enLienzo;
+  // El tique sale a tirones, como de la impresora.
+  if (formatoTarjeta === "tique" && animar && !sinMovimiento.matches) el.postal.firstElementChild.animate([
+    { clipPath: "inset(0 0 100% 0)", transform: "translateY(6%)" },
+    { clipPath: "inset(0 0 0 0)", transform: "none" },
+  ], { duration: 900, easing: "steps(14, end)" });
+  if (formatoTarjeta === "embarque" && animar && !sinMovimiento.matches) el.postal.animate([
     { transform: "translateY(-14%) rotate(-3deg)", opacity: 0 },
     { transform: "translateY(2%) rotate(0.6deg)", opacity: 1, offset: 0.7 },
     { transform: "none" },

@@ -48,7 +48,7 @@ module.exports = {
   MEDICINAS, leerMedicina, textoMedicina,
   TASA_TURISTICA, leerTasaTuristica, textoTasaTuristica,
   OFERTA_MAX, leerOferta, nombreOferta, textoOferta, FILAS_TECLADO, filasTeclado, CON_SHIFT,
-  datosTarjeta, diasRevivir, anadidoConvertido, piezasGrafico,
+  lineasTique, TIQUE_LINEAS, datosTarjeta, diasRevivir, anadidoConvertido, piezasGrafico,
   preguntaOjo, OJO_CLAVADO, OJO_CERCA, notaOjo, rachaOjo,
   NOTA_MAX, limpiarNota, cambiarNota,
   esFijo, delDiaADia, marcarFijo,
