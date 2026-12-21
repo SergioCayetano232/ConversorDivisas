@@ -497,4 +497,20 @@ function marcarNuevo(divisa, clase = "is-nuevo") {
   sello.scrollIntoView({ block: "center", behavior: quieto ? "auto" : "smooth" });
 }
 
+// La tapa sale al abrir la página, no cada vez que la recargas. Con el
+// movimiento reducido ni aparece (va en el CSS).
+function abrirTapa() {
+  const tapa = document.getElementById("tapa");
+  const quitar = () => {
+    tapa.remove();
+    removeEventListener("keydown", quitar);
+  };
+  if (sessionStorage.getItem("tapaVista") || getComputedStyle(tapa).display === "none") return quitar();
+  sessionStorage.setItem("tapaVista", "1");
+  tapa.addEventListener("click", quitar);
+  addEventListener("keydown", quitar);
+  tapa.addEventListener("animationend", (event) => event.target === tapa && quitar());
+}
+
+abrirTapa();
 init();

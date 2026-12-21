@@ -17,6 +17,24 @@
       <feDisplacementMap in="SourceGraphic" scale="2.4"/>
     </filter>
   </svg>
+  <!-- La tapa: se abre sola y deja ver la página. Un clic la salta. -->
+  <div class="tapa" id="tapa" aria-hidden="true">
+    <div class="tapa__libro">
+      <div class="tapa__hoja"></div>
+      <div class="tapa__guarda"></div>
+      <div class="tapa__cubierta">
+        <span class="tapa__app">ConversorDivisas</span>
+        <svg class="tapa__escudo" viewBox="0 0 100 110">
+          <path d="M50 5l40 13v35c0 25-17 42-40 52C27 95 10 78 10 53V18z"/>
+          <path d="M50 12l33 11v30c0 21-14 35-33 44C31 88 17 74 17 53V23z"/>
+          <circle cx="50" cy="52" r="23"/>
+          <path d="M27 52h46M30.5 40.5h39M30.5 63.5h39M50 29c-14 13-14 33 0 46M50 29c14 13 14 33 0 46M50 29v46"/>
+        </svg>
+        <strong class="tapa__titulo" data-t="pasaporte.tapa">PASAPORTE</strong>
+        <svg class="tapa__chip" viewBox="0 0 30 18"><rect x="1" y="1" width="28" height="16" rx="2"/><path d="M1 9h9M20 9h9"/><circle cx="15" cy="9" r="5"/></svg>
+      </div>
+    </div>
+  </div>
   <main class="pagina">
     <header class="cabeza">
       <img class="cabeza__logo" src="../icons/icon128.png" alt="" width="44" height="44">
