@@ -849,6 +849,23 @@ function avisadosPendientes(avisados, viajes, pagos) {
   return [...new Set([...(Array.isArray(avisados) ? avisados : []).filter((c) => vivos.has(c)), ...pagos.map(claveAvisoPendiente)])];
 }
 
+// "Mañana", desde la notificación: solo los que salían en ella. Devuelve también
+// el día que tenían, para poder deshacerlo.
+function posponerPendientes(viajes, viajeId, ids, hoyIso = hoy()) {
+  const viaje = viajes?.lista?.find((v) => v.id === viajeId);
+  const movidos = tocaPagar(viaje?.pendientes, hoyIso).filter((p) => ids.includes(p.id)).map(({ id, vence }) => ({ id, vence }));
+  if (!movidos.length) return { viajes, movidos };
+  const manana = sumarDiasIso(hoyIso, 1);
+  return { viajes: ponerVences(viajes, viajeId, movidos.map((m) => ({ ...m, vence: manana }))), movidos };
+}
+
+const ponerVences = (viajes, viajeId, dias) => ({
+  ...viajes,
+  lista: viajes.lista.map((v) => (v.id === viajeId
+    ? { ...v, pendientes: dias.reduce((lista, { id, vence }) => cambiarVence(lista, id, vence), v.pendientes) }
+    : v)),
+});
+
 function mensajePendientes({ viaje, pagos }, hoyIso = hoy()) {
   const dinero = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const nombre = (p) => p.concepto || tr("gastos.sinConcepto");

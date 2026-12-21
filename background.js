@@ -2814,16 +2814,55 @@ async function avisarPendientes() {
     const aviso = tocaPendientes(leidos, pendientesAvisados);
     if (!aviso) return;
     await chrome.storage.local.set({ pendientesAvisados: avisadosPendientes(pendientesAvisados, leidos, aviso.pagos) });
+    // Cuáles salían en esta, para que "Mañana" no mueva otros.
+    await chrome.storage.session.set({ [`pendiente:${aviso.viaje.id}`]: aviso.pagos.map((p) => p.id) });
     const { titulo, cuerpo } = mensajePendientes(aviso);
     await chrome.notifications.create(`pendiente:${aviso.viaje.id}`, {
       type: "basic",
       iconUrl: "icons/icon128.png",
       title: titulo,
       message: cuerpo,
+      buttons: [{ title: tr("pendientes.aviso.manana") }],
       priority: 1,
     });
   } catch (error) {
     console.warn("No se pudo mirar lo pendiente", error);
+  }
+}
+
+async function posponerDesdeAviso(viajeId) {
+  try {
+    await idiomaListo;
+    const clave = `pendiente:${viajeId}`;
+    const { [clave]: ids = [] } = await chrome.storage.session.get(clave);
+    const antes = leerViajes((await chrome.storage.local.get("viajes")).viajes);
+    const { viajes, movidos } = posponerPendientes(antes, viajeId, ids);
+    // Lo pagaste o lo quitaste desde el popup con la notificación aún a la vista.
+    if (!movidos.length) return;
+    await chrome.storage.local.set({ viajes });
+    await chrome.storage.session.set({ [`pospuesto:${viajeId}`]: movidos });
+    const uno = antes.lista.find((v) => v.id === viajeId).pendientes.find((p) => p.id === movidos[0].id);
+    await chrome.notifications.create(`pospuesto:${viajeId}`, {
+      type: "basic",
+      iconUrl: "icons/icon128.png",
+      title: movidos.length === 1 ? tr("pospuesto.uno", { concepto: uno.concepto || tr("gastos.sinConcepto") }) : tr("pospuesto.varios", { n: movidos.length }),
+      message: tr("pospuesto.cuerpo"),
+      buttons: [{ title: tr("archivar.deshacer") }],
+      priority: 0,
+    });
+  } catch (error) {
+    console.warn("No se pudo dejar el pago para mañana", error);
+  }
+}
+
+async function deshacerPospuesto(viajeId) {
+  try {
+    const clave = `pospuesto:${viajeId}`;
+    const { [clave]: movidos = [] } = await chrome.storage.session.get(clave);
+    const antes = leerViajes((await chrome.storage.local.get("viajes")).viajes);
+    if (movidos.length) await chrome.storage.local.set({ viajes: ponerVences(antes, viajeId, movidos) });
+  } catch (error) {
+    console.warn("No se pudo deshacer", error);
   }
 }
 
@@ -2962,6 +3001,8 @@ chrome.notifications.onButtonClicked.addListener((id) => {
   if (id.startsWith("archivado:")) archivarDesdeAviso(id.slice(10), true);
   if (id.startsWith("recordatorio:")) hoyTranquilo(id);
   if (id.startsWith("tranquilo:")) hoyTranquilo(id, true);
+  if (id.startsWith("pendiente:")) posponerDesdeAviso(id.slice(10));
+  if (id.startsWith("pospuesto:")) deshacerPospuesto(id.slice(10));
 });
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {

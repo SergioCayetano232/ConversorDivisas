@@ -2,7 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert");
 const {
   crearGasto, crearPendiente, leerPendientes, leerViajes, pagarPendiente, cambiarVence, pendientesPorFecha, tocaPagar,
-  tonoVence, textoVence, tocaPendientes, avisadosPendientes, mensajePendientes, apuntarPendiente,
+  tonoVence, textoVence, tocaPendientes, posponerPendientes, ponerVences, avisadosPendientes, mensajePendientes, apuntarPendiente,
 } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
@@ -139,4 +139,22 @@ test("en inglés", () => {
   } finally {
     ponerIdioma("es");
   }
+});
+
+test("posponer pasa a mañana solo los de la notificación, y se deshace", () => {
+  const v = viajes({ id: "v", pendientes: [pendiente("a", "2026-11-09"), pendiente("b", "2026-11-07"), pendiente("c", "2026-11-09"), pendiente("d", "2026-11-20")] });
+  const { viajes: luego, movidos } = posponerPendientes(v, "v", ["a", "b", "d"], "2026-11-09");
+  assert.deepEqual(luego.lista[0].pendientes.map((p) => p.vence), ["2026-11-10", "2026-11-10", "2026-11-09", "2026-11-20"]);
+  assert.deepEqual(movidos, [{ id: "a", vence: "2026-11-09" }, { id: "b", vence: "2026-11-07" }]);
+  assert.deepEqual(ponerVences(luego, "v", movidos).lista[0].pendientes, v.lista[0].pendientes);
+});
+
+test("lo pospuesto vuelve a avisar al día siguiente, y si ya no está no pasa nada", () => {
+  const v = viajes({ id: "v", pendientes: [pendiente("a", "2026-11-09")] });
+  const avisados = avisadosPendientes([], v, v.lista[0].pendientes);
+  const { viajes: luego } = posponerPendientes(v, "v", ["a"], "2026-11-09");
+  assert.equal(tocaPendientes(luego, avisados, el(9)), null);
+  assert.equal(tocaPendientes(luego, avisados, el(10)).pagos[0].id, "a");
+  assert.equal(posponerPendientes(v, "v", ["otro"], "2026-11-09").viajes, v);
+  assert.equal(posponerPendientes(v, "no", ["a"], "2026-11-09").viajes, v);
 });
