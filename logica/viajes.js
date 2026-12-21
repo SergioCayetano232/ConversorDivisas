@@ -843,6 +843,22 @@ function elegirViaje(viajes, id) {
   return viajes.lista.some((v) => v.id === id) ? { ...viajes, activo: id } : viajes;
 }
 
+// El de al lado en la lista, para pasar de uno a otro sin abrirla. En las puntas
+// no da la vuelta: del último al primero de un tirón te pierdes.
+function viajeDeAlLado(viajes, paso) {
+  const i = viajes.lista.findIndex((v) => v.id === viajes.activo);
+  return i < 0 ? null : viajes.lista[i + paso]?.id ?? null;
+}
+
+// Hacia dónde pasa al soltar el nombre: el siguiente viene de la derecha, así
+// que se tira a la izquierda. 0 si se queda. La velocidad, en px por ms.
+const PASAR_VIAJE = 45;
+
+function pasoAlSoltar(dx, velocidad = 0) {
+  const lanzado = Math.abs(velocidad) > 0.5 && Math.abs(dx) > 12 && Math.sign(velocidad) === Math.sign(dx);
+  return Math.abs(dx) >= PASAR_VIAJE || lanzado ? -Math.sign(dx) : 0;
+}
+
 // El último no se borra: para dejarlo limpio ya está "Vaciar". Si borras el que
 // tenías abierto, pasas al que tenía al lado.
 function borrarViaje(viajes, id) {

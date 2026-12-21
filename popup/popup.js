@@ -188,6 +188,7 @@ const el = {
   cuentaApuntarCifra: document.getElementById("cuenta-apuntar-cifra"),
   gastosCuenta: document.getElementById("gastos-cuenta"),
   gastosTitulo: document.getElementById("gastos-titulo"),
+  viajePuntos: document.getElementById("viaje-puntos"),
   viaje: document.getElementById("viaje"),
   viajes: document.getElementById("viajes"),
   cajero: document.getElementById("cajero"),
@@ -11341,6 +11342,78 @@ function pintarTituloViaje() {
   const viaje = viajeActivo(viajes);
   el.gastosTitulo.textContent = viaje.nombre || tr(viajes.lista.length > 1 ? "viajes.sinNombre" : "gastos");
   el.gastos.dataset.color = viaje.color;
+  // Un punto por viaje, con su color: se asoman al ir a pasar de uno a otro.
+  const varios = viajes.lista.length > 1;
+  el.viajePuntos.replaceChildren(...(varios ? viajes.lista : []).map((v) => {
+    const punto = document.createElement("i");
+    if (v.color) punto.style.setProperty("--tono", `var(--viaje-${v.color})`);
+    punto.classList.toggle("is-activo", v.id === viajes.activo);
+    return punto;
+  }));
+  el.viaje.title = tr(varios ? "viajes.cambiarVarios" : "viajes.cambiar");
+}
+
+function pasarDeViaje(paso) {
+  const id = viajeDeAlLado(viajes, paso);
+  el.viaje.style.setProperty("--lado", paso);
+  if (!id) return restartAnimation(el.viaje, "is-tope");
+  salirEligiendo();
+  cerrarViajes();
+  ponerViaje(elegirViaje(viajes, id));
+  el.gastosTitulo.classList.remove("is-cambiado");
+  restartAnimation(el.viaje, "is-pasando");
+}
+
+function onTeclaTitulo(event) {
+  const paso = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+  if (!paso || event.altKey || event.ctrlKey || event.metaKey || viajes.lista.length < 2) return;
+  event.preventDefault();
+  pasarDeViaje(paso);
+}
+
+// Como el arrastre de los gastos, pero con el nombre del viaje.
+function arrastrarTitulo(event) {
+  if (event.button !== 0 || !event.isPrimary || viajes.lista.length < 2) return;
+  const x0 = event.clientX;
+  let dx = 0;
+  let tirando = false;
+  let ultimo = { x: x0, t: event.timeStamp };
+  let velocidad = 0;
+  const fin = new AbortController();
+  addEventListener("pointermove", (e) => {
+    if (e.pointerId !== event.pointerId) return;
+    dx = e.clientX - x0;
+    if (!tirando) {
+      if (Math.abs(dx) < 8) return;
+      tirando = true;
+      el.viaje.setPointerCapture(e.pointerId);
+      el.viaje.classList.add("is-tirando");
+    }
+    const dt = e.timeStamp - ultimo.t;
+    if (dt > 0) velocidad = 0.6 * ((e.clientX - ultimo.x) / dt) + 0.4 * velocidad;
+    ultimo = { x: e.clientX, t: e.timeStamp };
+    // Hacia donde no hay más, cuesta.
+    const freno = viajeDeAlLado(viajes, -Math.sign(dx)) ? 0.4 : 0.12;
+    // Poco recorrido y apagándose, que si no el nombre se sale de la tarjeta.
+    const x = Math.max(-18, Math.min(18, dx * freno));
+    el.gastosTitulo.style.translate = `${x}px 0`;
+    el.gastosTitulo.style.opacity = 1 - Math.abs(x) / 30;
+  }, { signal: fin.signal });
+  const soltar = (e) => {
+    if (e.pointerId !== event.pointerId) return;
+    fin.abort();
+    if (!tirando) return;
+    // El clic que viene detrás abriría la lista.
+    addEventListener("click", tragarClic, { capture: true, once: true });
+    setTimeout(() => removeEventListener("click", tragarClic, true), 0);
+    el.viaje.classList.remove("is-tirando");
+    el.gastosTitulo.style.removeProperty("translate");
+    el.gastosTitulo.style.removeProperty("opacity");
+    const paso = e.type === "pointerup" ? pasoAlSoltar(dx, velocidad) : 0;
+    if (paso) pasarDeViaje(paso);
+  };
+  addEventListener("pointerup", soltar, { signal: fin.signal });
+  addEventListener("pointercancel", soltar, { signal: fin.signal });
 }
 
 function onColorViaje(viaje) {
@@ -17836,7 +17909,9 @@ function bindEvents() {
   el.gentePagos.addEventListener("mouseleave", onSenalarDeuda);
   el.gentePagos.addEventListener("focusout", onSenalarDeuda);
   el.genteProxima.addEventListener("click", onProxima);
-  el.viaje.addEventListener("animationend", () => el.viaje.classList.remove("is-estreno"));
+  el.viaje.addEventListener("animationend", () => el.viaje.classList.remove("is-estreno", "is-pasando", "is-tope"));
+  el.viaje.addEventListener("keydown", onTeclaTitulo);
+  el.viaje.addEventListener("pointerdown", arrastrarTitulo);
   el.gastosTitulo.addEventListener("animationend", () => el.gastosTitulo.classList.remove("is-cambiado"));
   el.viajesNuevo.addEventListener("submit", onCrearViaje);
   el.viajesDuplicar.addEventListener("click", onDuplicarViaje);

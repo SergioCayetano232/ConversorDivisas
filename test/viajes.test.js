@@ -4,7 +4,7 @@ const {
   VIAJES_MAX, NOMBRE_VIAJE_MAX, leerViajes, viajeActivo, crearViaje, renombrarViaje, elegirViaje, borrarViaje, cambiarViaje,
   resumenViaje, archivoGastos, calendarioCalor, leerNotasDia, ponerNotaDia, NOTA_DIA_MAX, resumenParaCompartir, datosTarjeta,
   devolverViaje, devolverArchivado, fraseViajeBorrado, archivarViaje, borrarArchivado, ordenarViajes, moverViajePaso,
-  leerAnimosDia, siguienteAnimo, gastoSegunAnimo, diarioDelViaje, semanasDelViaje, gastosPorDia,
+  leerAnimosDia, siguienteAnimo, gastoSegunAnimo, diarioDelViaje, semanasDelViaje, gastosPorDia, viajeDeAlLado, pasoAlSoltar,
 } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
@@ -362,4 +362,21 @@ test("en una semana no hay nada que plegar", () => {
 test("las semanas salen de la más nueva a la más vieja aunque los días vengan al revés", () => {
   const dias = gastosPorDia([delDia("a", "2026-06-01", 10), delDia("b", "2026-06-09", 20)]);
   assert.deepEqual(semanasDelViaje(dias).map((s) => s.numero), [2, 1]);
+});
+
+test("el viaje de al lado, sin dar la vuelta en las puntas", () => {
+  const v = { activo: "b", lista: [{ id: "a" }, { id: "b" }, { id: "c" }] };
+  assert.equal(viajeDeAlLado(v, 1), "c");
+  assert.equal(viajeDeAlLado(v, -1), "a");
+  assert.equal(viajeDeAlLado({ ...v, activo: "c" }, 1), null);
+  assert.equal(viajeDeAlLado({ ...v, activo: "a" }, -1), null);
+  assert.equal(viajeDeAlLado({ ...v, activo: "z" }, 1), null);
+});
+
+test("al soltar el nombre pasa si has tirado bastante o lo has lanzado", () => {
+  assert.equal(pasoAlSoltar(-60), 1, "a la izquierda, el siguiente");
+  assert.equal(pasoAlSoltar(60), -1);
+  assert.equal(pasoAlSoltar(20), 0);
+  assert.equal(pasoAlSoltar(-20, -0.9), 1, "corto pero lanzado");
+  assert.equal(pasoAlSoltar(-20, 0.9), 0, "si vuelve atrás, se queda");
 });

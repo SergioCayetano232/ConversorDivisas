@@ -490,6 +490,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   debajo, lo que te habrías ahorrado comprando la divisa el mejor día del mes
   antes de salir ("Cambiando el 22 sept: 12 EUR menos (4 %)"), o "Cambiaste
   bien" si ese mes no estuvo mejor. Sin la comisión, que esa la pagas igual
+- Pasar de un viaje a otro sin abrir la lista: deslizando el nombre del viaje a los lados, o con `←` y `→` si tiene el foco. Debajo asoma un punto por viaje, cada uno de su color, y en las puntas rebota
 - Contra tu viaje anterior al mismo día: de viaje, debajo del total sale cómo vas comparado con lo que llevabas en el último viaje a esas alturas ("−25 % vs. Lisboa"), con dos barritas; pasando el ratón, las dos cifras. Sin lo pagado aparte y desde el segundo día
 - Lo mismo en cada viaje: debajo de los archivados, **☕ Lo mismo en cada
   viaje** pone lado a lado lo que has comprado en más de uno (el café, el
