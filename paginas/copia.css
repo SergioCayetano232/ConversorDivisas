@@ -865,6 +865,34 @@ body::after {
   }
 }
 
+/* Al cambiar de tema el nuevo se abre en círculo sobre el viejo. Los colores,
+   de golpe: el fundido de siempre se vería a la vez. */
+.is-tema-circulo,
+.is-tema-circulo :is(*, *::before, *::after) {
+  transition: none !important;
+}
+
+.is-tema-circulo * {
+  view-transition-name: none !important;
+}
+
+.is-tema-circulo::view-transition-old(root),
+.is-tema-circulo::view-transition-new(root) {
+  display: block;
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+.is-tema-circulo::view-transition-new(root) {
+  animation: tema-circulo 650ms cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+
+/* 142 % del lado mayor: llega a la esquina de enfrente. */
+@keyframes tema-circulo {
+  from { clip-path: circle(0 at 100% 0); }
+  to { clip-path: circle(142vmax at 100% 0); }
+}
+
 /* Cuándo fue la última, con su punto: verde al día, dorado si ya toca. */
 .copia__estado {
   display: flex;

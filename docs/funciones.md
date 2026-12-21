@@ -879,6 +879,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   que la cartera enseña más gastos, y lo que apuntes desde la barra (`cd + 20
   taxi`) o la copia de seguridad aparece en él sin tener que cerrarlo
 - Tiene modo claro y oscuro, según cómo tengas el sistema
+- Al cambiar de claro a oscuro desde el menú del icono, el tema nuevo se extiende en círculo desde esa esquina en lo que tengas abierto: el panel lateral o cualquier página de la extensión
 - En español o en inglés, según el idioma de Chrome o el que elijas con clic
   derecho en el icono → **Idioma**. En inglés los números van a la inglesa
   (1,084.70), pero si escribes "12,50" también lo entiende

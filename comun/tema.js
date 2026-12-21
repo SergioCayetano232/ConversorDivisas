@@ -38,8 +38,43 @@ if (typeof document !== "undefined") {
     }
   };
 
-  const cambiarTema = (tema) => {
-    if (leerTema(tema) === puesto) return;
+  // El tema nuevo se extiende en círculo desde arriba a la derecha, donde está el
+  // icono, que es desde donde se cambia. Las fotos las hace el navegador.
+  let enVuelo = false;
+  const cambiarEnCirculo = () => {
+    const raiz = document.documentElement;
+    enVuelo = true;
+    raiz.classList.add("is-tema-circulo");
+    const vuelo = document.startViewTransition(() => ponerTema(puesto));
+    // Si el navegador se salta la animación, el tema ya está puesto igual.
+    vuelo.ready.catch(() => {});
+    // Si lo has vuelto a cambiar a medio camino, se pone al acabar: dos círculos
+    // a la vez tumbaban la página.
+    const acabar = () => {
+      enVuelo = false;
+      if (raiz.dataset.tema !== puesto) ponerTema(puesto);
+      raiz.classList.remove("is-tema-circulo");
+    };
+    vuelo.finished.then(acabar, acabar);
+  };
+
+  const seVeClaro = (tema) => tema === "claro" || (tema === "auto" && matchMedia(MEDIA_CLARO).matches);
+
+  const cambiarTema = (tema, enCirculo = false) => {
+    const antes = puesto;
+    if (leerTema(tema) === antes) return;
+    if (enVuelo) {
+      puesto = leerTema(tema);
+      recordar(puesto);
+      return;
+    }
+    if (enCirculo && seVeClaro(leerTema(tema)) !== seVeClaro(antes) && document.startViewTransition
+      && !document.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      puesto = leerTema(tema);
+      cambiarEnCirculo();
+      recordar(puesto);
+      return;
+    }
     // El mismo fundido de las manchas que cuando cambia el sistema.
     const raiz = document.documentElement;
     raiz.classList.add("is-cambiando-tema");
@@ -102,7 +137,7 @@ if (typeof document !== "undefined") {
     }).catch((error) => console.warn("No se pudo leer el tema", error));
     // El panel lateral sigue abierto mientras lo cambias en el menú del icono.
     chrome.storage.onChanged.addListener((cambios, zona) => {
-      if (zona === "local" && cambios.tema) cambiarTema(cambios.tema.newValue);
+      if (zona === "local" && cambios.tema) cambiarTema(cambios.tema.newValue, true);
       if (zona === "local" && cambios.acento) cambiarAcento(cambios.acento.newValue);
       if (zona === "local" && cambios.compacto) ponerCompacto(cambios.compacto.newValue);
     });
