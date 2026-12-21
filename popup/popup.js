@@ -69,6 +69,10 @@ const el = {
   suscripcionesAnualVeredicto: document.getElementById("suscripciones-anual-veredicto"),
   suscripcionesNota: document.getElementById("suscripciones-nota"),
   suscripcionesAbrir: document.getElementById("suscripciones-abrir"),
+  cobrosAnioAbrir: document.getElementById("cobros-anio-abrir"),
+  cobrosAnio: document.getElementById("cobros-anio"),
+  cobrosAnioMeses: document.getElementById("cobros-anio-meses"),
+  cobrosAnioTexto: document.getElementById("cobros-anio-texto"),
   suscripcionesCalendario: document.getElementById("suscripciones-calendario"),
   suscripcionesCerrar: document.getElementById("suscripciones-cerrar"),
   extras: document.getElementById("extras"),
@@ -3628,6 +3632,39 @@ chrome.storage.session.get("subidasNuevas").then(({ subidasNuevas }) => {
 
 // El mes en una tira: un punto por día de cobro, y hoy con su raya. Pulsando
 // uno, la lista va a esa suscripción.
+function pintarCobrosAnio() {
+  const r = anadiendoSuscripcion ? null : cobrosDelAnio(suscripciones, tasasSuscripciones);
+  el.cobrosAnioAbrir.hidden = !r;
+  if (!r) {
+    el.cobrosAnio.hidden = true;
+    el.cobrosAnioAbrir.setAttribute("aria-expanded", "false");
+    return;
+  }
+  if (el.cobrosAnio.hidden) return;
+  const decirMes = (i = null) => { el.cobrosAnioTexto.textContent = textoCobrosAnio(r, i); };
+  el.cobrosAnioMeses.replaceChildren(...r.meses.map((x, i) => {
+    const mes = document.createElement("button");
+    mes.type = "button";
+    mes.className = "cobros-anio__mes";
+    mes.classList.toggle("is-caro", i === r.caro && x.anual > 0);
+    mes.style.setProperty("--i", i);
+    mes.style.setProperty("--alto", (x.total / r.max).toFixed(3));
+    mes.style.setProperty("--anual", x.total ? (x.anual / x.total).toFixed(3) : 0);
+    mes.dataset.letra = fechaSuscripcion(`${x.mes}-01`, { month: "narrow" });
+    mes.setAttribute("aria-label", textoCobrosAnio(r, i));
+    for (const evento of ["pointerenter", "focus"]) mes.addEventListener(evento, () => decirMes(i));
+    for (const evento of ["pointerleave", "blur"]) mes.addEventListener(evento, () => decirMes());
+    return mes;
+  }));
+  decirMes();
+}
+
+function onCobrosAnio() {
+  el.cobrosAnio.hidden = !el.cobrosAnio.hidden;
+  el.cobrosAnioAbrir.setAttribute("aria-expanded", String(!el.cobrosAnio.hidden));
+  pintarCobrosAnio();
+}
+
 function pintarCobrosMes() {
   const mes = cobrosDelMes(suscripciones, tasasSuscripciones);
   el.suscripcionesMes.hidden = !mes;
@@ -3667,6 +3704,7 @@ function pintarCobrosMes() {
 
 function pintarSuscripciones() {
   pintarCobrosMes();
+  pintarCobrosAnio();
   const { filas, totales } = cuentaSuscripciones(suscripciones, tasasSuscripciones);
   if (totales.length) {
     const linea = totales.map((t) => tr("suscripciones.total", { mes: `${nf.format(t.alMes)} ${t.to}`, anio: nf.format(t.alAnio) })).join(" + ");
@@ -17446,6 +17484,7 @@ function bindEvents() {
   el.suscripcionesForm.addEventListener("submit", onAnadirSuscripcion);
   el.suscripcionesAbrir.addEventListener("click", abrirFormSuscripcion);
   el.suscripcionesCalendario.addEventListener("click", descargarCobros);
+  el.cobrosAnioAbrir.addEventListener("click", onCobrosAnio);
   el.suscripcionesCerrar.addEventListener("click", cerrarFormSuscripcion);
   el.suscripcionesForm.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;

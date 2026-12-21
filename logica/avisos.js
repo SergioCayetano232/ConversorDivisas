@@ -658,6 +658,38 @@ function cobrosDelMes(lista, tasas = {}, hoyIso = hoy()) {
   };
 }
 
+// Los doce meses que vienen, con el de ahora entero: el mes de las anuales se ve
+// venir. Al cambio de hoy, solo tu parte y solo en la divisa de la mayoría.
+function cobrosDelAnio(lista, tasas = {}, hoyIso = hoy()) {
+  const { filas, totales } = cuentaSuscripciones(enMarcha(lista), tasas);
+  const to = totales[0]?.to;
+  if (!to) return null;
+  const suyas = filas.filter((s) => s.to === to && s.alMes !== null);
+  const [a, m] = hoyIso.split("-").map(Number);
+  const meses = Array.from({ length: 12 }, (_, i) => {
+    const mes = isoLocal(new Date(a, m - 1 + i, 1)).slice(0, 7);
+    const cobros = suyas.filter((s) => proximoCobro(s, `${mes}-01`).startsWith(mes))
+      .map((s) => ({ id: s.id, nombre: s.nombre, anual: s.periodo === "anio", valor: s.periodo === "anio" ? s.alAnio : s.alMes }))
+      .sort((x, y) => y.valor - x.valor);
+    const suma = (los) => los.reduce((t, c) => t + c.valor, 0);
+    return { mes, total: suma(cobros), anual: suma(cobros.filter((c) => c.anual)), cobros };
+  });
+  const max = Math.max(...meses.map((x) => x.total));
+  return max > 0 ? { meses, to, max, caro: meses.findIndex((x) => x.total === max), total: meses.reduce((t, x) => t + x.total, 0) } : null;
+}
+
+// Sin tocar nada, el mes más caro; con todos iguales no hay ninguno que señalar.
+function textoCobrosAnio(r, i = null) {
+  if (!r) return "";
+  const dinero = (n) => `${numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)} ${r.to}`;
+  const nombre = (x) => fechas({ month: "long" }).format(new Date(...x.mes.split("-").map((n, k) => n - k), 1));
+  if (i === null && r.meses.every((x) => Math.abs(x.total - r.max) < 0.01)) return tr("cobrosAnio.iguales", { total: dinero(r.max) });
+  const mes = r.meses[i ?? r.caro];
+  if (!mes.cobros.length) return tr("cobrosAnio.nada", { mes: nombre(mes) });
+  const que = mes.cobros.slice(0, 2).map((c) => c.nombre).join(", ") + (mes.cobros.length > 2 ? ` +${mes.cobros.length - 2}` : "");
+  return tr(i === null ? "cobrosAnio.caro" : "cobrosAnio.mes", { mes: nombre(mes), total: dinero(mes.total), que });
+}
+
 // "cd suscripciones": lo que pagas al mes en tu divisa y lo próximo que te cobran.
 const esSuscripcionesBarra = (texto) => /^\s*(suscripci[oó]n(es)?|subs?|subscriptions?)\s*$/i.test(String(texto ?? ""));
 

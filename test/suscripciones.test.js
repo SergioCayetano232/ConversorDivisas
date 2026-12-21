@@ -317,3 +317,28 @@ test("¿compensa el plan anual?", () => {
   assert.equal(compensaAnual(10, 130).meses, null);
   for (const [a, b] of [[0, 99], [9.99, 0], [NaN, 1], [1, Infinity], [null, 5]]) assert.equal(compensaAnual(a, b), null);
 });
+
+test("los doce meses que vienen: la anual cae en el suyo y las de cada mes, en todos", () => {
+  const { cobrosDelAnio, textoCobrosAnio } = require("../logica.js");
+  const s = (extra) => ({ id: "n", nombre: "Netflix", importe: 10, divisa: "USD", to: "EUR", periodo: "mes", alta: "2026-01-31", tasa: 0.9, ...extra });
+  const tasas = { EUR: { USD: 0.5 } };
+  const lista = [s(), s({ id: "d", nombre: "Dropbox", importe: 120, periodo: "anio", alta: "2025-02-10" }), s({ id: "p", nombre: "Parada", importe: 99, pausada: true })];
+  const r = cobrosDelAnio(lista, tasas, "2026-12-21");
+  assert.equal(r.meses.length, 12);
+  assert.equal(r.meses[0].mes, "2026-12");
+  assert.deepEqual(r.meses.map((m) => m.total), [5, 5, 65, 5, 5, 5, 5, 5, 5, 5, 5, 5]);
+  assert.deepEqual([r.caro, r.meses[2].anual, r.total], [2, 60, 120]);
+  assert.equal(textoCobrosAnio(r), "El más caro, febrero: 65,00 EUR (Dropbox, Netflix)");
+  assert.equal(textoCobrosAnio(r, 0), "diciembre: 5,00 EUR (Netflix)");
+  assert.equal(textoCobrosAnio(cobrosDelAnio([s()], tasas, "2026-12-21")), "Todos los meses, 5,00 EUR");
+});
+
+test("los doce meses: la prueba gratis no cobra hasta que acaba, la compartida cuenta tu parte y sin tasa no hay gráfico", () => {
+  const { cobrosDelAnio, textoCobrosAnio } = require("../logica.js");
+  const s = { id: "n", nombre: "Disney+", importe: 12, divisa: "USD", to: "EUR", periodo: "mes", alta: "2026-12-01", prueba: "2027-02-04", entre: 3, tasa: 1 };
+  const r = cobrosDelAnio([s], { EUR: { USD: 1 } }, "2026-12-21");
+  assert.deepEqual(r.meses.slice(0, 4).map((m) => m.total), [0, 0, 4, 4]);
+  assert.equal(textoCobrosAnio(r, 1), "enero: nada");
+  assert.equal(cobrosDelAnio([s], {}, "2026-12-21"), null);
+  assert.equal(cobrosDelAnio([], {}, "2026-12-21"), null);
+});

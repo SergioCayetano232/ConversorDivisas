@@ -17971,6 +17971,93 @@ button.otros__gasto:is(:hover, :focus-visible) {
   }
 }
 
+/* Los doce meses que vienen. Lo de las anuales va encima, en coral, que es el
+   susto que quieres ver venir. */
+.cobros-anio[hidden] {
+  display: none;
+}
+
+.cobros-anio__meses {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 3px;
+  height: 52px;
+}
+
+.cobros-anio__mes {
+  position: relative;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.cobros-anio__mes::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 12px;
+  height: max(2px, calc(var(--alto) * 38px));
+  background: linear-gradient(var(--viaje-coral) calc(var(--anual) * 100%), color-mix(in srgb, var(--brass) 75%, transparent) 0);
+  border-radius: 3px 3px 1px 1px;
+  transform-origin: bottom;
+  transition: filter var(--fast) var(--ease);
+  animation: cobros-anio-sube 460ms var(--ease-spring) calc(var(--i) * 30ms) backwards;
+}
+
+.cobros-anio__mes::after {
+  content: attr(data-letra);
+  position: absolute;
+  inset: auto 0 0;
+  font: 500 8.5px/1 var(--font-mono);
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.cobros-anio__mes.is-caro::after {
+  color: var(--viaje-coral);
+}
+
+.cobros-anio__mes:is(:hover, :focus-visible) {
+  outline: none;
+}
+
+.cobros-anio__mes:is(:hover, :focus-visible)::before {
+  filter: brightness(1.2);
+}
+
+.cobros-anio__mes:is(:hover, :focus-visible)::after {
+  color: var(--mist);
+}
+
+.cobros-anio__mes:focus-visible::before {
+  box-shadow: 0 0 0 2px var(--brass-ghost);
+}
+
+@keyframes cobros-anio-sube {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.cobros-anio__texto {
+  margin: 3px 0 0;
+  overflow: hidden;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.cobros-anio__texto::first-letter {
+  text-transform: uppercase;
+}
+
+.suscripciones__calendario[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--brass) 16%, transparent);
+}
+
 .cobros__queda {
   flex-shrink: 0;
   font-family: var(--font-mono);
@@ -23503,6 +23590,7 @@ select.is-cristal {
   .presupuesto__cambio.is-tic,
   .presupuesto__de-mas.is-tic,
   .ensayo,
+  .cobros-anio__mes::before,
   .ensayo__cifra.is-tic,
   .viaje.is-pasando .viaje__nombre,
   .viaje.is-tope .viaje__nombre,
