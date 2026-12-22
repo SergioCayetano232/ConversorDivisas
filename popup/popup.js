@@ -14702,10 +14702,12 @@ async function nevar() {
     petalos = tocaPetalos(hoy(), vista);
     hojas = tocaHojas(hoy(), vista);
     const luciernagas = tocaLuciernagas(hoy(), vista);
-    if (!fuegos && !petalos && !hojas && !luciernagas && !tocaNieve(hoy(), vista)) return;
+    const escarcha = tocaEscarcha(hoy(), vista);
+    if (!fuegos && !petalos && !hojas && !luciernagas && !escarcha && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (fuegos) return lanzarFuegos();
     if (luciernagas) return soltarLuciernagas();
+    if (escarcha) return helarEsquinas();
   } catch (error) {
     console.warn("No se pudo mirar la nieve", error);
     return;
@@ -14781,6 +14783,85 @@ async function nevar() {
     }
     if (t < NIEVE_CAE_MS + NIEVE_FUNDE_MS && !document.hidden) requestAnimationFrame(paso);
     else lienzo.remove();
+  };
+  requestAnimationFrame(paso);
+}
+
+// La escarcha del invierno: crece en dos esquinas de cada caja y, pasando el
+// ratón, se limpia como el cristal del coche por la mañana. Luego se derrite.
+const ESCARCHA_MS = 7500;
+const ESCARCHA_FUNDE_MS = 1800;
+const ESCARCHA_TRAPO = 20;
+
+function helarEsquinas() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const { tema } = document.documentElement.dataset;
+  const oscuro = tema === "oscuro" || (tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  // En claro, el blanco se pierde en el crema: un azul de hielo con algo de sombra.
+  ctx.strokeStyle = oscuro ? "rgba(226, 240, 255, 0.7)" : "rgba(96, 134, 186, 0.6)";
+  ctx.shadowColor = oscuro ? "rgba(170, 210, 255, 0.6)" : "rgba(255, 255, 255, 0.9)";
+  ctx.shadowBlur = 3;
+  ctx.lineCap = "round";
+  const cajas = [...document.querySelectorAll(".field__caja, .result")]
+    .map((n) => n.getBoundingClientRect())
+    .filter((r) => r.width > 0 && r.top >= 0 && r.bottom <= alto);
+  // Una caja arriba a la izquierda y abajo a la derecha; la siguiente, al revés.
+  const ramas = cajas.flatMap((r, i) => {
+    const largo = Math.min(46, Math.min(r.width, r.height) * 0.42);
+    const esquinas = i % 2
+      ? [{ x: r.right, y: r.top, dx: -1, dy: 1 }, { x: r.left, y: r.bottom, dx: 1, dy: -1 }]
+      : [{ x: r.left, y: r.top, dx: 1, dy: 1 }, { x: r.right, y: r.bottom, dx: -1, dy: -1 }];
+    return esquinas.flatMap((e) => ramasEscarcha(e, largo));
+  });
+  const limpio = [];
+  const trapo = (event) => {
+    limpio.push({ x: event.clientX, y: event.clientY });
+    if (limpio.length > 300) limpio.shift();
+  };
+  document.addEventListener("pointermove", trapo);
+  const empieza = performance.now();
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.clearRect(0, 0, ancho, alto);
+    ctx.globalAlpha = t < ESCARCHA_MS ? 1 : Math.max(0, 1 - (t - ESCARCHA_MS) / ESCARCHA_FUNDE_MS);
+    // Por niveles: el tronco más grueso y las agujas cada vez más finas.
+    for (let nivel = 0; nivel <= ESCARCHA_HONDO; nivel += 1) {
+      ctx.lineWidth = 1.5 - nivel * 0.25;
+      ctx.beginPath();
+      for (const r of ramas) {
+        if (r.nivel !== nivel || t < r.nace) continue;
+        const p = Math.min(1, (t - r.nace) / r.dura);
+        ctx.moveTo(r.x1, r.y1);
+        ctx.lineTo(r.x1 + (r.x2 - r.x1) * p, r.y1 + (r.y2 - r.y1) * p);
+      }
+      ctx.stroke();
+    }
+    // Lo que ha pasado el ratón se queda limpio, con el borde suave.
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.globalAlpha = 1;
+    for (const { x, y } of limpio) {
+      const borde = ctx.createRadialGradient(x, y, ESCARCHA_TRAPO * 0.4, x, y, ESCARCHA_TRAPO);
+      borde.addColorStop(0, "rgba(0, 0, 0, 1)");
+      borde.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = borde;
+      ctx.fillRect(x - ESCARCHA_TRAPO, y - ESCARCHA_TRAPO, ESCARCHA_TRAPO * 2, ESCARCHA_TRAPO * 2);
+    }
+    if (t < ESCARCHA_MS + ESCARCHA_FUNDE_MS && !document.hidden) requestAnimationFrame(paso);
+    else {
+      document.removeEventListener("pointermove", trapo);
+      lienzo.remove();
+    }
   };
   requestAnimationFrame(paso);
 }

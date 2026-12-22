@@ -919,6 +919,45 @@ function crearHojas(n, ancho, azar = Math.random) {
   }));
 }
 
+// En pleno invierno, de después de Reyes a que entra la primavera, escarcha:
+// crece desde las esquinas de las tarjetas como en un cristal del coche, y con
+// el ratón la limpias. Una vez al día, como los demás.
+function tocaEscarcha(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  const [, m, d] = hoyIso.split("-").map(Number);
+  return (m === 1 && d >= 7) || m === 2 || (m === 3 && d < 20);
+}
+
+// Las ramas de un cristal: un tronco que sale de la esquina hacia dentro y de
+// cada rama otras dos más cortas, abiertas unos 60°, como las agujas del hielo.
+// "nace" es cuándo empieza a crecer (en ms) y "dura" lo que tarda, así se dibuja
+// poco a poco. dx y dy dicen hacia dónde queda el centro de la tarjeta.
+const ESCARCHA_HONDO = 4;
+
+function ramasEscarcha({ x, y, dx, dy }, largo, azar = Math.random) {
+  const ramas = [];
+  const crecer = (x1, y1, angulo, l, nivel, nace) => {
+    const x2 = x1 + Math.cos(angulo) * l;
+    const y2 = y1 + Math.sin(angulo) * l;
+    const dura = 120 + l * 9;
+    ramas.push({ x1, y1, x2, y2, nivel, nace, dura });
+    if (nivel >= ESCARCHA_HONDO) return;
+    // Las hijas salen de un punto del tronco, no siempre de la punta.
+    for (const lado of [-1, 1]) {
+      const donde = 0.35 + azar() * 0.6;
+      const abre = lado * (Math.PI / 3) * (0.8 + azar() * 0.4);
+      crecer(x1 + (x2 - x1) * donde, y1 + (y2 - y1) * donde, angulo + abre, l * (0.45 + azar() * 0.2), nivel + 1, nace + dura * donde);
+    }
+    if (azar() < 0.6) crecer(x2, y2, angulo + (azar() - 0.5) * 0.5, l * 0.55, nivel + 1, nace + dura);
+  };
+  // Tres troncos abiertos en abanico hacia el centro de la tarjeta.
+  const hacia = Math.atan2(dy, dx);
+  for (let i = 0; i < 3; i += 1) {
+    crecer(x, y, hacia + (i - 1) * 0.45 + (azar() - 0.5) * 0.2, largo * (0.7 + azar() * 0.3), 0, i * 140 + azar() * 200);
+  }
+  return ramas;
+}
+
 // En verano, luciérnagas: de la noche de San Juan, más o menos, a final de
 // agosto. No caen: flotan y se encienden cada una a su ritmo.
 function tocaLuciernagas(hoyIso, vista) {
