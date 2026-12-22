@@ -2373,6 +2373,19 @@ function efectivoQueda(retiradas, gastos) {
     .sort((a, b) => b.sacado - a.sacado);
 }
 
+// Al entrar o salir de la UE con 10.000 € o más en efectivo hay que
+// declararlo en la aduana, sumando todas las divisas. Cuenta lo que llevas, no
+// lo que has sacado. "aEur" es lo que vale 1 de cada en euros; la que no tenga
+// tasa no la sumo, y si falta alguna no aviso, que no sé si te pasas.
+const EFECTIVO_DECLARAR = 10000;
+
+function efectivoADeclarar(cuentas, aEur) {
+  const llevas = cuentas.filter((c) => c.queda > 0);
+  if (!llevas.length || llevas.some((c) => !(aEur?.[c.divisa] > 0))) return null;
+  const euros = llevas.reduce((suma, c) => suma + c.queda * aEur[c.divisa], 0);
+  return euros >= EFECTIVO_DECLARAR ? { euros, limite: EFECTIVO_DECLARAR } : null;
+}
+
 // Contar la cartera: cuántos billetes llevas de cada y, aparte, lo suelto.
 function contarCartera(conteo, suelto = 0) {
   const billetes = Object.entries(conteo ?? {})

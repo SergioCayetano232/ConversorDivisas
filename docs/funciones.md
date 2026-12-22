@@ -754,6 +754,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   lo que sale el kilo, el litro o la unidad de cada uno, también en tu divisa, y
   cuál gana ("El de 1 kg sale un 8 % más barato"). Vale con packs ("6 x 330
   ml") y con onzas y libras. Se queda en el modo que lo dejes
+- Efectivo a declarar: si lo que te queda en la cartera, sumando todas las divisas, llega a 10.000 €, en el cajero sale un sello avisando de que al entrar o salir de la UE hay que declararlo en la aduana
 
 ## Los recuerdos: tarjetas, pasaporte y diario
 

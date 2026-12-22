@@ -203,6 +203,7 @@ const el = {
   viajes: document.getElementById("viajes"),
   cajero: document.getElementById("cajero"),
   cajeroCuentas: document.getElementById("cajero-cuentas"),
+  cajeroDeclarar: document.getElementById("cajero-declarar"),
   cartera: document.getElementById("cartera"),
   carteraBilletes: document.getElementById("cartera-billetes"),
   carteraSuelto: document.getElementById("cartera-suelto"),
@@ -7791,6 +7792,34 @@ function pintarPistaCoste() {
     : tr("cajero.coste");
 }
 
+// Con 10.000 € o más en la cartera, el sello de la aduana. Las tasas a euros
+// las pido una vez; el sello solo cae la primera vez que aparece.
+let tasasDeclarar = null;
+let pidiendoDeclarar = false;
+
+function pintarDeclarar() {
+  const cuentas = efectivoQueda(cajero, [...gastos, ...deEmpresa()]);
+  if (!cuentas.some((c) => c.queda > 0)) {
+    el.cajeroDeclarar.hidden = true;
+    return;
+  }
+  if (!tasasDeclarar && !pidiendoDeclarar) {
+    pidiendoDeclarar = true;
+    tasasHacia("EUR").then((tasas) => {
+      tasasDeclarar = tasas && { ...tasas, EUR: 1 };
+      if (tasasDeclarar) pintarDeclarar();
+    }).finally(() => { pidiendoDeclarar = false; });
+  }
+  const r = efectivoADeclarar(cuentas, tasasDeclarar);
+  const estaba = !el.cajeroDeclarar.hidden;
+  el.cajeroDeclarar.hidden = !r;
+  if (!r) return;
+  const euros = numeros({ maximumFractionDigits: 0 }).format(r.euros);
+  el.cajeroDeclarar.textContent = tr("cajero.declarar", { euros, limite: numeros({ maximumFractionDigits: 0 }).format(r.limite) });
+  el.cajeroDeclarar.title = tr("cajero.declararTitulo");
+  if (!estaba) restartAnimation(el.cajeroDeclarar, "is-sella");
+}
+
 function pintarCajero() {
   const divisa = el.from.value;
   el.cajeroDivisa.textContent = divisa;
@@ -7829,6 +7858,7 @@ function pintarCajero() {
     return fila;
   }));
   pintarCartera();
+  pintarDeclarar();
   el.cajeroLista.replaceChildren(...cajero.map((r, i) => {
     const fila = document.createElement("li");
     fila.className = "cajero__retirada";
