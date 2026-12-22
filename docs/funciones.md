@@ -276,6 +276,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
 
 ## Desde la barra de direcciones
 
+- Con la inflación: `cd 100 eur 2015` o `cd 50 gbp de 2008` dice lo que serían hoy ("100 EUR de 2015 ≈ 129 EUR de hoy · +29 % de inflación, hasta 2025"). Euro, dólar, libra, yen y franco suizo, desde el 2000. Sin divisa, la de casa
 - Apuntar con `cd +` lo de otro día: `cd + 20 cena ayer`, `cd + 1500 jpy taxi el lunes` o `cd + 30 museo 12 dic`. Va a su día y con la tasa de ese día
 - Deshacer desde la notificación: al apuntar con `cd +`, la notificación trae **↩ Deshacer** (en Mac, en "Opciones"), por si se coló un cero. Si ya lo quitaste desde el popup, te lo dice y no toca nada
 - Desde la barra de direcciones, sin abrir nada: escribes `cd`, espacio, y

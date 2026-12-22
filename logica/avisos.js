@@ -226,6 +226,56 @@ function resumenFechaBarra({ cantidad, from, to, fecha }, entonces, tasaHoy) {
   };
 }
 
+// "cd 100 eur 2015": lo que serían hoy, con la inflación de allí. Es la media
+// de cada año, en %, desde el 2000: el IPCA de la zona euro y el IPC de los
+// demás. Al cerrar cada año hay que añadir el suyo al final.
+const INFLACION_DESDE = 2000;
+const INFLACION = {
+  EUR: [2.1, 2.4, 2.3, 2.1, 2.2, 2.2, 2.2, 2.1, 3.3, 0.3, 1.6, 2.7, 2.5, 1.4, 0.4, 0.2, 0.2, 1.5, 1.8, 1.2, 0.3, 2.6, 8.4, 5.4, 2.4, 2.1],
+  USD: [3.4, 2.8, 1.6, 2.3, 2.7, 3.4, 3.2, 2.8, 3.8, -0.4, 1.6, 3.2, 2.1, 1.5, 1.6, 0.1, 1.3, 2.1, 2.4, 1.8, 1.2, 4.7, 8.0, 4.1, 2.9, 2.7],
+  GBP: [0.8, 1.2, 1.3, 1.4, 1.3, 2.1, 2.3, 2.3, 3.6, 2.2, 3.3, 4.5, 2.8, 2.6, 1.5, 0.0, 0.7, 2.7, 2.5, 1.8, 0.9, 2.6, 9.1, 7.3, 2.5, 3.4],
+  JPY: [-0.7, -0.7, -0.9, -0.3, 0.0, -0.3, 0.3, 0.0, 1.4, -1.4, -0.7, -0.3, 0.0, 0.4, 2.7, 0.8, -0.1, 0.5, 1.0, 0.5, 0.0, -0.2, 2.5, 3.2, 2.7, 3.2],
+  CHF: [1.6, 1.0, 0.6, 0.6, 0.8, 1.2, 1.1, 0.7, 2.4, -0.5, 0.7, 0.2, -0.7, -0.2, 0.0, -1.1, -0.4, 0.5, 0.9, 0.4, -0.7, 0.6, 2.8, 2.1, 1.1, 0.2],
+};
+
+// El año a secas, de cuatro cifras y detrás de la divisa (o de la cantidad, y
+// entonces es la de casa o, sin ella, la de abajo): "100 eur 2015", "100 2015".
+const HAY_INFLACION = /^\s*(\d+(?:[.,]\d+)*)\s*([a-z]{3}|[€$£¥])?\s+(?:de\s+|del\s+|en\s+|in\s+|from\s+)?((?:19|20)\d{2})\s*$/i;
+
+function leerInflacion(texto, par, casa = null) {
+  const m = String(texto ?? "").match(HAY_INFLACION);
+  if (!m) return null;
+  const cantidad = leerImporte(m[1]);
+  const code = m[2] ? (isValidCode(m[2].toUpperCase()) ? m[2].toUpperCase() : divisaDe(m[2])) : casa ?? par?.to;
+  if (!(cantidad > 0) || !isValidCode(code)) return null;
+  return { cantidad, code, anio: Number(m[3]) };
+}
+
+// Lo que se multiplica el dinero de ese año hasta el último que tengo. null si
+// no tengo esa divisa o el año se sale.
+function inflacionDesde(code, anio) {
+  const tasas = INFLACION[code];
+  if (!tasas) return null;
+  const ultimo = INFLACION_DESDE + tasas.length - 1;
+  if (!Number.isInteger(anio) || anio < INFLACION_DESDE || anio >= ultimo) return null;
+  const factor = tasas.slice(anio - INFLACION_DESDE + 1).reduce((f, r) => f * (1 + r / 100), 1);
+  return { factor, hasta: ultimo };
+}
+
+function textoInflacion({ cantidad, code, anio }) {
+  const r = inflacionDesde(code, anio);
+  const bandera = banderaDivisa(code);
+  if (!r) {
+    if (!INFLACION[code]) return `${bandera} 📈 ${tr("inflacion.sinDivisa", { code, divisas: Object.keys(INFLACION).join(", ") })}`;
+    return `${bandera} 📈 ${tr("inflacion.sinAnio", { desde: INFLACION_DESDE, hasta: INFLACION_DESDE + INFLACION[code].length - 2 })}`;
+  }
+  const dinero = numeros({ minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  const pct = numeros({ style: "percent", maximumFractionDigits: 0, signDisplay: "exceptZero" }).format(r.factor - 1);
+  return `${bandera} 📈 ${tr("inflacion.son", {
+    antes: `${dinero.format(cantidad)} ${code}`, anio, hoy: `${dinero.format(Math.round(cantidad * r.factor))} ${code}`, pct, hasta: r.hasta,
+  })}`;
+}
+
 // "cd todos": todos los viajes juntos. Recibe la lista entera, no el activo.
 // Los de otra divisa no se pueden sumar; los dejo fuera y lo digo.
 const esTodosBarra = (texto) => /^\s*(todos|all)\s*$/i.test(String(texto ?? ""));
