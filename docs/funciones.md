@@ -192,6 +192,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   últimos 3 meses
 - Avisos que caducan: con el calendario de dentro del campo eliges hasta qué día vale (te propone la vuelta del viaje), y al día siguiente se quita solo. Los que caducan llevan un ⏳ en la esquina
 - Los avisos que ya saltaron no desaparecen sin más: los últimos ocupan los huecos libres de la pestaña, en gris y con un ✓ ("✓ EUR→USD 1,0801"); pasando el ratón, qué día fue, pulsándolo vas a ese par y con la ✕ lo olvidas
+- Sin avisos, al lado de la pista sale una campana que se dibuja sola, le cae el badajo y suena. Con el primer aviso se va
 
 ## En las webs
 

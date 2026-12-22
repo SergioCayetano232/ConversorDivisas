@@ -15769,6 +15769,7 @@ function pintarAvisos() {
   const antes = [...el.avisosLista.children].map(clave).join();
   if (antes !== todas.map(clave).join()) el.avisosLista.replaceChildren(...todas);
   el.avisoNota.classList.toggle("is-corta", fantasmas.length > 0 && avisos.length === 0);
+  el.avisos.classList.toggle("is-sin-nada", !avisos.length && !fantasmas.length);
   pintarFaltas();
   pintarAvisosGrafico();
   // Un punto en la campana para que se vea que hay avisos sin entrar a mirar.
