@@ -958,6 +958,33 @@ function ramasEscarcha({ x, y, dx, dy }, largo, azar = Math.random) {
   return ramas;
 }
 
+// A final de noviembre, entre las hojas y la nieve, lluvia: gotas en el cristal
+// que se quedan quietas un rato y de pronto resbalan dejando un reguero.
+function tocaLluvia(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  const [, m, d] = hoyIso.split("-").map(Number);
+  return m === 11 && d >= 21;
+}
+
+// Cada gota aparece en su momento ("nace", en ms), espera pegada y luego cae
+// a tirones: "v" es lo rápido que baja y "zigzag" lo que se tuerce. Las
+// pequeñas no llegan a resbalar: "espera" infinita.
+function crearGotas(n, ancho, alto, azar = Math.random) {
+  return Array.from({ length: n }, () => {
+    const r = 1.2 + azar() ** 2 * 3.4;
+    return {
+      x: azar() * ancho,
+      y: azar() * alto * 0.85,
+      r,
+      nace: azar() * 2200,
+      espera: r < 2.2 ? Infinity : 400 + azar() * 2600,
+      v: 40 + r * 22 + azar() * 40,
+      zigzag: (azar() - 0.5) * 0.6,
+      fase: azar() * Math.PI * 2,
+    };
+  });
+}
+
 // En verano, luciérnagas: de la noche de San Juan, más o menos, a final de
 // agosto. No caen: flotan y se encienden cada una a su ritmo.
 function tocaLuciernagas(hoyIso, vista) {

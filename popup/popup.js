@@ -14778,11 +14778,13 @@ async function nevar() {
     hojas = tocaHojas(hoy(), vista);
     const luciernagas = tocaLuciernagas(hoy(), vista);
     const escarcha = tocaEscarcha(hoy(), vista);
-    if (!fuegos && !petalos && !hojas && !luciernagas && !escarcha && !tocaNieve(hoy(), vista)) return;
+    const lluvia = tocaLluvia(hoy(), vista);
+    if (!fuegos && !petalos && !hojas && !luciernagas && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (fuegos) return lanzarFuegos();
     if (luciernagas) return soltarLuciernagas();
     if (escarcha) return helarEsquinas();
+    if (lluvia) return llover();
   } catch (error) {
     console.warn("No se pudo mirar la nieve", error);
     return;
@@ -14937,6 +14939,102 @@ function helarEsquinas() {
       document.removeEventListener("pointermove", trapo);
       lienzo.remove();
     }
+  };
+  requestAnimationFrame(paso);
+}
+
+// La lluvia de noviembre: gotas en el cristal. Las gordas resbalan a tirones,
+// se comen las pequeñas que encuentran y dejan un reguero de gotitas.
+const LLUVIA_GOTAS = 70;
+const LLUVIA_MS = 7000;
+const LLUVIA_SECA_MS = 1500;
+
+function llover() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const { tema } = document.documentElement.dataset;
+  const oscuro = tema === "oscuro" || (tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  // Una gota es una lente: borde oscuro abajo y un brillo arriba. En claro, más
+  // azul en el borde, que si no sobre el crema no se ve.
+  const borde = oscuro ? "rgba(190, 215, 240, 0.55)" : "rgba(45, 75, 120, 0.7)";
+  const dentro = oscuro ? "rgba(190, 215, 240, 0.08)" : "rgba(110, 150, 200, 0.26)";
+  const gotas = crearGotas(LLUVIA_GOTAS, ancho, alto);
+  const reguero = [];
+  const pintarGota = (x, y, r, estirada = 1) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(1, estirada);
+    const lente = ctx.createRadialGradient(0, r * 0.35, r * 0.2, 0, 0, r);
+    lente.addColorStop(0, dentro);
+    lente.addColorStop(0.75, dentro);
+    lente.addColorStop(1, borde);
+    ctx.fillStyle = lente;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
+    ctx.beginPath();
+    ctx.arc(-r * 0.3, -r * 0.35, Math.max(0.5, r * 0.22), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  };
+  const empieza = performance.now();
+  let antes = empieza;
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const dt = Math.min((ahora - antes) / 1000, 0.05);
+    antes = ahora;
+    ctx.clearRect(0, 0, ancho, alto);
+    ctx.globalAlpha = t < LLUVIA_MS ? 1 : Math.max(0, 1 - (t - LLUVIA_MS) / LLUVIA_SECA_MS);
+    for (const g of gotas) {
+      if (g.comida || t < g.nace) continue;
+      const vida = t - g.nace;
+      // Aparece hinchándose, como cuando cae en el cristal.
+      const crece = Math.min(1, vida / 220);
+      if (vida > g.espera && g.y - g.r < alto) {
+        // A tirones: se frena y se suelta, como una gota de verdad.
+        const tiron = 0.25 + 0.75 * Math.abs(Math.sin(vida / 260 + g.fase));
+        const baja = g.v * tiron * dt;
+        g.y += baja;
+        g.x += g.zigzag * baja;
+        g.bajado = (g.bajado ?? 0) + baja;
+        if (g.bajado > 7) {
+          g.bajado = 0;
+          reguero.push({ x: g.x, y: g.y - g.r, r: Math.max(0.6, g.r * 0.28), cuando: t });
+          // Al ir dejando agua por el camino, adelgaza un poco.
+          g.r = Math.max(2, g.r * 0.985);
+        }
+        for (const otra of gotas) {
+          if (otra === g || otra.comida || t < otra.nace || Number.isFinite(otra.espera) && t - otra.nace > otra.espera) continue;
+          if (Math.hypot(otra.x - g.x, otra.y - g.y) < g.r + otra.r) {
+            otra.comida = true;
+            g.r = Math.min(6, Math.hypot(g.r, otra.r));
+          }
+        }
+        pintarGota(g.x, g.y, g.r, 1.18);
+      } else {
+        pintarGota(g.x, g.y, g.r * crece);
+      }
+    }
+    for (const r of reguero) {
+      const seca = Math.max(0, 1 - (t - r.cuando) / 2600);
+      if (seca <= 0) continue;
+      ctx.save();
+      ctx.globalAlpha *= seca;
+      pintarGota(r.x, r.y, r.r);
+      ctx.restore();
+    }
+    if (t < LLUVIA_MS + LLUVIA_SECA_MS && !document.hidden) requestAnimationFrame(paso);
+    else lienzo.remove();
   };
   requestAnimationFrame(paso);
 }
