@@ -1097,6 +1097,57 @@ function textoAlergia({ que }, code) {
   return `${juntas} · ${tr(frases[0].prestado ? "alergia.prestado" : "alergia.intro")}`;
 }
 
+// La dirección de la libreta, para enseñársela al taxista con la frase en su
+// idioma. Los mismos idiomas que la alergia: en los que no, en inglés.
+const FRASE_TAXISTA = {
+  es: "Lléveme a esta dirección, por favor",
+  en: "Please take me to this address",
+  fr: "Emmenez-moi à cette adresse, s'il vous plaît",
+  de: "Bitte bringen Sie mich zu dieser Adresse",
+  it: "Mi porti a questo indirizzo, per favore",
+  pt: "Leve-me a esta morada, por favor",
+  "pt-BR": "Por favor, me leve até este endereço",
+  ja: "この住所までお願いします",
+  zh: "请带我去这个地址",
+  "zh-HK": "請帶我去這個地址",
+  ko: "이 주소로 가 주세요",
+  th: "กรุณาไปส่งตามที่อยู่นี้",
+  vi: "Làm ơn chở tôi đến địa chỉ này",
+  id: "Tolong antar saya ke alamat ini",
+  tr: "Lütfen beni bu adrese götürün",
+  ar: "من فضلك، خذني إلى هذا العنوان",
+  sv: "Kan du köra mig till den här adressen, tack",
+  nb: "Kan du kjøre meg til denne adressen, takk",
+  da: "Vil du køre mig til denne adresse, tak",
+  pl: "Proszę mnie zawieźć pod ten adres",
+  cs: "Odvezte mě prosím na tuto adresu",
+};
+FRASE_TAXISTA["zh-TW"] = FRASE_TAXISTA["zh-HK"];
+
+// En la zona euro no sé el país, pero la calle lo suele decir.
+const CALLE_IDIOMA = [
+  [/(?:^|[\s,])(?:rue|boulevard|bd|allée|impasse|place)(?=[\s,]|$)/iu, "fr"],
+  [/\p{L}(?:strasse|straße|gasse|platz|weg)(?=[\s,.]|$)|(?:^|[\s,])(?:straße|strasse|platz)(?=[\s,]|$)/iu, "de"],
+  [/(?:^|[\s,])(?:via|viale|piazza|corso|vicolo)(?=[\s,]|$)/iu, "it"],
+  [/(?:^|[\s,])(?:rua|travessa|largo|praça)(?=[\s,]|$)/iu, "pt"],
+  [/(?:^|[\s,])(?:calle|c\/|avda?\.?|avenida|plaza|paseo|carrer|passeig|plaça)(?=[\s,]|$)/iu, "es"],
+];
+
+function frasesTaxista(code, direccion = "") {
+  if (!isValidCode(code)) return [];
+  const una = (clave, bandera, lang = clave) => ({ bandera, lang, rtl: clave === "ar", frase: FRASE_TAXISTA[clave] });
+  if (code === "EUR") {
+    const delaCalle = CALLE_IDIOMA.find(([re]) => re.test(direccion))?.[1];
+    if (delaCalle) return [una(delaCalle, "🇪🇺")];
+    return [...(idiomaActual() === "es" ? [] : [una("es", "🇪🇸")]), una("fr", "🇫🇷"), una("de", "🇩🇪"), una("it", "🇮🇹"), una("pt", "🇵🇹")];
+  }
+  const bandera = banderaDivisa(code);
+  if (code === "CHF") return [una(CALLE_IDIOMA.find(([re]) => re.test(direccion))?.[1] === "fr" ? "fr" : "de", bandera)];
+  const lang = IDIOMA_DE_DIVISA[code] ?? "en";
+  const clave = [lang, lang.split("-")[0]].find((l) => FRASE_TAXISTA[l]);
+  return [clave ? una(clave, bandera, lang) : { ...una("en", bandera), prestado: true }];
+}
+
 // "cd cajero": si allí te apañas con la tarjeta o hay que llevar billetes, y lo
 // que conviene saber de algunos sitios. "efectivo" no vale de palabra: ya la uso
 // al apuntar un gasto desde la barra.

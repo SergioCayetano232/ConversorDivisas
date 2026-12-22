@@ -526,6 +526,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
 - Lista de compras: con **🛍️ Compras**, debajo del total, apuntas lo que quieres comprar allí con su precio. Cada una dice lo que te cuesta a la tasa de hoy y si llega al tax free ("🧾 Tax free: hasta 6,27 EUR", o "800 JPY más y hay tax free"); con **Comprado** pasa a gasto de compras
 - Notas del viaje: con **📝 Notas**, debajo del total, una libreta con rayas para la dirección del hotel, la reserva o el wifi. Cada línea se copia con un clic, y con "Wifi: sakura2026" se copia solo la clave. Si pones también la red, "Wifi: Sakura_Guest / sakura2026", al lado sale un botón con un QR: lo lees con el móvil y te ofrece conectarte
 - Notas que se abren: una línea con un enlace lleva un botón que lo abre en una pestaña, y una dirección ("Hotel: Calle Mayor 3, Kioto"), una chincheta que la busca en Google Maps. Solo sale de tu navegador cuando la pulsas
+- Enseñarle la dirección al taxista: al lado de la chincheta, un taxi pone la dirección en grande con "Lléveme a esta dirección, por favor" encima en el idioma de allí ("この住所までお願いします"). En la zona euro lo saca de la calle ("Rue…", "Via…"); donde no sé su idioma, va en inglés y lo dice
 - Tramos dentro del viaje (Tokio, Kioto, Osaka): con **📍 Tramos**, debajo
   del total, pones dónde estás desde qué día. Cada tramo dura hasta que
   empieza el siguiente, así los gastos caen solos en el suyo por la fecha.

@@ -30,6 +30,7 @@ module.exports = {
   dorsoTarjeta,
   FUMAR, leerFumar, textoFumar, MULTAS, leerMultas, textoMultas, TIMOS, leerTimos, textoTimos,
   PEAJES, leerPeaje, textoPeaje, ALERGENOS, FRASE_ALERGIA, leerAlergia, frasesAlergia, textoAlergia,
+  FRASE_TAXISTA, frasesTaxista,
   cuadritosTasa, textoCuadrito,
   reciboDelDia, barrasRecibo,
   MAPA_DIVISAS, MAPA_ANCHO, MAPA_FILAS, puntoDelMapa, mapaPasaporte,

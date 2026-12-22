@@ -2919,7 +2919,7 @@ function abrirEnsenar() {
   const alli = precioDeAlli();
   const e = alli && paraEnsenar(alli.cantidad, alli.code);
   if (!e) return;
-  el.ensenar.classList.remove("is-alergia");
+  el.ensenar.classList.remove("is-alergia", "is-taxista");
   el.ensenarPrecio.textContent = e.precio;
   el.ensenarPrecio.lang = e.lang;
   el.ensenarFrase.hidden = !e.frase;
@@ -2937,6 +2937,7 @@ function abrirEnsenar() {
 function ensenarAlergia({ que, code } = {}) {
   const frases = frasesAlergia(que, code);
   if (frases.length === 0) return;
+  el.ensenar.classList.remove("is-taxista");
   el.ensenar.classList.add("is-alergia");
   el.ensenar.style.setProperty("--frases", frases.length);
   el.ensenarPrecio.removeAttribute("lang");
@@ -2951,6 +2952,35 @@ function ensenarAlergia({ que, code } = {}) {
   }));
   el.ensenarFrase.hidden = true;
   el.ensenarTuyo.textContent = `${banderaDivisa(code)} ${tr("alergia.tuyo", { que: tr(`alergia.${que}`) })}`;
+  focoAntesDeEnsenar = document.activeElement;
+  el.ensenar.hidden = false;
+  el.ensenar.focus();
+}
+
+// La dirección en grande y encima, en su idioma, que la lleve ahí.
+function ensenarTaxista(direccion) {
+  const aqui = miDivisa();
+  const code = destinoDelViaje(viajeActivo(viajes), { aqui, from: el.from.value }) ?? el.from.value;
+  const frases = frasesTaxista(code, direccion);
+  if (frases.length === 0) return;
+  el.ensenar.classList.remove("is-alergia");
+  el.ensenar.classList.add("is-taxista");
+  el.ensenar.style.setProperty("--frases", frases.length);
+  el.ensenarFrase.hidden = false;
+  el.ensenarFrase.removeAttribute("lang");
+  el.ensenarFrase.dir = "auto";
+  el.ensenarFrase.replaceChildren(...frases.map(({ frase, lang, rtl, bandera }, i) => {
+    const linea = document.createElement("span");
+    linea.className = "ensenar__linea";
+    linea.lang = lang;
+    linea.dir = rtl ? "rtl" : "ltr";
+    linea.style.setProperty("--i", i);
+    linea.textContent = frases.length > 1 ? `${bandera} ${frase}` : frase;
+    return linea;
+  }));
+  el.ensenarPrecio.removeAttribute("lang");
+  el.ensenarPrecio.textContent = direccion;
+  el.ensenarTuyo.textContent = tr(frases[0].prestado ? "taxista.prestado" : "taxista.tuyo");
   focoAntesDeEnsenar = document.activeElement;
   el.ensenar.hidden = false;
   el.ensenar.focus();
@@ -9192,6 +9222,7 @@ function pintarLibreta() {
     if (wifi) li.append(crearBotonWifi(wifi));
     const abre = abrirDeLibreta(l);
     if (abre) li.append(crearBotonAbrir(abre, l));
+    if (abre?.tipo === "mapa") li.append(crearBotonTaxista(l));
     return li;
   }));
 }
@@ -9206,6 +9237,18 @@ function crearBotonAbrir({ tipo, url }, l) {
     ? '<svg viewBox="0 0 14 14" aria-hidden="true"><ellipse class="libreta__sombra" cx="7" cy="12.7" rx="2.6" ry=".7"/><g><path d="M7 12S3 8.2 3 5.2a4 4 0 0 1 8 0C11 8.2 7 12 7 12z"/><circle cx="7" cy="5.2" r="1.1"/></g></svg>'
     : '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M6 3H3.2v7.8H11V8"/><g><path d="M6.4 7.6 11.6 2.4M8.2 2.2h3.6v3.6"/></g></svg>';
   boton.addEventListener("click", () => chrome.tabs.create({ url }));
+  return boton;
+}
+
+function crearBotonTaxista(l) {
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.className = "libreta__wifi libreta__taxista";
+  boton.title = tr("libreta.taxista", { que: l.valor });
+  boton.setAttribute("aria-label", boton.title);
+  boton.setAttribute("aria-haspopup", "dialog");
+  boton.innerHTML = '<svg viewBox="0 0 16 12" aria-hidden="true"><path d="M5.6 2.6h4.8M3.4 6.2l1.3-2.7h6.6l1.3 2.7"/><rect x="1.6" y="6.2" width="12.8" height="3" rx="1"/><circle cx="4.6" cy="9.8" r="1.1"/><circle cx="11.4" cy="9.8" r="1.1"/></svg>';
+  boton.addEventListener("click", () => ensenarTaxista(l.valor));
   return boton;
 }
 

@@ -1248,6 +1248,48 @@ body::after {
   color: var(--mist);
 }
 
+/* Para el taxista: la frase en su idioma arriba, en latón, y la dirección
+   grande debajo en letra normal, que con la monoespaciada no cabe. Las franjas,
+   a cuadros como las del taxi, y corren hacia un lado como si arrancara. */
+.ensenar.is-taxista::before,
+.ensenar.is-taxista::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 10px;
+  background: conic-gradient(var(--brass) 25%, transparent 0 50%, var(--brass) 0 75%, transparent 0) 0 0 / 10px 10px;
+  animation: taxi-cuadros 900ms linear 3;
+}
+
+.ensenar.is-taxista::after {
+  inset: auto 0 0;
+  animation-direction: reverse;
+}
+
+@keyframes taxi-cuadros {
+  to {
+    background-position-x: 20px;
+  }
+}
+
+.ensenar.is-taxista .ensenar__frase {
+  order: -1;
+  display: grid;
+  gap: 6px;
+  font-size: clamp(14px, calc(26px - var(--frases, 1) * 3px), 22px);
+  color: var(--brass);
+}
+
+.ensenar.is-taxista .ensenar__precio {
+  font-family: var(--font-ui);
+  font-size: clamp(24px, 9vw, 40px);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+  color: var(--mist);
+}
+
 .ensenar__linea {
   animation: enter var(--mid) var(--ease-out) backwards;
   animation-delay: calc(var(--i, 0) * 70ms + 60ms);
@@ -8295,6 +8337,28 @@ body::after {
 .libreta__abrir.is-web:is(:hover, :focus-visible) g {
   transform: translate(1.2px, -1.2px);
 }
+
+/* El taxi llega por la derecha, frena pasándose un poco, y al pasar el ratón
+   da un acelerón de nada. */
+.libreta__taxista svg {
+  width: 16px;
+  height: 12px;
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+  overflow: visible;
+  animation: taxi-llega 560ms var(--ease-spring) calc(220ms + var(--i, 0) * 40ms) backwards;
+}
+
+.libreta__taxista path {
+  animation: none;
+}
+
+.libreta__taxista:is(:hover, :focus-visible) svg {
+  animation: taxi-arranca 380ms var(--ease-spring);
+}
+
+@keyframes taxi-llega { from { opacity: 0; transform: translateX(8px); } }
+@keyframes taxi-arranca { 40% { transform: translateX(-2px) rotate(-4deg); } }
 
 @keyframes libreta-clava { from { opacity: 0; transform: translateY(-7px); } }
 @keyframes libreta-clava-otra { 35% { transform: translateY(-4px); } }
