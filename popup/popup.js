@@ -91,6 +91,9 @@ const el = {
   avisosLista: document.getElementById("avisos-lista"),
   avisoNota: document.getElementById("aviso-nota"),
   chuleta: document.getElementById("chuleta"),
+  sueles: document.getElementById("sueles"),
+  suelesTitulo: document.getElementById("sueles-titulo"),
+  suelesLista: document.getElementById("sueles-lista"),
   fecha: document.getElementById("fecha"),
   fechaCampo: document.getElementById("fecha-campo"),
   fechaRapidas: document.getElementById("fecha-rapidas"),
@@ -4585,6 +4588,56 @@ function pintarChuleta() {
       tr("chuleta.aria", { cantidad: nfEntero.format(cantidad), from, valor: texto, to }),
     );
   });
+  pintarSueles();
+}
+
+// Lo que sueles pagar allí, sacado de tus gastos: debajo de la tabla, para
+// saber si lo que te piden es normal. Pulsando uno, lo pone de cantidad.
+let suelesPintado = "";
+
+function pintarSueles() {
+  const from = el.from.value;
+  const to = el.to.value;
+  const casa = miDivisa();
+  const alli = from !== casa ? from : to !== casa ? to : null;
+  const lista = alli ? preciosDeAlli(todosLosViajes(viajes).map((v) => (v.id === viajes.activo ? { ...v, gastos } : v)), alli) : [];
+  el.sueles.hidden = lista.length === 0 || !el.ojo.hidden;
+  if (el.sueles.hidden) return;
+  // La tasa del par, de allí a lo otro: si allí es la de abajo, al revés.
+  const tasa = rate ? (alli === from ? rate : 1 / rate) : null;
+  const otra = alli === from ? to : from;
+  el.suelesTitulo.textContent = tr("sueles.titulo", { bandera: banderaDivisa(alli) });
+  const clave = JSON.stringify([idiomaActual(), lista, tasa]);
+  if (clave === suelesPintado) return;
+  const nueva = !suelesPintado.includes(`"code":"${alli}"`);
+  suelesPintado = clave;
+  el.suelesLista.replaceChildren(...lista.map((p, i) => {
+    const li = document.createElement("li");
+    li.style.setProperty("--i", i);
+    if (nueva && !el.chuleta.hidden) li.classList.add("is-nueva");
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "sueles__precio";
+    boton.innerHTML = '<span class="sueles__que"></span><span class="sueles__cifra"></span>';
+    boton.firstChild.textContent = `${EMOJI_CATEGORIA[p.categoria] ?? "📌"} ${p.concepto}`;
+    // Pasado de cien sin céntimos, que nadie paga un café de 480,00 yenes.
+    const precio = `${p.precio >= 100 ? nfEntero.format(Math.round(p.precio)) : cifraConversion(p.precio)} ${alli}`;
+    boton.lastChild.textContent = precio;
+    const enLaOtra = tasa ? `${cifraConversion(p.precio * tasa)} ${otra}` : "";
+    boton.title = tr("sueles.fila", { que: p.concepto, n: p.veces, valor: precio, otra: enLaOtra ? ` ≈ ${enLaOtra}` : "" });
+    boton.setAttribute("aria-label", boton.title);
+    boton.addEventListener("click", () => onElegirSueles(alli === from ? p.precio : tasa ? p.precio * tasa : null));
+    li.append(boton);
+    return li;
+  }));
+}
+
+function onElegirSueles(cantidad) {
+  if (!(cantidad > 0)) return;
+  tocado = true;
+  el.amount.value = cifraConversion(cantidad);
+  restartAnimation(el.amount, "is-cambiado");
+  onAmountInput();
 }
 
 async function onCompartirChuleta() {
@@ -4612,6 +4665,7 @@ async function entrenarOjo(abrir) {
   el.ojo.hidden = !abrir;
   el.chuletaTabla.hidden = abrir;
   el.chuletaTruco.setAttribute("aria-pressed", String(abrir));
+  pintarSueles();
   if (!abrir) {
     for (const fila of el.chuletaTabla.children) restartAnimation(fila, "is-nueva");
     return;

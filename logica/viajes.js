@@ -1498,6 +1498,32 @@ function indiceCafe(lista) {
     .map(({ ultimo, ...c }) => c);
 }
 
+// Lo que sueles pagar allí, en su divisa, de todos tus viajes: para saber si lo
+// que te piden es normal. Lo que has comprado al menos dos veces, con la
+// mediana como en el café. El hotel no, que una noche no dice qué es caro.
+const PRECIOS_ALLI_MAX = 4;
+
+function preciosDeAlli(lista, code) {
+  if (!isValidCode(code)) return [];
+  const conceptos = new Map();
+  for (const viaje of lista ?? []) {
+    for (const g of viaje.gastos ?? []) {
+      if (g.from !== code || !(g.cantidad > 0) || g.categoria === "alojamiento" || esFijo(g) || /-\d+$/.test(g.id)) continue;
+      const clave = normalizar(g.concepto.trim());
+      if (!clave) continue;
+      const c = conceptos.get(clave) ?? { precios: [], ultimo: -Infinity };
+      c.precios.push(g.cantidad);
+      if (g.cuando >= c.ultimo) Object.assign(c, { concepto: g.concepto.trim(), categoria: g.categoria, ultimo: g.cuando });
+      conceptos.set(clave, c);
+    }
+  }
+  return [...conceptos.values()]
+    .filter((c) => c.precios.length >= 2)
+    .sort((a, b) => b.precios.length - a.precios.length || b.ultimo - a.ultimo)
+    .slice(0, PRECIOS_ALLI_MAX)
+    .map((c) => ({ concepto: c.concepto, categoria: c.categoria, precio: mediana(c.precios), veces: c.precios.length, code }));
+}
+
 // Para pegarlo en WhatsApp: lo de entre asteriscos sale en negrita, y en
 // cualquier otro sitio se lee igual de bien. Los días van del primero al último,
 // que es como se cuenta un viaje.

@@ -19284,6 +19284,92 @@ button.suscripcion__nombre:is(:hover, :focus-visible) {
 }
 
 
+/* Lo que sueles pagar allí: una tira de tiques pequeños debajo de la tabla,
+   con el borde de abajo dentado como un recibo. Entran de uno en uno. */
+.sueles {
+  margin-top: 7px;
+}
+
+.sueles[hidden] {
+  display: none;
+}
+
+.sueles__titulo {
+  margin-bottom: 4px;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.sueles__lista {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 6px;
+  list-style: none;
+}
+
+.sueles__lista > li {
+  min-width: 0;
+}
+
+.sueles__lista > li.is-nueva {
+  animation: sueles-cae 520ms var(--ease-spring) backwards;
+  animation-delay: calc(var(--i, 0) * 60ms + 80ms);
+}
+
+.sueles__precio {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  width: 100%;
+  padding: 3px 7px 5px;
+  border: 1px solid var(--hairline);
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  background:
+    radial-gradient(circle at 3px 100%, transparent 2.5px, var(--slate) 3px) 0 100% / 6px 4px repeat-x,
+    linear-gradient(var(--slate), var(--slate)) 0 0 / 100% calc(100% - 3px) no-repeat;
+  color: var(--mist);
+  font: inherit;
+  font-size: 10.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: transform var(--fast) var(--ease-spring), border-color var(--fast) var(--ease);
+}
+
+.sueles__precio:hover,
+.sueles__precio:focus-visible {
+  outline: none;
+  border-color: var(--brass-dim);
+  transform: translateY(-2px) rotate(-0.6deg);
+}
+
+.sueles__precio:active {
+  transform: scale(0.97);
+}
+
+.sueles__que {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sueles__cifra {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--brass);
+}
+
+@keyframes sueles-cae {
+  from { opacity: 0; transform: translateY(-6px) rotate(-3deg); }
+}
+
 .chuleta__pie {
   display: flex;
   justify-content: flex-end;

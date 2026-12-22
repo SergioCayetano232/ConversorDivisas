@@ -800,6 +800,8 @@ const TEXTOS = {
 
     "chuleta.aria": "{cantidad} {from} son {valor} {to}. Ponerlo como cantidad",
     "chuleta.titulo": "Chuleta {from} → {to}",
+    "sueles.titulo": "{bandera} Lo que sueles pagar allí",
+    "sueles.fila": "{que}: sueles pagar {valor}{otra} ({n} veces en tus viajes). Ponerlo de cantidad",
     "chuleta.conComision": "Con la comisión del {pct} de la tarjeta",
     "chuleta.compartir": "Copiar la chuleta, lista para pegar en WhatsApp",
     "chuleta.copiada": "Chuleta copiada. Pégala en el grupo del viaje",
@@ -3480,6 +3482,8 @@ const TEXTOS = {
 
     "chuleta.aria": "{cantidad} {from} is {valor} {to}. Use it as the amount",
     "chuleta.titulo": "Cheat sheet {from} → {to}",
+    "sueles.titulo": "{bandera} What you usually pay there",
+    "sueles.fila": "{que}: you usually pay {valor}{otra} ({n} times on your trips). Use it as the amount",
     "chuleta.conComision": "Including the {pct} card fee",
     "chuleta.compartir": "Copy the cheat sheet, ready to paste into WhatsApp",
     "chuleta.copiada": "Cheat sheet copied. Paste it into the trip group",
