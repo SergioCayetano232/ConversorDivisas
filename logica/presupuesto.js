@@ -295,7 +295,7 @@ function textoJetLag(plan) {
 }
 
 // Lo que hay que hacer antes de salir, sacado de los cd de visado, sanitaria,
-// roaming, enchufe, conducir, cajero y emergencias. Solo lo que pide hacer algo:
+// vacunas, roaming, enchufe, conducir, cajero y emergencias. Solo lo que pide hacer algo:
 // si allí vale tu enchufe, no te digo que no compres adaptador.
 function antesDeSalir(alli, aqui, diferencia = null) {
   if (!isValidCode(alli)) return [];
@@ -307,6 +307,8 @@ function antesDeSalir(alli, aqui, diferencia = null) {
     pon("visado", tr(`maleta.visado.${tipo}`, { dias, permiso }));
   }
   pon("sanitaria", tr(CON_TSE.has(alli) ? "maleta.tse" : alli === "USD" ? "maleta.seguroCaro" : "maleta.seguro"));
+  // Con tiempo, que algunas van en dos dosis.
+  if (VACUNAS[alli]) pon("vacunas", tr("maleta.vacunas", { cuales: VACUNAS[alli].map((v) => tr(`maleta.vacuna.${v}`)).join(", ") }));
   if (!ROAMING.ue.includes(alli)) pon("roaming", tr(ROAMING.cerca.includes(alli) ? "maleta.roamingCerca" : "maleta.esim"));
   const enchufe = enchufeDe(alli, aqui);
   if (enchufe?.entra === false) pon("adaptador", tr("maleta.adaptador", { tipos: enchufe.tipos.join("/") }));

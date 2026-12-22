@@ -1309,6 +1309,39 @@ function textoSanitaria(code) {
   return `${banderaDivisa(code)} 🏥 ${partes.join(" · ")}`;
 }
 
+// "cd vacunas": lo que se suele recomendar para ir, por encima. No sustituye
+// a la consulta: por eso acaba siempre mandándote a Vacunación Internacional.
+// "amarilla": la fiebre amarilla, recomendada en algunas zonas. "malaria":
+// riesgo en algunas zonas. "tifoidea" va con la hepatitis A, y "hepatitis" sola.
+// La divisa que no esté: con las de siempre al día basta.
+const VACUNAS = {
+  BRL: ["amarilla", "malaria", "tifoidea"], COP: ["amarilla", "malaria", "tifoidea"], PEN: ["amarilla", "malaria", "tifoidea"],
+  BOB: ["amarilla", "malaria", "tifoidea"], KES: ["amarilla", "malaria", "tifoidea"], ARS: ["amarilla", "hepatitis"],
+  PYG: ["amarilla", "hepatitis"], INR: ["malaria", "tifoidea"], IDR: ["malaria", "tifoidea"], PHP: ["malaria", "tifoidea"],
+  THB: ["malaria", "tifoidea"], VND: ["malaria", "tifoidea"], KHR: ["malaria", "tifoidea"], MYR: ["malaria", "hepatitis"],
+  NPR: ["malaria", "tifoidea"], GTQ: ["malaria", "tifoidea"], DOP: ["malaria", "hepatitis"], ZAR: ["malaria", "hepatitis"],
+  LKR: ["tifoidea"], EGP: ["tifoidea"], MAD: ["tifoidea"], TND: ["hepatitis"], MXN: ["tifoidea"], CNY: ["hepatitis"],
+  CRC: ["hepatitis"], TRY: ["hepatitis"], JOD: ["hepatitis"], GEL: ["hepatitis"], CLP: ["hepatitis"], UYU: ["hepatitis"],
+  SAR: ["hepatitis", "meningitis"],
+};
+
+const HAY_VACUNAS = /^\s*(?:vacunas?|vacunarse|vaccines?|vaccinations?|jabs?|shots?)(?:\s+([a-z]{3}))?\s*$/i;
+
+function leerVacunas(texto) {
+  const m = String(texto ?? "").match(HAY_VACUNAS);
+  if (!m) return null;
+  const code = m[1]?.toUpperCase() ?? null;
+  return code && !isValidCode(code) ? null : { code };
+}
+
+function textoVacunas(code) {
+  if (!isValidCode(code)) return "";
+  const lista = VACUNAS[code];
+  const partes = lista ? lista.map((v) => tr(`vacunas.${v}`)) : [tr("vacunas.nada")];
+  if (lista) partes.push(tr("vacunas.cita"));
+  return `${banderaDivisa(code)} 💉 ${partes.join(" · ")}`;
+}
+
 // "cd taxi": las apps que funcionan allí. Es de noviembre de 2026; estas cambian
 // mucho de un año a otro (Uber se fue de Hungría y Dinamarca, por ejemplo).
 const APPS_TAXI = {

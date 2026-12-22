@@ -276,6 +276,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
 
 ## Desde la barra de direcciones
 
+- Las vacunas: `cd vacunas` o `cd vacunas brl` dice lo que se suele recomendar para ir (fiebre amarilla, malaria, hepatitis A y tifoidea, la meningitis para La Meca) y que pidas cita en Vacunación Internacional 4–8 semanas antes. También sale en la maleta de antes de salir. Es orientativo, no sustituye a la consulta
 - Con la inflación: `cd 100 eur 2015` o `cd 50 gbp de 2008` dice lo que serían hoy ("100 EUR de 2015 ≈ 129 EUR de hoy · +29 % de inflación, hasta 2025"). Euro, dólar, libra, yen y franco suizo, desde el 2000. Sin divisa, la de casa
 - Apuntar con `cd +` lo de otro día: `cd + 20 cena ayer`, `cd + 1500 jpy taxi el lunes` o `cd + 30 museo 12 dic`. Va a su día y con la tasa de ese día
 - Deshacer desde la notificación: al apuntar con `cd +`, la notificación trae **↩ Deshacer** (en Mac, en "Opciones"), por si se coló un cero. Si ya lo quitaste desde el popup, te lo dice y no toca nada
@@ -519,7 +520,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
 - Lo que hay que hacer antes de salir: con el día de salida puesto, al lado de
   la curva sale una maleta con lo que llevas hecho ("🧳 2/8"). Dentro, lo de
   allí sacado de los `cd`: el visado o el ESTA, la tarjeta sanitaria o el
-  seguro, la eSIM, el adaptador si tu enchufe no entra, el voltaje, el permiso
+  seguro, la cita de las vacunas, la eSIM, el adaptador si tu enchufe no entra, el voltaje, el permiso
   de conducir, el efectivo y los teléfonos de emergencia. Y si allí hay tres
   horas o más de diferencia, el jet lag: hacia dónde mover el sueño las tres
   noches de antes y cuántos días tardarás en hacerte ("Jet lag de +8 h…"). Solo lo que pide
