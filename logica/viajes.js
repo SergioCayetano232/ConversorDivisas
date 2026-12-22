@@ -140,6 +140,41 @@ function inicialPersona(gente, i) {
   return i === 0 ? tr("gente.tuInicial") : String(i + 1);
 }
 
+// En qué divisa le cobras a cada uno: Ana vive en Londres y te paga en libras.
+// Como la gente, por posición; un hueco es que paga en la del viaje.
+function leerDivisasGente(guardado) {
+  if (!Array.isArray(guardado)) return [];
+  const divisas = guardado.slice(0, PERSONAS_MAX).map((c) => (typeof c === "string" && isValidCode(c) ? c : ""));
+  while (divisas.length && !divisas.at(-1)) divisas.pop();
+  return divisas;
+}
+
+function ponerDivisaPersona(divisas, i, code) {
+  if (!Number.isInteger(i) || i < 0 || i >= PERSONAS_MAX) return leerDivisasGente(divisas);
+  const nuevas = [...leerDivisasGente(divisas)];
+  while (nuevas.length <= i) nuevas.push("");
+  nuevas[i] = code;
+  return leerDivisasGente(nuevas);
+}
+
+// De quién es la divisa de un pago: del otro, que tú ya sabes lo que son en la
+// tuya. Entre dos que no eres tú, la de quien paga. A una pareja, la del primero que la tenga.
+function divisaDelPago({ de, a, deJuntos, aJuntos }, divisas) {
+  if (de === BOTE || a === BOTE) return null;
+  const lista = leerDivisasGente(divisas);
+  const quienes = de === 0 ? aJuntos ?? [a] : deJuntos ?? [de];
+  return quienes.map((i) => lista[i]).find(Boolean) ?? null;
+}
+
+// Lo que es en la suya, con las tasas de hoy hacia la del viaje (lo que vale 1
+// de cada divisa en la del viaje). Con la misma divisa o sin tasa, nada.
+function enSuDivisa(importe, to, code, tasas) {
+  if (!code || code === to || !(importe > 0) || !(tasas?.[code] > 0)) return null;
+  return { cantidad: importe / tasas[code], code };
+}
+
+const textoEnSuDivisa = (s) => (s ? ` (≈ ${numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(s.cantidad)} ${s.code})` : "");
+
 // Los que van a medias en todo: al saldar cuentan como uno y salen menos pagos.
 // De dos en dos, y nadie en dos parejas a la vez.
 function leerParejas(guardado) {
@@ -447,7 +482,7 @@ function enlaceDePago(como, importe, divisa) {
   return /^[\w-]+(\.[\w-]+)+\/\S+$/.test(linea) ? `https://${linea}` : null;
 }
 
-function mensajeCobro({ nombre, gastos, personas, gente, saldados, bote, estancias, parejas, comoPagar }, quien) {
+function mensajeCobro({ nombre, gastos, personas, gente, saldados, bote, estancias, parejas, comoPagar, divisasGente, tasas }, quien) {
   const n = leerPersonas(personas);
   const cuentas = cuentasViaje(gastos, n, saldados, bote, estancias, parejas);
   const pago = cuentas?.pagos.find((p) => p.de === quien && p.a === 0);
@@ -494,7 +529,8 @@ function mensajeCobro({ nombre, gastos, personas, gente, saldados, bote, estanci
     if (esSuyo(s.de)) lineas.push(`✓ ${s.a === 0 ? tr("cobro.meDiste", { valor: dinero(s.importe) }) : tr("cobro.leDiste", { valor: dinero(s.importe), a: nombrePersona(gente, s.a) })}`);
     else if (esSuyo(s.a)) lineas.push(`✓ ${tr("cobro.teDio", { valor: dinero(s.importe), de: nombrePersona(gente, s.de) })}`);
   }
-  lineas.push(`💸 *${tr("cobro.meDebes", { valor: dinero(pago.importe) })}*`);
+  const suya = enSuDivisa(pago.importe, to, divisaDelPago(pago, divisasGente), tasas);
+  lineas.push(`💸 *${tr("cobro.meDebes", { valor: dinero(pago.importe) })}*${textoEnSuDivisa(suya)}`);
   const como = lineaDePago(comoPagar, pago.importe, to);
   if (como) lineas.push(`👉 ${como}`);
   for (const otro of cuentas.pagos) {
@@ -738,6 +774,7 @@ const leerViaje = (v) => ({
   ...(leerSaldados(v.saldados).length ? { saldados: leerSaldados(v.saldados) } : {}),
   ...(leerBote(v.bote).length ? { bote: leerBote(v.bote) } : {}),
   ...(leerEstancias(v.estancias).length ? { estancias: leerEstancias(v.estancias) } : {}),
+  ...(leerDivisasGente(v.divisasGente).length ? { divisasGente: leerDivisasGente(v.divisasGente) } : {}),
   ...(leerParejas(v.parejas).length ? { parejas: leerParejas(v.parejas) } : {}),
   ...(leerLibreta(v.libreta) ? { libreta: leerLibreta(v.libreta) } : {}),
   ...(leerTramos(v.tramos).length ? { tramos: leerTramos(v.tramos) } : {}),

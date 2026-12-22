@@ -8079,9 +8079,10 @@ function cambiarParejas(parejas, nueva = null) {
 }
 
 function pintarCuentasGente() {
-  const { personas, gente, saldados, bote, estancias, parejas } = viajeActivo(viajes);
+  const { personas, gente, saldados, bote, estancias, parejas, divisasGente } = viajeActivo(viajes);
   const cuentas = cuentasViaje(gastos, personas, saldados, bote, estancias, parejas);
   if (!cuentas) return cerrarGente();
+  if (leerDivisasGente(divisasGente).some(Boolean) && !tasasGente[cuentas.to]) cargarTasasGente(cuentas.to);
   pintarParejas();
   const consumo = consumoGente(gastos, personas, estancias);
   const limites = diasParaEstancias();
@@ -8097,7 +8098,8 @@ function pintarCuentasGente() {
       fila.innerHTML = '<span class="gastos__quien"></span><input class="gente__nombre" type="text" autocomplete="off" spellcheck="false">'
         + '<button class="gente__fechas" type="button" aria-expanded="false"><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1.5" y="2.4" width="9" height="8.1" rx="1.4"/><path d="M1.5 5h9M4 1.2v2.2M8 1.2v2.2"/><path class="gente__fechasDia" d="M4 7.4h1.2"/></svg></button>'
         + '<span class="gente__pagado"><span class="gente__puso"></span><span class="gente__toca"></span></span><span class="gente__saldo"></span>'
-        + '<span class="gente__estancia" hidden><label><span class="gente__llega"></span><input class="gente__dia" type="date"></label><label><span class="gente__seVa"></span><input class="gente__dia" type="date"></label></span>';
+        + '<span class="gente__estancia" hidden><label><span class="gente__llega"></span><input class="gente__dia" type="date"></label><label><span class="gente__seVa"></span><input class="gente__dia" type="date"></label>'
+        + '<label class="gente__suya"><span class="gente__pagaEn"></span><select class="gente__divisa"></select></label></span>';
       const campo = fila.querySelector(".gente__nombre");
       const fechasBoton = fila.querySelector(".gente__fechas");
       const estancia = fila.querySelector(".gente__estancia");
@@ -8110,12 +8112,16 @@ function pintarCuentasGente() {
         dia.addEventListener("change", () => onEstancia(i, fila));
         dia.addEventListener("animationend", () => dia.classList.remove("is-mal"));
       }
+      const divisa = fila.querySelector(".gente__divisa");
+      divisa.replaceChildren(new Option(tr("gente.divisaViaje"), ""), ...CURRENCIES.map((c) => new Option(`${banderaDivisa(c.code)} ${c.code}`, c.code)));
+      divisa.addEventListener("change", () => onDivisaPersona(i, divisa.value));
       campo.maxLength = NOMBRE_PERSONA_MAX;
       campo.addEventListener("input", () => onNombrePersona(i, campo.value));
       campo.addEventListener("keydown", (event) => {
         if (event.key === "Enter") campo.blur();
       });
       el.genteLista.append(fila);
+      cristalizar(divisa);
     }
     const cara = fila.querySelector(".gastos__quien");
     cara.dataset.n = i % 6;
@@ -8128,6 +8134,19 @@ function pintarCuentasGente() {
     const fechasBoton = fila.querySelector(".gente__fechas");
     fechasBoton.classList.toggle("is-puesta", Boolean(texto));
     fechasBoton.title = texto ? `${texto}. ${tr("gente.fechasCambiar")}` : tr("gente.fechas", { nombre: nombrePersona(gente, i) });
+    // Si paga en otra divisa, su bandera en la esquina del calendario.
+    const suya = leerDivisasGente(divisasGente)[i] || "";
+    if (suya) fechasBoton.title += ` · ${tr("gente.pagaEnTitulo", { code: suya })}`;
+    if ((fechasBoton.dataset.bandera ?? "") !== (suya && banderaDivisa(suya))) {
+      if (suya) {
+        fechasBoton.dataset.bandera = banderaDivisa(suya);
+        restartAnimation(fechasBoton, "is-bandera");
+      } else delete fechasBoton.dataset.bandera;
+    }
+    const divisa = fila.querySelector(".gente__divisa");
+    fila.querySelector(".gente__pagaEn").textContent = tr("gente.pagaEn");
+    divisa.setAttribute("aria-label", tr("gente.pagaEnAria", { nombre: nombrePersona(gente, i) }));
+    if (divisa.value !== suya) divisa.value = suya;
     fechasBoton.setAttribute("aria-label", fechasBoton.title);
     const [llega, seVa] = fila.querySelectorAll(".gente__dia");
     fila.querySelector(".gente__llega").textContent = tr("gente.llega");
@@ -8161,7 +8180,15 @@ function pintarCuentasGente() {
   };
   const pendientes = cuentas.pagos.length
     ? cuentas.pagos.map((pago, i) => {
+      const suya = enSuDivisa(pago.importe, cuentas.to, divisaDelPago(pago, divisasGente), tasasGente[cuentas.to]);
       const li = linea("gente__pago", frasePago(pago, gente, cuentas.to), i);
+      if (suya) {
+        const enLaSuya = document.createElement("span");
+        enLaSuya.className = "gente__suyaCifra";
+        enLaSuya.textContent = textoEnSuDivisa(suya).trim();
+        enLaSuya.title = tr("gente.suyaTitulo", { code: suya.code });
+        li.firstChild.append(" ", enLaSuya);
+      }
       const boton = document.createElement("button");
       boton.type = "button";
       boton.className = "gente__saldar";
@@ -8234,6 +8261,27 @@ function pintarCuentasGente() {
   el.genteDevuelto.hidden = cuentas.devuelto === 0;
   el.genteDevuelto.textContent = tr("gente.devuelto", { devuelto: dinero(cuentas.devuelto), queda: dinero(cuentas.queda) });
   pintarBote(cuentas);
+}
+
+// Las tasas de hoy hacia la divisa del viaje, para lo de cada uno en la suya.
+const tasasGente = {};
+let pidiendoTasasGente = null;
+
+async function cargarTasasGente(to) {
+  if (pidiendoTasasGente === to) return;
+  pidiendoTasasGente = to;
+  const tasas = await tasasHacia(to);
+  pidiendoTasasGente = null;
+  if (!tasas) return;
+  tasasGente[to] = tasas;
+  if (!el.gente.hidden) pintarCuentasGente();
+}
+
+function onDivisaPersona(i, code) {
+  const { divisasGente } = viajeActivo(viajes);
+  viajes = cambiarViaje(viajes, viajes.activo, { divisasGente: ponerDivisaPersona(divisasGente, i, code) });
+  guardarViajes();
+  pintarCuentasGente();
 }
 
 function pintarBote(cuentas) {
@@ -8375,7 +8423,8 @@ function onComoPagar() {
 
 async function onCobrar(quien, boton) {
   const viaje = viajeActivo(viajes);
-  const texto = mensajeCobro({ ...viaje, nombre: viaje.nombre || tr("gastos"), gastos, comoPagar }, quien);
+  const tasas = tasasGente[sumarPorDivisa(gastos)[0]?.to] ?? null;
+  const texto = mensajeCobro({ ...viaje, nombre: viaje.nombre || tr("gastos"), gastos, comoPagar, tasas }, quien);
   if (!texto) return;
   const bien = await copiar(texto);
   boton.classList.toggle("is-fallo", !bien);

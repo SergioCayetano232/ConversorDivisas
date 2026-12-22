@@ -8878,6 +8878,62 @@ body::after {
   text-transform: uppercase;
 }
 
+/* En qué divisa te paga: debajo de las fechas, a lo ancho. */
+.gente__estancia .gente__suya {
+  grid-column: 1 / -1;
+}
+
+.gente__divisa.desplegable__boton {
+  width: 100%;
+  height: 24px;
+  padding: 0 7px;
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  background: var(--slate);
+  color: var(--mist);
+  font: 11px var(--font-mono);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.gente__divisa.desplegable__boton:hover,
+.gente__divisa.desplegable__boton:focus-visible {
+  outline: none;
+  border-color: var(--brass-dim);
+}
+
+/* Con divisa puesta, su bandera cae en la esquina del calendario y rebota. */
+.gente__fechas {
+  position: relative;
+}
+
+.gente__fechas[data-bandera]::after {
+  content: attr(data-bandera);
+  position: absolute;
+  right: -6px;
+  bottom: -5px;
+  font-size: 10px;
+  line-height: 1;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
+}
+
+.gente__fechas.is-bandera::after {
+  animation: bandera-cae 560ms var(--ease-spring) backwards;
+}
+
+@keyframes bandera-cae {
+  from { opacity: 0; transform: translateY(-10px) rotate(-25deg) scale(0.6); }
+}
+
+/* Lo mismo en la suya, al lado de la deuda y más apagado: es para ti. */
+.gente__suyaCifra {
+  color: var(--muted);
+  font-size: 0.92em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  animation: enter var(--mid) var(--ease-out) backwards 120ms;
+}
+
 .gente__dia {
   height: 24px;
   padding: 0 5px;
