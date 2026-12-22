@@ -91,6 +91,8 @@ const el = {
   avisosLista: document.getElementById("avisos-lista"),
   avisoNota: document.getElementById("aviso-nota"),
   chuleta: document.getElementById("chuleta"),
+  cinta: document.getElementById("cinta"),
+  cintaPista: document.getElementById("cinta-pista"),
   sueles: document.getElementById("sueles"),
   suelesTitulo: document.getElementById("sueles-titulo"),
   suelesLista: document.getElementById("sueles-lista"),
@@ -4150,6 +4152,7 @@ function crearCeldaAnadir() {
 }
 
 function pintarExtras() {
+  pintarCinta();
   const from = el.from.value;
   const to = el.to.value;
   const codes = extrasVisibles(extras, from, to);
@@ -4350,6 +4353,48 @@ async function refreshExtras(from) {
   } finally {
     if (actual === extrasId) el.extras.classList.remove("is-cargando");
   }
+}
+
+// La cinta del pie: la de abajo y tus otras divisas, con lo de ayer, pasando
+// como un teletipo. Va dos veces seguida para que dé la vuelta sin salto; la
+// copia no se lee ni se pulsa. Al pasar el ratón se para.
+let cintaPintada = "";
+// 173,0500 JPY no cabe ni se lee: de cien para arriba, con dos decimales.
+const tasaCinta = (n) => (n >= 100 ? numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n) : tasaLegible(n));
+
+function pintarCinta() {
+  const from = el.from.value;
+  const to = el.to.value;
+  const codes = [...new Set([to, ...extrasVisibles(extras, from, to)])].filter((c) => c !== from);
+  const items = semanaBase?.de === from ? cintaCotizaciones(semanaBase.rates, codes) : [];
+  el.cinta.hidden = items.length < 2;
+  if (el.cinta.hidden) return;
+  const clave = JSON.stringify([idiomaActual(), from, items]);
+  if (clave === cintaPintada) return;
+  cintaPintada = clave;
+  const pct = numeros({ style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const tanda = (copia) => items.map(({ code, tasa, cambio, sentido }) => {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "cinta__item";
+    boton.dataset.sentido = sentido;
+    boton.innerHTML = '<span class="cinta__code"></span><span class="cinta__tasa"></span><span class="cinta__cambio"></span>';
+    boton.children[0].textContent = `${banderaDivisa(code)} ${code}`;
+    boton.children[1].textContent = tasaCinta(tasa);
+    boton.children[2].textContent = sentido === "igual" ? "=" : `${FLECHA_SENTIDO[sentido]}${pct.format(Math.abs(cambio))}`;
+    if (copia) {
+      boton.tabIndex = -1;
+      boton.setAttribute("aria-hidden", "true");
+    } else {
+      boton.title = tr("cinta.titulo", { from, tasa: tasaCinta(tasa), code, cambio: textoCambioDia({ cambio, sentido }) });
+      boton.setAttribute("aria-label", boton.title);
+    }
+    boton.addEventListener("click", () => code !== el.to.value && onElegirExtra(code));
+    return boton;
+  });
+  el.cintaPista.replaceChildren(...tanda(false), ...tanda(true));
+  el.cintaPista.style.setProperty("--dura", `${items.length * 4.5}s`);
+  el.cinta.setAttribute("aria-label", tr("cinta.aria"));
 }
 
 function onElegirExtra(code) {

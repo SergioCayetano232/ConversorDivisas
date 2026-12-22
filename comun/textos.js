@@ -805,6 +805,8 @@ const TEXTOS = {
 
     "chuleta.aria": "{cantidad} {from} son {valor} {to}. Ponerlo como cantidad",
     "chuleta.titulo": "Chuleta {from} → {to}",
+    "cinta.titulo": "1 {from} = {tasa} {code} · {cambio} desde ayer. Pulsa para ponerla abajo",
+    "cinta.aria": "Tus divisas, con lo que se han movido desde ayer",
     "sueles.titulo": "{bandera} Lo que sueles pagar allí",
     "sueles.fila": "{que}: sueles pagar {valor}{otra} ({n} veces en tus viajes). Ponerlo de cantidad",
     "chuleta.conComision": "Con la comisión del {pct} de la tarjeta",
@@ -3492,6 +3494,8 @@ const TEXTOS = {
 
     "chuleta.aria": "{cantidad} {from} is {valor} {to}. Use it as the amount",
     "chuleta.titulo": "Cheat sheet {from} → {to}",
+    "cinta.titulo": "1 {from} = {tasa} {code} · {cambio} since yesterday. Click to set it as the target",
+    "cinta.aria": "Your currencies, with how much they've moved since yesterday",
     "sueles.titulo": "{bandera} What you usually pay there",
     "sueles.fila": "{que}: you usually pay {valor}{otra} ({n} times on your trips). Use it as the amount",
     "chuleta.conComision": "Including the {pct} card fee",

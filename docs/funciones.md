@@ -126,6 +126,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   Japón"), que cambia en cuanto apuntas algo. Antes de salir, lo que falta ("✈ Japón en 12 días"). Y con presupuesto, durante el
   viaje, un aro alrededor del icono con lo de hoy contra lo que toca hoy: verde,
   dorado pasado el 80 % y rojo si te pasas. Al apuntar algo, corre hasta su sitio
+- Cinta de cotizaciones: encima del pie pasan tu divisa de destino y las de la rejilla con la tasa de hoy y lo que se han movido desde ayer, como un teletipo. Al pasar el ratón se para y, pulsando una, la pone de destino
 
 ## El historial
 

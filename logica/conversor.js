@@ -116,6 +116,17 @@ function semanaDe(rates, code) {
   return { valores, cambio, sentido: sentidoDe(cambio) };
 }
 
+// La cinta del pie: cada divisa con su tasa de hoy y lo que se ha movido desde
+// el día anterior, como el teletipo de la bolsa. Sale de la misma semana.
+function cintaCotizaciones(rates, codes) {
+  return codes.map((code) => {
+    const semana = semanaDe(rates, code);
+    if (!semana) return null;
+    const cambio = cambioDiario(semana.valores);
+    return { code, tasa: semana.valores.at(-1), cambio, sentido: sentidoDe(cambio) };
+  }).filter(Boolean);
+}
+
 // El minigráfico de cada casilla, en una caja de 100 × 20. Va de fondo detrás
 // de la cifra, así que le dejo aire arriba y abajo para que no la pise entera.
 function trazoMini(valores) {
