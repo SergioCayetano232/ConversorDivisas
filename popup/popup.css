@@ -4108,6 +4108,33 @@ body::after {
   .historial__fijar { opacity: 0.6; pointer-events: auto; }
 }
 
+/* La campana, a la izquierda de la estrella. Al pulsarla suena como la de la pestaña. */
+.historial__avisar {
+  right: 75px;
+}
+
+.historial__avisar svg {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  transform-origin: 50% 10%;
+}
+
+.historial__avisar.is-sonando {
+  color: var(--brass);
+}
+
+.historial__avisar.is-sonando svg {
+  animation: campana 800ms var(--ease);
+}
+
+.historial__avisar.is-mal {
+  animation: shake 320ms var(--ease);
+}
+
 /* Fijada: una cinta dorada a la izquierda y la estrella siempre a la vista, en
    la esquina, sin tapar la hora. */
 .historial__fila.is-fija .historial__copiar {
@@ -4242,6 +4269,12 @@ body::after {
 
 .historial__hoy[data-sentido="baja"] {
   --tono: var(--cinnabar);
+}
+
+/* Al pasar por la fila su sitio es para la campana, la ☆ y la ✕. */
+.historial__fila:hover .historial__hoy {
+  opacity: 0;
+  transition: opacity var(--fast) var(--ease);
 }
 
 /* Al abrir sí: cuando las tasas llegan después, solo entran las pastillas. */

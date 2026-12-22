@@ -5701,6 +5701,16 @@ function crearFilaHistorial(entrada, i, conHora = false) {
     botonCopiar.append(chip);
   }
   botonCopiar.append(cuando);
+  // La campana sale con la ☆ y la ✕: que te avise si vuelve a la tasa de ese día.
+  const avisar = deHoy && deHoy.sentido !== "igual" ? document.createElement("button") : null;
+  if (avisar) {
+    avisar.type = "button";
+    avisar.className = "historial__fijar historial__avisar";
+    avisar.innerHTML = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 8.6V5.4a3 3 0 0 1 6 0v3.2l.9.9H2.1z"/><path d="M5 10.6a1 1 0 0 0 2 0"/></svg>';
+    avisar.title = tr("historial.avisar", { from: entrada.from, to: entrada.to, tasa: tasaDeAviso(entrada.resultado / entrada.cantidad) });
+    avisar.setAttribute("aria-label", avisar.title);
+    avisar.addEventListener("click", () => onAvisarHistorial(entrada, avisar));
+  }
   botonCopiar.title = tr("historial.copiarTitulo");
   botonCopiar.setAttribute(
     "aria-label",
@@ -5751,10 +5761,34 @@ function crearFilaHistorial(entrada, i, conHora = false) {
   quitar.addEventListener("click", () => onQuitarConversion(entrada, fila));
 
   fila.append(botonCopiar, fijar, usar, quitar);
+  if (avisar) fila.append(avisar);
   return fila;
 }
 
 let fijadaNueva = null;
+
+// Como la tasa de arriba, con cuatro decimales; las muy pequeñas, con cinco cifras.
+const tasaDeAviso = (n) => (n >= 0.01 ? tasaLarga(n) : numeros({ maximumSignificantDigits: 5 }).format(n));
+
+function onAvisarHistorial(entrada, boton) {
+  const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const aviso = avisoDeConversion(entrada, tasasHistorial[entrada.to]?.[entrada.from], id);
+  const repetido = aviso && avisos.some((a) => a.from === aviso.from && a.to === aviso.to && a.umbral === aviso.umbral);
+  const problema = !aviso ? tr("historial.avisoYa") : repetido ? tr("historial.avisoRepetido")
+    : avisos.length >= AVISOS_MAX ? tr("avisos.lleno", { max: AVISOS_MAX }) : null;
+  if (problema) {
+    restartAnimation(boton, "is-mal");
+    mostrarFlash([problema], 2200);
+    return;
+  }
+  ponerAviso(aviso);
+  guardarAvisos();
+  pintarAvisos();
+  restartAnimation(boton, "is-sonando");
+  restartAnimation(el.campana, "is-sonando");
+  const tasa = tasaDeAviso(aviso.umbral);
+  mostrarFlash([tr(aviso.sentido === "sube" ? "historial.avisadoSube" : "historial.avisadoBaja", { from: aviso.from, to: aviso.to, tasa })], 2600);
+}
 
 // Las tasas de hoy hacia cada divisa de destino del historial, para lo que
 // daría hoy. Se piden al abrirlo, una vez por divisa.

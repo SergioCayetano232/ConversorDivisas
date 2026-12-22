@@ -136,6 +136,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
 - Fijar conversiones en el historial: al pasar por una fila sale la ☆, y pulsándola esa conversión (el alquiler, el sueldo) se queda arriba con una cinta dorada y no se va aunque conviertas otras cincuenta. Hasta diez, y **Borrar** se las salta
 - El historial por días: las conversiones van bajo "Hoy", "Ayer" o "3 dic", con cuántas hay ese día, y la cabecera se queda arriba en cristal al bajar. De ayer para atrás la fila dice la hora, que la fecha ya está encima. Las fijadas, aparte y arriba
 - Lo que daría hoy: en el historial, las conversiones de otros días llevan una pastillita con lo que ha cambiado desde entonces ("▲2,0 %", en verde si hoy te dan más), y pasando el ratón, la cifra ("Con la tasa de hoy serían 267,67 USD")
+- Un aviso desde el historial: al pasar por una conversión de otro día sale una campana al lado de la ☆, y pulsándola te avisa cuando el par vuelva a la tasa de aquel día ("🔔 Te aviso cuando 1 JPY suba a 0,006123 EUR"). Cuenta en los cuatro avisos
 - El historial de conversiones guarda las últimas 50 y, a partir de 6, lleva un buscador: por código, por el nombre de la divisa ("yen", "dólar") o por la cantidad ("1000" encuentra 1.000,00); Escape borra lo escrito
 
 ## La tasa, el gráfico y los avisos

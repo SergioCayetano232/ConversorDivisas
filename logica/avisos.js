@@ -831,6 +831,15 @@ function crearAviso(from, to, umbral, rate, id) {
   return { id, from, to, sentido, umbral };
 }
 
+// Desde el historial: que te avise si vuelve a la tasa de aquella conversión.
+// Con cinco cifras, que a cuatro decimales el yen al euro (0,005779) se quedaría
+// en 0,0058. Si hoy ya está ahí, no hay aviso.
+function avisoDeConversion(entrada, tasaHoy, id) {
+  if (!(entrada?.cantidad > 0) || !(entrada?.resultado > 0)) return null;
+  const umbral = Number((entrada.resultado / entrada.cantidad).toPrecision(5));
+  return crearAviso(entrada.from, entrada.to, umbral, tasaHoy, id);
+}
+
 // "2 %" es que se mueva para cualquier lado; con signo, "+2 %" o "-1 %", solo
 // hacia ese. Más de un 50 % en una divisa de las del BCE no pasa.
 const AVISO_PCT_MAX = 50;
