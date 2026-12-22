@@ -91,6 +91,18 @@ function filtrarHistorial(lista, consulta) {
   return lista.filter((e) => palabras.every((p) => coincideConversion(e, p)));
 }
 
+// Lo que daría hoy una conversión de otro día, con la tasa de hoy. Las de hoy no,
+// que la tasa es la misma. Por debajo de una décima es "igual", sin flecha.
+const HOY_SERIAN_MINIMO = 0.001;
+
+function conversionHoy(entrada, tasaHoy, ahora = Date.now()) {
+  if (!esEntradaBuena(entrada) || !(tasaHoy > 0) || !(entrada.cantidad > 0) || !(entrada.resultado > 0)) return null;
+  if (isoLocal(new Date(entrada.cuando)) >= isoLocal(new Date(ahora))) return null;
+  const resultado = entrada.cantidad * tasaHoy;
+  const cambio = resultado / entrada.resultado - 1;
+  return { resultado, cambio, sentido: Math.abs(cambio) < HOY_SERIAN_MINIMO ? "igual" : cambio > 0 ? "sube" : "baja" };
+}
+
 // No llevan id: el par y la cantidad ya no se repiten, apuntarConversion se encarga.
 function quitarConversion(lista, { from, to, cantidad }) {
   return lista.filter((e) => !(e.from === from && e.to === to && e.cantidad === cantidad));

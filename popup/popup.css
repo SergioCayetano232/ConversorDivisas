@@ -4217,6 +4217,42 @@ body::after {
   color: var(--muted);
 }
 
+/* Lo que daría hoy: una pastillita con el %, verde si hoy te dan más y roja
+   si menos. Entra con un saltito cuando llegan las tasas. */
+.historial__hoy {
+  --tono: var(--muted);
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  height: 14px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tono) 13%, transparent);
+  color: var(--tono);
+  font-size: 8.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  animation: historial-hoy 480ms var(--ease-spring) backwards;
+  animation-delay: calc(var(--i, 0) * 30ms + 120ms);
+}
+
+.historial__hoy[data-sentido="sube"] {
+  --tono: var(--jade);
+}
+
+.historial__hoy[data-sentido="baja"] {
+  --tono: var(--cinnabar);
+}
+
+/* Al abrir sí: cuando las tasas llegan después, solo entran las pastillas. */
+.historial__lista.is-sin-entrada > li {
+  animation: none;
+}
+
+@keyframes historial-hoy {
+  from { opacity: 0; transform: scale(0.4); }
+}
+
 .historial__cuando.is-tic {
   animation: tic 260ms var(--ease-out);
 }

@@ -5632,7 +5632,21 @@ function crearFilaHistorial(entrada, i, conHora = false) {
   const cuando = document.createElement("span");
   cuando.className = "historial__cuando";
   cuando.textContent = cuandoFue();
-  botonCopiar.append(cuenta, cuando);
+  botonCopiar.append(cuenta);
+  // Lo que daría hoy: en la fila, el %; la cifra, en el rótulo, que al pasar
+  // el ratón salen la ☆ y la ✕ y no cabe más.
+  const deHoy = conversionHoy(entrada, tasasHistorial[entrada.to]?.[entrada.from]);
+  if (deHoy) {
+    const hoyCifra = `${cifraConversion(deHoy.resultado)} ${entrada.to}`;
+    const chip = document.createElement("span");
+    chip.className = "historial__hoy";
+    chip.dataset.sentido = deHoy.sentido;
+    const pct = numeros({ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Math.abs(deHoy.cambio));
+    chip.textContent = deHoy.sentido === "igual" ? "=" : `${FLECHA_SENTIDO[deHoy.sentido]}${pct}`;
+    chip.title = tr(deHoy.sentido === "igual" ? "historial.hoyIgual" : "historial.hoyTitulo", { cifra: hoyCifra, pct: textoCambioDia(deHoy) });
+    botonCopiar.append(chip);
+  }
+  botonCopiar.append(cuando);
   botonCopiar.title = tr("historial.copiarTitulo");
   botonCopiar.setAttribute(
     "aria-label",
@@ -5688,6 +5702,26 @@ function crearFilaHistorial(entrada, i, conHora = false) {
 
 let fijadaNueva = null;
 
+// Las tasas de hoy hacia cada divisa de destino del historial, para lo que
+// daría hoy. Se piden al abrirlo, una vez por divisa.
+const tasasHistorial = {};
+
+async function cargarTasasHistorial() {
+  const faltan = [...new Set(historial.map((e) => e.to))].filter((to) => !tasasHistorial[to]);
+  if (faltan.length === 0) return;
+  for (const to of faltan) {
+    const tasas = await tasasHacia(to);
+    if (tasas) tasasHistorial[to] = tasas;
+  }
+  if (!el.historial.hidden) {
+    historialSinEntrada = true;
+    pintarHistorial();
+    historialSinEntrada = false;
+  }
+}
+
+let historialSinEntrada = false;
+
 function onFijarConversion(entrada) {
   const nuevo = fijarConversion(historial, entrada);
   if (nuevo === historial) {
@@ -5741,6 +5775,7 @@ function pintarHistorial() {
   el.historialHallados.textContent = q ? tr("historial.hallados", { n: vistas.length, total: historial.length }) : "";
   el.historialNada.hidden = !q || vistas.length > 0;
   if (!el.historialNada.hidden) el.historialNada.textContent = tr("historial.nada", { q, total: historial.length });
+  el.historialLista.classList.toggle("is-sin-entrada", historialSinEntrada);
   el.historialVacio.hidden = hay;
   const fijas = historial.filter((e) => e.fija).length;
   el.historialBorrar.hidden = historial.length === fijas;
@@ -5784,6 +5819,7 @@ function abrirHistorial() {
   el.historial.hidden = false;
   el.abrirHistorial.setAttribute("aria-expanded", "true");
   pintarHistorial();
+  cargarTasasHistorial();
   (el.historialLista.querySelector("button") ?? el.abrirHistorial).focus();
 }
 
