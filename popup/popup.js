@@ -27,6 +27,7 @@ const el = {
   rachaTasa: document.getElementById("racha-tasa"),
   rachaTasaFlechas: document.getElementById("racha-tasa-flechas"),
   rachaTasaTexto: document.getElementById("racha-tasa-texto"),
+  marcaTasa: document.getElementById("marca-tasa"),
   tasaPropia: document.getElementById("tasa-propia"),
   tasaVieja: document.getElementById("tasa-vieja"),
   tasaViejaTexto: document.getElementById("tasa-vieja-texto"),
@@ -3363,6 +3364,7 @@ async function refreshTrend(from, to) {
     renderTrend(cached.puntos);
     cargarComparacion(currentTrend);
     cargarAnioPasado(currentTrend);
+    cargarSerieLarga(from, to, currentTrend);
     return;
   }
 
@@ -3378,6 +3380,7 @@ async function refreshTrend(from, to) {
     cargarAnioPasado(currentTrend);
 
     saveCache({ [key]: { puntos, day: hoy(), saved: Date.now() } });
+    cargarSerieLarga(from, to, currentTrend);
   } catch (error) {
     if (currentTrend !== trendId) return;
     // El histórico es un extra: si falla, el conversor sigue funcionando y
@@ -16364,11 +16367,51 @@ function pintarCambioDia(animar = false) {
   const c = parDeLaSerie === `${el.from.value}-${el.to.value}` ? cambioDelDia(serie, tasaAlReves) : null;
   el.cambioDia.hidden = !c;
   pintarRachaTasa(c ? rachaTasa(serie, tasaAlReves) : null, animar);
+  pintarMarcaTasa(animar);
   if (!c) return;
   el.cambioDia.textContent = textoCambioDia(c);
   el.cambioDia.dataset.sentido = c.sentido;
   el.cambioDia.title = tr("cambioDia.titulo", { fecha: fechaCorta(c.desde) });
   if (animar) restartAnimation(el.cambioDia, "is-nuevo");
+}
+
+// La serie de cinco años, aparte de la del gráfico, que esa va con el periodo
+// que tengas puesto. Va a la misma caché que el gráfico de 5 años.
+let serieLarga = { par: "", puntos: [] };
+
+async function cargarSerieLarga(from, to, trend) {
+  const par = `${from}-${to}`;
+  if (serieLarga.par === par) return pintarMarcaTasa();
+  const key = `hist:${from}${to}:${RANGOS.at(-1)}`;
+  let puntos = dias === RANGOS.at(-1) ? serie : null;
+  if (!puntos?.length) {
+    const cached = (await loadCache())[key];
+    puntos = isFresh(cached) && Array.isArray(cached.puntos) ? cached.puntos : null;
+  }
+  if (!puntos) {
+    try {
+      puntos = await fetchHistory(from, to, RANGOS.at(-1));
+      saveCache({ [key]: { puntos, day: hoy(), saved: Date.now() } });
+    } catch (error) {
+      console.warn("No se pudo traer la serie de cinco años", error);
+      return;
+    }
+  }
+  if (trend !== trendId) return;
+  serieLarga = { par, puntos };
+  pintarMarcaTasa(true);
+}
+
+function pintarMarcaTasa(animar = false) {
+  const m = serieLarga.par === `${el.from.value}-${el.to.value}` ? marcaTasa(serieLarga.puntos, tasaAlReves) : null;
+  const antes = el.marcaTasa.hidden ? "" : el.marcaTasa.textContent;
+  el.marcaTasa.hidden = !m;
+  if (!m) return;
+  el.marcaTasa.dataset.tipo = m.tipo;
+  el.marcaTasa.textContent = textoMarcaTasa(m);
+  el.marcaTasa.title = textoMarcaTasa(m, { largo: true });
+  el.marcaTasa.setAttribute("aria-label", el.marcaTasa.title);
+  if (animar || antes !== el.marcaTasa.textContent) restartAnimation(el.marcaTasa, "is-nueva");
 }
 
 // Una flechita por día, hasta cinco, que se encienden una detrás de otra.

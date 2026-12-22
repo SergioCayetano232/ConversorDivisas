@@ -898,6 +898,67 @@ body::after {
   animation-name: racha-enciende-baja;
 }
 
+/* La marca: en latón, que no es ni bueno ni malo, solo raro. Al salir, la
+   estrella da un salto y un brillo cruza la pastilla, como una medalla. */
+.header__marca {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 7px 0 5px;
+  overflow: hidden;
+  border: 1px solid var(--brass-dim);
+  border-radius: 999px;
+  background: var(--brass-ghost);
+  color: var(--brass);
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 15px;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.header__marca[hidden] {
+  display: none;
+}
+
+.header__marca::before {
+  content: "★";
+  font-size: 8px;
+}
+
+.header__marca[data-tipo="baja"]::before {
+  content: "☆";
+}
+
+.header__marca::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--mist) 55%, transparent) 50%, transparent 70%) -150% 0 / 200% 100% no-repeat;
+  pointer-events: none;
+}
+
+.header__marca.is-nueva {
+  animation: cambio-entra 520ms var(--ease-spring);
+}
+
+.header__marca.is-nueva::before {
+  animation: marca-estrella 620ms var(--ease-spring) 200ms backwards;
+}
+
+.header__marca.is-nueva::after {
+  animation: marca-brillo 900ms var(--ease) 380ms;
+}
+
+@keyframes marca-estrella {
+  from { transform: scale(0.2) rotate(-120deg); opacity: 0; }
+}
+
+@keyframes marca-brillo {
+  to { background-position-x: 250%; }
+}
+
 @keyframes racha-enciende {
   from { opacity: 0.15; transform: translateY(3px) scale(0.6); }
 }

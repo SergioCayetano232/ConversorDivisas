@@ -144,6 +144,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
 - Notas en la gráfica: pulsas un día, escribes debajo lo que pasó ("Compré los vuelos") y queda una banderita clavada en ese punto; al pasar por ella, se lee. Sale mires el par que mires y va en la copia de seguridad
 - Media móvil en la gráfica de la tasa: una línea de puntos con la media de los últimos 5, 20, 50 o 200 días según el periodo; el botón **media N d** la enciende o la apaga, y su título dice cuánto va hoy la tasa por encima o por debajo
 - La racha de la tasa: al lado de lo de ayer, si lleva tres días con tasa o más hacia el mismo lado sale "▲▲▲ 3 días", con una flecha por día que se encienden en cadena. Pasando el ratón, cuánto lleva desde que empezó ("+1,10 % desde el 4 dic"). Un día quieto la corta
+- La tasa en contexto: si hoy está más alta o más baja que en mucho tiempo, al lado sale una pastilla dorada, "★ Máx. desde mar 2025" o "☆ Mín. en 5 años". Mira los últimos cinco años del par, aunque el gráfico esté en otro periodo; por debajo de tres meses no sale
 - La notificación de un aviso de tasa trae la curva del último mes del par, con la raya del aviso (las dos si es de porcentaje) y un punto donde está ahora. Si no se puede dibujar, llega sin imagen, como antes. En Mac Chrome no enseña imágenes en las notificaciones
 - Un gráfico de cómo ha ido la tasa, a 7 días, 1 mes, 3 meses, 1 año o 5 años (con una raya en cada cambio de año). Pasando
   el ratón ves la tasa de cada día, y marca el máximo y el mínimo del periodo.

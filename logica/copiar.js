@@ -696,6 +696,39 @@ function rachaTasa(puntos, alReves = false) {
   return { dias, sentido, cambio: valores.at(-1) / valores[inicio] - 1, desde: puntos[inicio].fecha };
 }
 
+// Si hoy está más alta (o más baja) que en mucho tiempo: desde cuándo no se
+// veía, o "en 5 años" si no estuvo así en toda la serie. Por debajo de tres
+// meses no lo digo, que eso pasa casi cada semana.
+const MARCA_TASA_DIAS = 90;
+
+function marcaTasa(puntos, alReves = false) {
+  if (!Array.isArray(puntos) || puntos.length < 2) return null;
+  const valores = puntos.map((p) => (alReves ? 1 / p.valor : p.valor));
+  if (!valores.every((v) => Number.isFinite(v) && v > 0)) return null;
+  const ahora = valores.at(-1);
+  const ultima = puntos.at(-1).fecha;
+  for (const tipo of ["alta", "baja"]) {
+    let i = valores.length - 2;
+    while (i >= 0 && (tipo === "alta" ? valores[i] < ahora : valores[i] > ahora)) i--;
+    const desde = i >= 0 ? puntos[i].fecha : null;
+    const dias = diasEntre(desde ?? puntos[0].fecha, ultima);
+    if (dias >= MARCA_TASA_DIAS) return { tipo, desde, dias };
+  }
+  return null;
+}
+
+// Sin la fecha en la que estuvo igual, el tiempo que abarca la serie. Le doy un
+// mes de margen: la de cinco años trae algún día de menos por los festivos.
+function textoMarcaTasa(m, { largo = false } = {}) {
+  const anios = Math.floor((m.dias + 30) / 365);
+  const cuanto = m.desde
+    ? fechas({ month: "short", year: "numeric" }).format(new Date(`${m.desde}T12:00:00`)).replace(".", "")
+    : anios >= 1 ? tr(anios === 1 ? "marca.unAnio" : "marca.anios", { n: anios }) : tr("marca.meses", { n: Math.floor(m.dias / 30) });
+  if (!largo) return tr(m.desde ? `marca.${m.tipo}Desde` : `marca.${m.tipo}En`, { cuanto });
+  const dia = m.desde ? fechaCorta(m.desde) : "";
+  return tr(m.desde ? `marca.${m.tipo}DesdeTitulo` : `marca.${m.tipo}EnTitulo`, { cuanto, dia });
+}
+
 function textoRachaTasa(r, { largo = false, fecha = "" } = {}) {
   // Corta, que en la cabecera no cabe más: hacia dónde va lo dicen las flechas.
   if (!largo) return tr("racha.corto", { n: r.dias });

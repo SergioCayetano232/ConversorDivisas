@@ -55,7 +55,7 @@ module.exports = {
   esFijo, delDiaADia, marcarFijo,
   numeroBanco, fechaBanco, leerCsvBanco, conceptoBanco, tasaDeEseDia, gastosDelBanco, cargoEnDivisa, comisionReal, textoComisionReal,
   TAX_FREE, taxFree,
-  tasaLegible, RACHA_TASA_MINIMA, rachaTasa, textoRachaTasa, DIVISAS_BCE, DIVISAS_MERCADO, esDeMercado, parDeMercado, urlTasa, urlTasaDia, urlSerie, urlsTodas, aFormatoV1, juntarTasas, pedirTodas,
+  tasaLegible, RACHA_TASA_MINIMA, rachaTasa, textoRachaTasa, MARCA_TASA_DIAS, marcaTasa, textoMarcaTasa, DIVISAS_BCE, DIVISAS_MERCADO, esDeMercado, parDeMercado, urlTasa, urlTasaDia, urlSerie, urlsTodas, aFormatoV1, juntarTasas, pedirTodas,
   CURRENCIES, isValidCode, nombreDe, parseAmount, isoLocal, hoy, sumarDiasIso, mesVecino, rejillaMes, mesConDias, moverDiaIso, isFresh, tasaRenovada,
   COORDENADAS, solDelDia, faseLuna, dibujoLuna, textoLuna, leerLlamada, ratosParaLlamar, textoLlamada, leerSol, textoSol, RODILLO_MAX, rodillo, PANEL_MAX, panelSalidas, MICROTEXTO_LARGO, microtexto, COLORES_BANDERA, manchasBandera, luminancia, contraste, AURORA_CONTRASTE, mezclarHex, legibleSobre, auroraBandera,
   evaluar, completar, leerImporte, UNIDADES, quitarUnidad, nombreUnidad, porUnidadMetrica, esOperacion, pasoCantidad, pasoPorDiez, RUEDA_PASO, pasosRueda, cifraCompleta, decimalesConversion, cifraConversion, leerCantidad,
