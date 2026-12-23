@@ -350,6 +350,62 @@ html::after {
   }
 }
 
+/* Una estrella fugaz: la cabeza brilla y deja detrás una cola que se apaga.
+   Va girada hacia donde baja y avanza sobre su propio eje. */
+.fugaz {
+  position: fixed;
+  left: var(--x);
+  top: var(--y);
+  z-index: -1;
+  width: var(--largo);
+  height: 1.5px;
+  margin-left: calc(var(--largo) * -1);
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 241, 204, 0.55) 70%, #fff);
+  transform-origin: right center;
+  pointer-events: none;
+  opacity: 0;
+  animation: fugaz var(--dura) cubic-bezier(0.3, 0.1, 0.6, 1) forwards;
+}
+
+/* La cabeza, con su halo. */
+.fugaz::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: -1px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 6px 2px rgba(255, 241, 204, 0.7);
+  translate: 0 -50%;
+}
+
+@keyframes fugaz {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--angulo)) translateX(0) scaleX(0.2);
+  }
+  15% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.9;
+    transform: rotate(var(--angulo)) translateX(calc(var(--recorre) * 0.75)) scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--angulo)) translateX(var(--recorre)) scaleX(0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fugaz {
+    display: none;
+  }
+}
+
 *,
 *::before,
 *::after {

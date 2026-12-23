@@ -95,7 +95,8 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   hoy (en el hemisferio sur, del revés), que estará todo cerrado. Pasando el
   ratón, la ciudad y cuántas horas te lleva. El fondo va con esa
   hora: rosado al amanecer, naranja y morado al atardecer y azul con estrellas
-  de noche, y se funde al cambiar de divisa
+  de noche, y se funde al cambiar de divisa. De noche y en oscuro, de vez en
+  cuando cruza una estrella fugaz por detrás de las tarjetas
 - Si allí es caro o barato: encima de la divisa de destino sale "🛒 allí −11 %"
   (en verde) o "allí +67 %" (en rojo), lo que cuesta la vida allí comparado
   con tu casa. Pasando el ratón, la frase entera y a cuánto te sale de verdad

@@ -1050,6 +1050,29 @@ function soplido(x, y, raton, alcance = SOPLIDO_ALCANCE) {
   return { fx: (dx / d) * fuerza, fy: (dy / d) * fuerza };
 }
 
+// Una estrella fugaz de vez en cuando, en el cielo de noche. Pocas: si cayera
+// una cada dos segundos dejaría de tener gracia. La primera no tarda mucho,
+// que el popup se abre un rato y hay que verla alguna vez.
+const FUGAZ_PRIMERA = [2500, 7000];
+const FUGAZ_CADA = [10000, 24000];
+
+// Sale de la mitad de arriba y baja en diagonal, hacia un lado o hacia el otro.
+// El ángulo va en grados, como lo quiere el CSS.
+function estrellaFugaz(ancho, alto, primera = false, azar = Math.random) {
+  const [min, max] = primera ? FUGAZ_PRIMERA : FUGAZ_CADA;
+  const izquierda = azar() < 0.5;
+  const inclina = 12 + azar() * 18;
+  return {
+    espera: Math.round(min + azar() * (max - min)),
+    x: Math.round(ancho * (izquierda ? 0.35 + azar() * 0.6 : 0.05 + azar() * 0.6)),
+    y: Math.round(alto * (0.04 + azar() * 0.4)),
+    angulo: Math.round(izquierda ? 180 - inclina : inclina),
+    largo: Math.round(70 + azar() * 70),
+    recorre: Math.round(140 + azar() * 140),
+    dura: Math.round(650 + azar() * 450),
+  };
+}
+
 // Nochevieja y Año Nuevo: en vez de nieve, fuegos artificiales. También una vez al día.
 function tocaFuegos(hoyIso, vista) {
   if (!esIso(hoyIso) || hoyIso === vista) return false;

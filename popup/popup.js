@@ -15254,6 +15254,30 @@ function soltarVilanos() {
   requestAnimationFrame(paso);
 }
 
+// Las fugaces cruzan el cielo de noche mientras tienes el popup abierto. Se
+// mira cada vez si sigue siendo de noche allí, que cambiar de divisa cambia el cielo.
+function programarFugaz(primera = false) {
+  const f = estrellaFugaz(innerWidth, innerHeight, primera);
+  setTimeout(() => {
+    lanzarFugaz(f);
+    programarFugaz();
+  }, f.espera);
+}
+
+function lanzarFugaz(f) {
+  const { tema, cielo } = document.documentElement.dataset;
+  const oscuro = tema === "oscuro" || (tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  if (cielo !== "noche" || !oscuro || sinMovimiento.matches || document.hidden) return;
+  const estrella = document.createElement("span");
+  estrella.className = "fugaz";
+  estrella.setAttribute("aria-hidden", "true");
+  for (const [clave, valor] of Object.entries({ x: `${f.x}px`, y: `${f.y}px`, angulo: `${f.angulo}deg`, largo: `${f.largo}px`, recorre: `${f.recorre}px`, dura: `${f.dura}ms` })) {
+    estrella.style.setProperty(`--${clave}`, valor);
+  }
+  estrella.addEventListener("animationend", () => estrella.remove(), { once: true });
+  document.body.append(estrella);
+}
+
 // Nochevieja y Año Nuevo: cohetes de los colores de los viajes que suben,
 // revientan en chispas que caen con su peso y, con el primero, el año que entra.
 const FUEGOS_COHETES = 6;
@@ -19161,6 +19185,7 @@ async function init() {
   pintarRecuerdo();
   // Cuando ya se ha colocado todo, que si no se posarían donde no hay nada.
   setTimeout(nevar, 700);
+  programarFugaz(true);
   cargarTiques();
   comision = comisionGuardada;
   pintarPago();
