@@ -1199,6 +1199,60 @@ function textoRopa(leido) {
   return `${nombre} ${todas[leido.de]} = ${resto.join(" · ")} · ${letra}`;
 }
 
+// "cd pantalón 32": los de hombre, que fuera van por la cintura en pulgadas
+// (la W de los vaqueros) y aquí por la talla europea. Como la de las tiendas,
+// no la de la cuenta: el 42 es una W32 aunque 32 pulgadas sean 81 cm.
+// [eu, cintura en pulgadas, letra]
+const PANTALONES = [
+  [36, 28, "XS"], [38, 30, "S"], [40, 31, "M"], [42, 32, "M"], [44, 34, "L"],
+  [46, 36, "L"], [48, 38, "XL"], [50, 40, "XL"], [52, 42, "XXL"], [54, 44, "XXL"],
+];
+const HAY_PANTALON = /^\s*(?:pantal[oó]n(?:es)?|vaqueros?|tejanos?|jeans|pants|trousers)\s+(?:(eu|us|uk)\s*)?(w\s*)?(\d{2})(?:\s*(?:[/x×]\s*l?|l)\s*(\d{2}))?\s*$/i;
+
+function leerPantalon(texto) {
+  const m = String(texto ?? "").match(HAY_PANTALON);
+  if (!m) return null;
+  const n = Number(m[3]);
+  const largo = m[4] ? Number(m[4]) : null;
+  const de = m[2] || largo || /^(us|uk)$/i.test(m[1] ?? "") ? "w" : /^eu$/i.test(m[1] ?? "") ? "eu" : null;
+  const enW = n >= 26 && n <= 46;
+  const enEu = PANTALONES.some((f) => f[0] === n);
+  if (de === "w") return enW ? { w: n, largo } : null;
+  if (de === "eu") return enEu ? { eu: n } : null;
+  // Sin decir nada: del 36 al 44 puede ser cualquiera de las dos, y saco las dos.
+  if (enW && enEu) return { w: n, eu: n, dudosa: true };
+  if (enW) return { w: n, largo };
+  return enEu ? { eu: n } : null;
+}
+
+// A medio camino entre dos tallas, la grande: un pantalón justo no se pone.
+function pantalonDeW(w) {
+  return PANTALONES.reduce((mejor, f) => {
+    const d = Math.abs(f[1] - w);
+    const dm = Math.abs(mejor[1] - w);
+    return d < dm || (d === dm && f[1] > mejor[1]) ? f : mejor;
+  });
+}
+
+function textoPantalon(leido) {
+  if (!leido) return "";
+  const en = idiomaActual() === "en";
+  const nombre = `👖 ${en ? "Trousers" : "Pantalón"}`;
+  const cm = (pulgadas) => `${Math.round(pulgadas * CM_POR_PULGADA)} cm`;
+  const desdeW = (w, largo) => {
+    const [eu, , letra] = pantalonDeW(w);
+    const medidas = [`${en ? "waist" : "cintura"} ${cm(w)}`];
+    if (largo) medidas.push(`${en ? "leg" : "pierna"} ${cm(largo)}`);
+    return `🇺🇸🇬🇧 W${w}${largo ? ` L${largo}` : ""} = 🇪🇺 ${eu} · ${letra} · ${medidas.join(", ")}`;
+  };
+  const desdeEu = (eu) => {
+    const [, w, letra] = PANTALONES.find((f) => f[0] === eu);
+    return `🇪🇺 ${eu} = 🇺🇸🇬🇧 W${w} · ${letra}`;
+  };
+  if (leido.dudosa) return `${nombre} ${desdeW(leido.w)} · ${en ? "if it's" : "si es la"} ${desdeEu(leido.eu)}`;
+  return `${nombre} ${leido.w ? desdeW(leido.w, leido.largo) : desdeEu(leido.eu)}`;
+}
+
 // "cd sujetador 75B": la talla entre Europa, Reino Unido, EE. UU. y Francia. La
 // banda va en cm bajo el pecho (75), en pulgadas fuera (34) y Francia le suma
 // 15 (90). Las copas son iguales hasta la D; luego la E europea es la DD inglesa
