@@ -14845,12 +14845,14 @@ async function nevar() {
     petalos = tocaPetalos(hoy(), vista);
     hojas = tocaHojas(hoy(), vista);
     const luciernagas = tocaLuciernagas(hoy(), vista);
+    const vilanos = tocaVilanos(hoy(), vista);
     const escarcha = tocaEscarcha(hoy(), vista);
     const lluvia = tocaLluvia(hoy(), vista);
-    if (!fuegos && !petalos && !hojas && !luciernagas && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !petalos && !hojas && !luciernagas && !vilanos && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (fuegos) return lanzarFuegos();
     if (luciernagas) return soltarLuciernagas();
+    if (vilanos) return soltarVilanos();
     if (escarcha) return helarEsquinas();
     if (lluvia) return llover();
   } catch (error) {
@@ -15155,6 +15157,99 @@ function soltarLuciernagas() {
     }
     if (t < LUCIERNAGAS_MS && !document.hidden) requestAnimationFrame(paso);
     else lienzo.remove();
+  };
+  requestAnimationFrame(paso);
+}
+
+// Los vilanos de septiembre: el aire los lleva de lado, cabeceando, y el ratón
+// los sopla. Lo que les das se va frenando, como en el aire de verdad.
+const VILANOS = 18;
+const VILANOS_MS = 9000;
+const VILANO_FRENO = 1.8;
+// Los pelillos se abren casi en redondo, no en media luna, que si no parecen sombrillas.
+const ABANICO_VILANO = Math.PI * 1.55;
+
+function soltarVilanos() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const { tema } = document.documentElement.dataset;
+  const oscuro = tema === "oscuro" || (tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  // Blancos sobre el oscuro; en claro, de un gris tostado que se vea en el crema.
+  const pelo = oscuro ? "rgba(245, 242, 232, 0.62)" : "rgba(110, 96, 72, 0.5)";
+  const semilla = oscuro ? "#C9B48A" : "#7A6440";
+  const vilanos = crearVilanos(VILANOS, ancho, alto).map((v) => ({ ...v, px: v.x, py: v.y, ex: 0, ey: 0 }));
+  let raton = null;
+  const mover = (event) => {
+    raton = { x: event.clientX, y: event.clientY };
+  };
+  const salir = () => {
+    raton = null;
+  };
+  document.addEventListener("pointermove", mover, { passive: true });
+  document.addEventListener("pointerleave", salir);
+  const empieza = performance.now();
+  let antes = empieza;
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const dt = Math.min((ahora - antes) / 1000, 0.05);
+    antes = ahora;
+    const s = t / 1000;
+    ctx.clearRect(0, 0, ancho, alto);
+    const vida = Math.max(0, Math.min(t / 900, 1, (VILANOS_MS - t) / 1500));
+    for (const v of vilanos) {
+      const { fx, fy } = soplido(v.px, v.py, raton);
+      v.ex = (v.ex + fx * dt) * Math.exp(-VILANO_FRENO * dt);
+      v.ey = (v.ey + fy * dt) * Math.exp(-VILANO_FRENO * dt);
+      v.px += (v.v + v.ex) * dt;
+      v.py += (v.sube + v.ey) * dt;
+      const x = v.px;
+      const y = v.py + Math.sin(s * v.ritmo + v.fase) * v.vaiven;
+      // Se inclina hacia donde va: cuanto más deprisa, más.
+      const giro = Math.sin(s * v.ritmo * 1.3 + v.fase) * v.cabeceo + Math.max(-0.6, Math.min(0.6, v.ex / 300));
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(giro);
+      ctx.globalAlpha = vida;
+      ctx.strokeStyle = pelo;
+      ctx.lineWidth = 0.5;
+      // El paraguas: pelillos en abanico hacia arriba, cada uno con su puntita.
+      ctx.beginPath();
+      for (let i = 0; i < v.rayos; i += 1) {
+        const a = ABANICO_VILANO * ((i + 0.5) / v.rayos - 0.5) - Math.PI / 2;
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a) * v.r, Math.sin(a) * v.r);
+      }
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, v.r * 2.6);
+      ctx.stroke();
+      ctx.fillStyle = pelo;
+      for (let i = 0; i < v.rayos; i += 1) {
+        const a = ABANICO_VILANO * ((i + 0.5) / v.rayos - 0.5) - Math.PI / 2;
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * v.r, Math.sin(a) * v.r, 0.55, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = semilla;
+      ctx.beginPath();
+      ctx.ellipse(0, v.r * 2.6 + 2, 0.8, 2.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    if (t < VILANOS_MS && !document.hidden) requestAnimationFrame(paso);
+    else {
+      document.removeEventListener("pointermove", mover);
+      document.removeEventListener("pointerleave", salir);
+      lienzo.remove();
+    }
   };
   requestAnimationFrame(paso);
 }

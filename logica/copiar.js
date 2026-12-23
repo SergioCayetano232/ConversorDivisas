@@ -1009,6 +1009,47 @@ function crearLuciernagas(n, ancho, alto, azar = Math.random) {
 // Cuánto brilla, de 0 a 1: un destello corto y luego un buen rato casi apagada.
 const brilloLuciernaga = (l, segundos) => 0.08 + 0.92 * Math.max(0, Math.sin(segundos * l.late + l.fase)) ** 3;
 
+// En septiembre, vilanos: entre las luciérnagas y las hojas no había nada. No caen: los lleva el aire de lado, y si les pasas el ratón cerca
+// salen volando como si los soplaras.
+function tocaVilanos(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  return hoyIso.slice(5, 7) === "09";
+}
+
+// Empiezan repartidos y algunos fuera por la izquierda, para que vayan entrando.
+// "rayos" son los pelillos del paraguas, y "cabeceo" lo que se inclina al planear.
+function crearVilanos(n, ancho, alto, azar = Math.random) {
+  return Array.from({ length: n }, () => ({
+    x: -60 + azar() * (ancho + 40),
+    y: alto * (0.1 + azar() * 0.8),
+    r: 5 + azar() * 4,
+    v: 14 + azar() * 16,
+    sube: -6 + azar() * 10,
+    vaiven: 6 + azar() * 12,
+    ritmo: 0.6 + azar() * 0.8,
+    fase: azar() * Math.PI * 2,
+    cabeceo: 0.15 + azar() * 0.25,
+    rayos: 9 + Math.floor(azar() * 6),
+  }));
+}
+
+// El soplido del ratón: empuja hacia fuera, más cuanto más cerca, y a partir
+// del alcance ya no llega. Devuelve px/s, que se suman a lo que lleva.
+const SOPLIDO_ALCANCE = 70;
+const SOPLIDO_FUERZA = 260;
+
+function soplido(x, y, raton, alcance = SOPLIDO_ALCANCE) {
+  if (!raton) return { fx: 0, fy: 0 };
+  const dx = x - raton.x;
+  const dy = y - raton.y;
+  const d = Math.hypot(dx, dy);
+  if (d >= alcance) return { fx: 0, fy: 0 };
+  // Justo encima, hacia arriba, que es hacia donde se va un vilano soplado.
+  if (d < 0.5) return { fx: 0, fy: -SOPLIDO_FUERZA };
+  const fuerza = SOPLIDO_FUERZA * (1 - d / alcance) ** 2;
+  return { fx: (dx / d) * fuerza, fy: (dy / d) * fuerza };
+}
+
 // Nochevieja y Año Nuevo: en vez de nieve, fuegos artificiales. También una vez al día.
 function tocaFuegos(hoyIso, vista) {
   if (!esIso(hoyIso) || hoyIso === vista) return false;
