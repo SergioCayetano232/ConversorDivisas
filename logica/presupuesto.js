@@ -294,10 +294,73 @@ function textoJetLag(plan) {
   return tr(plan.este ? "maleta.jetlagEste" : "maleta.jetlagOeste", { dif: textoDiferencia(plan.diferencia), noches: plan.noches, dias: plan.dias });
 }
 
+// Cuánto tiene que valer el pasaporte, con pasaporte español y a diciembre de
+// 2026. Muchos de Asia piden seis meses desde que entras; Nueva Zelanda, tres
+// después de irte. Los que no están, que valga todo el viaje. Esto cambia: va
+// con el mismo "compruébalo" que el visado.
+const PASAPORTE_PIDE = {
+  THB: ["llegada", 6], VND: ["llegada", 6], IDR: ["llegada", 6], MYR: ["llegada", 6], SGD: ["llegada", 6],
+  PHP: ["llegada", 6], CNY: ["llegada", 6], INR: ["llegada", 6], EGP: ["llegada", 6], AED: ["llegada", 6],
+  KES: ["llegada", 6], LKR: ["llegada", 6], KHR: ["llegada", 6], NPR: ["llegada", 6], JOD: ["llegada", 6],
+  QAR: ["llegada", 6], SAR: ["llegada", 6], TWD: ["llegada", 6], PEN: ["llegada", 6],
+  NZD: ["vuelta", 3], HKD: ["vuelta", 1], ZAR: ["vuelta", 1],
+};
+
+// "12/03/2029", "12-3-29" o "03/2029". Con solo el mes, el día 1: mejor
+// quedarse corto que plantarse en el aeropuerto con un mes de menos.
+function leerCaducidad(texto) {
+  const t = String(texto ?? "").trim();
+  if (esIso(t)) return t;
+  const m = t.match(/^(?:(\d{1,2})[/.\-\s])?(\d{1,2})[/.\-\s](\d{2}|\d{4})$/);
+  // "12/03" a secas sería diciembre de 2003: con solo el mes, el año entero.
+  if (!m || (!m[1] && m[3].length === 2)) return null;
+  const dia = Number(m[1] ?? 1);
+  const mes = Number(m[2]);
+  const anio = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
+  const fecha = new Date(anio, mes - 1, dia);
+  if (fecha.getMonth() !== mes - 1 || fecha.getDate() !== dia || anio < 2000 || anio > 2100) return null;
+  return isoLocal(fecha);
+}
+
+function sumarMesesIso(iso, n) {
+  const [a, m, d] = iso.split("-").map(Number);
+  // El 31 de agosto más seis meses es el último de febrero, no el 3 de marzo.
+  const ultimo = new Date(a, m - 1 + n + 1, 0).getDate();
+  return isoLocal(new Date(a, m - 1 + n, Math.min(d, ultimo)));
+}
+
+// Hasta qué día tiene que valer. Donde basta el DNI, nada.
+function pasaporteHasta(alli, desde, hasta) {
+  if (!VISADOS[alli] || VISADOS[alli][0] === "dni" || !esIso(desde)) return null;
+  const vuelta = esIso(hasta) ? hasta : desde;
+  const [desdeDonde, meses] = PASAPORTE_PIDE[alli] ?? ["vuelta", 0];
+  return { dia: sumarMesesIso(desdeDonde === "llegada" ? desde : vuelta, meses), desdeDonde, meses };
+}
+
+function cosaPasaporte(alli, { desde, hasta, caduca } = {}) {
+  const pide = pasaporteHasta(alli, desde, hasta);
+  if (!pide) return null;
+  const regla = pide.meses
+    ? tr(`maleta.pasaporte.${pide.desdeDonde}`, { n: pide.meses })
+    : tr("maleta.pasaporte.viaje");
+  const fecha = (iso) => {
+    const [a, m, d] = iso.split("-").map(Number);
+    return fechas({ day: "numeric", month: "short", year: "numeric" }).format(new Date(a, m - 1, d)).replace(/\./g, "");
+  };
+  if (!esIso(caduca)) return { clave: "pasaporte", texto: tr("maleta.pasaporte.mira", { regla }), pasaporte: "sin" };
+  if (caduca >= pide.dia) {
+    return { clave: "pasaporte", texto: tr("maleta.pasaporte.vale", { fecha: fecha(caduca) }), hecha: true, pasaporte: "vale", caduca };
+  }
+  return {
+    clave: "pasaporte", texto: tr("maleta.pasaporte.renueva", { fecha: fecha(caduca), regla, hasta: fecha(pide.dia) }),
+    pasaporte: "caduca", caduca, sinMarcar: true,
+  };
+}
+
 // Lo que hay que hacer antes de salir, sacado de los cd de visado, sanitaria,
 // vacunas, roaming, enchufe, conducir, cajero y emergencias. Solo lo que pide hacer algo:
 // si allí vale tu enchufe, no te digo que no compres adaptador.
-function antesDeSalir(alli, aqui, diferencia = null) {
+function antesDeSalir(alli, aqui, diferencia = null, pasaporte = null) {
   if (!isValidCode(alli)) return [];
   const cosas = [];
   const pon = (clave, texto) => cosas.push({ clave, texto });
@@ -306,6 +369,10 @@ function antesDeSalir(alli, aqui, diferencia = null) {
     const [tipo, dias, permiso] = visado;
     pon("visado", tr(`maleta.visado.${tipo}`, { dias, permiso }));
   }
+  // Justo después del visado, que es lo que se mira a la vez. Sin las fechas
+  // del viaje no sé hasta cuándo tiene que valer, y no sale.
+  const pas = alli !== aqui && pasaporte ? cosaPasaporte(alli, pasaporte) : null;
+  if (pas) cosas.push(pas);
   pon("sanitaria", tr(CON_TSE.has(alli) ? "maleta.tse" : alli === "USD" ? "maleta.seguroCaro" : "maleta.seguro"));
   // Con tiempo, que algunas van en dos dosis.
   if (VACUNAS[alli]) pon("vacunas", tr("maleta.vacunas", { cuales: VACUNAS[alli].map((v) => tr(`maleta.vacuna.${v}`)).join(", ") }));
@@ -338,9 +405,13 @@ function marcarListo(listo, clave) {
   return lista.includes(clave) ? lista.filter((c) => c !== clave) : [...lista, clave];
 }
 
+// Lo que lleva sinMarcar no se da por hecho aunque lo marcaras antes: un
+// pasaporte caducado sigue caducado.
+const cosaHecha = (c, listo) => c.hecha || (!c.sinMarcar && listo.has(c.clave));
+
 function progresoMaleta(cosas, listo) {
   const hechas = new Set(leerListo(listo));
-  return { hechas: cosas.filter((c) => c.hecha || hechas.has(c.clave)).length, total: cosas.length };
+  return { hechas: cosas.filter((c) => cosaHecha(c, hechas)).length, total: cosas.length };
 }
 
 // Lo que añades tú a la maleta. Va con su propia marca y no en listo, que ahí
@@ -373,7 +444,7 @@ const quitarCosaMia = (lista, id) => leerCosasMias(lista).filter((c) => c.id !==
 // que la del popup, que solo sale con la cuenta atrás puesta.
 const esMaletaBarra = (texto) => /^\s*(maleta|equipaje|packing|pack|suitcase)\s*$/i.test(String(texto ?? ""));
 
-function resumenMaletaBarra(viaje, from = null, hoyIso = hoy(), ahora = new Date()) {
+function resumenMaletaBarra(viaje, from = null, hoyIso = hoy(), ahora = new Date(), caduca = null) {
   if (!viaje) return null;
   const nombre = viaje.nombre || tr("viajes.sinNombre");
   const p = viaje.presupuesto;
@@ -381,11 +452,12 @@ function resumenMaletaBarra(viaje, from = null, hoyIso = hoy(), ahora = new Date
   if (faltanDias === null) return { principal: tr("barra.maletaSinSalida", { viaje: nombre }), detalle: [], abre: false };
   const destino = destinoDelViaje(viaje, { aqui: p.to, from });
   const mias = leerCosasMias(viaje.cosasMias).map(({ id, texto, hecha }) => ({ clave: id, texto, hecha }));
-  const cosas = [...antesDeSalir(destino, p.to, horaAlli(destino, ahora)?.diferencia), ...mias];
+  const pasaporte = { desde: p.desde, hasta: p.hasta, caduca };
+  const cosas = [...antesDeSalir(destino, p.to, horaAlli(destino, ahora)?.diferencia, pasaporte), ...mias];
   const salida = faltanDias === 1 ? tr("barra.maletaManana") : tr("barra.maletaSale", { n: faltanDias });
   if (!cosas.length) return { principal: tr("barra.maletaVacia", { viaje: nombre }), detalle: [salida], abre: true };
   const listo = new Set(leerListo(viaje.listo));
-  const faltan = cosas.filter((c) => !c.hecha && !listo.has(c.clave));
+  const faltan = cosas.filter((c) => !cosaHecha(c, listo));
   if (!faltan.length) return { principal: `🧳 ${tr("maleta.listo")}`, detalle: [nombre, salida], abre: true };
   return {
     principal: tr(faltan.length === 1 ? "barra.maletaFaltaUna" : "barra.maletaFaltan", { n: faltan.length, total: cosas.length, salida }),

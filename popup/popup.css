@@ -13784,6 +13784,117 @@ button.tramos__dia.is-sin:focus-visible {
   }
 }
 
+/* El pasaporte lleva su fecha debajo, como en la página de los datos. */
+.maleta__cosa.is-pasaporte {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  border-radius: 6px;
+}
+
+.maleta__cosa.is-pasaporte label {
+  flex: 1 1 100%;
+  padding-right: 26px;
+}
+
+.maleta__cosa.is-pasaporte input[type="checkbox"]:disabled {
+  cursor: default;
+}
+
+/* Con .maleta__cosa delante, que si no la casilla le pone sus 12 px. */
+.maleta__cosa .maleta__caduca {
+  width: 92px;
+  height: auto;
+  margin: 0 0 4px 24px;
+  cursor: text;
+  padding: 3px 7px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 999px;
+  background: var(--glass-light);
+  font: 600 10.5px var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: var(--mist);
+  transition: border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
+}
+
+.maleta__cosa .maleta__caduca::placeholder {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.maleta__cosa .maleta__caduca:focus-visible {
+  outline: none;
+  border-color: var(--brass-dim);
+  box-shadow: 0 0 0 3px var(--brass-ghost);
+}
+
+.maleta__cosa .maleta__caduca.is-mal {
+  border-color: var(--cinnabar);
+  animation: shake 360ms var(--ease);
+}
+
+/* Caduca antes de tiempo: la fila en rojo, con su raya, que no se pase. */
+.maleta__cosa.is-caduca {
+  background: color-mix(in srgb, var(--cinnabar) 8%, transparent);
+  box-shadow: inset 2px 0 0 var(--cinnabar);
+}
+
+.maleta__cosa.is-caduca label {
+  color: var(--cinnabar);
+}
+
+.maleta__cosa.is-caduca .maleta__caduca {
+  border-color: color-mix(in srgb, var(--cinnabar) 55%, transparent);
+}
+
+.maleta__cosa.is-mal {
+  animation: shake 400ms var(--ease);
+}
+
+/* El sello de entrada, en verde, en la esquina de la fila. Sin la raya de
+   tachar, que también es un span. */
+.maleta__cosa .maleta__sello {
+  background: none;
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border: 1.5px solid var(--jade);
+  border-radius: 50%;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--jade);
+  rotate: -12deg;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.maleta__cosa.is-sellado {
+  animation: none;
+}
+
+.maleta__cosa.is-sellado .maleta__sello {
+  animation: sello-estampa 520ms var(--ease-out);
+}
+
+.maleta__cosa.is-sellado label {
+  animation: sello-tiembla 520ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .maleta__cosa .maleta__caduca.is-mal,
+  .maleta__cosa.is-mal,
+  .maleta__cosa.is-sellado .maleta__sello,
+  .maleta__cosa.is-sellado label {
+    animation: none;
+  }
+}
+
 .maleta__pie {
   margin-top: 6px;
   padding-top: 6px;

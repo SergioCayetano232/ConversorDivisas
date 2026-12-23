@@ -528,6 +528,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   gastos o, si aún no hay nada, de la divisa de arriba. Debajo metes lo tuyo
   ("cargador, gafas" son dos), que también cuenta, y si duplicas el viaje se
   viene sin marcar
+- La caducidad del pasaporte, en la maleta: debajo del visado escribes cuándo caduca ("12/03/2029") y te dice si llega a lo que piden allí: seis meses desde que llegas en Tailandia, Vietnam o China, tres después de irte en Nueva Zelanda, y en el resto, todo el viaje. Si vale se marca sola con un sello verde; si no, sale en rojo con hasta cuándo tendría que valer, y también en `cd maleta`. Donde basta el DNI no sale. Es tuya y no del viaje, va en la copia y a tus otros ordenadores
 - Los tramos se ven como una línea de metro: cada sitio es una parada, el tren está en la de hoy y lo que falta por recorrer va con la vía a trazos
 - El enchufe de allí, dibujado en la maleta: tu clavija prueba a entrar en el suyo, cada uno con sus patas de verdad, y entra o rebota. Al marcar el adaptador, sale en medio y ya encaja
 - Un tope al día para cada tramo, que en Kioto no se gasta lo mismo que en el pueblo: en **📍 Tramos**, pulsando el "/día" de uno pones lo que quieres gastar allí. Sale "65,00 de 60/día" con una raya debajo, verde, dorada pasado el 80 % y roja si te pasas, y arriba el del tramo de ahora con el mismo color

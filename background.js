@@ -959,7 +959,8 @@ async function sugerirNota({ consulta }, sugerir, actual) {
 
 async function sugerirMaleta(sugerir, actual) {
   sugerir([]);
-  const r = resumenMaletaBarra(await viajeDeLaBarra(), (await leerPar()).from);
+  const { pasaporteCaduca } = await chrome.storage.local.get("pasaporteCaduca");
+  const r = resumenMaletaBarra(await viajeDeLaBarra(), (await leerPar()).from, hoy(), new Date(), esIso(pasaporteCaduca) ? pasaporteCaduca : null);
   if (actual !== barraId || !r) return;
   const detalle = [...r.detalle, ...(r.abre ? [tr("barra.maletaEnter")] : [])];
   chrome.omnibox.setDefaultSuggestion({

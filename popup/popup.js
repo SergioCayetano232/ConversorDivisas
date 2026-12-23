@@ -3546,6 +3546,9 @@ let divisaCasa = null;
 // Lo que te das al año para viajar.
 const TOPE_ANIO_KEY = "topeAnio";
 let topeAnio = null;
+// Es tuyo y no del viaje: el mismo pasaporte vale para todos.
+const PASAPORTE_KEY = "pasaporteCaduca";
+let pasaporteCaduca = null;
 const miDivisa = () => tuDivisa({ viajes: todosLosViajes(viajes), idiomas: navigator.languages, par: { from: el.from.value, to: el.to.value }, elegida: divisaCasa });
 
 async function abrirSuscripciones() {
@@ -9757,7 +9760,8 @@ function cosasMaleta() {
   const aqui = presupuesto.to;
   const destino = destinoDelViaje(viajeActivo(viajes), { aqui, from: el.from.value });
   const mias = leerCosasMias(viajeActivo(viajes).cosasMias).map(({ id, texto, hecha }) => ({ clave: id, texto, hecha, mia: true }));
-  const cosas = [...antesDeSalir(destino, aqui, horaAlli(destino)?.diferencia), ...mias];
+  const pasaporte = { desde: presupuesto.desde, hasta: presupuesto.hasta, caduca: pasaporteCaduca };
+  const cosas = [...antesDeSalir(destino, aqui, horaAlli(destino)?.diferencia, pasaporte), ...mias];
   return cosas.length ? { destino, cosas } : null;
 }
 
@@ -9812,8 +9816,8 @@ function pintarMaleta({ destino, cosas }) {
   const pais = nombreDeDestino(destino) || `${banderaDivisa(destino)} ${nombreDe(destino)}`;
   el.maletaTitulo.textContent = tr("maleta.titulo", { destino: pais });
   el.maletaForm.hidden = cosas.filter((c) => c.mia).length >= COSAS_MIAS_MAX;
-  el.maletaLista.replaceChildren(...cosas.map(({ clave, texto, hecha, mia }) => {
-    const ya = hecha || listo.has(clave);
+  el.maletaLista.replaceChildren(...cosas.map(({ clave, texto, hecha, mia, sinMarcar, pasaporte }) => {
+    const ya = hecha || (!sinMarcar && listo.has(clave));
     const li = document.createElement("li");
     li.className = "maleta__cosa";
     li.classList.toggle("is-hecha", ya);
@@ -9826,6 +9830,7 @@ function pintarMaleta({ destino, cosas }) {
     frase.textContent = texto;
     label.append(caja, frase);
     li.append(label);
+    if (pasaporte) ponCaducidad(li, caja, pasaporte);
     if (mia) {
       li.classList.add("is-mia");
       const quitar = document.createElement("button");
@@ -9846,6 +9851,69 @@ function pintarPieMaleta(cosas) {
   el.maletaPie.textContent = hechas === total ? tr("maleta.listo") : tr("maleta.cuenta", { hechas, total });
   el.maletaPie.classList.toggle("is-listo", hechas === total);
   return hechas === total;
+}
+
+// Con la fecha puesta, la casilla la marca la fecha y no tú.
+function ponCaducidad(li, caja, estado) {
+  li.classList.add("is-pasaporte", `is-${estado}`);
+  caja.disabled = estado !== "sin";
+  const campo = document.createElement("input");
+  campo.type = "text";
+  campo.className = "maleta__caduca";
+  campo.inputMode = "numeric";
+  campo.autocomplete = "off";
+  campo.spellcheck = false;
+  campo.maxLength = 10;
+  campo.placeholder = tr("maleta.pasaporte.pista");
+  campo.setAttribute("aria-label", tr("maleta.pasaporte.campo"));
+  campo.title = tr("maleta.pasaporte.campo");
+  if (pasaporteCaduca) {
+    const [a, m, d] = pasaporteCaduca.split("-");
+    campo.value = `${d}/${m}/${a}`;
+  }
+  campo.addEventListener("change", () => guardarCaducidad(campo));
+  campo.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    campo.blur();
+  });
+  li.append(campo);
+  if (estado === "vale") {
+    const sello = document.createElement("span");
+    sello.className = "maleta__sello";
+    sello.setAttribute("aria-hidden", "true");
+    sello.textContent = "✓";
+    li.append(sello);
+  }
+}
+
+async function guardarCaducidad(campo) {
+  const texto = campo.value.trim();
+  const nueva = texto === "" ? null : leerCaducidad(texto);
+  if (texto !== "" && !nueva) {
+    restartAnimation(campo, "is-mal");
+    return;
+  }
+  if (nueva === pasaporteCaduca) return;
+  pasaporteCaduca = nueva;
+  try {
+    if (nueva) await chrome.storage.local.set({ [PASAPORTE_KEY]: nueva });
+    else await chrome.storage.local.remove(PASAPORTE_KEY);
+  } catch (error) {
+    console.warn("No se pudo guardar la caducidad del pasaporte", error);
+  }
+  const maleta = cosasMaleta();
+  if (!maleta) return;
+  const antes = el.maletaLista.querySelector(".maleta__caduca") === document.activeElement;
+  pintarMaleta(maleta);
+  pintarMaletaBoton();
+  const fila = el.maletaLista.querySelector(".is-pasaporte");
+  if (!fila) return;
+  for (const otra of el.maletaLista.children) otra.classList.add("is-quieta");
+  fila.classList.remove("is-quieta");
+  // Que valga cae como un sello; que no, tiembla.
+  restartAnimation(fila, fila.classList.contains("is-vale") ? "is-sellado" : fila.classList.contains("is-caduca") ? "is-mal" : "is-marcada");
+  if (antes) fila.querySelector(".maleta__caduca").focus();
 }
 
 // No repinto la lista: la casilla que acabas de pulsar se quedaría sin foco.
@@ -18707,6 +18775,12 @@ function bindEvents() {
       topeAnio = leerTopeAnio(cambios[TOPE_ANIO_KEY].newValue);
       if (!el.viajes.hidden) pintarAnual();
     }
+    // Lo que llega de otro ordenador; lo que escribes aquí ya está pintado.
+    if (cambios[PASAPORTE_KEY] && (cambios[PASAPORTE_KEY].newValue ?? null) !== pasaporteCaduca) {
+      pasaporteCaduca = esIso(cambios[PASAPORTE_KEY].newValue) ? cambios[PASAPORTE_KEY].newValue : null;
+      pintarMaletaBoton();
+      if (!el.maleta.hidden && cosasMaleta()) pintarMaleta(cosasMaleta());
+    }
     if (cambios[AVISOS_KEY]) {
       avisos = leerAvisos(cambios[AVISOS_KEY].newValue);
       pintarAvisos();
@@ -18891,9 +18965,10 @@ async function init() {
   if (idiomaCambiado) saludarIdioma();
   cargarNovedades();
   try {
-    const guardado = await chrome.storage.local.get(["divisaCasa", PROPIAS_KEY, TOPE_ANIO_KEY]);
+    const guardado = await chrome.storage.local.get(["divisaCasa", PROPIAS_KEY, TOPE_ANIO_KEY, PASAPORTE_KEY]);
     divisaCasa = leerDivisaCasa(guardado.divisaCasa);
     topeAnio = leerTopeAnio(guardado[TOPE_ANIO_KEY]);
+    pasaporteCaduca = esIso(guardado[PASAPORTE_KEY]) ? guardado[PASAPORTE_KEY] : null;
     tasasPropias = leerTasasPropias(guardado[PROPIAS_KEY]);
   } catch (error) {
     console.warn("No se pudo leer tu divisa", error);
