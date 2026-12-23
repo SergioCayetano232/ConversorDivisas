@@ -15020,6 +15020,9 @@ function helarEsquinas() {
 const LLUVIA_GOTAS = 70;
 const LLUVIA_MS = 7000;
 const LLUVIA_SECA_MS = 1500;
+// El arcoíris sale un poco antes de que acabe de secarse, que es cuando escampa.
+const ARCOIRIS_DESDE_MS = LLUVIA_MS - 800;
+const LLUVIA_TODO_MS = Math.max(LLUVIA_MS + LLUVIA_SECA_MS, ARCOIRIS_DESDE_MS + ARCOIRIS_MS);
 
 function llover() {
   const ancho = innerWidth;
@@ -15041,6 +15044,24 @@ function llover() {
   const dentro = oscuro ? "rgba(190, 215, 240, 0.08)" : "rgba(110, 150, 200, 0.26)";
   const gotas = crearGotas(LLUVIA_GOTAS, ancho, alto);
   const reguero = [];
+  const arco = arcoiris(ancho, alto);
+  // Sobre el oscuro brilla más; sobre el crema, un poco más de color para que se vea.
+  const fuerzaArco = oscuro ? 0.32 : 0.42;
+  const pintarArcoiris = (t) => {
+    const { luz, barrido } = momentoArcoiris(t - ARCOIRIS_DESDE_MS);
+    if (luz <= 0) return;
+    ctx.save();
+    ctx.globalAlpha = luz * fuerzaArco;
+    ctx.lineWidth = arco.grosor + 0.6;
+    ctx.lineCap = "butt";
+    for (const banda of arco.bandas) {
+      ctx.strokeStyle = banda.color;
+      ctx.beginPath();
+      ctx.arc(arco.x, arco.y, banda.r, Math.PI, Math.PI + Math.PI * barrido);
+      ctx.stroke();
+    }
+    ctx.restore();
+  };
   const pintarGota = (x, y, r, estirada = 1) => {
     ctx.save();
     ctx.translate(x, y);
@@ -15066,6 +15087,7 @@ function llover() {
     const dt = Math.min((ahora - antes) / 1000, 0.05);
     antes = ahora;
     ctx.clearRect(0, 0, ancho, alto);
+    pintarArcoiris(t);
     ctx.globalAlpha = t < LLUVIA_MS ? 1 : Math.max(0, 1 - (t - LLUVIA_MS) / LLUVIA_SECA_MS);
     for (const g of gotas) {
       if (g.comida || t < g.nace) continue;
@@ -15105,7 +15127,7 @@ function llover() {
       pintarGota(r.x, r.y, r.r);
       ctx.restore();
     }
-    if (t < LLUVIA_MS + LLUVIA_SECA_MS && !document.hidden) requestAnimationFrame(paso);
+    if (t < LLUVIA_TODO_MS && !document.hidden) requestAnimationFrame(paso);
     else lienzo.remove();
   };
   requestAnimationFrame(paso);

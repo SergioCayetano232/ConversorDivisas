@@ -985,6 +985,36 @@ function crearGotas(n, ancho, alto, azar = Math.random) {
   });
 }
 
+// Cuando la lluvia se seca, un arcoíris: se dibuja de izquierda a derecha, se
+// queda un momento y se apaga. "dura" es todo, desde que empieza a salir.
+const ARCOIRIS_COLORES = ["#E5534B", "#F0806A", "#E8B75C", "#4EA96B", "#3FB8AF", "#5AA9E6", "#A78BFA"];
+const ARCOIRIS_MS = 4200;
+const ARCOIRIS_SALE_MS = 1400;
+const ARCOIRIS_SE_VA_MS = 1300;
+
+// Un arco grande que nace abajo, más ancho que la pantalla, para que se vea
+// solo un trozo, como los de verdad. Los radios van de fuera (rojo) a dentro.
+function arcoiris(ancho, alto) {
+  const r = ancho * 0.72;
+  const grosor = Math.max(3, ancho / 90);
+  return {
+    x: ancho * 0.5,
+    y: alto * 0.78,
+    bandas: ARCOIRIS_COLORES.map((color, i) => ({ color, r: r - i * grosor })),
+    grosor,
+  };
+}
+
+// Cuánto se ve (0 a 1) y hasta dónde se ha dibujado (0 a 1) a los t ms de salir.
+function momentoArcoiris(t) {
+  if (!(t >= 0) || t >= ARCOIRIS_MS) return { luz: 0, barrido: t >= ARCOIRIS_MS ? 1 : 0 };
+  const sube = Math.min(1, t / ARCOIRIS_SALE_MS);
+  const baja = Math.min(1, (ARCOIRIS_MS - t) / ARCOIRIS_SE_VA_MS);
+  // Frena al final, como todo lo que entra aquí.
+  const barrido = 1 - (1 - sube) ** 3;
+  return { luz: Math.min(sube, baja), barrido };
+}
+
 // En verano, luciérnagas: de la noche de San Juan, más o menos, a final de
 // agosto. No caen: flotan y se encienden cada una a su ritmo.
 function tocaLuciernagas(hoyIso, vista) {
