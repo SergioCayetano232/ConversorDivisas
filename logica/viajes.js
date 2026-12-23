@@ -3387,6 +3387,81 @@ function huellaVuelo(casa, alli, zonaHoraria) {
   return { desde: desde.nombre, hasta: hasta.nombre, km, co2: Math.round(km * 2 * CO2_POR_KM) };
 }
 
+// "cd vuelo tokio" o "cd vuelo de lisboa a tokio": los km, lo que se tarda y
+// la huella, con las mismas ciudades que la huella de los viajes. Sin origen,
+// desde tu casa.
+const HAY_VUELO = /^\s*(?:vuelo|volar|flight|fly)\s+(?:(?:de|desde|from)\s+)?(.+?)(?:\s+(?:a|hasta|to)\s+(.+?))?\s*$/i;
+// Unos 800 km/h de crucero y media hora entre despegar, subir y aterrizar.
+const VUELO_KMH = 800;
+const VUELO_EXTRA_H = 0.5;
+
+// "Nueva York", "nueva-york" y "NuevaYork" son la misma.
+const sinAcentos = (t) => normalizar(t).replace(/[^a-z]/g, "");
+
+// Una ciudad por su nombre (en los dos idiomas) o por su divisa.
+function buscarCiudad(texto) {
+  const buscada = sinAcentos(String(texto ?? ""));
+  if (!buscada) return null;
+  const en = idiomaActual() === "en";
+  for (const [, , es, ing, lat, lon] of Object.entries(CASA_POR_ZONA).map(([z, f]) => [z, ...f])) {
+    if (sinAcentos(es) === buscada || sinAcentos(ing) === buscada) return { nombre: en ? ing : es, lat, lon };
+  }
+  for (const [code, [, es, ing]] of Object.entries(ZONAS)) {
+    if (!COORDENADAS[code]) continue;
+    if (sinAcentos(es) === buscada || sinAcentos(ing) === buscada || code.toLowerCase() === buscada) {
+      return { nombre: en ? ing : es, lat: COORDENADAS[code][0], lon: COORDENADAS[code][1] };
+    }
+  }
+  return null;
+}
+
+// Tu ciudad: la de tu zona horaria si cuadra con tu divisa, o la de la divisa.
+// Sin divisa, la de la zona si es de las que tengo (Asia/Tokyo es Tokio).
+function ciudadDeCasa(casa, zonaHoraria) {
+  const porZona = CASA_POR_ZONA[zonaHoraria];
+  if (porZona && (!casa || porZona[0] === casa)) return buscarCiudad(porZona[1]);
+  if (casa) return ciudadDe(casa, zonaHoraria);
+  const code = Object.keys(ZONAS).find((c) => ZONAS[c][0] === zonaHoraria);
+  return code ? ciudadDe(code, zonaHoraria) : null;
+}
+
+function leerVuelo(texto) {
+  const m = String(texto ?? "").match(HAY_VUELO);
+  if (!m) return null;
+  const [, uno, dos] = m;
+  const a = dos ? buscarCiudad(uno) : null;
+  const b = buscarCiudad(dos ?? uno);
+  if (!b || (dos && !a)) return null;
+  return { desde: a, hasta: b };
+}
+
+function datosVuelo(desde, hasta) {
+  if (!desde || !hasta) return null;
+  const km = Math.round(kmEntre(desde, hasta) / 10) * 10;
+  if (km === 0) return null;
+  // A cuartos de hora: más precisión sería inventar.
+  const horas = Math.round((km / VUELO_KMH + VUELO_EXTRA_H) * 4) / 4;
+  return { desde: desde.nombre, hasta: hasta.nombre, km, horas, co2: Math.round(km * 2 * CO2_POR_KM), corto: km < VUELO_MINIMO_KM };
+}
+
+function textoVuelo(leido, casa, zonaHoraria) {
+  if (!leido) return "";
+  const desde = leido.desde ?? ciudadDeCasa(casa, zonaHoraria);
+  if (!desde) return `✈️ ${tr("vuelo.sinCasa")}`;
+  const v = datosVuelo(desde, leido.hasta);
+  if (!v) return `✈️ ${tr("vuelo.mismo")}`;
+  const h = Math.floor(v.horas);
+  const min = Math.round((v.horas - h) * 60);
+  const tiempo = min ? `${h} h ${min} min` : `${h} h`;
+  const partes = [
+    `${numeros({ maximumFractionDigits: 0 }).format(v.km)} km`,
+    tr("vuelo.horas", { tiempo }),
+    tr("vuelo.co2", { co2: textoCO2(v.co2) }),
+  ];
+  if (v.corto) partes.push(tr("vuelo.corto"));
+  return `✈️ ${v.desde} → ${v.hasta}: ${partes.join(" · ")}`;
+}
+
 // "2,2 t" o "480 kg": las toneladas con un decimal, que más no se sabe.
 function textoCO2(kg) {
   if (kg < 1000) return tr("huella.kg", { n: numeros({ maximumFractionDigits: 0 }).format(Math.round(kg / 10) * 10) });
