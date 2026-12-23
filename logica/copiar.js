@@ -985,6 +985,20 @@ function crearGotas(n, ancho, alto, azar = Math.random) {
   });
 }
 
+// El pulso al pulsar los botones de verdad: un círculo que nace donde has
+// pulsado y crece hasta tapar la esquina más lejana. Con el teclado no hay
+// dónde, así que sale del centro.
+const PULSO_MS = 520;
+const PULSO_MIN = 0.12;
+
+function pulsoDesde(ancho, alto, x, y) {
+  const dentro = Number.isFinite(x) && Number.isFinite(y) && x >= 0 && y >= 0 && x <= ancho && y <= alto;
+  const cx = dentro ? x : ancho / 2;
+  const cy = dentro ? y : alto / 2;
+  const r = Math.max(Math.hypot(cx, cy), Math.hypot(ancho - cx, cy), Math.hypot(cx, alto - cy), Math.hypot(ancho - cx, alto - cy));
+  return { x: cx, y: cy, r };
+}
+
 // Cuando la lluvia se seca, un arcoíris: se dibuja de izquierda a derecha, se
 // queda un momento y se apaga. "dura" es todo, desde que empieza a salir.
 const ARCOIRIS_COLORES = ["#E5534B", "#F0806A", "#E8B75C", "#4EA96B", "#3FB8AF", "#5AA9E6", "#A78BFA"];

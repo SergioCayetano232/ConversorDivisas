@@ -24682,3 +24682,37 @@ select.is-cristal {
     animation: none;
   }
 }
+
+/* El pulso de los botones principales. Con :where, para que el que ya tenga
+   su position se quede con la suya. El color es el del texto: latón sobre el
+   cristal, grafito sobre el latón. */
+:where(.copiar, .swap, .gastos__apuntar, .cuenta__apuntar) {
+  position: relative;
+}
+
+.pulso {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  corner-shape: inherit;
+  pointer-events: none;
+}
+
+.pulso i {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, currentColor 0 55%, transparent 72%);
+  opacity: 0;
+}
+
+.copiar:hover .pulso i,
+.swap .pulso i {
+  color: var(--brass);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulso {
+    display: none;
+  }
+}

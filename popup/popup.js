@@ -19568,6 +19568,40 @@ function aplastarBoton(event) {
 }
 
 document.addEventListener("pointerdown", aplastarBoton);
+
+// El pulso: solo en los botones que hacen algo de verdad (copiar, girar,
+// apuntar), que en todos sería un mareo. Va dentro de un span que recorta con
+// la forma del botón, y no con overflow en el botón, que las chispas de
+// copiar salen por fuera.
+const CON_PULSO = ".copiar, .swap, .gastos__apuntar, .cuenta__apuntar";
+
+function pulsarBoton(event) {
+  if (sinMovimiento.matches) return;
+  if (event.type === "pointerdown" && event.button !== 0) return;
+  if (event.type === "keydown" && event.key !== "Enter" && event.key !== " ") return;
+  const boton = event.target.closest?.(CON_PULSO);
+  if (!boton || boton.disabled || event.repeat) return;
+  const caja = boton.getBoundingClientRect();
+  // El aplaste ya lo ha encogido: paso a medidas suyas, sin la escala.
+  const escala = caja.width / (boton.offsetWidth || caja.width);
+  const raton = event.type === "pointerdown" ? [(event.clientX - caja.left) / escala, (event.clientY - caja.top) / escala] : [];
+  const p = pulsoDesde(boton.offsetWidth, boton.offsetHeight, ...raton);
+  const marco = document.createElement("span");
+  marco.className = "pulso";
+  marco.setAttribute("aria-hidden", "true");
+  const circulo = document.createElement("i");
+  circulo.style.cssText = `left:${p.x - p.r}px;top:${p.y - p.r}px;width:${p.r * 2}px;height:${p.r * 2}px`;
+  marco.append(circulo);
+  boton.append(marco);
+  circulo.animate([
+    { transform: `scale(${PULSO_MIN})`, opacity: 0.5 },
+    { transform: "scale(1)", opacity: 0.24, offset: 0.55 },
+    { transform: "scale(1)", opacity: 0 },
+  ], { duration: PULSO_MS, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }).finished.then(() => marco.remove(), () => marco.remove());
+}
+
+document.addEventListener("pointerdown", pulsarBoton);
+document.addEventListener("keydown", pulsarBoton);
 document.addEventListener("animationend", (event) => {
   if (event.animationName === "rebotar") event.target.classList.remove("is-rebota");
 });
