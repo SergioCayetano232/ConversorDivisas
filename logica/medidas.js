@@ -1250,6 +1250,51 @@ function textoGuantes(leido) {
   return `${nombre} ${cifra(talla)} = ${mano} · ${letras.join(" · ")}`;
 }
 
+// "cd sombrero 57": aquí la talla es el contorno de la cabeza en cm; en EE. UU.
+// es ese contorno partido por π, en pulgadas y a octavos (7⅛), y en Reino
+// Unido un octavo menos.
+const OCTAVOS = ["", "⅛", "¼", "⅜", "½", "⅝", "¾", "⅞"];
+const LETRAS_SOMBRERO = [[54, "XS"], [56, "S"], [58, "M"], [60, "L"], [62, "XL"], [64, "XXL"]];
+const SOMBRERO_MIN = 50;
+const SOMBRERO_MAX = 66;
+const HAY_SOMBRERO = /^\s*(?:sombreros?|gorras?|gorros?|hats?|caps?|beanies?)\s+(?:(eu|us|uk)\s+)?(\d{1,2})(?:(?:\s+|-)?([1357]\/8|[13]\/4|1\/2|[⅛¼⅜½⅝¾⅞])|[.,](\d{1,3}))?\s*(?:cm)?\s*(eu|us|uk)?\s*$/i;
+
+const USA_DE_CM = (cm) => cm / CM_POR_PULGADA / Math.PI;
+
+function leerSombrero(texto) {
+  const m = String(texto ?? "").match(HAY_SOMBRERO);
+  if (!m) return null;
+  if (m[1] && m[5]) return null;
+  let de = (m[1] ?? m[5])?.toLowerCase() ?? null;
+  const entero = Number(m[2]);
+  const glifo = OCTAVOS.indexOf(m[3] ?? "");
+  const trozo = m[3] ? (glifo > 0 ? glifo / 8 : Number(m[3].split("/")[0]) / Number(m[3].split("/")[1])) : 0;
+  const n = entero + trozo + (m[4] ? Number(`0.${m[4]}`) : 0);
+  // Sin decir de dónde: los números pequeños son de fuera, los grandes cm.
+  if (!de) de = n < 10 ? "us" : "eu";
+  if (de === "eu") return n >= SOMBRERO_MIN && n <= SOMBRERO_MAX && !trozo ? { cm: n, de } : null;
+  const us = de === "uk" ? n + 1 / 8 : n;
+  const cm = us * CM_POR_PULGADA * Math.PI;
+  return cm >= SOMBRERO_MIN - 1 && cm <= SOMBRERO_MAX + 1 ? { cm, de } : null;
+}
+
+// "7⅛": a octavos, que es como lo coses en la etiqueta.
+function aOctavos(pulgadas) {
+  const total = Math.round(pulgadas * 8);
+  return `${Math.floor(total / 8)}${OCTAVOS[total % 8]}`;
+}
+
+function textoSombrero(leido) {
+  if (!leido) return "";
+  const en = idiomaActual() === "en";
+  const eu = Math.round(leido.cm);
+  const us = USA_DE_CM(leido.cm);
+  const letra = (LETRAS_SOMBRERO.find(([hasta]) => eu <= hasta) ?? LETRAS_SOMBRERO.at(-1))[1];
+  const todas = { eu: `🇪🇺 ${eu}`, us: `🇺🇸 ${aOctavos(us)}`, uk: `🇬🇧 ${aOctavos(us - 1 / 8)}` };
+  const resto = Object.keys(todas).filter((k) => k !== leido.de).map((k) => todas[k]);
+  return `🎩 ${en ? "Hat" : "Sombrero"} ${todas[leido.de]} = ${resto.join(" · ")} · ${letra} · ${en ? "head" : "cabeza de"} ${eu} cm`;
+}
+
 // "cd pantalón 32": los de hombre, que fuera van por la cintura en pulgadas
 // (la W de los vaqueros) y aquí por la talla europea. Como la de las tiendas,
 // no la de la cuenta: el 42 es una W32 aunque 32 pulgadas sean 81 cm.
