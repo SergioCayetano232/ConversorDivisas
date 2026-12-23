@@ -1199,6 +1199,57 @@ function textoRopa(leido) {
   return `${nombre} ${todas[leido.de]} = ${resto.join(" · ")} · ${letra}`;
 }
 
+// "cd guantes 8": la talla es el contorno de la mano en pulgadas, sin el
+// pulgar y a la altura de los nudillos. Las letras van distintas en hombre y
+// en mujer: la M de hombre es un 9 y la de mujer un 7.
+// [talla, hombre, mujer]
+const GUANTES = [
+  [6, null, "XS"], [6.5, null, "S"], [7, "XS", "M"], [7.5, "S", "L"], [8, "S", "XL"], [8.5, "M", "XXL"],
+  [9, "M", null], [9.5, "L", null], [10, "L", null], [10.5, "XL", null], [11, "XL", null], [11.5, "XXL", null], [12, "XXL", null],
+];
+const HAY_GUANTES = /^\s*(?:guantes?|gloves?)\s+(?:(?:de\s+)?(hombre|mujer|men'?s?|women'?s?)\s+)?(\d{1,2}(?:[.,]\d)?|xxs|xs|s|m|l|xl|xxl)\s*(cm|in|")?(?:\s+(?:de\s+)?(hombre|mujer|men'?s?|women'?s?))?\s*$/i;
+
+function leerGuantes(texto) {
+  const m = String(texto ?? "").match(HAY_GUANTES);
+  if (!m) return null;
+  const quien = (m[1] ?? m[4])?.toLowerCase();
+  const para = !quien ? null : /^(hombre|men)/.test(quien) ? "hombre" : "mujer";
+  const dicho = m[2].toUpperCase();
+  if (/^[A-Z]+$/.test(dicho)) {
+    if (m[3]) return null;
+    const col = { hombre: 1, mujer: 2 };
+    const de = (p) => GUANTES.filter((f) => f[col[p]] === dicho).map((f) => f[0]);
+    const hombre = para === "mujer" ? [] : de("hombre");
+    const mujer = para === "hombre" ? [] : de("mujer");
+    return hombre.length || mujer.length ? { letra: dicho, hombre, mujer } : null;
+  }
+  const n = Number(dicho.replace(",", "."));
+  // En cm es el contorno; un número de los de talla, la talla.
+  const cm = m[3] === "cm" || (!m[3] && n >= 14) ? n : null;
+  const talla = Math.round((cm ? cm / CM_POR_PULGADA : n) * 2) / 2;
+  const fila = GUANTES.find((f) => f[0] === talla);
+  return fila ? { talla, cm, fila } : null;
+}
+
+function textoGuantes(leido) {
+  if (!leido) return "";
+  const en = idiomaActual() === "en";
+  const de = { hombre: en ? "men's" : "de hombre", mujer: en ? "women's" : "de mujer" };
+  const cifra = (n) => numeros({ maximumFractionDigits: 1 }).format(n);
+  const nombre = `🧤 ${en ? "Gloves" : "Guantes"}`;
+  if (leido.letra) {
+    const partes = [];
+    if (leido.hombre.length) partes.push(`${leido.hombre.map(cifra).join("–")} ${de.hombre}`);
+    if (leido.mujer.length) partes.push(`${leido.mujer.map(cifra).join("–")} ${de.mujer}`);
+    return `${nombre} ${leido.letra} = ${partes.join(" · ")}`;
+  }
+  const [talla, hombre, mujer] = leido.fila;
+  const letras = [hombre && `${hombre} ${de.hombre}`, mujer && `${mujer} ${de.mujer}`].filter(Boolean);
+  const mano = `${en ? "hand" : "mano de"} ${cifra(leido.cm ?? talla * CM_POR_PULGADA)} cm`;
+  if (leido.cm) return `${nombre} · ${mano} = ${en ? "size" : "talla"} ${cifra(talla)} · ${letras.join(" · ")}`;
+  return `${nombre} ${cifra(talla)} = ${mano} · ${letras.join(" · ")}`;
+}
+
 // "cd pantalón 32": los de hombre, que fuera van por la cintura en pulgadas
 // (la W de los vaqueros) y aquí por la talla europea. Como la de las tiendas,
 // no la de la cuenta: el 42 es una W32 aunque 32 pulgadas sean 81 cm.
