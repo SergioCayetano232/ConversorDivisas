@@ -14846,11 +14846,13 @@ async function nevar() {
     hojas = tocaHojas(hoy(), vista);
     const luciernagas = tocaLuciernagas(hoy(), vista);
     const vilanos = tocaVilanos(hoy(), vista);
+    const halloween = tocaHalloween(hoy(), vista);
     const escarcha = tocaEscarcha(hoy(), vista);
     const lluvia = tocaLluvia(hoy(), vista);
-    if (!fuegos && !petalos && !hojas && !luciernagas && !vilanos && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !petalos && !hojas && !luciernagas && !vilanos && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (fuegos) return lanzarFuegos();
+    if (halloween) return soltarMurcielagos();
     if (luciernagas) return soltarLuciernagas();
     if (vilanos) return soltarVilanos();
     if (escarcha) return helarEsquinas();
@@ -15276,6 +15278,102 @@ function lanzarFugaz(f) {
   }
   estrella.addEventListener("animationend", () => estrella.remove(), { once: true });
   document.body.append(estrella);
+}
+
+// Halloween: una luna naranja que sale en la esquina y murciélagos que la
+// cruzan aleteando. La luna, medio transparente: está encima de la cabecera. En oscuro van negros con el borde morado, que si no se perderían.
+const MURCIELAGOS = 8;
+const MURCIELAGOS_MS = 7000;
+
+function soltarMurcielagos() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const { tema } = document.documentElement.dataset;
+  const oscuro = tema === "oscuro" || (tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const cuerpo = oscuro ? "#0E0A14" : "#2A2230";
+  const borde = oscuro ? "rgba(167, 139, 250, 0.55)" : "rgba(42, 34, 48, 0)";
+  const luna = { x: ancho * 0.78, y: alto * 0.16, r: Math.min(ancho, alto) * 0.13 };
+  const bichos = crearMurcielagos(MURCIELAGOS, ancho, alto);
+  const pintarBicho = (x, y, m, ala) => {
+    const t = m.tam;
+    ctx.save();
+    ctx.translate(x, y);
+    // Mirando hacia donde vuela.
+    if (m.v < 0) ctx.scale(-1, 1);
+    ctx.fillStyle = cuerpo;
+    ctx.strokeStyle = borde;
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    for (const lado of [-1, 1]) {
+      // El ala: de la espalda a la punta, y vuelta por abajo haciendo ondas.
+      const punta = { x: lado * t * 1.7, y: -ala * t * 0.9 };
+      ctx.moveTo(lado * t * 0.25, -t * 0.15);
+      ctx.quadraticCurveTo(lado * t * 0.9, -t * 0.2 - ala * t * 0.9, punta.x, punta.y);
+      const pasos = 3;
+      for (let i = 1; i <= pasos; i += 1) {
+        const k = 1 - i / pasos;
+        const fin = { x: lado * t * (0.25 + 1.45 * k), y: punta.y * k + t * 0.15 * (1 - k) };
+        const medio = { x: (fin.x + lado * t * (0.25 + 1.45 * (k + 1 / pasos))) / 2, y: fin.y - t * 0.12 };
+        ctx.quadraticCurveTo(medio.x, medio.y + t * 0.32, fin.x, fin.y);
+      }
+    }
+    ctx.fill();
+    ctx.stroke();
+    // El cuerpo y las orejas.
+    ctx.beginPath();
+    ctx.ellipse(0, 0, t * 0.28, t * 0.42, 0, 0, Math.PI * 2);
+    ctx.moveTo(-t * 0.2, -t * 0.3);
+    ctx.lineTo(-t * 0.14, -t * 0.62);
+    ctx.lineTo(-t * 0.02, -t * 0.36);
+    ctx.lineTo(t * 0.02, -t * 0.36);
+    ctx.lineTo(t * 0.14, -t * 0.62);
+    ctx.lineTo(t * 0.2, -t * 0.3);
+    ctx.fill();
+    ctx.restore();
+  };
+  const fin = Math.max(...bichos.map((m) => m.sale)) + (ancho + 60) / 60 * 1000;
+  const dura = Math.min(Math.max(fin, MURCIELAGOS_MS), 12000);
+  const empieza = performance.now();
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    ctx.clearRect(0, 0, ancho, alto);
+    // La luna sale y se va despacio, con su halo.
+    const vida = Math.max(0, Math.min(t / 1200, 1, (dura - t) / 1500));
+    const halo = ctx.createRadialGradient(luna.x, luna.y, luna.r * 0.6, luna.x, luna.y, luna.r * 2.4);
+    halo.addColorStop(0, `rgba(255, 170, 70, ${0.18 * vida})`);
+    halo.addColorStop(1, "rgba(255, 170, 70, 0)");
+    ctx.fillStyle = halo;
+    ctx.fillRect(luna.x - luna.r * 2.4, luna.y - luna.r * 2.4, luna.r * 4.8, luna.r * 4.8);
+    const disco = ctx.createRadialGradient(luna.x - luna.r * 0.3, luna.y - luna.r * 0.3, luna.r * 0.1, luna.x, luna.y, luna.r);
+    disco.addColorStop(0, `rgba(255, 214, 140, ${0.42 * vida})`);
+    disco.addColorStop(1, `rgba(240, 128, 60, ${0.34 * vida})`);
+    ctx.fillStyle = disco;
+    ctx.beginPath();
+    ctx.arc(luna.x, luna.y, luna.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = vida;
+    for (const m of bichos) {
+      const s = (t - m.sale) / 1000;
+      if (s < 0) continue;
+      const x = m.x + m.v * s;
+      if (x < -60 || x > ancho + 60) continue;
+      const y = m.y + Math.sin(s * m.ritmo + m.fase) * m.ola;
+      pintarBicho(x, y, m, alaMurcielago(m, s));
+    }
+    ctx.globalAlpha = 1;
+    if (t < dura && !document.hidden) requestAnimationFrame(paso);
+    else lienzo.remove();
+  };
+  requestAnimationFrame(paso);
 }
 
 // Nochevieja y Año Nuevo: cohetes de los colores de los viajes que suben,

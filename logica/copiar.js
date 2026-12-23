@@ -1073,6 +1073,37 @@ function estrellaFugaz(ancho, alto, primera = false, azar = Math.random) {
   };
 }
 
+// La noche de Halloween, en vez de hojas, murciélagos que cruzan delante de
+// una luna naranja. Como los fuegos con la nieve: ese día manda este.
+function tocaHalloween(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  return hoyIso.endsWith("-10-31");
+}
+
+// Salen escalonados, unos de cada lado, y van haciendo olas al aletear.
+// "aleteo" son aletazos por segundo; los pequeños aletean más deprisa.
+function crearMurcielagos(n, ancho, alto, azar = Math.random) {
+  return Array.from({ length: n }, (_, i) => {
+    const tam = 7 + azar() * 8;
+    const izquierda = i % 2 === 0;
+    return {
+      izquierda,
+      x: izquierda ? -30 : ancho + 30,
+      y: alto * (0.08 + azar() * 0.55),
+      tam,
+      v: (60 + azar() * 70) * (izquierda ? 1 : -1),
+      sale: i * 420 + azar() * 300,
+      aleteo: 9 - tam * 0.35 + azar() * 1.5,
+      ola: 10 + azar() * 22,
+      ritmo: 1.5 + azar() * 1.5,
+      fase: azar() * Math.PI * 2,
+    };
+  });
+}
+
+// Lo abiertas que van las alas, de -1 (abajo) a 1 (arriba).
+const alaMurcielago = (m, segundos) => Math.sin(segundos * m.aleteo * Math.PI * 2 + m.fase);
+
 // Nochevieja y Año Nuevo: en vez de nieve, fuegos artificiales. También una vez al día.
 function tocaFuegos(hoyIso, vista) {
   if (!esIso(hoyIso) || hoyIso === vista) return false;
