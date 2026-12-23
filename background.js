@@ -146,6 +146,7 @@ chrome.runtime.onStartup.addListener(() => {
   recordarGastos();
   resumirSemana();
   avisarTaxFree();
+  avisarFestivo();
   avisarDeudas();
   avisarArchivar();
   avisarPendientes();
@@ -176,6 +177,7 @@ chrome.alarms.onAlarm.addListener((alarma) => {
   recordarGastos();
   resumirSemana();
   avisarTaxFree();
+  avisarFestivo();
   avisarDeudas();
   avisarArchivar();
   avisarPendientes();
@@ -2690,6 +2692,83 @@ async function avisarTaxFree() {
     });
   } catch (error) {
     console.warn("No se pudo mirar el tax free", error);
+  }
+}
+
+async function avisarFestivo() {
+  try {
+    await idiomaListo;
+    const { festivoAvisado, viajes } = await chrome.storage.local.get(["festivoAvisado", "viajes"]);
+    if (!viajes) return;
+    const leidos = leerViajes(viajes);
+    const aviso = tocaFestivo(leidos, festivoAvisado);
+    if (!aviso) return;
+    const avisados = Object.fromEntries(Object.entries(festivoAvisado ?? {}).filter(([id]) => leidos.lista.some((v) => v.id === id)));
+    await chrome.storage.local.set({ festivoAvisado: { ...avisados, [aviso.viaje.id]: aviso.fecha } });
+    const { titulo, cuerpo } = mensajeFestivo(aviso);
+    await chrome.notifications.create(`festivo:${aviso.viaje.id}`, {
+      type: "basic",
+      iconUrl: (await hojaDeCalendario(aviso.fecha)) ?? "icons/icon128.png",
+      title: titulo,
+      message: cuerpo,
+      priority: 1,
+    });
+  } catch (error) {
+    console.warn("No se pudo mirar el festivo", error);
+  }
+}
+
+// El icono va con el día de mañana en una hoja de taco. Es lo único que se ve
+// en Mac, que ahí las imágenes grandes no salen.
+async function hojaDeCalendario(fecha) {
+  try {
+    const tam = 128;
+    const [a, m, d] = fecha.split("-").map(Number);
+    const lienzo = new OffscreenCanvas(tam, tam);
+    const ctx = lienzo.getContext("2d");
+    const letra = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+    const hoja = (x, y, w, h, r) => {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+    };
+    ctx.shadowColor = "rgba(0, 0, 0, 0.28)";
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = 3;
+    hoja(10, 14, 108, 104, 16);
+    ctx.fillStyle = "#FBF7EE";
+    ctx.fill();
+    ctx.shadowColor = "transparent";
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = "#E5534B";
+    ctx.fillRect(10, 14, 108, 32);
+    // Las hojas arrancadas de debajo, que asoman un poco.
+    ctx.fillStyle = "rgba(139, 105, 52, 0.18)";
+    ctx.fillRect(10, 112, 108, 6);
+    ctx.restore();
+    ctx.fillStyle = "#FFFFFF";
+    ctx.textAlign = "center";
+    ctx.font = `700 17px ${letra}`;
+    const mes = fechas({ month: "short" }).format(new Date(a, m - 1, d)).replace(".", "").toUpperCase();
+    ctx.fillText(mes, 64, 37);
+    ctx.fillStyle = "#1F2328";
+    ctx.font = `800 54px ${letra}`;
+    ctx.fillText(String(d), 64, 98);
+    // Las anillas del taco.
+    for (const x of [38, 90]) {
+      ctx.beginPath();
+      ctx.roundRect(x - 4, 6, 8, 18, 4);
+      ctx.fillStyle = "#C9A15A";
+      ctx.fill();
+    }
+    const blob = await lienzo.convertToBlob({ type: "image/png" });
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    let binario = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) binario += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return `data:image/png;base64,${btoa(binario)}`;
+  } catch (error) {
+    console.warn("No se pudo dibujar la hoja del calendario", error);
+    return null;
   }
 }
 

@@ -95,7 +95,7 @@ module.exports = {
   SUSCRIPCIONES_MAX, NOMBRE_SUSCRIPCION_MAX, PERIODOS_SUSCRIPCION, SUSCRIPCION_IGUAL, SUSCRIPCION_ENTRE_MAX, tuParte, crearSuscripcion, leerSuscripciones, ponerSuscripcion, cambiarSuscripcion, fichasSuscripciones, quitarSuscripcion, pausarSuscripcion, tuDivisa, cuentaSuscripciones, compensaAnual, esSuscripcionesBarra, resumenSuscripcionesBarra, proximoCobro, pagadoSuscripcion, reglaCobro, calendarioSuscripciones, enPrueba, PRUEBA_AVISO_DIAS, RENUEVA_AVISO_DIAS, SUSCRIPCION_HORA, tocaCobrar, avisadosCobros, mensajeCobros,
   AVISOS_MAX, AVISO_PCT_MAX, conCaducidad, quitarCaducados, textoHasta, sentidoAviso, crearAviso, avisoDeConversion, leerPorcentajeAviso, crearAvisoPorcentaje, crearCompra, leerAvisos, avisoCumplido, repartirAvisos, mensajeAviso, faltaParaAviso, avisosEnGrafico, SALTADOS_MAX, apuntarSaltados, leerSaltados, textoSaltado, cercaniaAviso, textoFalta,
   nivelPresupuesto, avisosPresupuesto, mensajePresupuesto, FESTIVOS_ESPANA, festivosDeCasa, vacacionesDelViaje,
-  RECORDATORIO_HORA, RECORDATORIO_HORAS, leerHoraRecordatorio, viajesSinApuntar, tocaRecordar, mensajeRecordatorio, TAX_FREE_HORA, tocaTaxFree, mensajeTaxFree, DEUDAS_HORA, DEUDAS_DIAS, tocaDeudas, mensajeDeudas,
+  RECORDATORIO_HORA, RECORDATORIO_HORAS, leerHoraRecordatorio, viajesSinApuntar, tocaRecordar, mensajeRecordatorio, TAX_FREE_HORA, tocaTaxFree, mensajeTaxFree, FESTIVO_HORA, tocaFestivo, mensajeFestivo, DEUDAS_HORA, DEUDAS_DIAS, tocaDeudas, mensajeDeudas,
   ATAJOS, atajoPara, textoAtajo, FUNCIONES, FUNCIONES_MAX, buscarFunciones,
   esPanel, cambioDeFuera, MEDIDAS, medidaDeSeleccion, fechaAmbigua, textoFechaAmbigua,
   numeroDePrecio, precioDeLaPagina, precioComoTexto,

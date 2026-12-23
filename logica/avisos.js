@@ -1362,6 +1362,43 @@ function mensajeTaxFree({ viaje, tax }) {
   };
 }
 
+// La víspera de un festivo allí, por la tarde: aún da tiempo a sacar efectivo o
+// a comprar lo de mañana. Antes de las seis te pillaría a media mañana y se olvida.
+const FESTIVO_HORA = 18;
+
+// Con la divisa del tramo de mañana, que en Budapest los de Viena no pintan nada.
+function tocaFestivo(viajes, avisados, ahora = new Date()) {
+  if (ahora.getHours() < FESTIVO_HORA) return null;
+  const manana = sumarDiasIso(isoLocal(ahora), 1);
+  for (const viaje of viajes?.lista ?? []) {
+    const { desde, hasta, to: aqui } = viaje.presupuesto ?? {};
+    if (!desde || manana < desde || (hasta && manana > hasta)) continue;
+    if (avisados?.[viaje.id] === manana) continue;
+    const code = tramoDelDia(viaje.tramos, manana)?.divisa ?? destinoDelViaje(viaje, { aqui });
+    if (!code || code === aqui) continue;
+    const [a, m, d] = manana.split("-").map(Number);
+    // Una semana basta para ver si van seguidos, como el Songkran.
+    const lista = festivosProximos(code, new Date(a, m - 1, d), 6);
+    if (!lista?.length || lista[0].fecha !== manana) continue;
+    let dias = 1;
+    while (lista.some((f) => f.fecha === sumarDiasIso(manana, dias))) dias++;
+    return { viaje, code, fecha: manana, clave: lista[0].clave, dias };
+  }
+  return null;
+}
+
+function mensajeFestivo({ code, clave, dias }) {
+  const pais = nombreDeDestino(code) || `${banderaDivisa(code)} ${tr("festivoAviso.zonaEuro")}`.trim();
+  // "festivo" a secas no es un nombre: entonces no lo digo.
+  const nombre = clave === "festivo" ? "" : tr(`festivos.${clave}`);
+  const seguidos = dias > 1 ? tr("festivoAviso.seguidos", { n: dias }) : "";
+  const cabeza = [nombre, seguidos].filter(Boolean).join(", ");
+  return {
+    titulo: tr("festivoAviso.titulo", { pais }),
+    cuerpo: [cabeza && `${cabeza}.`, tr("festivoAviso.cuerpo")].filter(Boolean).join(" "),
+  };
+}
+
 // Cambiar antes de salir: con el viaje a dos semanas o menos, si hoy te dan más
 // que tres de cada cuatro días de los últimos tres meses, aviso. Una vez por
 // viaje y fecha de salida; y lo miro una vez al día, que pide la serie entera.
