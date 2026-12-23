@@ -1025,6 +1025,40 @@ function textoTalla(leido) {
   return `${en ? "Size" : "Talla"} ${n.format(leido.valor)} = 🇺🇸 ${n.format(otro.hombre)} ${en ? "men" : "hombre"} · ${n.format(otro.mujer)} ${en ? "women" : "mujer"} · 🇬🇧 ${n.format(otro.uk)}`;
 }
 
+// "cd talla niño 28": los de niño van por otra escala. La inglesa empieza en 0
+// con una horma de 4 pulgadas y sube de tercio en tercio, hasta el 13½; ahí
+// vuelve a empezar en el 1 de mayor. La americana va uno por encima, y desde
+// ahí lleva la Y de "youth". Sin decir que es de niño, "talla 28" sigue sin
+// salir, que no sabría si me hablas de un pie o de otra cosa.
+const HAY_TALLA_NINO = /^\s*(?:(?:talla|size)\s+(?:de\s+)?(?:niñ[oa]s?|bebés?|beb[eé]|kids?|child(?:ren)?|toddler)|(?:kids?|child(?:ren)?)\s+size)\s*(?:eu\s*)?(\d+(?:[.,]5)?)\s*(?:eu)?\s*$|^\s*(?:talla|size)\s*(?:eu\s*)?(\d+(?:[.,]5)?)\s*(?:eu\s*)?(?:de\s+)?(?:niñ[oa]s?|bebés?|beb[eé]|kids?|child)\s*$/i;
+const TALLA_NINO_MIN = 16;
+const TALLA_NINO_MAX = 34;
+
+function leerTallaNino(texto) {
+  const m = String(texto ?? "").match(HAY_TALLA_NINO);
+  if (!m) return null;
+  const valor = Number((m[1] ?? m[2]).replace(",", "."));
+  if (valor < TALLA_NINO_MIN || valor > TALLA_NINO_MAX) return null;
+  return { valor, de: "eu" };
+}
+
+function convertirTallaNino({ valor }) {
+  const media = (x) => Math.round(x * 2) / 2;
+  const uk = media(valor * 2 / 2.54 - 12);
+  // Pasado el 13½ de niño, la inglesa vuelve al 1.
+  const mayor = uk >= 14;
+  return { uk: mayor ? uk - 13 : uk, us: (mayor ? uk - 13 : uk) + 1, mayor };
+}
+
+function textoTallaNino(leido) {
+  if (!leido) return "";
+  const otro = convertirTallaNino(leido);
+  const n = numeros({ maximumFractionDigits: 1 });
+  const en = idiomaActual() === "en";
+  const us = otro.mayor ? `${n.format(otro.us)}Y` : `${n.format(otro.us)}${en ? " kids" : " niño"}`;
+  return `👟 ${en ? "Kids' size" : "Talla de niño"} ${n.format(leido.valor)} = 🇺🇸 ${us} · 🇬🇧 ${n.format(otro.uk)}`;
+}
+
 // "cd anillo 7": la talla americana en la de aquí. Las de allí van del 3 al 13 y
 // las de aquí empiezan donde acaban, así que sin decir nada, hasta 13,5 es US.
 // La española es el contorno en mm menos 40; la inglesa, una letra cada 1,25 mm.
