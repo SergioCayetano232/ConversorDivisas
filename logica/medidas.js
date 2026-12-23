@@ -1297,6 +1297,72 @@ function textoBulto(leido) {
   return `${juntos(leido.lados)} ${leido.de} = ${otro} · ${cifra(litros, litros < 1 ? 2 : 1)} l · ${tr("bulto.suma", { suma })}`;
 }
 
+// "cd cabina ryanair": lo que te dejan subir gratis y lo que va con la tarifa
+// de pago, en cm y kg. Lo cambian cada dos por tres, así que va con la fecha y
+// mandando a su web. [gratis bajo el asiento, maleta de cabina, kg, ¿la maleta
+// va incluida en la tarifa básica?]
+const CABINA_FECHA = "2026";
+const CABINAS = {
+  ryanair: ["Ryanair", [40, 30, 20], [55, 40, 20], 10, false],
+  easyjet: ["easyJet", [45, 36, 20], [56, 45, 25], 15, false],
+  vueling: ["Vueling", [40, 30, 20], [55, 40, 20], 10, false],
+  wizz: ["Wizz Air", [40, 30, 20], [55, 40, 23], 10, false],
+  volotea: ["Volotea", [40, 30, 20], [55, 40, 20], 10, false],
+  transavia: ["Transavia", [40, 30, 20], [55, 40, 25], 10, false],
+  iberia: ["Iberia", [40, 30, 15], [56, 40, 25], 10, true],
+  aireuropa: ["Air Europa", [40, 30, 15], [55, 35, 25], 10, true],
+  lufthansa: ["Lufthansa", [40, 30, 10], [55, 40, 23], 8, true],
+  airfrance: ["Air France", [40, 30, 15], [55, 35, 25], 12, true],
+  klm: ["KLM", [40, 30, 15], [55, 35, 25], 12, true],
+  britishairways: ["British Airways", [40, 30, 15], [56, 45, 25], 23, true],
+};
+const ALIAS_CABINA = { ba: "britishairways", british: "britishairways", wizzair: "wizz", easy: "easyjet", af: "airfrance", ux: "aireuropa" };
+const HAY_CABINA = new RegExp(String.raw`^\s*(?:cabina|equipaje\s+de\s+mano|maleta\s+de\s+(?:mano|cabina)|cabin(?:\s+bag)?|carry[\s-]?on|hand\s+luggage)\s+([a-z][a-z\s.-]*?)(?:\s+${UN_LADO}\s*[x×*]\s*${UN_LADO}\s*[x×*]\s*(\d+(?:[.,]\d+)?)\s*(in|cm)?)?\s*$`, "i");
+
+function leerCabina(texto) {
+  const m = String(texto ?? "").match(HAY_CABINA);
+  if (!m) return null;
+  const nombre = m[1].toLowerCase().replace(/[\s.-]/g, "");
+  const clave = CABINAS[nombre] ? nombre : ALIAS_CABINA[nombre];
+  // Una que no tengo: mejor decir cuáles sé que un "no lo entiendo".
+  if (!clave) return { aerolinea: null, bulto: null };
+  if (!m[2]) return { aerolinea: clave, bulto: null };
+  const lados = [m[2], m[3], m[4]].map((n) => Number(n.replace(",", ".")));
+  const en = /in|"/i.test(texto.slice(texto.search(/\d/))) ? "in" : "cm";
+  return { aerolinea: clave, bulto: lados.map((n) => (en === "in" ? n * CM_POR_PULGADA : n)) };
+}
+
+// Si cabe se mira lado a lado con los dos ordenados de mayor a menor, que la
+// maleta se puede girar. Un centímetro de más ya no pasa en el medidor.
+function cabeEn(bulto, hueco) {
+  const a = [...bulto].sort((x, y) => y - x);
+  const b = [...hueco].sort((x, y) => y - x);
+  const sobra = a.map((n, i) => Math.round((n - b[i]) * 10) / 10);
+  return { cabe: sobra.every((n) => n <= 0), sobra: Math.max(...sobra) };
+}
+
+function textoCabina(leido) {
+  if (!leido) return "";
+  if (!leido.aerolinea) return `✈️ ${tr("cabina.cuales", { lista: Object.values(CABINAS).map(([n]) => n).join(", ") })}`;
+  const [nombre, gratis, maleta, kg, incluida] = CABINAS[leido.aerolinea];
+  const medidas = (l) => `${l.join("×")} cm`;
+  const partes = [
+    tr("cabina.gratis", { medidas: medidas(gratis) }),
+    tr(incluida ? "cabina.incluida" : "cabina.pago", { medidas: medidas(maleta), kg }),
+  ];
+  if (leido.bulto) {
+    const tuya = leido.bulto.map((n) => numeros({ maximumFractionDigits: 1 }).format(n)).join("×");
+    const bajo = cabeEn(leido.bulto, gratis);
+    const arriba = cabeEn(leido.bulto, maleta);
+    const n = numeros({ maximumFractionDigits: 1 });
+    partes.push(bajo.cabe ? tr("cabina.cabeGratis", { tuya })
+      : arriba.cabe ? tr("cabina.cabeMaleta", { tuya, sobra: n.format(bajo.sobra) })
+        : tr("cabina.noCabe", { tuya, sobra: n.format(arriba.sobra) }));
+  }
+  partes.push(tr("cabina.mira", { fecha: CABINA_FECHA }));
+  return `✈️ ${nombre} · ${partes.join(" · ")}`;
+}
+
 const HAY_CAMA = /^\s*(?:camas?|colch[oó]n(?:es)?|beds?|mattress(?:es)?)\s+(?:(us|uk|eu)\s+)?(super\s*king|california\s+king|cal\s+king|small\s+double|twin\s*xl|twin|full|queen|king|double|single|\d{2,3})(?:\s+(us|uk|eu))?\s*$/i;
 
 function leerCama(texto) {
