@@ -360,7 +360,7 @@ function cosaPasaporte(alli, { desde, hasta, caduca } = {}) {
 // Lo que hay que hacer antes de salir, sacado de los cd de visado, sanitaria,
 // vacunas, roaming, enchufe, conducir, cajero y emergencias. Solo lo que pide hacer algo:
 // si allí vale tu enchufe, no te digo que no compres adaptador.
-function antesDeSalir(alli, aqui, diferencia = null, pasaporte = null) {
+function antesDeSalir(alli, aqui, diferencia = null, viaje = null) {
   if (!isValidCode(alli)) return [];
   const cosas = [];
   const pon = (clave, texto) => cosas.push({ clave, texto });
@@ -371,7 +371,7 @@ function antesDeSalir(alli, aqui, diferencia = null, pasaporte = null) {
   }
   // Justo después del visado, que es lo que se mira a la vez. Sin las fechas
   // del viaje no sé hasta cuándo tiene que valer, y no sale.
-  const pas = alli !== aqui && pasaporte ? cosaPasaporte(alli, pasaporte) : null;
+  const pas = alli !== aqui && viaje ? cosaPasaporte(alli, viaje) : null;
   if (pas) cosas.push(pas);
   pon("sanitaria", tr(CON_TSE.has(alli) ? "maleta.tse" : alli === "USD" ? "maleta.seguroCaro" : "maleta.seguro"));
   // Con tiempo, que algunas van en dos dosis.
@@ -387,6 +387,13 @@ function antesDeSalir(alli, aqui, diferencia = null, pasaporte = null) {
   if (fuera && pago && pago !== "tarjeta") pon("efectivo", tr(`maleta.${pago}`));
   if (fuera && EMERGENCIAS[alli]) {
     pon("emergencias", tr("maleta.emergencias", { numeros: EMERGENCIAS[alli].map(([n]) => n).join(", ") }));
+  }
+  // Lo que hay que hacer es poner bien las alarmas y mirar la hora de las reservas.
+  const cambio = viaje ? cambioEnViaje(alli, viaje, { ...(viaje.ahora ? { ahora: viaje.ahora } : {}), ...(viaje.casa ? { casa: viaje.casa } : {}) }) : null;
+  if (cambio) {
+    pon("cambiohora", tr("maleta.cambioHora", {
+      dia: diaCambioHora(cambio.cuando, cambio.zona), antes: textoDiferencia(cambio.antes), despues: textoDiferencia(cambio.despues),
+    }));
   }
   // Al final, que es lo último que se hace: las noches de antes de salir.
   const jetlag = planJetLag(diferencia);
@@ -452,8 +459,8 @@ function resumenMaletaBarra(viaje, from = null, hoyIso = hoy(), ahora = new Date
   if (faltanDias === null) return { principal: tr("barra.maletaSinSalida", { viaje: nombre }), detalle: [], abre: false };
   const destino = destinoDelViaje(viaje, { aqui: p.to, from });
   const mias = leerCosasMias(viaje.cosasMias).map(({ id, texto, hecha }) => ({ clave: id, texto, hecha }));
-  const pasaporte = { desde: p.desde, hasta: p.hasta, caduca };
-  const cosas = [...antesDeSalir(destino, p.to, horaAlli(destino, ahora)?.diferencia, pasaporte), ...mias];
+  const delViaje = { desde: p.desde, hasta: p.hasta, caduca, ahora };
+  const cosas = [...antesDeSalir(destino, p.to, horaAlli(destino, ahora)?.diferencia, delViaje), ...mias];
   const salida = faltanDias === 1 ? tr("barra.maletaManana") : tr("barra.maletaSale", { n: faltanDias });
   if (!cosas.length) return { principal: tr("barra.maletaVacia", { viaje: nombre }), detalle: [salida], abre: true };
   const listo = new Set(leerListo(viaje.listo));

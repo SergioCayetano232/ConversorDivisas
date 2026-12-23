@@ -276,6 +276,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
 
 ## Desde la barra de direcciones
 
+- El cambio de hora: `cd cambio de hora` (o `cd horario de verano`, `cd dst gbp`) dice cuándo adelantan o atrasan allí y en casa ("🇺🇸 🕐 Nueva York: adelantan 1 h el dom 14 mar, a las 2:00 · en casa adelantáis 1 h el dom 28 mar"), y si te pilla en el viaje, cómo cambia la diferencia ("−6 h a −5 h"). Eso también sale en la maleta, para revisar las alarmas. Se calcula, sin conexión
 - Las vacunas: `cd vacunas` o `cd vacunas brl` dice lo que se suele recomendar para ir (fiebre amarilla, malaria, hepatitis A y tifoidea, la meningitis para La Meca) y que pidas cita en Vacunación Internacional 4–8 semanas antes. También sale en la maleta de antes de salir. Es orientativo, no sustituye a la consulta
 - Con la inflación: `cd 100 eur 2015` o `cd 50 gbp de 2008` dice lo que serían hoy ("100 EUR de 2015 ≈ 129 EUR de hoy · +29 % de inflación, hasta 2025"). Euro, dólar, libra, yen y franco suizo, desde el 2000. Sin divisa, la de casa
 - Apuntar con `cd +` lo de otro día: `cd + 20 cena ayer`, `cd + 1500 jpy taxi el lunes` o `cd + 30 museo 12 dic`. Va a su día y con la tasa de ese día

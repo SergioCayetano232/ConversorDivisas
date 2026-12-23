@@ -1441,6 +1441,96 @@ function textoLlamada(code, casa = null, ahora = new Date(), local = -new Date(a
   return `${cabeza} · ${lista} · ${tr(puedes ? "llamada.ahoraSi" : "llamada.ahoraNo", { hora: hora(minuto + dif) })}`;
 }
 
+// "cd cambio de hora": cuándo cambian la hora allí y en casa, y si te pilla en
+// el viaje, que es cuando llegas tarde a una visita o llamas a las siete.
+const HAY_CAMBIO_HORA = /^\s*(?:cambios?\s+(?:de\s+)?hora(?:rio)?|horario\s+de\s+(?:verano|invierno)|hora\s+de\s+verano|dst|daylight\s+saving(?:\s+time)?|clocks?\s+change)(?:\s+([a-z]{3}))?\s*$/i;
+
+function leerCambioHora(texto) {
+  const m = String(texto ?? "").match(HAY_CAMBIO_HORA);
+  if (!m) return null;
+  const code = m[1]?.toUpperCase() ?? null;
+  return code && !ZONAS[code] ? null : { code };
+}
+
+// Los cambios de una zona entre dos momentos. Salto de semana en semana, que
+// dos cambios nunca van tan juntos, y luego afino al minuto.
+function cambiosDeHora(zona, desde, hasta) {
+  const semana = 7 * 86400000;
+  const cambios = [];
+  let t = Number(desde);
+  let antes = desfase(zona, t);
+  while (t < hasta) {
+    const siguiente = Math.min(t + semana, Number(hasta));
+    const luego = desfase(zona, siguiente);
+    if (luego !== antes) {
+      let lo = t;
+      let hi = siguiente;
+      while (hi - lo > 60000) {
+        const medio = lo + Math.floor((hi - lo) / 120000) * 60000;
+        if (desfase(zona, medio) === antes) lo = medio;
+        else hi = medio;
+      }
+      cambios.push({ cuando: hi, antes, despues: luego });
+    }
+    t = siguiente;
+    antes = luego;
+  }
+  return cambios;
+}
+
+const isoEnZona = (ms, zona) => new Intl.DateTimeFormat("en-CA", { timeZone: zona, year: "numeric", month: "2-digit", day: "2-digit" }).format(ms);
+
+// "1 h" o "30 min", sin signo: el sentido ya lo dice el verbo.
+function cuantoCambia(min) {
+  const m = Math.abs(min);
+  return m % 60 ? `${m} min` : `${m / 60} h`;
+}
+
+// El primer cambio durante el viaje que mueve la diferencia con casa. Si
+// adelantáis los dos el mismo día, como dentro de Europa, no te enteras.
+function cambioEnViaje(code, viaje, { ahora = new Date(), casa = Intl.DateTimeFormat().resolvedOptions().timeZone } = {}) {
+  const zona = ZONAS[code]?.[0];
+  if (!zona || zona === casa || !esIso(viaje?.desde)) return null;
+  const hasta = esIso(viaje.hasta) ? viaje.hasta : viaje.desde;
+  const fin = Date.parse(`${hasta}T23:59:00Z`) + 86400000;
+  if (fin < ahora) return null;
+  const dif = (t) => desfase(zona, t) - desfase(casa, t);
+  const cambio = [...cambiosDeHora(zona, ahora, fin), ...cambiosDeHora(casa, ahora, fin)]
+    .sort((a, b) => a.cuando - b.cuando)
+    .find((c) => {
+      const d = isoEnZona(c.cuando, zona);
+      return d >= viaje.desde && d <= hasta && dif(c.cuando - 60000) !== dif(c.cuando);
+    });
+  return cambio ? { cuando: cambio.cuando, zona, antes: dif(cambio.cuando - 60000), despues: dif(cambio.cuando) } : null;
+}
+
+const diaCambioHora = (ms, zona) => fechas({ timeZone: zona, weekday: "short", day: "numeric", month: "short" })
+  .format(ms).replace(/\./g, "").replace(",", "");
+
+function textoCambioHora(code, { ahora = new Date(), casa = Intl.DateTimeFormat().resolvedOptions().timeZone, viaje = null } = {}) {
+  const zona = ZONAS[code];
+  if (!zona) return "";
+  const ciudad = idiomaActual() === "en" ? zona[2] : zona[1];
+  const fin = Number(ahora) + 370 * 86400000;
+  const alli = cambiosDeHora(zona[0], ahora, fin);
+  const hora = (c) => new Intl.DateTimeFormat(localeActual(), { timeZone: "UTC", hour: "numeric", minute: "2-digit" }).format(c.cuando + c.antes * 60000);
+  const frase = (c, z, quien) => tr(`cambioHora.${quien}.${c.despues > c.antes ? "adelanta" : "atrasa"}`, {
+    cuanto: cuantoCambia(c.despues - c.antes), dia: diaCambioHora(c.cuando, z), hora: hora(c),
+  });
+  const partes = [alli[0] ? `${ciudad}: ${frase(alli[0], zona[0], "alli")}` : tr("cambioHora.nunca", { ciudad })];
+  if (casa !== zona[0]) {
+    const mio = cambiosDeHora(casa, ahora, fin)[0];
+    partes.push(mio ? frase(mio, casa, "casa") : tr("cambioHora.casaNunca"));
+  }
+  const enViaje = cambioEnViaje(code, viaje, { ahora, casa });
+  if (enViaje) partes.push(`⚠️ ${textoCambioEnViaje(enViaje)}`);
+  return `${banderaDivisa(code)} 🕐 ${partes.join(" · ")}`;
+}
+
+const textoCambioEnViaje = (c) => tr("cambioHora.viaje", {
+  dia: diaCambioHora(c.cuando, c.zona), antes: textoDiferencia(c.antes), despues: textoDiferencia(c.despues),
+});
+
 // Para el anillo del pie: cuánto del camino entre la tasa que tengo y la
 // siguiente ha pasado ya, de 0 a 1. Un viernes a las 17:00 el anillo apenas ha
 // empezado: la siguiente es la del lunes.
