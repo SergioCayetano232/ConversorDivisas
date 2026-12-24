@@ -1199,6 +1199,69 @@ function crearVilanos(n, ancho, alto, azar = Math.random) {
   }));
 }
 
+// Mayo y junio no tenían nada: entre los pétalos y las luciérnagas, mariposas.
+function tocaMariposas(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  const [, m, d] = hoyIso.split("-").map(Number);
+  return m === 5 || (m === 6 && d <= 20);
+}
+
+// Cuatro de las de aquí: la monarca, la limonera, una azul y la de la col.
+const MARIPOSA_TONOS = 4;
+
+// Entran por los lados, unas por cada uno. Las que llevan "posa" bajan a esa
+// tarjeta, se quedan un rato abriendo y cerrando las alas despacio y se van.
+// "posa" lo pone el popup, que es quien sabe dónde están las tarjetas.
+function crearMariposas(n, ancho, alto, azar = Math.random) {
+  return Array.from({ length: n }, (_, i) => {
+    const izquierda = i % 2 === 0;
+    return {
+      x0: izquierda ? -20 : ancho + 20,
+      y0: alto * (0.15 + azar() * 0.7),
+      vx: (28 + azar() * 26) * (izquierda ? 1 : -1),
+      vy: -6 + azar() * 12,
+      tam: 7.5 + azar() * 4,
+      aleteo: 7 + azar() * 4,
+      vaiven: 10 + azar() * 18,
+      ritmo: 0.7 + azar() * 0.9,
+      fase: azar() * Math.PI * 2,
+      tono: Math.floor(azar() * MARIPOSA_TONOS),
+      sale: i * 450 + azar() * 400,
+      llega: 2.6 + azar() * 1.2,
+      quieta: 3 + azar() * 2,
+    };
+  });
+}
+
+// Lo abiertas que van las alas, de 0 (juntas, de canto) a 1. Posada, despacio.
+function alasMariposa(s, m, posada = false) {
+  const ritmo = posada ? 0.45 : m.aleteo;
+  return (1 + Math.sin(2 * Math.PI * ritmo * s + m.fase)) / 2;
+}
+
+const suave = (t) => t * t * (3 - 2 * t);
+
+// Dónde está a los s segundos de salir. Al aletear sube un poco y al planear
+// baja, que es lo que hace que una mariposa no vuele recta.
+function vueloMariposa(m, s) {
+  const libre = (x0, y0, t) => ({
+    x: x0 + m.vx * t + Math.sin(t * m.ritmo * 1.7 + m.fase) * m.vaiven * 0.6,
+    y: y0 + m.vy * t + Math.sin(t * m.ritmo + m.fase) * m.vaiven - alasMariposa(t, m) * 2.5,
+  });
+  if (!m.posa || s < 0) return { ...libre(m.x0, m.y0, Math.max(s, 0)), posada: false, rumbo: Math.sign(m.vx) };
+  if (s < m.llega) {
+    // Se acerca dando tumbos, que se calman según llega.
+    const k = suave(s / m.llega);
+    const sin = libre(m.x0, m.y0, s);
+    return { x: sin.x + (m.posa.x - sin.x) * k, y: sin.y + (m.posa.y - sin.y) * k, posada: false, rumbo: Math.sign(m.posa.x - m.x0) || 1 };
+  }
+  if (s < m.llega + m.quieta) return { x: m.posa.x, y: m.posa.y, posada: true, rumbo: Math.sign(m.vx) };
+  // Se va hacia arriba y hacia donde iba.
+  const t = s - m.llega - m.quieta;
+  const sigue = libre(m.posa.x, m.posa.y, t);
+  return { x: sigue.x, y: sigue.y - 22 * t, posada: false, rumbo: Math.sign(m.vx) };
+}
+
 // El soplido del ratón: empuja hacia fuera, más cuanto más cerca, y a partir
 // del alcance ya no llega. Devuelve px/s, que se suman a lo que lleva.
 const SOPLIDO_ALCANCE = 70;

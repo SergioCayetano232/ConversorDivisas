@@ -14893,17 +14893,19 @@ async function nevar() {
     hojas = tocaHojas(hoy(), vista);
     const luciernagas = tocaLuciernagas(hoy(), vista);
     const vilanos = tocaVilanos(hoy(), vista);
+    const mariposas = tocaMariposas(hoy(), vista);
     const halloween = tocaHalloween(hoy(), vista);
     const escarcha = tocaEscarcha(hoy(), vista);
     const lluvia = tocaLluvia(hoy(), vista);
     // La guirnalda va con la nieve, no en su lugar.
     if (tocaGuirnalda(hoy(), vista)) colgarGuirnalda();
-    if (!fuegos && !halloween && !petalos && !hojas && !luciernagas && !vilanos && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (fuegos) return lanzarFuegos();
     if (halloween) return soltarMurcielagos();
     if (luciernagas) return soltarLuciernagas();
     if (vilanos) return soltarVilanos();
+    if (mariposas) return soltarMariposas();
     if (escarcha) return helarEsquinas();
     if (lluvia) return llover();
   } catch (error) {
@@ -15241,6 +15243,116 @@ const VILANOS_MS = 9000;
 const VILANO_FRENO = 1.8;
 // Los pelillos se abren casi en redondo, no en media luna, que si no parecen sombrillas.
 const ABANICO_VILANO = Math.PI * 1.55;
+
+// [delanteras, traseras, la punta y las venas]. La de la col es blanca, y en
+// claro lleva un borde para que no se pierda en el crema.
+const MARIPOSA_COLORES = [
+  ["#E8892F", "#D9731E", "#2A2018"],
+  ["#F2D04B", "#E6C23A", "#8A7420"],
+  ["#6FA8E8", "#5A93D6", "#2D4A78"],
+  ["#F4F0E4", "#E9E3D0", "#2A2A2A"],
+];
+const MARIPOSAS = 7;
+const MARIPOSAS_POSADAS = 2;
+const MARIPOSAS_MS = 12000;
+// Si te acercas a una posada, se va.
+const MARIPOSA_SUSTO = 55;
+
+function soltarMariposas() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const { tema } = document.documentElement.dataset;
+  const oscuro = tema === "oscuro" || (tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const tarjetas = [...document.querySelectorAll(".field__caja, .result, .pair")]
+    .map((n) => n.getBoundingClientRect())
+    .filter((r) => r.width > 80 && r.top > 40 && r.top < alto - 40);
+  const bichos = crearMariposas(MARIPOSAS, ancho, alto);
+  bichos.slice(0, MARIPOSAS_POSADAS).forEach((m, i) => {
+    const r = tarjetas[i % Math.max(tarjetas.length, 1)];
+    if (r) m.posa = { x: r.left + 30 + Math.random() * (r.width - 60), y: r.top - m.tam * 0.5 };
+  });
+  let raton = null;
+  const mover = (event) => {
+    raton = { x: event.clientX, y: event.clientY };
+  };
+  document.addEventListener("pointermove", mover, { passive: true });
+  const pintar = (x, y, m, abre, giro) => {
+    const t = m.tam;
+    const [delante, detras, punta] = MARIPOSA_COLORES[m.tono];
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(giro);
+    ctx.lineWidth = 0.6;
+    ctx.strokeStyle = !oscuro && m.tono === 3 ? "rgba(60, 55, 45, 0.45)" : "rgba(0, 0, 0, 0.18)";
+    for (const lado of [-1, 1]) {
+      ctx.save();
+      // De frente se ven enteras; al cerrarlas, de canto, se quedan en nada.
+      ctx.scale(lado * (0.12 + 0.88 * abre), 1);
+      ctx.fillStyle = detras;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(t * 0.7, 0, t * 0.95, t * 0.7, t * 0.5, t * 0.95);
+      ctx.bezierCurveTo(t * 0.25, t * 1.02, 0, t * 0.6, 0, 0);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = delante;
+      ctx.beginPath();
+      ctx.moveTo(0, -t * 0.05);
+      ctx.bezierCurveTo(t * 0.4, -t * 1.3, t * 1.35, -t * 1.2, t * 1.15, -t * 0.25);
+      ctx.bezierCurveTo(t * 0.95, t * 0.08, t * 0.35, t * 0.1, 0, 0);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = punta;
+      ctx.beginPath();
+      ctx.arc(t * 0.98, -t * 0.72, t * 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.fillStyle = oscuro ? "#1A1612" : "#2A231C";
+    ctx.beginPath();
+    ctx.ellipse(0, t * 0.15, t * 0.11, t * 0.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = ctx.fillStyle;
+    ctx.beginPath();
+    ctx.moveTo(-t * 0.05, -t * 0.4);
+    ctx.quadraticCurveTo(-t * 0.15, -t * 0.85, -t * 0.32, -t * 1.0);
+    ctx.moveTo(t * 0.05, -t * 0.4);
+    ctx.quadraticCurveTo(t * 0.15, -t * 0.85, t * 0.32, -t * 1.0);
+    ctx.stroke();
+    ctx.restore();
+  };
+  const empieza = performance.now();
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    ctx.clearRect(0, 0, ancho, alto);
+    const vida = Math.max(0, Math.min(1, (MARIPOSAS_MS - t) / 1200));
+    ctx.globalAlpha = vida;
+    for (const m of bichos) {
+      const s = (t - m.sale) / 1000;
+      if (s < 0) continue;
+      const v = vueloMariposa(m, s);
+      if (v.posada && raton && Math.hypot(raton.x - v.x, raton.y - v.y) < MARIPOSA_SUSTO) m.quieta = s - m.llega;
+      // Volando va de lado según hacia dónde tira; posada, recta.
+      const giro = v.posada ? 0 : v.rumbo * 0.35 + Math.sin(s * m.ritmo * 2 + m.fase) * 0.12;
+      pintar(v.x, v.y, m, alasMariposa(s, m, v.posada), giro);
+    }
+    if (t < MARIPOSAS_MS && !document.hidden) requestAnimationFrame(paso);
+    else {
+      document.removeEventListener("pointermove", mover);
+      lienzo.remove();
+    }
+  };
+  requestAnimationFrame(paso);
+}
 
 function soltarVilanos() {
   const ancho = innerWidth;
