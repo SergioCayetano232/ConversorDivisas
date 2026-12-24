@@ -160,6 +160,76 @@ function textoNivel(nivel, { corto = false, importe = null, to = "" } = {}) {
   return frases.join(". ");
 }
 
+// "cd sueldo 60000 usd": una oferta de trabajo de fuera. Lo que es en tu divisa
+// y lo que sería cobrando en casa, que con los precios de allí no es lo mismo.
+const HAY_SUELDO = /^\s*(?:sueldo|salario|salary)\s+(.+)$/i;
+const SUELDO_MES = /(?:^|\s)(?:al mes|a month|per month|mensual(?:es)?|monthly|\/\s*mes|\/\s*mo(?:nth)?)(?=\s|$)/i;
+const SUELDO_ANIO = /(?:^|\s)(?:al año|al ano|a year|per year|anual(?:es)?|yearly|annual|brutos? anuales?|\/\s*año|\/\s*ano|\/\s*yr|\/\s*year)(?=\s|$)/i;
+// Sin decir si es al mes o al año: pasado a dólares de paridad, de aquí para
+// arriba es al año. Nadie cobra 15.000 al mes ni 15.000 al año en Suiza.
+const SUELDO_ANUAL_DESDE = 15000;
+
+function leerSueldo(texto, par, casa = null) {
+  const m = String(texto ?? "").match(HAY_SUELDO);
+  if (!m) return null;
+  // "3000 usd/mes": la barra, separada, que si no "usd/mes" no es nada.
+  let resto = m[1].replace(/\//g, " /");
+  let periodo = null;
+  if (SUELDO_MES.test(resto)) periodo = "mes";
+  else if (SUELDO_ANIO.test(resto)) periodo = "anio";
+  resto = resto.replace(SUELDO_MES, " ").replace(SUELDO_ANIO, " ").trim();
+  const tuya = casa ?? par?.to;
+  let cantidad;
+  let code;
+  const conDivisa = leerConDivisa(resto);
+  if (conDivisa) ({ cantidad, divisa: code } = conDivisa);
+  else {
+    cantidad = leerImporte(resto);
+    code = par?.from === tuya ? par?.to : par?.from;
+  }
+  if (!(cantidad > 0) || !isValidCode(code) || !isValidCode(tuya)) return null;
+  if (!periodo) {
+    const ppa = code === "EUR" ? PPA_EURO_MEDIA : PPA[code];
+    periodo = ppa && cantidad / ppa < SUELDO_ANUAL_DESDE ? "mes" : "anio";
+  }
+  return { cantidad, code, casa: tuya, periodo };
+}
+
+// rate: lo que vale 1 de code en la tuya; sin conexión, null, y sale solo lo de
+// la paridad, que no necesita la tasa del día.
+function sueldoEnCasa({ cantidad, code, casa }, rate = null, idiomas = []) {
+  const alli = paisDePrecios(code, []);
+  const aqui = paisDePrecios(casa, idiomas);
+  const alCambio = rate > 0 ? cantidad * rate : null;
+  const comoEnCasa = alli && aqui && code !== casa ? (cantidad / alli.ppa) * aqui.ppa : null;
+  // Cuánto más (o menos) da allí lo que cobras que lo mismo al cambio en casa.
+  const rinde = alCambio && comoEnCasa ? comoEnCasa / alCambio - 1 : null;
+  return { alCambio, comoEnCasa, rinde, alli: alli?.region ?? null, aqui: aqui?.region ?? null };
+}
+
+function textoSueldo(sueldo, rate = null, idiomas = []) {
+  const { cantidad, code, casa, periodo } = sueldo;
+  const r = sueldoEnCasa(sueldo, rate, idiomas);
+  const n = numeros({ maximumFractionDigits: 0 });
+  const cuando = tr(periodo === "mes" ? "sueldo.alMes" : "sueldo.alAnio");
+  const partes = [`${banderaDivisa(code)} 💼 ${n.format(cantidad)} ${code} ${cuando}`];
+  if (code === casa) return `${partes[0]} · ${tr("sueldo.esLaTuya")}`;
+  if (r.alCambio !== null) {
+    const otro = periodo === "mes" ? r.alCambio * 12 : r.alCambio / 12;
+    partes[0] += ` = ${n.format(r.alCambio)} ${casa}`;
+    partes[0] += ` (${tr(periodo === "mes" ? "sueldo.otroAnio" : "sueldo.otroMes", { importe: n.format(otro) })})`;
+  }
+  if (r.comoEnCasa !== null) {
+    partes.push(tr("sueldo.comoEnCasa", { importe: `${n.format(r.comoEnCasa)} ${casa}`, casa: nombrePais(r.aqui) }));
+    // Por debajo del 10 %, como en la pastilla de "allí": es una media del país.
+    if (r.rinde !== null && Math.abs(r.rinde) * 100 >= NIVEL_IGUAL) {
+      const pct = numeros({ style: "percent", maximumFractionDigits: 0 }).format(Math.abs(r.rinde));
+      partes.push(tr(r.rinde > 0 ? "sueldo.rindeMas" : "sueldo.rindeMenos", { pct }));
+    }
+  }
+  return partes.join(" · ");
+}
+
 // El panel lateral abre el mismo popup.html con ?panel, y así sé dónde estoy.
 const esPanel = (busqueda) => new URLSearchParams(busqueda ?? "").has("panel");
 
