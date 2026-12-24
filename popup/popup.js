@@ -14895,12 +14895,13 @@ async function nevar() {
     const vilanos = tocaVilanos(hoy(), vista);
     const mariposas = tocaMariposas(hoy(), vista);
     const farolillos = tocaFarolillos(hoy(), vista);
+    const corazones = tocaCorazones(hoy(), vista);
     const halloween = tocaHalloween(hoy(), vista);
     const escarcha = tocaEscarcha(hoy(), vista);
     const lluvia = tocaLluvia(hoy(), vista);
     // La guirnalda va con la nieve, no en su lugar.
     if (tocaGuirnalda(hoy(), vista)) colgarGuirnalda();
-    if (!fuegos && !halloween && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (fuegos) return lanzarFuegos();
     if (halloween) return soltarMurcielagos();
@@ -14909,6 +14910,7 @@ async function nevar() {
     if (mariposas) return soltarMariposas();
     // Caen en plena escarcha: esos días, los farolillos en su lugar.
     if (farolillos) return colgarFarolillos();
+    if (corazones) return soltarCorazones();
     if (escarcha) return helarEsquinas();
     if (lluvia) return llover();
   } catch (error) {
@@ -15246,6 +15248,114 @@ const VILANOS_MS = 9000;
 const VILANO_FRENO = 1.8;
 // Los pelillos se abren casi en redondo, no en media luna, que si no parecen sombrillas.
 const ABANICO_VILANO = Math.PI * 1.55;
+
+// [claro, oscuro] de cada uno: rojo, rosa, coral y uno granate.
+const CORAZON_COLORES = [
+  ["#E5394B", "#FF5A6E"],
+  ["#F28AB0", "#FF9CC2"],
+  ["#F2785C", "#FF8F73"],
+  ["#B3243F", "#E0476A"],
+];
+const CORAZONES = 14;
+const CORAZONES_MS = 11000;
+const CORAZON_ROCE = 16;
+
+// El corazón de siempre, con el centro en medio y "t" de medio ancho.
+function trazarCorazon(ctx, t) {
+  ctx.beginPath();
+  ctx.moveTo(0, t * 0.9);
+  ctx.bezierCurveTo(-t * 1.25, t * 0.05, -t * 1.05, -t * 1.05, 0, -t * 0.45);
+  ctx.bezierCurveTo(t * 1.05, -t * 1.05, t * 1.25, t * 0.05, 0, t * 0.9);
+  ctx.closePath();
+}
+
+function soltarCorazones() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const { tema } = document.documentElement.dataset;
+  const oscuro = tema === "oscuro" || (tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  // Un 30 % hacia el blanco, para el lado de la luz.
+  const claro = (hex) => `rgb(${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.7 + 255 * 0.3)).join(", ")})`;
+  const bichos = crearCorazones(CORAZONES, ancho, alto);
+  const trozos = [];
+  let raton = null;
+  const mover = (event) => {
+    raton = { x: event.clientX, y: event.clientY };
+  };
+  document.addEventListener("pointermove", mover, { passive: true });
+  const pintar = (x, y, t, giro, color, brillo) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(giro);
+    trazarCorazon(ctx, t);
+    const relleno = ctx.createLinearGradient(-t, -t, t, t);
+    relleno.addColorStop(0, claro(color));
+    relleno.addColorStop(1, color);
+    ctx.fillStyle = relleno;
+    ctx.shadowColor = oscuro ? color : "rgba(120, 20, 40, 0.25)";
+    ctx.shadowBlur = oscuro ? 10 : 4;
+    ctx.fill();
+    if (brillo) {
+      // El reflejo de arriba a la izquierda, como en un globo.
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+      ctx.beginPath();
+      ctx.ellipse(-t * 0.5, -t * 0.4, t * 0.22, t * 0.12, -0.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  };
+  const empieza = performance.now();
+  let antes = empieza;
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const dt = Math.min((ahora - antes) / 1000, 0.05);
+    antes = ahora;
+    ctx.clearRect(0, 0, ancho, alto);
+    ctx.globalAlpha = Math.max(0, Math.min(1, (CORAZONES_MS - t) / 1200));
+    for (const c of bichos) {
+      const s = (t - c.sale) / 1000;
+      if (s < 0 || c.roto) continue;
+      const x = c.x + Math.sin(s * c.ritmo + c.fase) * c.vaiven;
+      const y = c.y0 - c.sube * s;
+      if (y < -30) continue;
+      const color = CORAZON_COLORES[c.tono][oscuro ? 1 : 0];
+      if (raton && Math.hypot(raton.x - x, raton.y - y) < c.tam + CORAZON_ROCE) {
+        c.roto = true;
+        for (const p of estallidoCorazon(8)) trozos.push({ ...p, x, y, color, vida: 0 });
+        continue;
+      }
+      pintar(x, y, c.tam * latidoCorazon(s, c.late), Math.cos(s * c.ritmo + c.fase) * 0.18, color, true);
+    }
+    for (const p of trozos) {
+      p.vida += dt;
+      p.vy += 160 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      const queda = 1 - p.vida / 0.9;
+      if (queda <= 0) continue;
+      ctx.save();
+      ctx.globalAlpha *= queda;
+      pintar(p.x, p.y, p.tam, p.giro * p.vida, p.color, false);
+      ctx.restore();
+    }
+    if (t < CORAZONES_MS && !document.hidden) requestAnimationFrame(paso);
+    else {
+      document.removeEventListener("pointermove", mover);
+      lienzo.remove();
+    }
+  };
+  requestAnimationFrame(paso);
+}
 
 const FAROLILLOS = 6;
 const FAROLILLOS_MS = 12000;

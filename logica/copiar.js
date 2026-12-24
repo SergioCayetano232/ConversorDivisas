@@ -1199,6 +1199,48 @@ function crearVilanos(n, ancho, alto, azar = Math.random) {
   }));
 }
 
+// San Valentín: corazones en vez de la escarcha, que ese día cae en pleno invierno.
+function tocaCorazones(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  return hoyIso.endsWith("-02-14");
+}
+
+const CORAZON_TONOS = 4;
+
+// Suben desde abajo como globos, unos detrás de otros, meciéndose. "late" es lo
+// que tarda cada latido: no todos van al mismo ritmo.
+function crearCorazones(n, ancho, alto, azar = Math.random) {
+  return Array.from({ length: n }, (_, i) => ({
+    x: ancho * (0.06 + azar() * 0.88),
+    y0: alto + 20 + azar() * 40,
+    tam: 7 + azar() * 7,
+    sube: 38 + azar() * 40,
+    vaiven: 8 + azar() * 14,
+    ritmo: 0.6 + azar() * 0.8,
+    fase: azar() * Math.PI * 2,
+    tono: Math.floor(azar() * CORAZON_TONOS),
+    sale: i * 330 + azar() * 300,
+    late: 0.8 + azar() * 0.5,
+  }));
+}
+
+// El tamaño en cada momento: dos golpes seguidos, el segundo más flojo, y luego
+// descansa. Como suena un corazón de verdad: pum-pum... pum-pum.
+function latidoCorazon(s, periodo) {
+  const t = ((s % periodo) + periodo) % periodo;
+  const golpe = (centro, fuerza) => fuerza * Math.exp(-(((t - centro) / 0.06) ** 2));
+  return 1 + golpe(0.08, 0.14) + golpe(0.3, 0.08);
+}
+
+// Al pasar el ratón por uno, estalla en corazoncitos que salen en corona y caen.
+function estallidoCorazon(n, azar = Math.random) {
+  return Array.from({ length: n }, (_, i) => {
+    const angulo = (i / n) * Math.PI * 2 + (azar() - 0.5) * 0.5;
+    const v = 60 + azar() * 60;
+    return { vx: Math.cos(angulo) * v, vy: Math.sin(angulo) * v - 30, tam: 2.5 + azar() * 2, giro: (azar() - 0.5) * 6 };
+  });
+}
+
 // El Año Nuevo chino y los dos días de después, farolillos rojos en vez de la
 // escarcha. Las fechas son las de "cd festivos", que van con la luna.
 const FAROLILLOS_DIAS = 3;

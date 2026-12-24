@@ -1561,6 +1561,56 @@ function textoCabina(leido) {
   return `✈️ ${nombre} · ${partes.join(" · ")}`;
 }
 
+// "cd facturada ryanair 24kg": la de bodega. [kg de la normal, medidas máximas,
+// o null si cuentan la suma de los tres lados, que casi todas dejan en 158 cm].
+// Con la tarifa más barata ninguna la lleva incluida. Volotea y Transavia no
+// las pongo: cambian de kilos según la ruta.
+const FACTURADA_SUMA = 158;
+const FACTURADA_TOPE = 32;
+const FACTURADAS = {
+  ryanair: [20, [119, 119, 81]],
+  easyjet: [23, [275, 78, 50]],
+  vueling: [23, null],
+  wizz: [20, [171, 149, 119]],
+  iberia: [23, null],
+  aireuropa: [23, null],
+  lufthansa: [23, null],
+  airfrance: [23, null],
+  klm: [23, null],
+  britishairways: [23, [90, 75, 43]],
+};
+const HAY_FACTURADA = /^\s*(?:facturada|maleta\s+facturada|equipaje\s+facturado|checked(?:\s+bag(?:gage)?)?|hold\s+(?:bag|luggage))\s+([a-z][a-z\s.-]*?)(?:\s+(\d+(?:[.,]\d+)?)\s*(kg|kgs|kilos?|lbs?|libras?)?)?\s*$/i;
+function leerFacturada(texto) {
+  const m = String(texto ?? "").match(HAY_FACTURADA);
+  if (!m) return null;
+  const nombre = m[1].toLowerCase().replace(/[\s.-]/g, "");
+  const clave = FACTURADAS[nombre] ? nombre : ALIAS_CABINA[nombre];
+  if (!clave || !FACTURADAS[clave]) return { aerolinea: null, kg: null };
+  if (!m[2]) return { aerolinea: clave, kg: null };
+  const n = Number(m[2].replace(",", "."));
+  return { aerolinea: clave, kg: /^l/i.test(m[3] ?? "") ? n * KG_POR_LIBRA : n };
+}
+
+function textoFacturada(leido) {
+  if (!leido) return "";
+  const lista = Object.keys(FACTURADAS).map((c) => CABINAS[c][0]).join(", ");
+  if (!leido.aerolinea) return `🧳 ${tr("facturada.cuales", { lista })}`;
+  const [limite, lados] = FACTURADAS[leido.aerolinea];
+  const n = numeros({ maximumFractionDigits: 1 });
+  const partes = [
+    tr("facturada.limite", { kg: limite, medidas: lados ? `${lados.join("×")} cm` : tr("facturada.suma", { suma: FACTURADA_SUMA }) }),
+    tr("facturada.pago"),
+  ];
+  if (leido.kg != null) {
+    const sobra = Math.round((leido.kg - limite) * 10) / 10;
+    partes.push(leido.kg > FACTURADA_TOPE ? tr("facturada.tope", { tuya: n.format(leido.kg), tope: FACTURADA_TOPE })
+      : sobra > 0 ? tr("facturada.pasa", { tuya: n.format(leido.kg), sobra: n.format(sobra) })
+        : tr("facturada.entra", { tuya: n.format(leido.kg) }));
+  }
+  partes.push(tr("cabina.mira", { fecha: CABINA_FECHA }));
+  return `🧳 ${CABINAS[leido.aerolinea][0]} · ${partes.join(" · ")}`;
+}
+
 const HAY_CAMA = /^\s*(?:camas?|colch[oó]n(?:es)?|beds?|mattress(?:es)?)\s+(?:(us|uk|eu)\s+)?(super\s*king|california\s+king|cal\s+king|small\s+double|twin\s*xl|twin|full|queen|king|double|single|\d{2,3})(?:\s+(us|uk|eu))?\s*$/i;
 
 function leerCama(texto) {
