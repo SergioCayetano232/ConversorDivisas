@@ -68,6 +68,54 @@ function textoBochorno(leido) {
   return `${cabeza} = ${tr("bochorno.como", { grados: grados(Math.round(enSuya(nota))) })} · ${tr(`bochorno.${nivelBochorno(nota)}`)}`;
 }
 
+// "cd -5c 30 km/h": a cuánto se nota el frío con el viento, el otro lado de lo
+// de la humedad. Tiene que ir la unidad del viento o la palabra, que "20c 30" a
+// secas no sé qué es.
+const HAY_VIENTO = /^\s*([-−]?\d+(?:[.,]\d+)?)\s*[°º]?\s*(f|c|fahrenheit|celsius)[\s,]+(?:(?:con|with|y|and)\s+)?(?:(?:el\s+)?(viento)\s+(?:de\s+|a\s+)?|(wind)\s+(?:of\s+|at\s+)?)?(\d+(?:[.,]\d+)?)\s*(km\/h|kmh|kph|mph|mi\/h|m\/s|kn|kt|knots?|nudos?)?\s*(?:de\s+(viento)|(wind))?\s*$/i;
+// Por encima de 10 °C o casi sin viento la fórmula no vale: el viento no enfría.
+const VIENTO_HASTA_C = 10;
+const VIENTO_DESDE_KMH = 4.8;
+const A_KMH = { "km/h": 1, kmh: 1, kph: 1, mph: 1.609344, "mi/h": 1.609344, "m/s": 3.6, kn: 1.852, kt: 1.852, knot: 1.852, knots: 1.852, nudo: 1.852, nudos: 1.852 };
+
+function leerViento(texto) {
+  const m = String(texto ?? "").match(HAY_VIENTO);
+  if (!m) return null;
+  const [, t, unidadT, viento1, wind1, v, unidadV, viento2, wind2] = m;
+  if (!unidadV && !viento1 && !wind1 && !viento2 && !wind2) return null;
+  const de = unidadT[0].toLowerCase();
+  const valor = Number(t.replace("−", "-").replace(",", "."));
+  const unidad = unidadV?.toLowerCase() ?? (de === "f" ? "mph" : "km/h");
+  const velocidad = Number(v.replace(",", "."));
+  if (velocidad > 400 || valor > (de === "f" ? 140 : 60) || valor < (de === "f" ? -100 : -75)) return null;
+  return { valor, de, velocidad, unidad };
+}
+
+// La de Canadá y EE. UU. (2001), en °C y km/h. Null si no toca.
+function sensacionViento(c, kmh) {
+  if (c > VIENTO_HASTA_C || kmh < VIENTO_DESDE_KMH) return null;
+  const v = kmh ** 0.16;
+  return 13.12 + 0.6215 * c - 11.37 * v + 0.3965 * c * v;
+}
+
+// Los tramos de Environment Canada: a partir de −28 la piel se congela.
+const nivelViento = (c) => (c <= -48 ? "extremo" : c <= -40 ? "cinco" : c <= -28 ? "diez" : c <= -10 ? "abrigo" : "fresco");
+
+function textoViento(leido) {
+  if (!leido) return "";
+  const c = leido.de === "c" ? leido.valor : convertirGrados(leido).valor;
+  const kmh = leido.velocidad * A_KMH[leido.unidad];
+  const enSuya = (g) => (leido.de === "c" ? g : convertirGrados({ valor: g, de: "c" }).valor);
+  const grados = (n) => `${numeros({ maximumFractionDigits: 1 }).format(Math.abs(n) < 0.05 ? 0 : n)} °${leido.de.toUpperCase()}`;
+  const unidad = leido.unidad === "kmh" || leido.unidad === "kph" ? "km/h" : /^(kt|knots?|nudos?)$/.test(leido.unidad) ? "kn" : leido.unidad;
+  const cabeza = tr("viento.con", { grados: grados(leido.valor), viento: `${numeros({ maximumFractionDigits: 1 }).format(leido.velocidad)} ${unidad}` });
+  const nota = sensacionViento(c, kmh);
+  if (nota === null) {
+    const hasta = grados(Math.round(enSuya(VIENTO_HASTA_C)));
+    return `${cabeza} · ${tr(c > VIENTO_HASTA_C ? "viento.templado" : "viento.calma", { hasta })}`;
+  }
+  return `${cabeza} = ${tr("bochorno.como", { grados: grados(Math.round(enSuya(nota))) })} · ${tr(`viento.${nivelViento(nota)}`)}`;
+}
+
 // "cd gas 4", el horno de las recetas británicas. No es una cuenta: es la tabla
 // de siempre, con los °C redondeados como vienen en los libros.
 const HAY_GAS = /^\s*(?:gas(?:\s+mark)?|marca(?:\s+de)?\s+gas)\s*(¼|½|1\/4|1\/2|0[.,]25|0[.,]5|\d{1,2})\s*$/i;

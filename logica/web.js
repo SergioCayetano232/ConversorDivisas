@@ -455,7 +455,7 @@ function avisoDesdeTarjeta(avisos, precio, maximo, rate, id) {
 // Lo que seleccionas en una web: "65 mph", "350 °F", "2 cups". Las mismas
 // medidas que la barra y en el mismo orden, que algunas se pisan si lo cambio.
 const MEDIDAS = [
-  [leerHoraZona, textoHoraZona], [leerGrados, textoGrados], [leerBochorno, textoBochorno], [leerGas, textoGas], [leerDistancia, textoDistancia],
+  [leerHoraZona, textoHoraZona], [leerGrados, textoGrados], [leerBochorno, textoBochorno], [leerViento, textoViento], [leerGas, textoGas], [leerDistancia, textoDistancia],
   [leerRitmo, textoRitmo], [leerPeso, textoPeso], [leerOnzas, textoOnzas], [leerOnzasTroy, textoOnzasTroy],
   [leerAltura, textoAltura], [leerVelocidad, textoVelocidad], [leerVolumen, textoVolumen], [leerLongitud, textoLongitud], [leerBulto, textoBulto],
   [leerSuperficie, textoSuperficie], [leerMillasCuadradas, textoMillasCuadradas], [leerPulgadasCuadradas, textoPulgadasCuadradas],

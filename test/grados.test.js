@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { leerGrados, convertirGrados, textoGrados, leerOmnibox } = require("../logica.js");
+const { leerGrados, convertirGrados, textoGrados, leerOmnibox, leerBochorno, leerViento, sensacionViento, textoViento } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 const cerca = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`);
@@ -74,4 +74,36 @@ test("con humedad, lo que marca la tabla del servicio meteorológico", () => {
   assert.match(textoBochorno(leerBochorno("32c 80%")), /^32 °C con 80 % de humedad = como 44 °C · 🥵/);
   assert.match(textoBochorno(leerBochorno("20c 80%")), /por debajo de 27 °C/);
   assert.match(textoBochorno(leerBochorno("90f 50%")), /como 95 °F/);
+});
+
+test("el viento: lee la temperatura y la velocidad, con su unidad o con la palabra", () => {
+  assert.deepEqual(leerViento("-5c 30 km/h"), { valor: -5, de: "c", velocidad: 30, unidad: "km/h" });
+  assert.deepEqual(leerViento("-5 °C con viento de 30 km/h"), { valor: -5, de: "c", velocidad: 30, unidad: "km/h" });
+  assert.deepEqual(leerViento("-20c viento 40"), { valor: -20, de: "c", velocidad: 40, unidad: "km/h" });
+  assert.deepEqual(leerViento("10f wind 20"), { valor: 10, de: "f", velocidad: 20, unidad: "mph" });
+  assert.equal(leerViento("0c 10 m/s").unidad, "m/s");
+});
+
+test("el viento: sin unidad ni palabra no es viento, y no pisa a la humedad ni a los grados", () => {
+  assert.equal(leerViento("20c 30"), null);
+  assert.equal(leerViento("32c 80%"), null);
+  assert.equal(leerViento("-5c"), null);
+  assert.equal(leerBochorno("-5c 30 km/h"), null);
+});
+
+test("el viento: la fórmula da lo de la tabla", () => {
+  // De la tabla de Environment Canada: −5 °C con 30 km/h son −13.
+  assert.equal(Math.round(sensacionViento(-5, 30)), -13);
+  assert.equal(Math.round(sensacionViento(-20, 40)), -34);
+  assert.equal(sensacionViento(15, 30), null);
+  assert.equal(sensacionViento(-5, 3), null);
+});
+
+test("el viento: el texto, también en Fahrenheit", () => {
+  ponerIdioma("es");
+  assert.equal(textoViento(leerViento("-5c 30 km/h")), "-5 °C con viento de 30 km/h = como -13 °C · 🧣 gorro, guantes y algo que corte el viento");
+  // Del cuadro del servicio meteorológico de EE. UU.: 20 °F con 15 mph, 6 °F.
+  assert.match(textoViento(leerViento("20f 15 mph")), /= como 6 °F/);
+  assert.match(textoViento(leerViento("-30c 50 km/h")), /menos de 5 min/);
+  assert.match(textoViento(leerViento("15c 30 km/h")), /apenas enfría/);
 });
