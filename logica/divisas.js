@@ -887,6 +887,69 @@ function mejorDiaSemana(serie) {
   return { mejor: mejor.dia, peor: peor.dia, ventaja, igual: ventaja < DIA_IGUAL, semanas: llenas.length, porDia };
 }
 
+// Qué mes del año suele salir mejor, con los cinco años del gráfico. Cada mes se
+// compara con la media de los doce que lo rodean (seis antes y seis después),
+// que es como se le quita la tendencia a una serie para ver la estación: si no,
+// en años de euro al alza ganaría siempre diciembre.
+const MES_TASA_MINIMO = 24;
+// Por debajo de medio punto entre el mejor y el peor, da igual el mes.
+const MES_TASA_IGUAL = 0.005;
+// Con cuatro o cinco datos por mes, entre el mejor y el peor de doce sale un 2 o
+// un 3 % solo por azar. Si la diferencia no pasa de 4,6 veces el error de cada
+// media (lo que separa al mejor del peor de doce al azar 19 de cada 20 veces),
+// es casualidad y lo digo.
+const MES_TASA_AZAR = 4.6;
+
+function mejorMesTasa(serie) {
+  if (!Array.isArray(serie)) return null;
+  const porMes = new Map();
+  for (const { fecha, valor } of serie) {
+    if (!esIso(fecha) || !(valor > 0)) continue;
+    const [a, m] = fecha.split("-").map(Number);
+    const clave = a * 12 + (m - 1);
+    const mes = porMes.get(clave) ?? { suma: 0, n: 0 };
+    mes.suma += valor;
+    mes.n += 1;
+    porMes.set(clave, mes);
+  }
+  const media = (clave) => (porMes.has(clave) ? porMes.get(clave).suma / porMes.get(clave).n : null);
+  const suma = Array(12).fill(0);
+  const veces = Array(12).fill(0);
+  const sueltos = Array.from({ length: 12 }, () => []);
+  const anios = new Set();
+  for (const clave of porMes.keys()) {
+    const alrededor = [];
+    for (let k = -6; k <= 6; k += 1) alrededor.push(media(clave + k));
+    if (alrededor.some((v) => v === null)) continue;
+    // Los dos de las puntas cuentan medio: así son doce meses justos, centrados.
+    const centrada = (alrededor[0] / 2 + alrededor.slice(1, 12).reduce((t, v) => t + v, 0) + alrededor[12] / 2) / 12;
+    suma[clave % 12] += media(clave) / centrada - 1;
+    sueltos[clave % 12].push(media(clave) / centrada - 1);
+    veces[clave % 12] += 1;
+    anios.add(Math.floor(clave / 12));
+  }
+  const cuantos = veces.reduce((t, n) => t + n, 0);
+  if (cuantos < MES_TASA_MINIMO || veces.some((n) => n === 0)) return null;
+  const meses = suma.map((s, mes) => ({ mes, media: s / veces[mes] }));
+  const mejor = meses.reduce((a, b) => (b.media > a.media ? b : a));
+  const peor = meses.reduce((a, b) => (b.media < a.media ? b : a));
+  const ventaja = mejor.media - peor.media;
+  const dispersion = sueltos.reduce((t, lista, mes) => t + lista.reduce((u, v) => u + (v - meses[mes].media) ** 2, 0), 0);
+  const error = Math.sqrt(dispersion / Math.max(cuantos - 12, 1)) / Math.sqrt(cuantos / 12);
+  const azar = ventaja < MES_TASA_AZAR * error;
+  return { mejor: mejor.mes, peor: peor.mes, ventaja, igual: ventaja < MES_TASA_IGUAL || azar, azar, anios: anios.size, meses };
+}
+
+// Enero es el 0, como getMonth().
+const nombreMesTasa = (mes) => fechas({ month: "long" }).format(new Date(2026, mes, 15));
+
+function textoMesTasa(r) {
+  const pct = porCiento(numeros({ maximumFractionDigits: 1 }).format(r.ventaja * 100));
+  if (r.igual && r.azar && r.ventaja >= MES_TASA_IGUAL) return tr("mesTasa.azar", { anios: r.anios, pct });
+  if (r.igual) return tr("mesTasa.igual", { anios: r.anios });
+  return tr("mesTasa.mejor", { mes: nombreMesTasa(r.mejor), peor: nombreMesTasa(r.peor), pct });
+}
+
 // Lunes es el 1, como getDay(). El 5 de enero de 2026 fue lunes.
 const nombreDiaSemana = (dia) => fechas({ weekday: "long" }).format(new Date(2026, 0, 4 + dia));
 

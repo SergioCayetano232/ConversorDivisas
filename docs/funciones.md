@@ -182,6 +182,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   día. Cada día se compara con la media de su semana, para que no gane el
   viernes solo porque la divisa vaya subiendo. Ya te digo que la diferencia es
   poca; con menos de dos meses de datos no lo enseña
+- Qué mes del año suele salir mejor, debajo del gráfico de 5 años: "En marzo suele darte un 1 % más que en abril", con una barrita por mes del color de su estación. Cada mes se compara con los doce que lo rodean, para que no gane diciembre solo porque la divisa vaya subiendo. Y si la diferencia es de las que salen por casualidad, que con cinco años es lo normal, lo dice: "Ningún mes sale mejor de verdad"
 - Avisos de tasa: pones a cuánto quieres que llegue ("avísame si el dólar pasa
   de 1,15") y te salta una notificación cuando pase, aunque tengas el popup
   cerrado. Hasta cuatro a la vez. También vale un porcentaje: con "2 %" te

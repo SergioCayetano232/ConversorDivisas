@@ -21870,6 +21870,25 @@ button.ventanillas__que:focus-visible {
   }
 }
 
+/* Los doce meses, más finos, con el color de su estación detrás. */
+.mes__barras {
+  gap: 1.5px;
+}
+
+.mes__barra {
+  width: 4px;
+  background: color-mix(in srgb, color-mix(in srgb, var(--viaje-azul) calc((1 - var(--calor, 0)) * 100%), var(--viaje-coral)) 45%, var(--hairline-strong));
+  animation-delay: calc(950ms + var(--i, 0) * 35ms);
+}
+
+.mes__barra::after {
+  font-size: 6px;
+}
+
+.trend__mes {
+  animation-delay: 950ms;
+}
+
 .semana__texto {
   min-width: 0;
   line-height: 1.35;

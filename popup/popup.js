@@ -547,6 +547,9 @@ const el = {
   semana: document.getElementById("trend-semana"),
   semanaBarras: document.getElementById("semana-barras"),
   semanaTexto: document.getElementById("semana-texto"),
+  mesTasa: document.getElementById("trend-mes"),
+  mesTasaBarras: document.getElementById("mes-tasa-barras"),
+  mesTasaTexto: document.getElementById("mes-tasa-texto"),
   decir: document.getElementById("decir"),
   oir: document.getElementById("oir"),
   ensenar: document.getElementById("ensenar"),
@@ -2252,6 +2255,7 @@ function hideTrend() {
   el.trendChange.classList.remove("is-up", "is-down");
   pintarMomento(null);
   pintarDiaSemana(null);
+  pintarMesTasa(null);
   parDeLaSerie = "";
   pintarCuadritos(null);
   pintarAbanico(null);
@@ -2518,6 +2522,7 @@ function renderTrend(puntos) {
   pintarVista();
   pintarMomento(values);
   pintarDiaSemana(puntos);
+  pintarMesTasa(puntos);
   parDeLaSerie = `${el.from.value}-${el.to.value}`;
   pintarCuadritos(puntos);
   pintarAbanico(puntos);
@@ -2819,6 +2824,32 @@ function pintarDiaSemana(puntos) {
   el.semanaTexto.textContent = textoDiaSemana(r);
   el.semana.title = tr("semana.titulo", { semanas: r.semanas });
   el.semana.dataset.igual = r.igual;
+}
+
+// Lo mismo con los meses, solo con los cinco años: con uno no hay con qué comparar.
+// Cada barra lleva el color de su estación, del azul de enero al ámbar de agosto.
+function pintarMesTasa(puntos) {
+  const r = puntos && dias === 1825 ? mejorMesTasa(puntos) : null;
+  el.mesTasa.hidden = !r;
+  if (!r) return;
+  const medias = r.meses.map((m) => m.media);
+  const max = Math.max(...medias);
+  const min = Math.min(...medias);
+  const inicial = (mes) => fechas({ month: "narrow" }).format(new Date(2026, mes, 15));
+  el.mesTasaBarras.replaceChildren(...r.meses.map(({ mes, media }) => {
+    const barra = document.createElement("span");
+    barra.className = "semana__barra mes__barra";
+    barra.style.setProperty("--alto", max === min ? 0.5 : 0.25 + (0.75 * (media - min)) / (max - min));
+    barra.style.setProperty("--i", mes);
+    // Lo lejos que está de enero, de 0 a 1 y vuelta: enero 0, julio 1.
+    barra.style.setProperty("--calor", (1 - Math.cos((mes * Math.PI) / 6)) / 2);
+    barra.dataset.dia = inicial(mes);
+    barra.title = nombreMesTasa(mes);
+    if (!r.igual && mes === r.mejor) barra.classList.add("is-mejor");
+    return barra;
+  }));
+  el.mesTasaTexto.textContent = textoMesTasa(r);
+  el.mesTasa.title = tr("mesTasa.titulo", { anios: r.anios });
 }
 
 // Solo con el periodo de un año: con menos son cuatro columnas y con cinco no caben.
