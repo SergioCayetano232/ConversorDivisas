@@ -41,6 +41,7 @@ module.exports = {
   BANO, leerBano, textoBano,
   TEMPLO, leerTemplo, textoTemplo,
   DEDOS, leerDedos, textoDedos,
+  NUMEROS_ALLI, CIFRAS_ALLI, leerNumerosAlli, textoNumerosAlli,
   huellaVuelo, textoHuella, tituloHuella, VUELO_MINIMO_KM, buscarCiudad, ciudadDeCasa, leerVuelo, datosVuelo, textoVuelo,
   METRO, leerMetro, textoMetro,
   TEMPORADA, leerTemporada, temporadaDelViaje, textoTemporada, nubeDelViaje,

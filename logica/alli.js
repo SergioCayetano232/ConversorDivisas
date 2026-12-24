@@ -1003,6 +1003,81 @@ function textoGracias(code) {
   return `${inicio} 👋 ${hola} · 🙏 ${gracias} · 🧾 ${cuenta}`;
 }
 
+// "cd números": del 1 al 10, el 100 y el 1.000 allí, escritos como suenan, para
+// entender el precio en el mercado o decirlo tú. Donde se escriben con otras
+// cifras (los precios de un puesto chino o tailandés), van también.
+const NUMEROS_ALLI = {
+  JPY: { dice: "ichi/ni/san/yon/go/roku/nana/hachi/kyū/jū/hyaku/sen/man", escribe: "一 二 三 四 五 六 七 八 九 十 百 千 万" },
+  CNY: { dice: "yī/èr/sān/sì/wǔ/liù/qī/bā/jiǔ/shí/bǎi/qiān/wàn", escribe: "一 二 三 四 五 六 七 八 九 十 百 千 万", nota: "liang" },
+  TWD: { dice: "yī/èr/sān/sì/wǔ/liù/qī/bā/jiǔ/shí/bǎi/qiān/wàn", escribe: "一 二 三 四 五 六 七 八 九 十 百 千 萬", nota: "liang" },
+  HKD: { dice: "yat/yi/saam/sei/ng/luk/chat/baat/gau/sap/baak/chin/maan", escribe: "一 二 三 四 五 六 七 八 九 十 百 千 萬" },
+  // Para el dinero, los de origen chino; para contar cosas tienen otros.
+  KRW: { dice: "il/i/sam/sa/o/yuk/chil/pal/gu/sip/baek/cheon/man", nota: "corea" },
+  THB: { dice: "nueng/song/sam/si/ha/hok/chet/paet/kao/sip/roi/phan", escribe: "๑ ๒ ๓ ๔ ๕ ๖ ๗ ๘ ๙ ๑๐" },
+  VND: { dice: "một/hai/ba/bốn/năm/sáu/bảy/tám/chín/mười/một trăm/một nghìn", nota: "miles" },
+  KHR: { dice: "muoy/pi/bei/buon/pram/pram-muoy/pram-pi/pram-bei/pram-buon/dap/muoy roy/muoy poan" },
+  IDR: { dice: "satu/dua/tiga/empat/lima/enam/tujuh/delapan/sembilan/sepuluh/seratus/seribu", nota: "ribu" },
+  MYR: { dice: "satu/dua/tiga/empat/lima/enam/tujuh/lapan/sembilan/sepuluh/seratus/seribu" },
+  PHP: { dice: "isa/dalawa/tatlo/apat/lima/anim/pito/walo/siyam/sampu/isang daan/isang libo" },
+  INR: { dice: "ek/do/teen/chaar/paanch/chhah/saat/aath/nau/das/sau/hazaar" },
+  NPR: { dice: "ek/dui/tin/char/panch/chha/saat/aath/nau/das/saya/hajar" },
+  LKR: { dice: "eka/deka/thuna/hathara/paha/haya/hatha/ata/navaya/dahaya/siyaya/dahasa" },
+  TRY: { dice: "bir/iki/üç/dört/beş/altı/yedi/sekiz/dokuz/on/yüz/bin" },
+  ILS: { dice: "ejad/shtáyim/shalosh/arbá/jamesh/shesh/sheva/shmoné/tesha/eser/meá/élef" },
+  AED: { dice: "wahid/ithnain/thalatha/arbaa/khamsa/sitta/saba/thamania/tisa/ashara/mia/alf", escribe: "١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ ١٠" },
+  QAR: { dice: "wahid/ithnain/thalatha/arbaa/khamsa/sitta/saba/thamania/tisa/ashara/mia/alf", escribe: "١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ ١٠" },
+  SAR: { dice: "wahid/ithnain/thalatha/arbaa/khamsa/sitta/saba/thamania/tisa/ashara/mia/alf", escribe: "١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ ١٠" },
+  JOD: { dice: "wahad/tnein/tlateh/arbaa/khamseh/sitteh/sabaa/tmanyeh/tisaa/ashrah/mieh/alf", escribe: "١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ ١٠" },
+  EGP: { dice: "wahid/itnein/talata/arbaa/khamsa/sitta/sabaa/tamanya/tisaa/ashara/miyya/alf", escribe: "١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ ١٠" },
+  // En el zoco el precio muchas veces va en rial, que no es una moneda que tengas.
+  MAD: { dice: "wahed/jouj/tlata/rebaa/khamsa/setta/sebaa/tmenya/tesaoud/achra/mya/alf", nota: "rial" },
+  TND: { dice: "wahed/zouz/thletha/arbaa/khamsa/setta/sabaa/thmenya/tesaa/achra/mia/alf" },
+  KES: { dice: "moja/mbili/tatu/nne/tano/sita/saba/nane/tisa/kumi/mia moja/elfu moja" },
+  BRL: { dice: "um/dois/três/quatro/cinco/seis/sete/oito/nove/dez/cem/mil" },
+  CHF: { dice: "eins/zwei/drei/vier/fünf/sechs/sieben/acht/neun/zehn/hundert/tausend" },
+  PLN: { dice: "jeden/dwa/trzy/cztery/pięć/sześć/siedem/osiem/dziewięć/dziesięć/sto/tysiąc" },
+  CZK: { dice: "jedna/dva/tři/čtyři/pět/šest/sedm/osm/devět/deset/sto/tisíc" },
+  HUF: { dice: "egy/kettő/három/négy/öt/hat/hét/nyolc/kilenc/tíz/száz/ezer" },
+  RON: { dice: "unu/doi/trei/patru/cinci/șase/șapte/opt/nouă/zece/o sută/o mie" },
+  SEK: { dice: "ett/två/tre/fyra/fem/sex/sju/åtta/nio/tio/hundra/tusen" },
+  NOK: { dice: "en/to/tre/fire/fem/seks/sju/åtte/ni/ti/hundre/tusen" },
+  DKK: { dice: "en/to/tre/fire/fem/seks/syv/otte/ni/ti/hundrede/tusind" },
+  ISK: { dice: "einn/tveir/þrír/fjórir/fimm/sex/sjö/átta/níu/tíu/hundrað/þúsund" },
+  RSD: { dice: "jedan/dva/tri/četiri/pet/šest/sedam/osam/devet/deset/sto/hiljadu" },
+  GEL: { dice: "erti/ori/sami/otkhi/khuti/ekvsi/shvidi/rva/tskhra/ati/asi/atasi" },
+};
+const CIFRAS_ALLI = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 100, 1000, 10000];
+
+const HAY_NUMEROS = /^\s*(?:n[uú]meros|contar|numbers|counting)(?:\s+([a-z]{3}))?\s*$/i;
+
+function leerNumerosAlli(texto) {
+  const m = String(texto ?? "").match(HAY_NUMEROS);
+  if (!m) return null;
+  const code = m[1]?.toUpperCase() ?? null;
+  if (code && !isValidCode(code)) return null;
+  return { code };
+}
+
+function textoNumerosAlli(code) {
+  const inicio = `${banderaDivisa(code)} 🔢`;
+  const datos = NUMEROS_ALLI[code];
+  if (!datos) {
+    // Donde se habla español o inglés, como en "cd gracias".
+    const lengua = FRASES[code];
+    if (typeof lengua === "string" || code === "USD" || code === "CAD") {
+      const cual = typeof lengua === "string" ? lengua : "en";
+      return `${inicio} ${tr(`numeros.${cual}`)}`;
+    }
+    return "";
+  }
+  const enteros = numeros({ maximumFractionDigits: 0 });
+  const lista = datos.dice.split("/").map((palabra, i) => `${enteros.format(CIFRAS_ALLI[i])} ${palabra}`);
+  const partes = [lista.join(" · ")];
+  if (datos.escribe) partes.push(tr("numeros.escribe", { cifras: datos.escribe }));
+  if (datos.nota) partes.push(tr(`numeros.nota.${datos.nota}`));
+  return `${inicio} ${partes.join(" · ")}`;
+}
+
 // "cd peaje": la viñeta que hay que llevar o el peaje que no ves, que con coche
 // de alquiler acaba en multa y recargo. Sin precios, que cambian cada enero.
 // Mirado en diciembre de 2026.
