@@ -1276,6 +1276,43 @@ function tocaFuegos(hoyIso, vista) {
   return hoyIso.endsWith("-12-31") || hoyIso.endsWith("-01-01");
 }
 
+// En Nochebuena y Navidad, además de la nieve, una guirnalda de bombillas que
+// cuelga de arriba un rato.
+function tocaGuirnalda(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  return hoyIso.endsWith("-12-24") || hoyIso.endsWith("-12-25");
+}
+
+// Los colores de los viajes, en el orden en que se encienden.
+const GUIRNALDA_TONOS = ["oro", "coral", "jade", "azul", "lila", "rosa"];
+
+// Varios festones de lado a lado, cada uno una curva que cae en medio. Las
+// bombillas cuelgan siguiendo el cable, giradas como él en ese punto.
+function guirnalda(ancho, { festones = 3, porFeston = 5, caida = 16 } = {}) {
+  const tramo = ancho / festones;
+  const trozos = [];
+  const bombillas = [];
+  for (let f = 0; f < festones; f += 1) {
+    const x0 = f * tramo;
+    // Una cuadrática con el control al doble de la caída baja justo eso en medio.
+    trozos.push(`M${x0.toFixed(1)} 0Q${(x0 + tramo / 2).toFixed(1)} ${2 * caida} ${(x0 + tramo).toFixed(1)} 0`);
+    for (let i = 0; i < porFeston; i += 1) {
+      const t = (i + 0.5) / porFeston;
+      const n = f * porFeston + i;
+      bombillas.push({
+        x: x0 + t * tramo,
+        y: 4 * caida * t * (1 - t),
+        giro: (Math.atan2(4 * caida * (1 - 2 * t), tramo) * 180) / Math.PI,
+        tono: GUIRNALDA_TONOS[n % GUIRNALDA_TONOS.length],
+        // Se encienden de izquierda a derecha, y luego cada una parpadea a su aire.
+        enciende: n * 70,
+        ritmo: 1.6 + ((n * 7) % 5) * 0.35,
+      });
+    }
+  }
+  return { camino: trozos.join(""), bombillas };
+}
+
 // El año que se celebra: en Nochevieja, el que entra.
 const anioQueEntra = (hoyIso) => Number(hoyIso.slice(0, 4)) + (hoyIso.endsWith("-12-31") ? 1 : 0);
 

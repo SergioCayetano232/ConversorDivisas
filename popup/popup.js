@@ -14896,6 +14896,8 @@ async function nevar() {
     const halloween = tocaHalloween(hoy(), vista);
     const escarcha = tocaEscarcha(hoy(), vista);
     const lluvia = tocaLluvia(hoy(), vista);
+    // La guirnalda va con la nieve, no en su lugar.
+    if (tocaGuirnalda(hoy(), vista)) colgarGuirnalda();
     if (!fuegos && !halloween && !petalos && !hojas && !luciernagas && !vilanos && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (fuegos) return lanzarFuegos();
@@ -15353,6 +15355,50 @@ function lanzarFugaz(f) {
 // cruzan aleteando. La luna, medio transparente: está encima de la cabecera. En oscuro van negros con el borde morado, que si no se perderían.
 const MURCIELAGOS = 8;
 const MURCIELAGOS_MS = 7000;
+
+// Cuelga de arriba, se enciende de izquierda a derecha, parpadea un rato y sube.
+// Es SVG y no canvas: las bombillas parpadean solas con CSS.
+const GUIRNALDA_MS = 11000;
+
+function colgarGuirnalda() {
+  const ns = "http://www.w3.org/2000/svg";
+  const ancho = innerWidth;
+  const { camino, bombillas } = guirnalda(ancho, { festones: ancho > 500 ? 4 : 3 });
+  const svg = document.createElementNS(ns, "svg");
+  svg.classList.add("guirnalda");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("viewBox", `0 -2 ${ancho} 34`);
+  svg.setAttribute("width", ancho);
+  svg.setAttribute("height", 36);
+  const cable = document.createElementNS(ns, "path");
+  cable.classList.add("guirnalda__cable");
+  cable.setAttribute("d", camino);
+  svg.append(cable);
+  for (const b of bombillas) {
+    const g = document.createElementNS(ns, "g");
+    g.setAttribute("transform", `translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) rotate(${(b.giro / 2).toFixed(1)})`);
+    const luz = document.createElementNS(ns, "g");
+    luz.classList.add("guirnalda__luz");
+    luz.style.setProperty("--tono", `var(--viaje-${b.tono})`);
+    luz.style.setProperty("--enciende", `${b.enciende}ms`);
+    luz.style.setProperty("--ritmo", `${b.ritmo}s`);
+    const casquillo = document.createElementNS(ns, "rect");
+    casquillo.classList.add("guirnalda__casquillo");
+    Object.entries({ x: -2, y: 0, width: 4, height: 3.5, rx: 0.8 }).forEach(([k, v]) => casquillo.setAttribute(k, v));
+    const bombilla = document.createElementNS(ns, "path");
+    bombilla.classList.add("guirnalda__bombilla");
+    // Una gota boca abajo, más gorda abajo, como las de toda la vida.
+    bombilla.setAttribute("d", "M-2 3.5C-2.2 6-4 8-4 10.5a4 4 0 0 0 8 0C4 8 2.2 6 2 3.5z");
+    luz.append(casquillo, bombilla);
+    g.append(luz);
+    svg.append(g);
+  }
+  document.body.append(svg);
+  setTimeout(() => {
+    svg.classList.add("is-sube");
+    svg.addEventListener("animationend", () => svg.remove(), { once: true });
+  }, GUIRNALDA_MS);
+}
 
 function soltarMurcielagos() {
   const ancho = innerWidth;
