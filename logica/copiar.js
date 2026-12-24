@@ -1199,6 +1199,42 @@ function crearVilanos(n, ancho, alto, azar = Math.random) {
   }));
 }
 
+// El Año Nuevo chino y los dos días de después, farolillos rojos en vez de la
+// escarcha. Las fechas son las de "cd festivos", que van con la luna.
+const FAROLILLOS_DIAS = 3;
+
+function tocaFarolillos(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  return FESTIVOS_LUNA.lunar.some((dia) => hoyIso >= dia && hoyIso < sumarDiasIso(dia, FAROLILLOS_DIAS));
+}
+
+// El animal del año que empieza. 2020 fue el de la rata, y van de doce en doce.
+const ANIMALES_CHINOS = ["rata", "buey", "tigre", "conejo", "dragon", "serpiente", "caballo", "cabra", "mono", "gallo", "perro", "cerdo"];
+const animalChino = (anio) => ANIMALES_CHINOS[(((anio - 2020) % 12) + 12) % 12];
+
+// "Del caballo", pero "de la cabra".
+const ANIMALES_FEMENINOS = new Set(["rata", "serpiente", "cabra"]);
+const saludoChino = (anio) => {
+  const animal = animalChino(anio);
+  return tr(ANIMALES_FEMENINOS.has(animal) ? "farolillos.feliza" : "farolillos.feliz", { animal: tr(`animal.${animal}`) });
+};
+
+// Cuelgan de arriba con cuerdas de largos distintos, repartidos a lo ancho, y
+// se balancean cada uno a su ritmo, los grandes más despacio, como un péndulo.
+function crearFarolillos(n, ancho, azar = Math.random) {
+  return Array.from({ length: n }, (_, i) => {
+    const tam = 16 + azar() * 10;
+    return {
+      x: ancho * ((i + 0.5 + (azar() - 0.5) * 0.5) / n),
+      cuerda: 14 + azar() * 60,
+      tam,
+      periodo: 2.2 + tam * 0.05 + azar() * 0.6,
+      amplitud: 4 + azar() * 6,
+      baja: i * 160 + azar() * 200,
+    };
+  });
+}
+
 // Mayo y junio no tenían nada: entre los pétalos y las luciérnagas, mariposas.
 function tocaMariposas(hoyIso, vista) {
   if (!esIso(hoyIso) || hoyIso === vista) return false;

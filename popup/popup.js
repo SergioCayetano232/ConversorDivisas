@@ -14894,18 +14894,21 @@ async function nevar() {
     const luciernagas = tocaLuciernagas(hoy(), vista);
     const vilanos = tocaVilanos(hoy(), vista);
     const mariposas = tocaMariposas(hoy(), vista);
+    const farolillos = tocaFarolillos(hoy(), vista);
     const halloween = tocaHalloween(hoy(), vista);
     const escarcha = tocaEscarcha(hoy(), vista);
     const lluvia = tocaLluvia(hoy(), vista);
     // La guirnalda va con la nieve, no en su lugar.
     if (tocaGuirnalda(hoy(), vista)) colgarGuirnalda();
-    if (!fuegos && !halloween && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (fuegos) return lanzarFuegos();
     if (halloween) return soltarMurcielagos();
     if (luciernagas) return soltarLuciernagas();
     if (vilanos) return soltarVilanos();
     if (mariposas) return soltarMariposas();
+    // Caen en plena escarcha: esos días, los farolillos en su lugar.
+    if (farolillos) return colgarFarolillos();
     if (escarcha) return helarEsquinas();
     if (lluvia) return llover();
   } catch (error) {
@@ -15243,6 +15246,40 @@ const VILANOS_MS = 9000;
 const VILANO_FRENO = 1.8;
 // Los pelillos se abren casi en redondo, no en media luna, que si no parecen sombrillas.
 const ABANICO_VILANO = Math.PI * 1.55;
+
+const FAROLILLOS = 6;
+const FAROLILLOS_MS = 12000;
+
+function colgarFarolillos() {
+  const caja = document.createElement("div");
+  caja.className = "farolillos";
+  caja.setAttribute("aria-hidden", "true");
+  for (const f of crearFarolillos(FAROLILLOS, innerWidth)) {
+    const farol = document.createElement("span");
+    farol.className = "farolillo";
+    farol.style.left = `${f.x.toFixed(1)}px`;
+    farol.style.setProperty("--cuerda", `${f.cuerda.toFixed(0)}px`);
+    farol.style.setProperty("--tam", `${f.tam.toFixed(1)}px`);
+    farol.style.setProperty("--periodo", `${f.periodo.toFixed(2)}s`);
+    farol.style.setProperty("--amplitud", `${f.amplitud.toFixed(1)}deg`);
+    farol.style.setProperty("--baja", `${f.baja.toFixed(0)}ms`);
+    const cuerpo = document.createElement("span");
+    cuerpo.className = "farolillo__cuerpo";
+    const borla = document.createElement("span");
+    borla.className = "farolillo__borla";
+    farol.append(cuerpo, borla);
+    caja.append(farol);
+  }
+  const saludo = document.createElement("span");
+  saludo.className = "farolillos__saludo";
+  saludo.textContent = saludoChino(Number(hoy().slice(0, 4)));
+  caja.append(saludo);
+  document.body.append(caja);
+  setTimeout(() => {
+    caja.classList.add("is-sube");
+    setTimeout(() => caja.remove(), 900);
+  }, FAROLILLOS_MS);
+}
 
 // [delanteras, traseras, la punta y las venas]. La de la col es blanca, y en
 // claro lleva un borde para que no se pierda en el crema.
