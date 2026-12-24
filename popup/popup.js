@@ -16443,6 +16443,7 @@ function hacerAtajo(accion) {
   else if (accion === "copiar") onCopiar();
   else if (accion === "copiarFrase") onCopiar(true);
   else if (accion === "copiarSimbolo") onCopiar(false, true);
+  else if (accion === "copiarLetra") copiarEnLetra();
   else if (accion === "copiarFraseSimbolo") onCopiar(true, true);
   else if (accion === "girarTasa") onDarLaVueltaATasa();
   else if (accion === "copiarTasa") copiarTasa();
@@ -16538,6 +16539,7 @@ function funcionPosible(accion) {
   if (accion === "frente") return compararViajes(todosLosViajes(viajes)).filter((f) => (f.peso ?? null) !== null).length > 1;
   if (accion === "cajon") return Boolean(cajonDeDivisas(viajes, null, miDivisa()));
   if (["copiarTasa", "chuleta", "imprimirChuleta", "copiarSimbolo", "copiar"].includes(accion)) return rate !== null;
+  if (accion === "copiarLetra") return rate !== null && Boolean(letraAhora());
   return true;
 }
 
@@ -18043,6 +18045,20 @@ async function onCopiar(entera = false, conSimbolo = false) {
   if (bien && (frase || simbolo)) soltarFrase(frase || simbolo);
 }
 
+const letraAhora = () => cantidadEnLetra(leerImporte(el.result.value), el.to.value);
+
+// En letra, como en un cheque. Solo desde Ctrl+K: las letras de los atajos
+// están todas cogidas.
+async function copiarEnLetra() {
+  const texto = letraAhora();
+  if (!texto) return;
+  tocado = true;
+  apuntarAhora();
+  const bien = await copiar(texto);
+  avisar(tr(bien ? "copiado" : "copiar.fallo"), bien);
+  if (bien) soltarFrase(texto, true);
+}
+
 // Un clic es para escribir en él; con doble clic lo copias sin ir al botón. El
 // doble clic también selecciona una palabra, y la cifra la quiero entera.
 async function onCopiarCifra(event) {
@@ -18053,14 +18069,15 @@ async function onCopiarCifra(event) {
 }
 
 // La frase sube desde el botón para que veas qué se ha llevado el portapapeles.
-function soltarFrase(frase) {
+function soltarFrase(frase, enLetra = false) {
   el.copiar.parentElement.querySelector(".copiar__frase")?.remove();
   const globo = document.createElement("span");
-  globo.className = "copiar__frase";
+  globo.className = enLetra ? "copiar__frase copiar__frase--letra" : "copiar__frase";
   globo.setAttribute("aria-hidden", "true");
   globo.textContent = frase;
   el.copiar.parentElement.appendChild(globo);
-  globo.addEventListener("animationend", () => globo.remove());
+  // En letra lleva dos animaciones: la que manda es la del globo, no la de escribir.
+  globo.addEventListener("animationend", (event) => event.animationName === "globo-frase" && globo.remove());
 }
 
 // Con Shift o Alt pulsado el botón ya dice lo que va a copiar, antes de hacer clic.

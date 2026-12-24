@@ -1628,6 +1628,7 @@ const FUNCIONES = [
   { accion: "intercambiar", claves: "invertir girar par swap reverse" },
   { accion: "copiar", claves: "resultado copy result" },
   { accion: "copiarSimbolo", claves: "simbolo $ € copy symbol" },
+  { accion: "copiarLetra", claves: "letra palabras escrito cheque transferencia contrato factura words written check cheque transfer contract invoice" },
   { accion: "copiarTasa", claves: "tasa cambio copy rate" },
   { accion: "girarTasa", claves: "tasa al reves inversa rate inverse" },
   { accion: "cantidadUno", claves: "uno 1 tasa rate one" },

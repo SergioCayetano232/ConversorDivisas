@@ -199,6 +199,128 @@ function fraseConSimbolo({ cantidad, from, valor, to }) {
   return `${textoConSimbolo(cantidad, from)} = ${textoConSimbolo(valor, to)}`;
 }
 
+// La cantidad en letra, para una transferencia, un contrato o un cheque: "mil
+// doscientos cincuenta euros con cincuenta céntimos". Hasta 999.999 millones.
+const UNIDADES_ES = ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once", "doce", "trece", "catorce", "quince", "dieciséis", "diecisiete", "dieciocho", "diecinueve", "veinte", "veintiuno", "veintidós", "veintitrés", "veinticuatro", "veinticinco", "veintiséis", "veintisiete", "veintiocho", "veintinueve"];
+const DECENAS_ES = ["", "", "", "treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa"];
+const CENTENAS_ES = ["", "ciento", "doscientos", "trescientos", "cuatrocientos", "quinientos", "seiscientos", "setecientos", "ochocientos", "novecientos"];
+const UNIDADES_EN = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+const DECENAS_EN = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+
+// Delante del nombre el "uno" se corta, y con libras o coronas va en femenino:
+// "veintiún euros", "veintiuna libras", "un millón".
+function cortarUno(texto, femenino = false) {
+  return texto.replace(/(veinti)?uno$/, (_, veinti) => (veinti ? (femenino ? "veintiuna" : "veintiún") : femenino ? "una" : "un"));
+}
+
+function menorDeMilEs(n, femenino) {
+  if (n === 100) return "cien";
+  const c = Math.floor(n / 100);
+  const r = n % 100;
+  const partes = [];
+  if (c) partes.push(femenino && c > 1 ? CENTENAS_ES[c].replace(/os$/, "as") : CENTENAS_ES[c]);
+  if (r) partes.push(r < 30 ? UNIDADES_ES[r] : `${DECENAS_ES[Math.floor(r / 10)]}${r % 10 ? ` y ${UNIDADES_ES[r % 10]}` : ""}`);
+  return partes.join(" ");
+}
+
+function menorDeUnMillonEs(n, femenino) {
+  const miles = Math.floor(n / 1000);
+  const r = n % 1000;
+  const partes = [];
+  if (miles === 1) partes.push("mil");
+  else if (miles) partes.push(`${cortarUno(menorDeMilEs(miles, femenino), femenino)} mil`);
+  if (r) partes.push(menorDeMilEs(r, femenino));
+  return partes.join(" ");
+}
+
+function enteroEnLetraEs(n, femenino = false) {
+  if (n === 0) return "cero";
+  const millones = Math.floor(n / 1e6);
+  const r = n % 1e6;
+  const partes = [];
+  if (millones === 1) partes.push("un millón");
+  else if (millones) partes.push(`${cortarUno(menorDeUnMillonEs(millones, false))} millones`);
+  if (r) partes.push(menorDeUnMillonEs(r, femenino));
+  return partes.join(" ");
+}
+
+function menorDeMilEn(n) {
+  const c = Math.floor(n / 100);
+  const r = n % 100;
+  const partes = [];
+  if (c) partes.push(`${UNIDADES_EN[c]} hundred`);
+  if (r) partes.push(r < 20 ? UNIDADES_EN[r] : `${DECENAS_EN[Math.floor(r / 10)]}${r % 10 ? `-${UNIDADES_EN[r % 10]}` : ""}`);
+  return partes.join(" ");
+}
+
+function enteroEnLetraEn(n) {
+  if (n === 0) return "zero";
+  const partes = [];
+  for (const [tamano, nombre] of [[1e9, "billion"], [1e6, "million"], [1e3, "thousand"], [1, ""]]) {
+    const trozo = Math.floor(n / tamano) % 1000;
+    if (trozo) partes.push(`${menorDeMilEn(trozo)}${nombre ? ` ${nombre}` : ""}`);
+  }
+  return partes.join(" ");
+}
+
+// [singular, plural, femenino, céntimo, céntimos]. Las que no están salen con
+// su código y los céntimos en fracción, como en los cheques: "con 50/100 MAD".
+const DOLAR_ES = (de) => [`dólar${de ? ` ${de[0]}` : ""}`, `dólares${de ? ` ${de[1]}` : ""}`, false, "centavo", "centavos"];
+const PESO_ES = (de) => [`peso ${de}`, `pesos ${de}s`, false, "centavo", "centavos"];
+const CORONA_ES = (de) => [`corona ${de}`, `coronas ${de}s`, true, "céntimo", "céntimos"];
+const EN_LETRA_ES = {
+  EUR: ["euro", "euros", false, "céntimo", "céntimos"], USD: DOLAR_ES(null),
+  CAD: DOLAR_ES(["canadiense", "canadienses"]), AUD: DOLAR_ES(["australiano", "australianos"]),
+  NZD: DOLAR_ES(["neozelandés", "neozelandeses"]), HKD: DOLAR_ES(["de Hong Kong", "de Hong Kong"]),
+  SGD: DOLAR_ES(["de Singapur", "de Singapur"]), TWD: DOLAR_ES(["taiwanés", "taiwaneses"]),
+  GBP: ["libra", "libras", true, "penique", "peniques"], JPY: ["yen", "yenes", false],
+  CHF: ["franco suizo", "francos suizos", false, "céntimo", "céntimos"], CNY: ["yuan", "yuanes", false, "fen", "fen"],
+  MXN: PESO_ES("mexicano"), ARS: PESO_ES("argentino"), CLP: PESO_ES("chileno"), COP: PESO_ES("colombiano"),
+  UYU: PESO_ES("uruguayo"), DOP: PESO_ES("dominicano"), PHP: PESO_ES("filipino"),
+  BRL: ["real", "reales", false, "centavo", "centavos"], TRY: ["lira turca", "liras turcas", true, "kuruş", "kuruş"],
+  SEK: CORONA_ES("sueca"), NOK: CORONA_ES("noruega"), DKK: CORONA_ES("danesa"), CZK: CORONA_ES("checa"), ISK: CORONA_ES("islandesa"),
+  INR: ["rupia india", "rupias indias", true, "paisa", "paisas"], PLN: ["esloti", "eslotis", false, "grosz", "groszy"],
+};
+const DOLAR_EN = (de) => [`${de ? `${de} ` : ""}dollar`, `${de ? `${de} ` : ""}dollars`, "cent", "cents"];
+const EN_LETRA_EN = {
+  EUR: ["euro", "euros", "cent", "cents"], USD: DOLAR_EN(null), CAD: DOLAR_EN("Canadian"), AUD: DOLAR_EN("Australian"),
+  NZD: DOLAR_EN("New Zealand"), HKD: DOLAR_EN("Hong Kong"), SGD: DOLAR_EN("Singapore"), TWD: DOLAR_EN("New Taiwan"),
+  GBP: ["pound", "pounds", "penny", "pence"], JPY: ["yen", "yen"], CHF: ["Swiss franc", "Swiss francs", "centime", "centimes"],
+  CNY: ["yuan", "yuan", "fen", "fen"], MXN: ["Mexican peso", "Mexican pesos", "centavo", "centavos"],
+  ARS: ["Argentine peso", "Argentine pesos", "centavo", "centavos"], CLP: ["Chilean peso", "Chilean pesos"],
+  COP: ["Colombian peso", "Colombian pesos", "centavo", "centavos"], BRL: ["real", "reais", "centavo", "centavos"],
+  TRY: ["Turkish lira", "Turkish liras", "kuruş", "kuruş"], SEK: ["Swedish krona", "Swedish kronor", "öre", "öre"],
+  NOK: ["Norwegian krone", "Norwegian kroner", "øre", "øre"], DKK: ["Danish krone", "Danish kroner", "øre", "øre"],
+  INR: ["Indian rupee", "Indian rupees", "paisa", "paise"], PLN: ["zloty", "zlotys", "grosz", "groszy"],
+};
+const EN_LETRA_MAX = 1e12;
+
+function cantidadEnLetra(valor, code, idioma = idiomaActual()) {
+  if (!Number.isFinite(valor) || valor < 0 || valor >= EN_LETRA_MAX || !isValidCode(code)) return "";
+  const decimales = new Intl.NumberFormat("en", { style: "currency", currency: code }).resolvedOptions().maximumFractionDigits;
+  const base = 10 ** decimales;
+  const total = Math.round(valor * base);
+  const entero = Math.floor(total / base);
+  const centimos = total % base;
+  const nombres = idioma === "en" ? EN_LETRA_EN[code] : EN_LETRA_ES[code];
+  if (idioma === "en") {
+    const palabras = enteroEnLetraEn(entero);
+    if (!nombres) return `${palabras} ${code}${centimos ? ` and ${centimos}/${base}` : ""}`;
+    const [uno, varios, cent, cents] = nombres;
+    const texto = `${palabras} ${entero === 1 ? uno : varios}`;
+    return centimos && cent ? `${texto} and ${enteroEnLetraEn(centimos)} ${centimos === 1 ? cent : cents}` : texto;
+  }
+  const [uno, varios, femenino, cent, cents] = nombres ?? [code, code, false];
+  // "Un millón de euros", con el "de", solo si son millones justos.
+  const de = entero >= 1e6 && entero % 1e6 === 0 ? " de" : "";
+  // "Cincuenta céntimos", mejor que "cero euros con cincuenta céntimos".
+  if (!entero && centimos && cent) return `${cortarUno(enteroEnLetraEs(centimos))} ${centimos === 1 ? cent : cents}`;
+  const texto = `${cortarUno(enteroEnLetraEs(entero, femenino), femenino)}${de} ${entero === 1 ? uno : varios}`;
+  if (!centimos) return texto;
+  if (!nombres) return `${texto} con ${centimos}/${base}`;
+  return cent ? `${texto} con ${cortarUno(enteroEnLetraEs(centimos))} ${centimos === 1 ? cent : cents}` : texto;
+}
+
 // Lo mismo que el botón de copiar, pero con una fila del reloj: Shift la frase,
 // Alt el símbolo y los dos juntos la frase con símbolos.
 function conversionParaCopiar({ cantidad, from, resultado, to }, { entera = false, conSimbolo = false } = {}) {

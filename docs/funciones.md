@@ -48,6 +48,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   se copia con doble clic en la cifra. Con Alt, con su símbolo: "42,79 $" o,
   en inglés, "$42.79". Si el símbolo lo comparten varias divisas, va el que no
   deja dudas (MX$, CA$, CN¥)
+- La cantidad en letra, para una transferencia, un contrato o un cheque: con `Ctrl+K` "letra" (o "cheque", "transferencia") copia el resultado escrito, "mil trescientos treinta y cinco dólares con veintiocho centavos", con sus femeninos ("veintiuna libras") y en inglés si lo tienes en inglés. Las divisas sin nombre van con su código y los céntimos en fracción ("… noventa y nueve MAD con 99/100"). Sale escrito a mano debajo de **Copiar**
 - Pulsando la tasa de arriba la ves al revés (`1 JPY = 0,005650 EUR`), que en
   la tienda muchas veces se piensa así. Se queda como la dejes. Debajo, cuánto ha
   subido o bajado desde el día anterior, en verde o en rojo. Si llevabas días

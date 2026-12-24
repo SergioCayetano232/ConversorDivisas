@@ -3780,6 +3780,41 @@ body::after {
   }
 }
 
+/* En letra: una línea de cheque. Se escribe de izquierda a derecha con letra a
+   mano sobre una raya de puntos, y dura más, que hay que leerlo. */
+.copiar__frase--letra {
+  width: max-content;
+  max-width: 230px;
+  padding: 6px 12px 8px;
+  white-space: normal;
+  text-align: left;
+  border-radius: var(--r-sm);
+  font-family: "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--mist);
+  font-variant-numeric: normal;
+  background-image: radial-gradient(circle, var(--brass-dim) 0.7px, transparent 0.8px);
+  background-size: 5px 1.45em;
+  background-position: 0 calc(1.45em - 3px);
+  animation: globo-frase 4200ms var(--ease-out) forwards, letra-escribe 900ms steps(28, end) both;
+}
+
+@keyframes letra-escribe {
+  from {
+    clip-path: inset(0 100% 0 0 round 10px);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .copiar__frase--letra {
+    animation: globo-frase 4200ms linear forwards;
+  }
+}
+
 .result__acciones {
   position: relative;
   display: flex;
