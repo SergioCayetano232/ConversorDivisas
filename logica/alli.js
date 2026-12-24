@@ -83,6 +83,53 @@ function textoDividir({ cuenta, personas }, code, tuya = null, tasa = null) {
   return `${banderaDivisa(code)} 🧾 ${partes.join(" · ")}`;
 }
 
+// "cd noche 840 usd 4 3": el piso o el hotel, por persona y noche, que es como
+// se comparan. Lo primero el importe, luego las noches y luego cuántos sois; con
+// las palabras puestas da igual el orden de esas dos.
+const HAY_NOCHE = /^\s*(?:noches?|alojamiento|alquiler|airbnb|nights?|rental|stay)\s+(\d+(?:[.,]\d+)*)(?:\s*([a-z]{3}))?((?:\s+(?:entre|between|for|para)?\s*\d{1,3}\s*(?:noches?|nights?|n|personas?|people|pax|adultos?|adults?|p)?){0,2})\s*$/i;
+const NOCHE_BARRA_MAX = 90;
+
+function leerNoche(texto) {
+  const m = String(texto ?? "").match(HAY_NOCHE);
+  if (!m) return null;
+  const code = m[2]?.toUpperCase() ?? null;
+  if (code && !isValidCode(code)) return null;
+  const total = leerNumero(m[1]);
+  if (!(total > 0)) return null;
+  let noches = null;
+  let personas = null;
+  const sueltos = [];
+  for (const [, entre, n, palabra = ""] of m[3].matchAll(/(entre|between|for|para)?\s*(\d{1,3})\s*([a-z]+)?/gi)) {
+    const valor = Number(n);
+    if (/^(noches?|nights?|n)$/i.test(palabra)) noches = valor;
+    else if (entre || palabra) personas = valor;
+    else sueltos.push(valor);
+  }
+  for (const valor of sueltos) {
+    if (noches === null) noches = valor;
+    else if (personas === null) personas = valor;
+  }
+  if (noches !== null && !(noches >= 1 && noches <= NOCHE_BARRA_MAX)) return null;
+  if (personas !== null && !(personas >= 1 && personas <= PERSONAS_MAX)) return null;
+  return { code, total, noches, personas };
+}
+
+function textoNoche({ total, noches, personas }, code, tuya = null, tasa = null) {
+  const dinero = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const enLaTuya = (n) => (tuya && tuya !== code && tasa > 0 ? ` ≈ ${dinero.format(n * tasa)} ${tuya}` : "");
+  const inicio = `${banderaDivisa(code)} 🏠 ${dinero.format(total)} ${code}`;
+  if (!noches) return `${inicio} · ${tr("noche.cuantas", { max: NOCHE_BARRA_MAX })}`;
+  const laNoche = total / noches;
+  if (!personas || personas === 1) {
+    return `${inicio} · ${tr("noche.sola", { n: noches, noche: `${dinero.format(laNoche)} ${code}${enLaTuya(laNoche)}` })}`;
+  }
+  const cada = laNoche / personas;
+  return `${inicio} · ${tr("noche.entre", {
+    n: noches, p: personas, cada: `${dinero.format(cada)} ${code}${enLaTuya(cada)}`,
+    noche: dinero.format(laNoche), estancia: dinero.format(total / personas),
+  })}`;
+}
+
 // "cd planta", "cd planta 3 usd" o "cd floor b1": cómo cuentan las plantas allí.
 // base 1: la de la calle ya es la 1 (EE. UU., Japón, Chile…), así que su 3 es
 // tu 2ª. base 0: como aquí, la baja y luego la 1. Lo que dice el ascensor de
