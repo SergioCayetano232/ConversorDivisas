@@ -14901,6 +14901,7 @@ async function nevar() {
     const lluvia = tocaLluvia(hoy(), vista);
     // La guirnalda va con la nieve, no en su lugar.
     if (tocaGuirnalda(hoy(), vista)) colgarGuirnalda();
+    if (tocaReyes(hoy(), vista)) cruzarReyes();
     if (!fuegos && !halloween && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (fuegos) return lanzarFuegos();
@@ -15248,6 +15249,138 @@ const VILANOS_MS = 9000;
 const VILANO_FRENO = 1.8;
 // Los pelillos se abren casi en redondo, no en media luna, que si no parecen sombrillas.
 const ABANICO_VILANO = Math.PI * 1.55;
+
+// El manto de cada rey: el oro, el granate y el verde.
+const MANTOS_REYES = ["#D4A23C", "#B3243F", "#2F8A72"];
+const CARAVANA_SEGUNDOS = 11;
+
+function cruzarReyes() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const { tema } = document.documentElement.dataset;
+  const oscuro = tema === "oscuro" || (tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  // Sombras chinescas en claro; en oscuro, color arena para que se vean.
+  const silueta = oscuro ? "#D9C29A" : "#3A2E22";
+  const suelo = alto - 6;
+  // La estrella, de oro fuerte en claro, que el amarillo se pierde en el crema.
+  const luz = oscuro ? "255, 214, 120" : "214, 150, 30";
+  const v = (ancho + 80 + 2 * CARAVANA_SEPARA) / CARAVANA_SEGUNDOS;
+  const dura = duraCaravana(ancho, v) * 1000;
+  const pata = (x, y, giro) => {
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.sin(giro) * 18, y + Math.cos(giro) * 18);
+    ctx.stroke();
+  };
+  const camello = (p, manto) => {
+    const { x } = p;
+    const y = suelo - p.bote;
+    ctx.strokeStyle = silueta;
+    ctx.fillStyle = silueta;
+    ctx.lineCap = "round";
+    // Primero las del otro lado, un poco más apagadas, que quedan detrás.
+    ctx.globalAlpha *= 0.7;
+    ctx.lineWidth = 2.2;
+    pata(x - 9, y - 19, p.lejos);
+    pata(x + 11, y - 19, p.lejos);
+    ctx.globalAlpha /= 0.7;
+    ctx.lineWidth = 2.6;
+    pata(x - 11, y - 19, p.cerca);
+    pata(x + 9, y - 19, p.cerca);
+    ctx.beginPath();
+    ctx.ellipse(x, y - 23, 15, 6.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // La joroba.
+    ctx.beginPath();
+    ctx.ellipse(x - 2, y - 27, 8.5, 7.5, 0, Math.PI, Math.PI * 2);
+    ctx.fill();
+    // El cuello hacia delante y arriba, y la cabeza un poco gacha.
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(x + 11, y - 25);
+    ctx.quadraticCurveTo(x + 17, y - 27, x + 20, y - 37);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(x + 24, y - 37.5, 5, 2.6, 0.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(x - 15, y - 23);
+    ctx.quadraticCurveTo(x - 19, y - 19, x - 18, y - 14);
+    ctx.stroke();
+    // El rey en lo alto: el manto, la cabeza y la corona.
+    ctx.fillStyle = manto;
+    ctx.beginPath();
+    ctx.moveTo(x - 9, y - 32);
+    ctx.lineTo(x + 3, y - 32);
+    ctx.lineTo(x - 2.5, y - 46);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = silueta;
+    ctx.beginPath();
+    ctx.arc(x - 2.5, y - 48, 2.7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#E8B75C";
+    ctx.beginPath();
+    ctx.moveTo(x - 5.2, y - 50);
+    ctx.lineTo(x - 5.2, y - 54);
+    ctx.lineTo(x - 3.8, y - 52);
+    ctx.lineTo(x - 2.5, y - 55);
+    ctx.lineTo(x - 1.2, y - 52);
+    ctx.lineTo(x + 0.2, y - 54);
+    ctx.lineTo(x + 0.2, y - 50);
+    ctx.closePath();
+    ctx.fill();
+  };
+  const estrella = (x, y, r, brillo) => {
+    // La cola, hacia atrás, como la de los belenes.
+    const cola = ctx.createLinearGradient(x, y, x - 90, y + 18);
+    cola.addColorStop(0, `rgba(${luz}, ${0.75 * brillo})`);
+    cola.addColorStop(1, `rgba(${luz}, 0)`);
+    ctx.strokeStyle = cola;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x - 45, y + 2, x - 90, y + 18);
+    ctx.stroke();
+    ctx.save();
+    ctx.shadowColor = `rgba(${luz}, 0.9)`;
+    ctx.shadowBlur = 12 * brillo;
+    ctx.fillStyle = oscuro ? "#FFD97A" : "#D99A1E";
+    ctx.beginPath();
+    for (let i = 0; i < 10; i += 1) {
+      const a = (i * Math.PI) / 5 - Math.PI / 2;
+      const d = i % 2 ? r * 0.42 : r;
+      ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  };
+  const empieza = performance.now();
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const s = t / 1000;
+    ctx.clearRect(0, 0, ancho, alto);
+    ctx.globalAlpha = Math.max(0, Math.min(1, t / 600, (dura - t) / 600));
+    const delante = pasoCamello(s, 0, v);
+    estrella(delante.x + 70, suelo - 92 + Math.sin(s * 1.3) * 3, 6.5, 0.75 + 0.25 * Math.sin(s * 5));
+    // Del último al primero, que el de delante quede por encima.
+    for (let i = MANTOS_REYES.length - 1; i >= 0; i -= 1) camello(pasoCamello(s, i, v), MANTOS_REYES[i]);
+    if (t < dura && !document.hidden) requestAnimationFrame(paso);
+    else lienzo.remove();
+  };
+  requestAnimationFrame(paso);
+}
 
 // [claro, oscuro] de cada uno: rojo, rosa, coral y uno granate.
 const CORAZON_COLORES = [

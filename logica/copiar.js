@@ -1199,6 +1199,36 @@ function crearVilanos(n, ancho, alto, azar = Math.random) {
   }));
 }
 
+// La víspera y el día de Reyes, la caravana: tres camellos con sus reyes que
+// cruzan por abajo detrás de la estrella. Va encima de la nieve, como la guirnalda.
+function tocaReyes(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  return hoyIso.endsWith("-01-05") || hoyIso.endsWith("-01-06");
+}
+
+const CARAVANA_SEPARA = 64;
+const CARAVANA_PASOS = 1.1;
+
+// Dónde va el camello "i" (0 el primero) a los s segundos, cuánto sube el
+// lomo y el giro de cada pata. Los camellos andan "de lado": las dos patas de
+// un costado van a la vez, así que la de delante y la de detrás que se ven se
+// mueven juntas, y las del otro lado al revés.
+function pasoCamello(s, i, v) {
+  const fase = 2 * Math.PI * CARAVANA_PASOS * s + i * 0.9;
+  const vaiven = Math.sin(fase) * 0.38;
+  return {
+    x: -40 - i * CARAVANA_SEPARA + v * s,
+    bote: Math.abs(Math.sin(fase)) * 2.2,
+    cerca: vaiven,
+    lejos: -vaiven,
+  };
+}
+
+// Lo que tarda en salir el último por la derecha.
+function duraCaravana(ancho, v, n = 3) {
+  return (ancho + 80 + (n - 1) * CARAVANA_SEPARA) / v;
+}
+
 // San Valentín: corazones en vez de la escarcha, que ese día cae en pleno invierno.
 function tocaCorazones(hoyIso, vista) {
   if (!esIso(hoyIso) || hoyIso === vista) return false;
