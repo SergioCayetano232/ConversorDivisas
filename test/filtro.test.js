@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { filtrarDivisas, filtrarOpciones, normalizar, CURRENCIES, DIVISAS_BCE, nombreDe } = require("../logica.js");
+const { filtrarDivisas, filtrarOpciones, normalizar, CURRENCIES, DIVISAS_BCE, nombreDe, paisQueCoincide, divisaDePais, leerOmnibox } = require("../logica.js");
 
 const codigos = (q) => filtrarDivisas(q).map((c) => c.code);
 
@@ -87,4 +87,45 @@ test("primero lo que empieza por lo escrito, luego lo que lo lleva dentro", () =
   assert.deepEqual(valores(filtrarOpciones(viajes, "ISLÁ")), ["c"], "sin tildes ni mayúsculas");
   assert.equal(filtrarOpciones(viajes, "  "), viajes);
   assert.deepEqual(filtrarOpciones(viajes, "zzz"), []);
+});
+
+test("busca por el país, aunque no salga en el nombre de la divisa", () => {
+  assert.deepEqual(codigos("marruecos"), ["MAD"]);
+  assert.deepEqual(codigos("suiza"), ["CHF"]);
+  assert.deepEqual(codigos("españa"), ["EUR"]);
+  assert.deepEqual(codigos("switzerland"), ["CHF"]);
+});
+
+test("el país va detrás del código y del nombre", () => {
+  // "mar" no es ningún código ni ningún nombre; Marruecos y San Marino, sí.
+  assert.deepEqual(codigos("mar"), ["MAD", "EUR"]);
+  assert.equal(codigos("es")[0], "USD");
+});
+
+test("los motes que no da Intl", () => {
+  assert.deepEqual(codigos("eeuu"), ["USD"]);
+  assert.deepEqual(codigos("holanda"), ["EUR"]);
+  assert.equal(paisQueCoincide("USD", "eeuu"), "Estados Unidos");
+});
+
+test("por cualquier palabra del país, y con el nombre para enseñarlo", () => {
+  assert.equal(paisQueCoincide("USD", "unidos"), "Estados Unidos");
+  assert.equal(paisQueCoincide("EUR", "portu"), "Portugal");
+  assert.equal(paisQueCoincide("HKD", "hong"), "Hong Kong");
+  assert.equal(paisQueCoincide("JPY", "suiza"), null);
+  assert.equal(paisQueCoincide("EUR", "e"), null);
+});
+
+test("en los desplegables pequeños también", () => {
+  const opciones = CURRENCIES.map((c) => ({ valor: c.code, texto: c.code }));
+  assert.deepEqual(filtrarOpciones(opciones, "marruecos").map((o) => o.valor), ["MAD"]);
+});
+
+test("en la barra, el país de destino entero", () => {
+  const par = { from: "EUR", to: "USD" };
+  assert.deepEqual(leerOmnibox("20 eur a marruecos", par), { cantidad: 20, from: "EUR", to: "MAD" });
+  assert.deepEqual(leerOmnibox("20 eur a estados unidos", par), { cantidad: 20, from: "EUR", to: "USD" });
+  assert.deepEqual(leerOmnibox("50 eur to switzerland", par), { cantidad: 50, from: "EUR", to: "CHF" });
+  assert.equal(divisaDePais("EE.UU."), "USD");
+  assert.equal(divisaDePais("mar"), null);
 });

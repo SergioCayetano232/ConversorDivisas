@@ -41,7 +41,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   (Marruecos, Tailandia, Vietnam, México…), con la frase para pedirlo por ese
   precio en su idioma ("฿300 ได้ไหม", "¿Me lo deja en $200?"); donde no la sé
   decir bien, en inglés. Se cierra tocando o con cualquier tecla
-- Buscas la divisa escribiendo: pones "mex" y sale el peso mexicano
+- Buscas la divisa escribiendo: pones "mex" y sale el peso mexicano. También por el país, aunque no salga en el nombre: "suiza" trae el franco y "marruecos" el dírham, con el país colgado al final de la fila. Vale en los desplegables pequeños y en la barra, con el país entero: `cd 20 eur a marruecos`
 - Un botón para dar la vuelta al par sin tocar los dos desplegables
 - Un botón para copiar el resultado. Con Shift (clic o `Shift+C`) copia la
   frase entera, "38,90 EUR = 42,79 USD", para mandársela a alguien. También

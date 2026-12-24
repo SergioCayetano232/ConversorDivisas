@@ -526,14 +526,17 @@ function filtrarDivisas(consulta) {
   // el peso uruguayo porque su nombre lleva una u.
   const porCodigo = [];
   const porNombre = [];
+  const porPais = [];
 
   for (const divisa of CURRENCIES) {
     // Busco en los dos idiomas: "dollar" y "dólar" encuentran lo mismo.
     if (normalizar(divisa.code).startsWith(q)) porCodigo.push(divisa);
     else if ([divisa.name, divisa.en].some((n) => normalizar(n).includes(q))) porNombre.push(divisa);
+    else if (paisQueCoincide(divisa.code, q)) porPais.push(divisa);
   }
 
-  return [...porCodigo, ...porNombre];
+  // Por el país, al final: "suiza" no lleva nada de "franco suizo".
+  return [...porCodigo, ...porNombre, ...porPais];
 }
 
 // Los desplegables pequeños (comparar con, la divisa del tramo, mover a otro
@@ -545,13 +548,15 @@ function filtrarOpciones(opciones, consulta) {
   if (!q) return opciones;
   const empiezan = [];
   const llevan = [];
+  const porPais = [];
   for (const opcion of opciones) {
     const divisa = CURRENCIES.find((c) => c.code === opcion.valor);
     const textos = [opcion.valor, opcion.texto, divisa?.name, divisa?.en].filter(Boolean).map((t) => normalizar(String(t)));
     if (textos.some((t) => t.split(/[\s·,()-]+/).some((p) => p.startsWith(q)))) empiezan.push(opcion);
     else if (textos.some((t) => t.includes(q))) llevan.push(opcion);
+    else if (divisa && paisQueCoincide(divisa.code, q)) porPais.push(opcion);
   }
-  return [...empiezan, ...llevan];
+  return [...empiezan, ...llevan, ...porPais];
 }
 
 // Dejo un margen a los lados y arriba: el trazo se pinta centrado sobre la

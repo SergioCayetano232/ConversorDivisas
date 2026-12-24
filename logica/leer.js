@@ -284,6 +284,10 @@ function leerOmnibox(texto, par, casa = null) {
   // "3,50 usd/gal": la unidad, fuera antes de trocear, que "usd/gal" no es ninguna
   // divisa. Solo con la barra o el "per": "20 libras" a secas son esterlinas.
   const conBarra = (t) => (/^\s*(\/|per\b|por\b)/i.test(t.match(HAY_UNIDAD)?.[0] ?? "") ? quitarUnidad(t) : { texto: t, unidad: null });
+  // "20 eur a estados unidos": el país de destino, que puede ser de dos palabras.
+  const alPais = texto.match(/^(.*\s(?:a|to|en|in)\s+)(\p{L}[\p{L}\s.]*)$/u);
+  const pais = alPais && !isValidCode(alPais[2].trim().toUpperCase()) && divisaDePais(alPais[2]);
+  if (pais) texto = `${alPais[1]}${pais}`;
   const fuera = conBarra(texto);
   // El símbolo pegado al número ("20€", "$20") va aparte, que si no la cuenta no se entiende.
   const palabras = fuera.texto.replace(/([€$£¥₹₩₪฿₱₺])/g, " $1 ").trim().split(/\s+/);
@@ -621,6 +625,63 @@ const DIVISA_DE_REGION = {
   CZ: "CZK", HK: "HKD", HU: "HUF", ID: "IDR", IL: "ILS", IN: "INR", IS: "ISK",
   KR: "KRW", MY: "MYR", NZ: "NZD", PH: "PHP", RO: "RON", SG: "SGD", TH: "THB", ZA: "ZAR",
 };
+
+// Buscar la divisa por el país: "marruecos", "suiza", "estados unidos". Los
+// nombres los da Intl en los dos idiomas; los motes que no da, a mano.
+const MOTES_PAIS = {
+  eeuu: "USD", "ee uu": "USD", usa: "USD", uk: "GBP", inglaterra: "GBP", england: "GBP",
+  escocia: "GBP", scotland: "GBP", gales: "GBP", wales: "GBP", holanda: "EUR", holland: "EUR",
+  dubai: "AED", "abu dabi": "AED", "abu dhabi": "AED",
+};
+
+const paisesGuardados = new Map();
+
+// Cada divisa con sus países: el de su código (JP de JPY) y los de la tabla, que
+// el euro tiene veinte y el dólar se usa también en Ecuador o Panamá.
+function paisesDeDivisa(code) {
+  const idioma = localeActual();
+  if (!paisesGuardados.has(idioma)) {
+    const nombres = (lengua) => new Intl.DisplayNames([lengua], { type: "region" });
+    const [aqui, es, en] = [nombres(idioma), nombres("es"), nombres("en")];
+    // "RAE de Hong Kong (China)" es mucho; el corto se queda en "Hong Kong".
+    const corto = new Intl.DisplayNames([idioma], { type: "region", style: "short" });
+    const nombreAqui = (r) => (/\(|SAR/.test(aqui.of(r)) ? corto.of(r) : aqui.of(r));
+    const regiones = {};
+    for (const divisa of CURRENCIES) if (divisa.code !== "EUR") (regiones[divisa.code] ??= []).push(divisa.code.slice(0, 2));
+    for (const [region, divisa] of Object.entries(DIVISA_DE_REGION)) {
+      const lista = (regiones[divisa] ??= []);
+      if (!lista.includes(region)) lista.push(region);
+    }
+    const tabla = {};
+    for (const [divisa, lista] of Object.entries(regiones)) {
+      tabla[divisa] = lista.map((r) => ({
+        nombre: nombreAqui(r),
+        claves: [...new Set([es.of(r), en.of(r)].map(normalizar))],
+      }));
+    }
+    for (const [mote, divisa] of Object.entries(MOTES_PAIS)) tabla[divisa]?.push({ nombre: null, claves: [mote] });
+    paisesGuardados.set(idioma, tabla);
+  }
+  return paisesGuardados.get(idioma)[code] ?? [];
+}
+
+// El país con el que encaja lo que escribes, por el principio de una palabra
+// ("unidos" encuentra Estados Unidos). Con un mote, el nombre de verdad.
+function paisQueCoincide(code, consulta) {
+  const q = normalizar(String(consulta ?? "").trim());
+  if (q.length < 2) return null;
+  const paises = paisesDeDivisa(code);
+  const encaja = paises.find(({ claves }) => claves.some((c) => c.startsWith(q) || c.split(/[\s-]+/).some((p) => p.startsWith(q))));
+  if (!encaja) return null;
+  return encaja.nombre ?? paises.find((p) => p.nombre)?.nombre ?? null;
+}
+
+// En la barra hay que escribirlo entero: "a marruecos" sí, "a mar" no.
+function divisaDePais(texto) {
+  const q = normalizar(String(texto ?? "").trim()).replace(/[.]/g, "").replace(/\s+/g, " ");
+  if (!q) return null;
+  return CURRENCIES.find(({ code }) => paisesDeDivisa(code).some(({ claves }) => claves.includes(q)))?.code ?? null;
+}
 
 // Cuando el idioma viene sin país. Solo las lenguas que no dejan duda: "es" o
 // "en" pueden ser de medio mundo, y "pt" igual es Brasil que Portugal.

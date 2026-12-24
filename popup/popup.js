@@ -1379,6 +1379,15 @@ function crearBuscador(lado) {
       nom.append(...conMarcas(trozosCoincidencia(nombreDe(divisa.code), filtro.value)));
 
       fila.append(crearBandera(divisa.code), cod, nom);
+      // Si ha salido por el país ("suiza"), lo digo, que si no no se ve por qué está.
+      const yaSale = trozosCoincidencia(divisa.code, filtro.value, true).length > 1 || trozosCoincidencia(nombreDe(divisa.code), filtro.value).length > 1;
+      const pais = !yaSale && paisQueCoincide(divisa.code, filtro.value);
+      if (pais) {
+        const donde = document.createElement("span");
+        donde.className = "buscador__pais";
+        donde.append(...conMarcas(trozosCoincidencia(pais, filtro.value)));
+        fila.append(donde);
+      }
       fila.addEventListener("mousedown", (e) => {
         e.preventDefault();
         elegir(divisa.code);
@@ -1590,6 +1599,13 @@ function pintarDesplegable() {
     fila.classList.toggle("is-apagada", opcion.apagada);
     if (opcion.apagada) fila.setAttribute("aria-disabled", "true");
     fila.textContent = opcion.texto;
+    const pais = !normalizar(opcion.texto).includes(normalizar(filtro.value.trim())) && paisQueCoincide(opcion.valor, filtro.value);
+    if (pais) {
+      const donde = document.createElement("span");
+      donde.className = "buscador__pais";
+      donde.textContent = pais;
+      fila.append(donde);
+    }
     return fila;
   }));
   marcarDesplegable(desplegable.marcado);

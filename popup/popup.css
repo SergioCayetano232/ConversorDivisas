@@ -2817,6 +2817,64 @@ body::after {
   border-radius: 2px;
 }
 
+/* El país por el que ha salido ("suiza" → CHF), como una etiqueta de equipaje
+   colgada al final de la fila. Entra columpiándose desde su agujero. */
+.buscador__pais {
+  position: relative;
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 1px 7px 1px 10px;
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--mist);
+  white-space: nowrap;
+  background: var(--brass-ghost);
+  border-radius: 3px 8px 8px 3px;
+  transform-origin: 3px 50%;
+  animation: pais-cuelga 620ms var(--ease-spring) both;
+}
+
+.buscador__pais::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 50%;
+  width: 3px;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 50%;
+  background: var(--brass);
+  opacity: 0.7;
+}
+
+.desplegable__opcion .buscador__pais {
+  float: right;
+  margin-left: var(--s-2);
+}
+
+@keyframes pais-cuelga {
+  0% {
+    opacity: 0;
+    transform: rotate(-24deg) translateX(6px);
+  }
+  55% {
+    opacity: 1;
+    transform: rotate(7deg);
+  }
+  80% {
+    transform: rotate(-3deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .buscador__pais {
+    animation: none;
+  }
+}
+
 .buscador__bandera {
   display: inline-block;
   flex-shrink: 0;
