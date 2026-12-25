@@ -16,6 +16,15 @@
       <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="4"/>
       <feDisplacementMap in="SourceGraphic" scale="2.4"/>
     </filter>
+    <!-- El holograma: con reflect, al moverlo nunca se acaba el arcoíris. -->
+    <linearGradient id="holo" gradientUnits="userSpaceOnUse" x1="-60" y1="-60" x2="20" y2="20" spreadMethod="reflect">
+      <stop offset="0" stop-color="#FF8FCB"/>
+      <stop offset="0.22" stop-color="#FFD166"/>
+      <stop offset="0.4" stop-color="#FFFFFF"/>
+      <stop offset="0.55" stop-color="#7BE3B5"/>
+      <stop offset="0.75" stop-color="#6CB8FF"/>
+      <stop offset="1" stop-color="#B98CFF"/>
+    </linearGradient>
   </svg>
   <!-- La tapa: se abre sola y deja ver la página. Un clic la salta. -->
   <div class="tapa" id="tapa" aria-hidden="true">

@@ -483,6 +483,30 @@ body:has(> .tapa) .pagina :is(*, *::before, *::after) {
   text-anchor: middle;
 }
 
+/* La lámina holográfica: el mismo sello pintado con el arcoíris, que se
+   enciende al pasar por encima. Con "color" coge el tono del arcoíris y se
+   queda con lo oscuro de la tinta: con "screen" se lavaba y no se leía. */
+.sello__holo {
+  stroke: url(#holo);
+  opacity: 0;
+  mix-blend-mode: color;
+  transition: opacity var(--medio) ease;
+}
+
+.sello__holo text {
+  fill: url(#holo);
+}
+
+@media (hover: hover) {
+  .sello:hover .sello__holo {
+    opacity: 0.9;
+  }
+}
+
+.sello:focus-visible .sello__holo {
+  opacity: 0.9;
+}
+
 .sello__entrada {
   font-size: 7px;
   letter-spacing: 0.3em;

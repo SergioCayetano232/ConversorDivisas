@@ -2,6 +2,7 @@
 // Las cuentas salen de logica/viajes.js; aquí solo se dibuja.
 
 const el = {
+  holo: document.getElementById("holo"),
   cifras: document.getElementById("cifras"),
   mapa: document.getElementById("mapa"),
   mapaMundo: document.getElementById("mapa-mundo"),
@@ -72,17 +73,17 @@ function crearSello(s, i) {
   const nombre = s.nombre.toLocaleUpperCase(localeActual());
   // Los nombres largos se aprietan para caber dentro del borde, sin cortarse.
   const ajuste = nombre.length > 11 ? ` textLength="${s.forma === "rectangulo" ? 92 : 84}" lengthAdjust="spacingAndGlyphs"` : "";
-  svg.innerHTML = `<g class="sello__tinta" filter="url(#tinta)">
-      ${bordes(s.forma)}
+  const dibujo = `${bordes(s.forma)}
       <text class="sello__entrada" y="-20">${tr("pasaporte.entrada").toLocaleUpperCase(localeActual())}</text>
       <text class="sello__pais" y="-5"${ajuste}></text>
       <path class="sello__raya" d="M-34 1h68"/>
       <text class="sello__fecha" y="15"></text>
-      <text class="sello__dias" y="29"></text>
-    </g>`;
-  svg.querySelector(".sello__pais").textContent = nombre;
-  svg.querySelector(".sello__fecha").textContent = fechaSello(s.desde);
-  svg.querySelector(".sello__dias").textContent = `${s.bandera} ${dias.toLocaleUpperCase(localeActual())}`.trim();
+      <text class="sello__dias" y="29"></text>`;
+  // El mismo sello dos veces: el de tinta y, encima, el holograma que sale al pasar.
+  svg.innerHTML = `<g class="sello__tinta" filter="url(#tinta)">${dibujo}</g><g class="sello__tinta sello__holo" filter="url(#tinta)">${dibujo}</g>`;
+  svg.querySelectorAll(".sello__pais").forEach((t) => { t.textContent = nombre; });
+  svg.querySelectorAll(".sello__fecha").forEach((t) => { t.textContent = fechaSello(s.desde); });
+  svg.querySelectorAll(".sello__dias").forEach((t) => { t.textContent = `${s.bandera} ${dias.toLocaleUpperCase(localeActual())}`.trim(); });
   boton.append(svg);
   if (s.veces > 1) {
     const veces = document.createElement("span");
@@ -258,6 +259,8 @@ async function selloComoImagen(divisa, lado) {
     const props = ["fill", "stroke", "stroke-width", "stroke-dasharray", ...(esTexto ? ["font-family", "font-size", "font-weight", "letter-spacing", "text-anchor"] : [])];
     nodo.setAttribute("style", props.map((p) => `${p}:${estilo.getPropertyValue(p)}`).join(";"));
   });
+  // El holograma es para el ratón; en la imagen, solo la tinta.
+  copia.querySelector(".sello__holo")?.remove();
   copia.prepend(document.getElementById("tinta").cloneNode(true));
   copia.setAttribute("xmlns", SVG_NS);
   copia.setAttribute("width", lado);
@@ -486,6 +489,18 @@ async function init() {
 
 // Si vienes del popup por un sello recién ganado, la página se va a ese y le
 // da un brillo cuando cae, para que no tengas que buscarlo.
+// El holograma se desliza con el ratón, como al ladear un pasaporte de verdad.
+// Hay uno solo para todos: a la vez solo puedes estar encima de un sello.
+function moverHolograma(event) {
+  if (event.pointerType !== "mouse") return;
+  const sello = event.target.closest?.(".sello");
+  if (!sello) return;
+  const caja = sello.getBoundingClientRect();
+  const corrido = (tonoHolograma(event.clientX - caja.left, caja.width) / HOLO_VUELTA) * 80 - 40;
+  const alto = (tonoHolograma(event.clientY - caja.top, caja.height) / HOLO_VUELTA) * 40 - 20;
+  el.holo.setAttribute("gradientTransform", `translate(${Math.round(corrido + alto)} ${Math.round(corrido - alto)})`);
+}
+
 function marcarNuevo(divisa, clase = "is-nuevo") {
   const sello = divisa && el.libreta.querySelector(`.sello[data-divisa="${CSS.escape(divisa)}"]`);
   if (!sello) return;
@@ -513,4 +528,5 @@ function abrirTapa() {
 }
 
 abrirTapa();
+document.addEventListener("pointermove", moverHolograma);
 init();

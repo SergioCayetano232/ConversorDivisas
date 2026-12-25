@@ -773,6 +773,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
 ## Los recuerdos: tarjetas, pasaporte y diario
 
 - **🛂 Pasaporte**, en la lista de viajes: una página con un sello por cada país en el que has pagado algo, del color del viaje, que caen uno detrás de otro; pulsar uno abre la tarjeta de ese viaje. Encima, el mapa del mundo en puntitos, donde se encienden los sitios en los que has pagado; pulsar uno te lleva a su sello. Debajo, ocho logros ("Cinco países", "En el presupuesto", "En pandilla"…) que salen de lo que ya tienes apuntado: los que faltan, en gris con lo que llevas ("3 de 5"), y los ganados desde la última vez caen como un sello con la cinta de "¡Nuevo!"
+- Los sellos del pasaporte son holográficos: al pasar el ratón por encima la tinta se vuelve un arcoíris que se desliza según por dónde lo muevas, como al ladear un pasaporte de verdad. Con el teclado se enciende al llegar al sello, y en la imagen para compartir no sale
 - La tapa del pasaporte: granate con el escudo dorado; se abre sola al entrar y entonces caen los sellos. Un clic o cualquier tecla la salta, y al recargar no vuelve a salir
 - El pasaporte en una imagen para compartir: el mapa con tus sitios encendidos y los sellos sobre una hoja (los veinte últimos, si tienes más). Se descarga o se copia, sin importes
 - Sello nuevo: el primer gasto en una divisa en la que nunca habías pagado estampa un sello encima de la lista ("Sello nuevo en tu pasaporte: Corea del Sur"); pulsándolo, el pasaporte se abre en ese sello, que brilla al caer
