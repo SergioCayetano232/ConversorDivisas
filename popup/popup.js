@@ -23,6 +23,7 @@ const el = {
   rateLine: document.getElementById("rate-line"),
   cambioDia: document.getElementById("cambio-dia"),
   columnaCopiar: document.getElementById("columna-copiar"),
+  copiado: document.getElementById("copiado"),
   columnaCopiarTexto: document.getElementById("columna-copiar-texto"),
   rachaTasa: document.getElementById("racha-tasa"),
   rachaTasaFlechas: document.getElementById("racha-tasa-flechas"),
@@ -1172,6 +1173,71 @@ async function pintarAlt() {
 function onAlt() {
   const cambio = altPuesto ? chrome.permissions.remove(TODAS_LAS_WEBS) : chrome.permissions.request(TODAS_LAS_WEBS);
   cambio.then(pintarAlt, (error) => console.warn("No se pudo cambiar el permiso", error));
+}
+
+// Mirar lo copiado al abrir. Como con Alt, manda el permiso: se pide al
+// encenderlo y nunca al instalar.
+const PORTAPAPELES = { permissions: ["clipboardRead"] };
+const COPIADO_VISTO_KEY = "copiadoVisto";
+let portapapelesPuesto = false;
+let copiado = null;
+
+async function pintarPortapapeles() {
+  try {
+    portapapelesPuesto = await chrome.permissions.contains(PORTAPAPELES);
+  } catch (error) {
+    portapapelesPuesto = false;
+  }
+  const boton = document.getElementById("portapapeles");
+  boton.setAttribute("aria-pressed", String(portapapelesPuesto));
+  boton.title = tr(portapapelesPuesto ? "copiado.quitar" : "copiado.poner");
+  boton.setAttribute("aria-label", boton.title);
+}
+
+// Nada de await antes del request: Chrome solo pregunta dentro del clic.
+function onPortapapeles() {
+  const cambio = portapapelesPuesto ? chrome.permissions.remove(PORTAPAPELES) : chrome.permissions.request(PORTAPAPELES);
+  cambio.then(async (dado) => {
+    await pintarPortapapeles();
+    if (dado && portapapelesPuesto) ofrecerCopiado(true);
+    if (!portapapelesPuesto) quitarCopiado();
+  }, (error) => console.warn("No se pudo cambiar el permiso", error));
+}
+
+// No lo pongo yo: te lo ofrezco, que lo copiado puede ser de hace una hora. Y
+// cada cosa copiada una vez; si no la quisiste, al abrir otra vez ya no sale.
+async function ofrecerCopiado(aunqueVisto = false) {
+  if (!portapapelesPuesto) return;
+  let texto = "";
+  try {
+    texto = await navigator.clipboard.readText();
+  } catch {
+    return;
+  }
+  const s = sugerenciaCopiado(texto, { from: el.from.value, to: el.to.value }, { cantidad: leerImporte(el.amount.value), from: el.from.value });
+  if (!s) return;
+  const huella = huellaCopiado(texto);
+  try {
+    const visto = (await chrome.storage.session.get(COPIADO_VISTO_KEY))[COPIADO_VISTO_KEY];
+    if (visto === huella && !aunqueVisto) return;
+    await chrome.storage.session.set({ [COPIADO_VISTO_KEY]: huella });
+  } catch {}
+  copiado = s;
+  document.getElementById("copiado-texto").textContent = tr("copiado.convertir", { cantidad: nf.format(s.cantidad), divisa: s.from });
+  el.copiado.hidden = false;
+  restartAnimation(el.copiado, "is-entra");
+}
+
+function quitarCopiado() {
+  copiado = null;
+  el.copiado.hidden = true;
+}
+
+function onCopiado() {
+  if (!copiado) return;
+  ponerPegado(el.amount, copiado);
+  quitarCopiado();
+  el.amount.focus();
 }
 
 // El AudioContext se crea con el primer sonido, que siempre viene de un clic
@@ -17705,6 +17771,7 @@ function hacerFuncion(accion, funcion = null) {
   else if (accion === "bienvenida") abrirPestana("/paginas/bienvenida.html");
   else if (accion === "panel") abrirPanel();
   else if (accion === "alt") onAlt();
+  else if (accion === "portapapeles") onPortapapeles();
   else if (accion === "calendario") descargarCalendario();
   else hacerAtajo(accion);
 }
@@ -19501,6 +19568,10 @@ function bindEvents() {
   el.abrirCopia.addEventListener("click", () => chrome.runtime.openOptionsPage());
   document.getElementById("sonido").addEventListener("click", onSonido);
   document.getElementById("alt").addEventListener("click", onAlt);
+  document.getElementById("portapapeles").addEventListener("click", onPortapapeles);
+  el.copiado.addEventListener("click", onCopiado);
+  // Si escribes otra cantidad, ya no hace falta.
+  el.amount.addEventListener("input", () => copiado && quitarCopiado());
   document.getElementById("alt-tecla").textContent = esMac ? "⌥" : "Alt";
   pintarAlt();
   el.abrirPanel.hidden = !puedePanel;
@@ -20441,6 +20512,8 @@ async function init() {
 
   el.amount.focus();
   el.amount.select();
+  // Lo de la selección o el clic derecho ya es lo que querías convertir.
+  pintarPortapapeles().then(() => !pendiente && ofrecerCopiado());
   const abrir = await tomarAbrirGastos();
   if (abrir) abrirGastos();
   if (abrir === "gente") recordarCuentas();

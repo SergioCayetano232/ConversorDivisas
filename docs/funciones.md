@@ -55,6 +55,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   sin abrirlo, al entrar te dice cuánto se ha movido desde entonces ("▲ 1,01 %
   desde el 1 oct, la última vez que miraste")
 - Al cambiar de pestaña debajo del resultado, la píldora va como una gota: se estira hasta la nueva, adelgaza por el camino y se encoge al llegar (con "reducir movimiento", el salto de siempre)
+- Lo que tienes copiado al abrir: con el botón del portapapeles del pie (o Ctrl+K "copiado"), si al abrir tienes copiado un precio con su divisa ("1.299,00 £"), debajo de la cantidad sale **Convertir 1.299,00 GBP, que tienes copiado**; un clic y lo pone. No cambia nada solo, un número a secas no cuenta, y cada cosa copiada sale una vez. El permiso para leer lo copiado se pide al encenderlo, nunca al instalar, y de lo copiado no se guarda nada
 - Devolver la columna convertida: al pegar una columna de precios, debajo de la cantidad sale **Copiar las 4 en EUR**, que copia cada línea convertida, una por fila y con la coma de la hoja ("11,49", "1194,86"), para pegarla al lado en Excel o Sheets. Se va en cuanto tocas la cantidad o cambias la divisa de origen
 - Pastillas con tus últimos pares, para cambiar de uno a otro con un clic. Con
   la chincheta que sale al pasar el ratón fijas uno, y ese ya no se va aunque

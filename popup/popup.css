@@ -3009,6 +3009,16 @@ body::after {
   animation: shake 360ms var(--ease);
 }
 
+.copiado svg {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .columna__hojas {
   display: inline-flex;
   flex-direction: column;
@@ -23556,6 +23566,21 @@ button.ventanillas__que:focus-visible {
 }
 
 .footer__sonido[aria-pressed="true"] {
+  color: var(--brass);
+}
+
+/* Lo copiado al abrir: dorado mientras esté puesto, como el Alt. */
+.footer__portapapeles svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.footer__portapapeles[aria-pressed="true"] {
   color: var(--brass);
 }
 

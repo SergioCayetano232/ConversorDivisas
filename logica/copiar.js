@@ -363,6 +363,27 @@ function leerPegado(texto, lado, par) {
   return { cantidad, ...destinoPara(divisa, par) };
 }
 
+// Lo que tienes copiado al abrir, si es un precio con su divisa ("1.299,00 £").
+// Un número a secas no: sería un teléfono o un código. Si ya es lo que hay
+// puesto, tampoco: nada que ofrecer.
+const COPIADO_MAX = 60;
+
+function sugerenciaCopiado(texto, par, puesto = null) {
+  const limpio = String(texto ?? "").trim();
+  if (!limpio || limpio.length > COPIADO_MAX) return null;
+  const leido = leerPegado(limpio, "amount", par);
+  if (!leido || !(leido.cantidad > 0)) return null;
+  if (puesto && leido.cantidad === puesto.cantidad && leido.from === puesto.from) return null;
+  return leido;
+}
+
+// Para no ofrecer dos veces lo mismo sin guardar lo que copiaste: solo una huella.
+function huellaCopiado(texto) {
+  let h = 2166136261;
+  for (const letra of String(texto ?? "")) h = Math.imul(h ^ letra.codePointAt(0), 16777619);
+  return (h >>> 0).toString(36);
+}
+
 // Una columna de una hoja o las líneas de un tique: cada línea, un precio. Se
 // pega como la suma, para que se vean las partes. Si hay una línea que no es un
 // precio, o dos divisas distintas, mejor pegarlo como siempre.

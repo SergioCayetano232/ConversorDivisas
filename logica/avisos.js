@@ -1657,6 +1657,7 @@ const FUNCIONES = [
   { accion: "vista:rinde", claves: "barato destino viajar pais rinde dinero cheap destination country travel" },
   { accion: "copiaSeguridad", claves: "copia backup restaurar exportar restore" },
   { accion: "bienvenida", claves: "mi divisa casa moneda idioma atajos bienvenida home currency language welcome" },
+  { accion: "portapapeles", claves: "copiado portapapeles pegar copiar abrir precio permiso clipboard copied paste open price" },
   { accion: "alt", claves: "alt raton pasar encima precio web tienda permiso hover mouse price page" },
   { accion: "daltonico", claves: "daltonico daltonismo colores verde rojo azul naranja color blind colorblind green red blue orange" },
   { accion: "tamano", claves: "letra texto tamaño grande pequeño zoom leer vista font text size bigger larger small read" },
