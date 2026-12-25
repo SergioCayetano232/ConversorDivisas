@@ -3144,7 +3144,40 @@ function sacarDeEmpresa(gastos, empresa, id) {
   const lista = empresa ?? [];
   const gasto = lista.find((g) => g.id === id);
   if (!gasto || gastos.length >= GASTOS_MAX) return null;
-  return { gastos: [...gastos, gasto].sort(delMasNuevo), empresa: lista.filter((g) => g.id !== id) };
+  // Si vuelve a ser tuyo, ya no es algo que te hayan devuelto.
+  const { reembolsado: _, ...tuyo } = gasto;
+  return { gastos: [...gastos, tuyo].sort(delMasNuevo), empresa: lista.filter((g) => g.id !== id) };
+}
+
+// Cuándo te lo pagó la empresa. Con cuando null, se desmarca.
+function marcarReembolsado(empresa, ids, cuando) {
+  const cuales = new Set(ids);
+  return (empresa ?? []).map((g) => {
+    if (!cuales.has(g.id)) return g;
+    const { reembolsado: _, ...resto } = g;
+    return Number.isFinite(cuando) && cuando > 0 ? { ...resto, reembolsado: cuando } : resto;
+  });
+}
+
+// Lo que aún te debe la empresa y si ya te lo ha pagado todo, y cuándo: el
+// día del último que te pagó, que es cuando quedó saldada la nota.
+function estadoReembolso(empresa) {
+  const lista = empresa ?? [];
+  const pagados = lista.filter((g) => g.reembolsado);
+  return {
+    pendientes: lista.filter((g) => !g.reembolsado).map((g) => g.id),
+    debe: sumarPorDivisa(lista.filter((g) => !g.reembolsado)),
+    pagado: sumarPorDivisa(pagados),
+    todo: lista.length > 0 && pagados.length === lista.length,
+    cuando: pagados.length ? Math.max(...pagados.map((g) => g.reembolsado)) : null,
+  };
+}
+
+// Para la nota: saldada (con su día) o, si va a medias, lo que falta.
+function reembolsoDeLaNota(lista) {
+  const r = estadoReembolso(lista);
+  if (r.todo) return { reembolsada: isoLocal(new Date(r.cuando)) };
+  return r.pagado.length ? { debe: r.debe } : {};
 }
 
 // Del primero al último, que es como se entrega una nota de gastos. Los que
@@ -3168,8 +3201,10 @@ function notaDeGastos(viaje, conTique = new Set()) {
       categoria: nombreCategoria(g.categoria),
       cantidad: g.cantidad, from: g.from, valor: g.valor, to: g.to,
       pago: tr(`pago.${leerPago(g.pago)}`),
+      ...(g.reembolsado ? { reembolsado: dia({ cuando: g.reembolsado }) } : {}),
     })),
     totales: sumarPorDivisa(lista),
+    ...reembolsoDeLaNota(lista),
   };
 }
 

@@ -448,6 +448,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   lista cada uno lleva su 📎 para ponerle la foto del tique, y la nota sale con
   una columna **Tique** ("#1", "#2") y debajo las fotos con su número, fecha,
   concepto e importe, de dos en dos y sin partirse entre páginas
+- Lo que ya te ha pagado la empresa: en la lista de empresa, cada gasto tiene un ✓ para marcarlo como pagado (otro clic lo desmarca), o **✓ Pagado** para todos. Abajo dice lo que aún te deben, y el 💼 enseña solo eso. En la nota de gastos, los pagados llevan "✓ pagado el 25 dic" y una línea con lo pendiente; con todo pagado, un sello de REEMBOLSADO con la fecha, que sale también impreso
 - Mover un gasto a otro viaje, si lo apuntaste con el que no era abierto: al
   pulsar el concepto, con las flechas ⇄ que hay al lado de **↩ Devuelto**,
   eliges a cuál. Se va con su tasa, su fecha y su nota, y con **Deshacer**

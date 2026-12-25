@@ -267,6 +267,7 @@ const el = {
   empresa: document.getElementById("empresa"),
   empresaLista: document.getElementById("empresa-lista"),
   empresaTotal: document.getElementById("empresa-total"),
+  empresaTodo: document.getElementById("empresa-todo"),
   empresaCsv: document.getElementById("empresa-csv"),
   empresaImprimir: document.getElementById("empresa-imprimir"),
   pendientes: document.getElementById("pendientes"),
@@ -9138,15 +9139,29 @@ function pintarEmpresa() {
     cerrarEmpresa();
     return;
   }
-  const principal = sumarPorDivisa(lista)[0];
-  el.gastosEmpresa.textContent = tr("empresa.boton", { valor: nf.format(principal.total) });
-  el.gastosEmpresa.title = tr("empresa.botonTitulo", { n: lista.length });
+  const reembolso = estadoReembolso(lista);
+  const suma = (totales) => totales.map((t) => `${nf.format(t.total)} ${t.to}`).join(" + ");
+  // En el botón, lo que aún te deben: lo ya pagado no es algo que esperes.
+  const principal = (reembolso.debe.length ? reembolso.debe : sumarPorDivisa(lista))[0];
+  el.gastosEmpresa.textContent = reembolso.todo ? tr("empresa.botonPagado") : tr("empresa.boton", { valor: nf.format(principal.total) });
+  el.gastosEmpresa.title = tr(reembolso.todo ? "empresa.botonTituloPagado" : "empresa.botonTitulo", { n: lista.length });
+  el.gastosEmpresa.classList.toggle("is-pagado", reembolso.todo);
   if (el.empresa.hidden) return;
-  el.empresaTotal.textContent = sumarPorDivisa(lista).map((t) => `${nf.format(t.total)} ${t.to}`).join(" + ");
+  el.empresaTotal.textContent = reembolso.todo ? tr("empresa.saldada", { dia: fechaCorta(isoLocal(new Date(reembolso.cuando))) })
+    : reembolso.pagado.length ? tr("empresa.debe", { debe: suma(reembolso.debe) })
+    : suma(sumarPorDivisa(lista));
+  el.empresaTotal.classList.toggle("is-pagado", reembolso.todo);
+  el.empresaTodo.hidden = reembolso.todo;
+  el.empresaTodo.title = tr("empresa.todoTitulo", { debe: suma(reembolso.debe) });
+  // Al guardar, el popup vuelve a pintar la lista: que el foco siga en el mismo botón.
+  const enFoco = document.activeElement?.closest?.("#empresa-lista [data-id]");
+  const focoEn = enFoco && { id: enFoco.dataset.id, clase: document.activeElement.classList[0] };
   el.empresaLista.replaceChildren(...lista.map((g, i) => {
     const concepto = g.concepto || tr("gastos.sinConcepto");
     const fila = document.createElement("li");
     fila.className = "pendientes__fila";
+    fila.dataset.id = g.id;
+    fila.classList.toggle("is-reembolsado", Boolean(g.reembolsado));
     fila.style.setProperty("--i", Math.min(i, 8));
     const que = document.createElement("span");
     que.className = "pendientes__que";
@@ -9154,6 +9169,14 @@ function pintarEmpresa() {
     const cuanto = document.createElement("span");
     cuanto.className = "pendientes__cuanto";
     cuanto.textContent = `${fechaCorta(isoLocal(new Date(g.cuando)))} · ${nf.format(g.valor)} ${g.to}`;
+    const pagado = document.createElement("button");
+    pagado.type = "button";
+    pagado.className = "empresa__pagado";
+    pagado.textContent = "✓";
+    pagado.setAttribute("aria-pressed", String(Boolean(g.reembolsado)));
+    pagado.title = g.reembolsado ? tr("empresa.pagadoEl", { dia: fechaCorta(isoLocal(new Date(g.reembolsado))) }) : tr("empresa.marcar");
+    pagado.setAttribute("aria-label", `${tr("empresa.marcar")}: ${concepto}`);
+    pagado.addEventListener("click", () => onReembolsado([g.id], g.reembolsado ? null : Date.now()));
     const volver = document.createElement("button");
     volver.type = "button";
     volver.className = "gastos__quitar historial__quitar";
@@ -9169,9 +9192,24 @@ function pintarEmpresa() {
     tique.title = tr(conTique.has(g.id) ? "tique.ver" : "tique.anadir");
     tique.setAttribute("aria-label", `${tique.title}: ${concepto}`);
     tique.addEventListener("click", () => (conTique.has(g.id) ? abrirTique(g) : elegirTique(g)));
-    fila.append(que, cuanto, tique, volver);
+    fila.append(que, cuanto, pagado, tique, volver);
     return fila;
   }));
+  if (focoEn) el.empresaLista.querySelector(`[data-id="${CSS.escape(focoEn.id)}"] .${focoEn.clase}`)?.focus();
+}
+
+// Se marca y se desmarca con el mismo botón: si te equivocas, otro clic.
+function onReembolsado(ids, cuando) {
+  if (!ids.length) return;
+  viajes = cambiarViaje(viajes, viajes.activo, { empresa: marcarReembolsado(deEmpresa(), ids, cuando) });
+  guardarViajes();
+  pintarEmpresa();
+  if (cuando) restartAnimation(el.empresaTotal, "is-tic");
+  // Con "Pagado" el botón se esconde: el foco, al de al lado.
+  if (document.activeElement === document.body || el.empresaTodo.hidden) {
+    const fila = ids.length === 1 && el.empresaLista.querySelector(`[data-id="${CSS.escape(ids[0])}"]`);
+    (fila ? fila.querySelector(".empresa__pagado") : el.empresaCsv).focus();
+  }
 }
 
 function abrirEmpresa() {
@@ -19743,6 +19781,7 @@ function bindEvents() {
   el.gastosTaxFree.addEventListener("click", onTaxFreeACobrar);
   el.gastosEmpresa.addEventListener("click", () => (el.empresa.hidden ? abrirEmpresa() : cerrarEmpresa()));
   el.empresaCsv.addEventListener("click", onCsvEmpresa);
+  el.empresaTodo.addEventListener("click", () => onReembolsado(estadoReembolso(deEmpresa()).pendientes, Date.now()));
   el.empresaImprimir.addEventListener("click", onImprimirEmpresa);
   el.pendientesForm.addEventListener("submit", onApuntarPendiente);
   el.gastosPlaneadas.addEventListener("click", () => (el.planeadas.hidden ? abrirPlaneadas() : cerrarPlaneadas()));

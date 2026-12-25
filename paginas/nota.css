@@ -7,6 +7,60 @@
   display: none;
 }
 
+/* Saldada: un sello de goma en la esquina, torcido como puesto a mano. Sale
+   también impreso, que es para lo que sirve. */
+/* En su línea y no encima: en una página estrecha pisaba el nombre del viaje. */
+.nota__sello {
+  align-self: flex-end;
+  max-width: 100%;
+  margin: -4px 6px 0;
+  padding: 6px 14px;
+  white-space: nowrap;
+  border: 3px double var(--jade);
+  border-radius: 8px;
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--jade);
+  rotate: -5deg;
+  pointer-events: none;
+  animation: sellar 420ms cubic-bezier(0.2, 0.9, 0.3, 1.3) 500ms backwards;
+}
+
+.nota__sello[hidden] {
+  display: none;
+}
+
+@keyframes sellar {
+  0% { opacity: 0; scale: 1.8; filter: blur(2px); }
+  60% { opacity: 1; scale: 0.94; filter: blur(0); }
+}
+
+/* En claro, la tinta multiplica sobre el papel como la de verdad. */
+@media (prefers-color-scheme: light) {
+  .nota__sello {
+    mix-blend-mode: multiply;
+  }
+}
+
+.nota__pagado {
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--jade);
+}
+
+.nota__tabla .is-reembolsado td:not(:nth-child(2)) {
+  color: var(--tenue);
+}
+
+.nota__tabla tfoot .nota__debe td {
+  font-weight: 600;
+  color: var(--cinabrio);
+}
+
 .nota__viaje {
   font-size: 18px;
   font-weight: 700;
@@ -176,6 +230,16 @@
     color: #000;
   }
 
+  .nota__sello {
+    animation: none !important;
+    color: #1d6b3a;
+    border-color: #1d6b3a;
+  }
+
+  .nota__pagado {
+    color: #1d6b3a;
+  }
+
   .nota__tabla tbody tr:hover td {
     background: none;
   }
@@ -278,5 +342,11 @@
   .nota__cuenta,
   .nota__foto figcaption {
     color: #444;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nota__sello {
+    animation: none;
   }
 }

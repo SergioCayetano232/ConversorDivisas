@@ -13,6 +13,7 @@ const el = {
   tiques: document.getElementById("nota-tiques"),
   tiquesCuenta: document.getElementById("nota-tiques-cuenta"),
   fotos: document.getElementById("nota-fotos"),
+  sello: document.getElementById("nota-sello"),
 };
 
 function celda(texto, clase) {
@@ -30,9 +31,18 @@ function pintar(nota) {
   el.filas.replaceChildren(...nota.filas.map((f, i) => {
     const tr_ = document.createElement("tr");
     tr_.style.setProperty("--i", i);
+    const concepto = celda(f.concepto);
+    // Con la nota a medias, quien la revisa ve cuáles ya se pagaron.
+    if (f.reembolsado && !nota.reembolsada) {
+      tr_.classList.add("is-reembolsado");
+      const marca = document.createElement("span");
+      marca.className = "nota__pagado";
+      marca.textContent = tr("nota.pagadoEl", { dia: fechaCorta(f.reembolsado) });
+      concepto.append(" ", marca);
+    }
     tr_.append(
       celda(fechaCorta(f.dia)),
-      celda(f.concepto),
+      concepto,
       celda(f.categoria),
       celda(f.pago),
       celda(`${dos.format(f.cantidad)} ${f.from}`, "nota__cifra"),
@@ -48,7 +58,17 @@ function pintar(nota) {
     fila.append(nombre, celda(`${dos.format(t.total)} ${t.to}`, "nota__cifra"));
     if (nota.tiques) fila.append(celda(""));
     return fila;
+  }), ...(nota.debe ?? []).map((t) => {
+    const fila = document.createElement("tr");
+    fila.className = "nota__debe";
+    const nombre = celda(tr("nota.pendiente"));
+    nombre.colSpan = 5;
+    fila.append(nombre, celda(`${dos.format(t.total)} ${t.to}`, "nota__cifra"));
+    if (nota.tiques) fila.append(celda(""));
+    return fila;
   }));
+  el.sello.hidden = !nota.reembolsada;
+  if (nota.reembolsada) el.sello.textContent = tr("nota.sello", { dia: fechaLarga(nota.reembolsada) });
   el.colTique.hidden = !nota.tiques;
   document.title = `${tr("nota.titulo")} · ${nota.nombre}`;
   el.nota.hidden = false;

@@ -570,7 +570,7 @@ function leerGastos(guardado) {
   if (!Array.isArray(guardado)) return [];
   // Los de antes de las categorías no traen ninguna: la saco del concepto, como
   // al apuntarlos, y si no dice nada van a "otros".
-  return guardado.filter(esGastoBueno).slice(0, GASTOS_MAX).map(({ pagador, pusieron, fijo, nota, entre, partes, alBce, mixto, trozo, vale, cobrado, propina, ...g }) => ({
+  return guardado.filter(esGastoBueno).slice(0, GASTOS_MAX).map(({ pagador, pusieron, fijo, nota, entre, partes, alBce, mixto, trozo, vale, cobrado, propina, reembolsado, ...g }) => ({
     ...g,
     categoria: esCategoria(g.categoria) ? g.categoria : adivinarCategoria(g.concepto) ?? CATEGORIA_POR_DEFECTO,
     pago: leerPago(g.pago),
@@ -588,6 +588,7 @@ function leerGastos(guardado) {
     ...(typeof trozo === "string" && trozo ? { trozo } : {}),
     ...(VALES.includes(vale) ? { vale } : {}),
     ...(cobrado === true && g.pago === "tarjeta" ? { cobrado: true } : {}),
+    ...(Number.isFinite(reembolsado) && reembolsado > 0 ? { reembolsado } : {}),
   }));
 }
 

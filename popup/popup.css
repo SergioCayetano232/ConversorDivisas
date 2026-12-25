@@ -9073,6 +9073,10 @@ button.gastos__taxfree.is-nada {
   display: none;
 }
 
+.gastos__empresa.is-pagado {
+  --tono: var(--jade);
+}
+
 .gastos__tramo.is-vacio {
   color: var(--muted);
 }
@@ -13131,6 +13135,67 @@ button.gastos__taxfree.is-nada {
 /* En los de empresa no hay "Pagado": el tique va en su hueco, al lado del ↩. */
 .pendientes__fila .empresa__tique {
   grid-area: pagar;
+}
+
+/* Y delante, el ✓ de que te lo han devuelto. */
+.empresa__lista .pendientes__fila {
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-areas: "que pagado pagar quitar" "cuanto pagado pagar quitar";
+}
+
+.empresa__pagado {
+  grid-area: pagado;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px dashed var(--hairline-strong);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--fast) var(--ease), color var(--fast) var(--ease), border-color var(--fast) var(--ease), transform var(--fast) var(--ease-spring);
+}
+
+.empresa__pagado:hover,
+.empresa__pagado:focus-visible {
+  border-color: var(--jade);
+  color: var(--jade);
+  transform: scale(1.08);
+}
+
+.empresa__pagado[aria-pressed="true"] {
+  border-style: solid;
+  border-color: var(--jade);
+  background: var(--jade);
+  color: var(--graphite);
+  animation: pop var(--mid) var(--ease-spring);
+}
+
+/* Lo ya pagado se aparta: tachado no, que el importe aún hay que poder leerlo. */
+.empresa__lista .pendientes__fila.is-reembolsado {
+  background: color-mix(in srgb, var(--jade) 7%, transparent);
+}
+
+.empresa__lista .is-reembolsado .pendientes__que,
+.empresa__lista .is-reembolsado .pendientes__cuanto {
+  opacity: 0.6;
+}
+
+.empresa__total.is-pagado {
+  color: var(--jade);
+}
+
+.empresa__total.is-tic {
+  animation: beat var(--mid) var(--ease-spring);
+}
+
+.empresa__todo {
+  flex-shrink: 0;
 }
 
 .pendientes__nuevo .pendientes__concepto {
