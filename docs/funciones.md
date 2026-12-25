@@ -425,6 +425,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   lleva un 🧾 y pulsándolo la ves en grande, la cambias o la quitas. Se guarda
   reducida (una de 4000 px queda en unos 30 KB) en este ordenador, y va en la
   copia de seguridad
+- La página de la foto del tique es una caja registradora: arriba el gasto como la cabecera de un tique (qué, cuánto y cuándo), al arrastrar la foto se enciende el piloto, y la foto sale a tirones por la ranura de la caja y le cae un sello de **Guardado**. Con "reducir movimiento" sale ya puesta
 - Lo pendiente de pagar: el hotel que se paga al salir o la cena ya
   reservada. Con **⏳ Pendiente**, debajo del total, lo apuntas con lo que
   vale hoy. No cuenta como gastado, pero sí sale de lo que te queda al día y

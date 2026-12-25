@@ -3,6 +3,9 @@
 
 const el = {
   gasto: document.getElementById("tique-gasto"),
+  que: document.getElementById("tique-que"),
+  cuanto: document.getElementById("tique-cuanto"),
+  cuando: document.getElementById("tique-cuando"),
   soltar: document.getElementById("soltar"),
   archivo: document.getElementById("archivo"),
   error: document.getElementById("error"),
@@ -52,6 +55,7 @@ async function guardar(archivo) {
     el.impresora.hidden = false;
     void el.impresora.offsetWidth;
     el.impresora.classList.add("is-imprimiendo");
+    el.soltar.classList.add("is-guardado");
     el.hecho.hidden = false;
   } catch (error) {
     console.warn("No se pudo guardar el tique", error);
@@ -63,16 +67,22 @@ async function init() {
   await ponerIdiomaGuardado();
   const gasto = id ? await buscarGasto() : null;
   if (!gasto) {
-    el.gasto.textContent = tr("tique.sinGasto");
+    el.que.textContent = tr("tique.sinGasto");
     el.soltar.hidden = true;
     return;
   }
   const dinero = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  el.gasto.textContent = `${tr("tique.de", { concepto: gasto.concepto || tr("gastos.sinConcepto") })} · ${dinero.format(gasto.cantidad)} ${gasto.from}`;
+  // Arriba, como la cabecera de un tique: qué, cuánto y cuándo.
+  el.que.textContent = `${emojiCategoria(gasto.categoria)} ${gasto.concepto || tr("gastos.sinConcepto")}`;
+  el.cuanto.textContent = gasto.from === gasto.to ? `${dinero.format(gasto.valor)} ${gasto.to}`
+    : `${dinero.format(gasto.cantidad)} ${gasto.from} ≈ ${dinero.format(gasto.valor)} ${gasto.to}`;
+  el.cuando.textContent = new Date(gasto.cuando).toLocaleString(localeActual(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  el.gasto.setAttribute("aria-label", tr("tique.de", { concepto: gasto.concepto || tr("gastos.sinConcepto") }));
   const yaHabia = await fotos.leer(id).catch(() => null);
   if (yaHabia) {
     el.foto.src = URL.createObjectURL(yaHabia);
     el.impresora.hidden = false;
+    el.soltar.classList.add("is-guardado");
   }
   el.archivo.addEventListener("change", () => guardar(el.archivo.files[0]));
   el.soltar.addEventListener("dragover", (event) => {

@@ -1,10 +1,89 @@
-/* La foto sale por una ranura, como el tique de una caja registradora. La que
-   ya estaba guardada aparece sin más: esa no la acabas de imprimir. */
+/* La página es una caja registradora: sueltas la foto encima, se enciende el
+   piloto y el tique sale por la ranura de abajo, con su sello de guardado. */
+
+/* Ancho fijo: antes la tarjeta pegaba un salto al salir la foto. */
+.tarjeta:has(.soltar) {
+  width: min(100%, 560px);
+}
+
+/* Arriba, la cabecera del tique: qué, cuánto y cuándo, con su raya de puntos. */
+.tique__cabeza {
+  display: grid;
+  gap: 2px;
+  padding-bottom: 14px;
+  border-bottom: 1.5px dashed var(--borde-fuerte);
+  font-weight: 400;
+}
+
+.tique__que {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--texto);
+}
+
+.tique__cuanto {
+  font-family: var(--mono);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--dorado);
+}
+
+.tique__cuando {
+  font-size: 12px;
+  color: var(--tenue);
+}
+
+.tique__cuanto:empty,
+.tique__cuando:empty {
+  display: none;
+}
+
+/* La caja: un poco más alta, y la ranura va pegada a su borde de abajo. */
+.soltar {
+  padding: 34px 16px 30px;
+  border-bottom-left-radius: 4px;
+  border-bottom-right-radius: 4px;
+}
+
+/* El piloto de la máquina: apagado esperando, ámbar parpadeando con la foto
+   encima y verde cuando ya está guardada. */
+.soltar__piloto {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--borde-fuerte);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.3);
+  transition: background-color var(--rapido) ease, box-shadow var(--rapido) ease;
+}
+
+.soltar.is-encima .soltar__piloto {
+  background: var(--dorado);
+  box-shadow: 0 0 10px var(--dorado-halo), 0 0 3px var(--dorado);
+  animation: piloto 500ms steps(2, jump-none) infinite;
+}
+
+.soltar.is-guardado .soltar__piloto {
+  background: var(--jade);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--jade) 60%, transparent);
+}
+
+@keyframes piloto {
+  50% { opacity: 0.35; }
+}
+
+/* Con la foto encima, el tique del icono se asoma hacia la ranura. */
+.soltar.is-encima .soltar__icono {
+  transform: translateY(5px) rotate(-6deg);
+}
+
+/* Contra el hueco de la tarjeta, para que la ranura monte sobre el borde de la caja. */
 .impresora {
-  width: fit-content;
-  max-width: 100%;
-  margin: 0 auto;
-  animation: aparecer var(--medio) var(--muelle);
+  width: 100%;
+  margin: -21px 0 0;
 }
 
 .impresora[hidden] {
@@ -16,7 +95,7 @@
   z-index: 1;
   display: block;
   height: 10px;
-  margin: 0 -14px;
+  margin: 0 18px;
   border-radius: 999px;
   background: linear-gradient(var(--fondo), color-mix(in srgb, var(--fondo) 70%, #000));
   border: 1px solid var(--borde-fuerte);
@@ -25,7 +104,10 @@
 
 /* El papel sale de dentro de la ranura: lo de encima de ella no se ve. */
 .impresora__papel {
-  margin-top: -5px;
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: -5px auto 0;
   overflow: hidden;
   padding: 0 0 18px;
 }
@@ -60,6 +142,64 @@
   100% { transform: translateY(0); }
 }
 
+/* El sello cae cuando el tique ya ha salido, torcido como puesto a mano. Solo
+   en el recién impreso: el que ya estaba guardado no lo necesita. */
+.tique__sello {
+  position: absolute;
+  right: 14px;
+  bottom: 34px;
+  padding: 4px 10px;
+  border: 2.5px double var(--jade);
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--jade);
+  background: color-mix(in srgb, var(--fondo) 30%, transparent);
+  rotate: -12deg;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.is-imprimiendo .tique__sello {
+  animation: sellar 420ms cubic-bezier(0.2, 0.9, 0.3, 1.3) 1.65s both;
+}
+
+@keyframes sellar {
+  0% { opacity: 0; scale: 1.8; filter: blur(2px); }
+  60% { opacity: 0.9; scale: 0.94; filter: blur(0); }
+  100% { opacity: 0.85; scale: 1; }
+}
+
+/* En claro, la tinta multiplica sobre el papel como la de verdad. */
+@media (prefers-color-scheme: light) {
+  .tique__sello {
+    mix-blend-mode: multiply;
+  }
+}
+
 .is-imprimiendo ~ .hecho {
   animation: aparecer var(--medio) var(--muelle) 1.5s backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .soltar.is-encima,
+  .soltar.is-encima .soltar__piloto,
+  .is-imprimiendo .tique-foto,
+  .is-imprimiendo ~ .hecho,
+  .impresora {
+    animation: none;
+  }
+
+  .soltar.is-encima .soltar__icono {
+    transform: none;
+  }
+
+  /* Sin movimiento, el sello ya está puesto. */
+  .is-imprimiendo .tique__sello {
+    animation: none;
+    opacity: 0.85;
+  }
 }

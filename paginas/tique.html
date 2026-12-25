@@ -21,8 +21,13 @@
     <p class="intro" data-t="tique.intro">La foto se queda en este ordenador, con el gasto.</p>
 
     <section class="tarjeta" aria-labelledby="tique-gasto">
-      <h2 class="tarjeta__titulo" id="tique-gasto"></h2>
+      <h2 class="tique__cabeza" id="tique-gasto">
+        <span class="tique__que" id="tique-que"></span>
+        <span class="tique__cuanto" id="tique-cuanto"></span>
+        <span class="tique__cuando" id="tique-cuando"></span>
+      </h2>
       <label class="soltar" id="soltar">
+        <span class="soltar__piloto" id="piloto" aria-hidden="true"></span>
         <input class="soltar__archivo" type="file" id="archivo" accept="image/*">
         <svg class="soltar__icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
         <span class="soltar__texto" data-t="tique.soltar">Suelta aquí la foto, pégala con Ctrl+V o</span>
@@ -31,7 +36,10 @@
       <p class="error" id="error" role="alert" hidden></p>
       <div class="impresora" id="impresora" hidden>
         <span class="impresora__ranura" aria-hidden="true"></span>
-        <div class="impresora__papel"><img class="tique-foto" id="foto" alt=""></div>
+        <div class="impresora__papel">
+          <img class="tique-foto" id="foto" alt="">
+          <span class="tique__sello" id="sello" aria-hidden="true" data-t="tique.sello">Guardado</span>
+        </div>
       </div>
       <p class="hecho" id="hecho" role="status" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
