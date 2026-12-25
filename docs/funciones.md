@@ -701,6 +701,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   empieza a contar el día 1 sino otro (el de cuando abriste la cuenta), se lo
   pones al lado y cuenta desde ahí ("desde el 12 nov"); con el 31, en los meses
   cortos vale el último día
+- El máximo del cajero al día: debajo, le dices cuánto te deja sacar la tarjeta en un día (600 EUR) y te dice "hoy puedes sacar 120,00 EUR más", sumando lo de hoy en todos los viajes. Si lo que vas a sacar pasa, te avisa antes de que el cajero te lo rechace. Cada tarjeta con el suyo, va en la copia y a tus otros ordenadores
 - Un presupuesto para el viaje: le dices cuánto quieres gastar, qué día sales y
   hasta qué día (si aún no has salido, lo de al día se reparte entre los días del viaje),
   y una barra te enseña lo que llevas (verde, dorada pasado el 80 %, roja si te

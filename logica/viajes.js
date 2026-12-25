@@ -2333,7 +2333,41 @@ function gratisDelMes(viajes, tarjeta, limite, hoyIso = hoy()) {
   };
 }
 
+// Lo máximo que te deja sacar la tarjeta en un día. Si pides más, el cajero te
+// lo rechaza delante de la cola; mejor saberlo antes.
+function leerCajeroDiario(guardado) {
+  const limpio = {};
+  if (!guardado || typeof guardado !== "object") return limpio;
+  for (const [tarjeta, limite] of Object.entries(guardado)) {
+    if (tarjeta.length <= NOMBRE_TARJETA_MAX && Number.isFinite(limite?.importe) && limite.importe > 0 && isValidCode(limite.en)) {
+      limpio[tarjeta] = { importe: Math.round(limite.importe * 100) / 100, en: limite.en };
+    }
+  }
+  return limpio;
+}
+
+function ponerCajeroDiario(diario, tarjeta, importe, en) {
+  const { [tarjeta]: _, ...resto } = diario;
+  return importe > 0 && isValidCode(en) ? { ...resto, [tarjeta]: { importe: Math.round(importe * 100) / 100, en } } : resto;
+}
+
+// Lo sacado hoy con esa tarjeta, en todos los viajes. Como el del mes: lo que
+// pasa de un viaje a otro no ha salido de ningún cajero.
+function sacadoHoy(viajes, tarjeta, limite, hoyIso = hoy()) {
+  if (!limite) return null;
+  let usado = 0;
+  for (const v of [...(viajes?.lista ?? []), ...(viajes?.archivados ?? [])]) {
+    for (const r of v.cajero ?? []) {
+      if (r.tarjeta !== tarjeta || r.de || r.a || r.valeEn !== limite.en) continue;
+      if (isoLocal(new Date(r.cuando)) === hoyIso) usado += r.vale;
+    }
+  }
+  usado = Math.round(usado * 100) / 100;
+  return { usado, queda: Math.max(limite.importe - usado, 0), importe: limite.importe, en: limite.en };
+}
+
 // Si lo que vas a sacar se come lo que queda: cuánto te van a cobrar con comisión.
+// Con el del día sirve igual: lo que pasa es lo que el cajero no te va a dar.
 function pasaDelGratis(gratis, vale) {
   if (!gratis || !(vale > 0)) return 0;
   return Math.round(Math.max(vale - gratis.queda, 0) * 100) / 100;

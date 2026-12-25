@@ -642,6 +642,7 @@ function limpiarCopia(crudo) {
   if (d.comisionBanco !== undefined) datos.comisionBanco = leerComision(d.comisionBanco);
   if (Array.isArray(d.tarjetasBanco)) datos.tarjetasBanco = leerTarjetas(d.tarjetasBanco);
   if (Object.keys(leerCajeroGratis(d.cajeroGratis)).length) datos.cajeroGratis = leerCajeroGratis(d.cajeroGratis);
+  if (Object.keys(leerCajeroDiario(d.cajeroDiario)).length) datos.cajeroDiario = leerCajeroDiario(d.cajeroDiario);
   if (d.impuestoVenta !== undefined) datos.impuestoVenta = leerImpuesto(d.impuestoVenta);
   if (leerCafe(d.precioCafe)) datos.precioCafe = leerCafe(d.precioCafe);
   if (leerCafe(d.sueldoHora)) datos.sueldoHora = leerCafe(d.sueldoHora);
@@ -672,7 +673,7 @@ function limpiarCopia(crudo) {
 const CLAVES_COPIA = [
   "viajes", "gastosViaje", "presupuestoViaje", "lastPair", "paresRecientes", "divisasExtra", "avisos",
   "historialConversiones", "rangoGrafico", "comisionBanco", "tarjetasBanco", "impuestoVenta", "pagoGasto", "cuentaReparto", "insigniaActiva", "tasaAlReves", "idioma",
-  "recordatorioActivo", "recordatorioHora", "precioCafe", "sueldoHora", "categoriasPropias", "suscripciones", "cajeroGratis", "divisaCasa", "tema", "comoMePagan", "tasasPropias", "acento", "compacto", "tamano", "daltonico", "topeAnio", "notasGrafico", "pasaporteCaduca",
+  "recordatorioActivo", "recordatorioHora", "precioCafe", "sueldoHora", "categoriasPropias", "suscripciones", "cajeroGratis", "cajeroDiario", "divisaCasa", "tema", "comoMePagan", "tasasPropias", "acento", "compacto", "tamano", "daltonico", "topeAnio", "notasGrafico", "pasaporteCaduca",
 ];
 
 // Lo que se lleva tu cuenta de Chrome a tus otros ordenadores: cómo lo tienes
@@ -681,7 +682,7 @@ const CLAVES_COPIA = [
 // tampoco: saltarían en cada ordenador que tengas abierto.
 const CLAVES_SYNC = [
   "comisionBanco", "tarjetasBanco", "impuestoVenta", "precioCafe", "sueldoHora", "pagoGasto", "cuentaReparto", "divisasExtra",
-  "paresRecientes", "rangoGrafico", "insigniaActiva", "tasaAlReves", "idioma", "recordatorioActivo", "recordatorioHora", "cajeroGratis", "divisaCasa", "tema", "comoMePagan", "acento", "compacto", "tamano", "daltonico", "pasaporteCaduca",
+  "paresRecientes", "rangoGrafico", "insigniaActiva", "tasaAlReves", "idioma", "recordatorioActivo", "recordatorioHora", "cajeroGratis", "cajeroDiario", "divisaCasa", "tema", "comoMePagan", "acento", "compacto", "tamano", "daltonico", "pasaporteCaduca",
 ];
 
 // Lo que llega de otro ordenador pasa por los mismos lectores que la copia: si

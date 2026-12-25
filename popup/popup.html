@@ -1286,6 +1286,16 @@
           </form>
           <p class="cajero__gratis-aviso" id="cajero-gratis-aviso" role="status" hidden></p>
         </div>
+        <div class="cajero__gratis cajero__diario" id="cajero-diario">
+          <button class="cajero__gratis-ver" type="button" id="cajero-diario-ver"></button>
+          <form class="cajero__gratis-form" id="cajero-diario-form" novalidate hidden>
+            <label class="cajero__gratis-nombre" for="cajero-diario-campo" id="cajero-diario-nombre"></label>
+            <input class="gastos__concepto cajero__gratis-campo" type="text" id="cajero-diario-campo" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="600">
+            <span class="cajero__divisa" id="cajero-diario-en"></span>
+            <button class="gastos__apuntar" type="submit" data-t="cajero.gratisGuardar">Vale</button>
+          </form>
+          <p class="cajero__gratis-aviso" id="cajero-diario-aviso" role="status" hidden></p>
+        </div>
         <ul class="cajero__lista" id="cajero-lista"></ul>
       </div>
       <div class="cajero empresa" id="empresa" role="group" aria-labelledby="empresa-titulo" hidden>

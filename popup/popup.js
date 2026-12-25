@@ -226,6 +226,12 @@ const el = {
   cajeroGratisEn: document.getElementById("cajero-gratis-en"),
   cajeroGratisDia: document.getElementById("cajero-gratis-dia"),
   cajeroGratisAviso: document.getElementById("cajero-gratis-aviso"),
+  cajeroDiarioVer: document.getElementById("cajero-diario-ver"),
+  cajeroDiarioForm: document.getElementById("cajero-diario-form"),
+  cajeroDiarioNombre: document.getElementById("cajero-diario-nombre"),
+  cajeroDiarioCampo: document.getElementById("cajero-diario-campo"),
+  cajeroDiarioEn: document.getElementById("cajero-diario-en"),
+  cajeroDiarioAviso: document.getElementById("cajero-diario-aviso"),
   gastosPersonas: document.getElementById("gastos-personas"),
   gastosDatos: document.getElementById("gastos-datos"),
   gastosMas: document.getElementById("gastos-mas"),
@@ -1111,6 +1117,8 @@ let tiqueAbierto = null;
 let tiqueParaElegir = null;
 const CAJERO_GRATIS_KEY = "cajeroGratis";
 let cajeroGratis = {};
+const CAJERO_DIARIO_KEY = "cajeroDiario";
+let cajeroDiario = {};
 let sonido = false;
 let audio = null;
 
@@ -7983,6 +7991,7 @@ function pintarCajero() {
   pintarSugerenciaCajero();
   pintarTraer();
   pintarGratis();
+  pintarDiario();
 }
 
 // La tarjeta con la que sacas es la elegida; sin ninguna puesta, "" y "tu tarjeta".
@@ -8062,6 +8071,73 @@ async function onGuardarGratis(event) {
     else await chrome.storage.local.remove(CAJERO_GRATIS_KEY);
   } catch (error) {
     console.warn("No se pudo guardar el límite del cajero", error);
+  }
+}
+
+// Lo de hoy contra lo que te deja la tarjeta. Si lo que escribes pasa, aviso
+// antes de que el cajero te lo rechace.
+function pintarDiario() {
+  const tarjeta = tarjetaDelCajero();
+  const nombre = tarjeta || tr("cajero.tuTarjeta");
+  const limite = cajeroDiario[tarjeta];
+  const h = sacadoHoy(conPantalla(viajes), tarjeta, limite);
+  const boton = el.cajeroDiarioVer;
+  const dinero = (n) => `${nf.format(n)} ${limite?.en}`;
+  boton.classList.toggle("is-vacio", !h);
+  if (!h) {
+    boton.textContent = tr("cajero.diarioPoner", { tarjeta: nombre });
+    boton.title = tr("cajero.diarioPonerTitulo");
+    delete boton.dataset.tono;
+  } else {
+    const datos = { tarjeta: nombre, queda: dinero(h.queda), importe: dinero(h.importe), usado: dinero(h.usado) };
+    boton.textContent = tr(h.queda === 0 ? "cajero.diarioNada" : "cajero.diarioQueda", datos);
+    boton.title = tr("cajero.diarioTitulo", datos);
+    boton.dataset.tono = h.queda === 0 ? "falta" : h.queda / h.importe < EFECTIVO_POCO ? "poco" : "bien";
+  }
+  const cantidad = leerImporte(el.cajeroCantidad.value);
+  const tasa = h ? tasaDeHoy(el.from.value, h.en) : null;
+  const pasa = h && tasa ? pasaDelGratis(h, cantidad * tasa) : 0;
+  el.cajeroDiarioAviso.hidden = !(pasa > 0);
+  if (pasa > 0) el.cajeroDiarioAviso.textContent = tr("cajero.diarioTePasas", { queda: dinero(h.queda) });
+}
+
+function abrirDiario() {
+  const tarjeta = tarjetaDelCajero();
+  const limite = cajeroDiario[tarjeta];
+  el.cajeroDiarioNombre.textContent = tr("cajero.diarioCampo", { tarjeta: tarjeta || tr("cajero.tuTarjeta") });
+  el.cajeroDiarioEn.textContent = limite?.en ?? el.to.value;
+  el.cajeroDiarioCampo.value = limite ? nf.format(limite.importe) : "";
+  el.cajeroDiarioVer.hidden = true;
+  el.cajeroDiarioForm.hidden = false;
+  el.cajeroDiarioCampo.focus();
+  el.cajeroDiarioCampo.select();
+}
+
+function cerrarDiario() {
+  if (el.cajeroDiarioForm.hidden) return false;
+  el.cajeroDiarioForm.hidden = true;
+  el.cajeroDiarioVer.hidden = false;
+  el.cajeroDiarioVer.focus();
+  return true;
+}
+
+async function onGuardarDiario(event) {
+  event.preventDefault();
+  const texto = el.cajeroDiarioCampo.value.trim();
+  const importe = texto === "" ? 0 : leerImporte(texto);
+  if (texto !== "" && !(importe > 0)) {
+    restartAnimation(el.cajeroDiarioCampo, "is-mal");
+    return;
+  }
+  cajeroDiario = ponerCajeroDiario(cajeroDiario, tarjetaDelCajero(), importe, el.cajeroDiarioEn.textContent);
+  cerrarDiario();
+  pintarDiario();
+  restartAnimation(el.cajeroDiarioVer, "is-tic");
+  try {
+    if (Object.keys(cajeroDiario).length) await chrome.storage.local.set({ [CAJERO_DIARIO_KEY]: cajeroDiario });
+    else await chrome.storage.local.remove(CAJERO_DIARIO_KEY);
+  } catch (error) {
+    console.warn("No se pudo guardar el límite diario del cajero", error);
   }
 }
 
@@ -10791,6 +10867,8 @@ function abrirCajero() {
   // Si lo cerraste a medio poner el límite, se abre como estaba antes.
   el.cajeroGratisForm.hidden = true;
   el.cajeroGratisVer.hidden = false;
+  el.cajeroDiarioForm.hidden = true;
+  el.cajeroDiarioVer.hidden = false;
   cerrarViajes();
   cerrarTramos();
   cerrarPendientes();
@@ -19712,6 +19790,7 @@ function bindEvents() {
   el.cajeroCantidad.addEventListener("input", () => {
     pintarPistaCoste();
     pintarGratis();
+    pintarDiario();
   });
   el.cajeroCantidad.addEventListener("animationend", () => el.cajeroCantidad.classList.remove("is-mal", "is-cambiado"));
   el.cajeroSugerencia.addEventListener("click", onSugerencia);
@@ -19734,6 +19813,15 @@ function bindEvents() {
   // Sin robar el foco: al salir del campo se pliegan los frecuentes de arriba,
   // el botón sube y el clic caía en otro sitio.
   el.gemelos.addEventListener("mousedown", (event) => event.target.closest("button") && event.preventDefault());
+  el.cajeroDiarioVer.addEventListener("click", abrirDiario);
+  el.cajeroDiarioForm.addEventListener("submit", onGuardarDiario);
+  el.cajeroDiarioCampo.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    cerrarDiario();
+  });
+  el.cajeroDiarioCampo.addEventListener("animationend", () => el.cajeroDiarioCampo.classList.remove("is-mal"));
   el.cajeroGratisVer.addEventListener("click", abrirGratis);
   el.cajeroGratisForm.addEventListener("submit", onGuardarGratis);
   for (const campo of [el.cajeroGratisCampo, el.cajeroGratisDia]) {
@@ -20222,6 +20310,9 @@ async function init() {
   chrome.storage.local.get(CAJERO_GRATIS_KEY).then((guardado) => {
     cajeroGratis = leerCajeroGratis(guardado[CAJERO_GRATIS_KEY]);
   }).catch((error) => console.warn("No se pudo leer el límite del cajero", error));
+  chrome.storage.local.get(CAJERO_DIARIO_KEY).then((guardado) => {
+    cajeroDiario = leerCajeroDiario(guardado[CAJERO_DIARIO_KEY]);
+  }).catch((error) => console.warn("No se pudo leer el límite diario del cajero", error));
   chrome.storage.local.get(SEPARADOS_KEY).then((guardado) => {
     const lista = guardado[SEPARADOS_KEY];
     if (Array.isArray(lista)) conceptosSeparados = lista.filter((c) => typeof c === "string").slice(-SEPARADOS_MAX);
