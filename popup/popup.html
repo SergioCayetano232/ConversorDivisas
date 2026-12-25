@@ -1122,6 +1122,7 @@
         <button class="gastos__mas" type="button" id="gastos-mas" aria-expanded="false" aria-controls="gastos-datos" hidden></button>
         <button class="gastos__efectivo gastos__tramo" type="button" id="gastos-tramo" aria-expanded="false" aria-controls="tramos" hidden></button>
         <button class="gastos__efectivo gastos__pendiente" type="button" id="gastos-pendiente" aria-expanded="false" aria-controls="pendientes" hidden></button>
+        <button class="gastos__efectivo gastos__retenido" type="button" id="gastos-retenido" aria-expanded="false" aria-controls="retenciones" hidden></button>
         <button class="gastos__efectivo gastos__planeadas" type="button" id="gastos-planeadas" aria-expanded="false" aria-controls="planeadas" hidden></button>
         <button class="gastos__efectivo gastos__libreta" type="button" id="gastos-libreta" aria-expanded="false" aria-controls="libreta" hidden></button>
         <button class="gastos__efectivo gastos__empresa" type="button" id="gastos-empresa" aria-expanded="false" aria-controls="empresa" hidden></button>
@@ -1330,6 +1331,35 @@
             <input class="presupuesto__fecha" type="date" id="pendientes-vence" aria-label="Qué día toca pagarlo (opcional)" data-t-aria-label="pendientes.venceAria">
           </label>
         </form>
+      </div>
+      <div class="cajero pendientes retenciones" id="retenciones" role="group" aria-labelledby="retenciones-titulo" hidden>
+        <p class="cajero__titulo" id="retenciones-titulo" data-t="retenciones.titulo">Retenido en la tarjeta</p>
+        <ul class="pendientes__lista" id="retenciones-lista"></ul>
+        <form class="cajero__nuevo pendientes__nuevo" id="retenciones-form" novalidate>
+          <input
+            class="gastos__concepto pendientes__concepto"
+            type="text"
+            id="retenciones-concepto"
+            maxlength="40"
+            autocomplete="off"
+            placeholder="Fianza del coche…"
+            aria-label="Qué te han retenido"
+            data-t-placeholder="retenciones.concepto"
+            data-t-aria-label="retenciones.conceptoAria">
+          <input
+            class="gastos__concepto pendientes__cantidad"
+            type="text"
+            id="retenciones-cantidad"
+            inputmode="decimal"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="0"
+            aria-label="Cuánto"
+            data-t-aria-label="retenciones.cantidadAria">
+          <span class="cajero__divisa" id="retenciones-divisa"></span>
+          <button class="gastos__apuntar" type="submit" aria-label="Apuntar la retención" data-t-aria-label="retenciones.anadir">+</button>
+        </form>
+        <p class="retenciones__nota" id="retenciones-nota"></p>
       </div>
       <div class="cajero libreta" id="libreta" role="group" aria-labelledby="libreta-titulo" hidden>
         <p class="cajero__titulo libreta__cabeza"><span id="libreta-titulo" data-t="libreta.titulo">Notas del viaje</span><button class="libreta__editar" type="button" id="libreta-editar"></button></p>

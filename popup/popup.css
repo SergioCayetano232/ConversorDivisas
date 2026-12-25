@@ -7762,7 +7762,7 @@ body::after {
 }
 
 /* Sin nada dentro, solo el icono: el nombre lo dice el rótulo al pasar. */
-.gastos__datos > :is(.gastos__tramo, .gastos__pendiente, .gastos__planeadas, .gastos__libreta).is-vacio:not([hidden]) {
+.gastos__datos > :is(.gastos__tramo, .gastos__pendiente, .gastos__retenido, .gastos__planeadas, .gastos__libreta).is-vacio:not([hidden]) {
   justify-content: flex-start;
   width: 26px;
   padding: 1px 0 1px 6px;
@@ -8646,6 +8646,23 @@ body::after {
 }
 
 .gastos__pendiente::before {
+  display: none;
+}
+
+/* Azul frío: es dinero tuyo que no se mueve, ni gastado ni libre. */
+.gastos__retenido {
+  --tono: var(--viaje-azul);
+}
+
+.gastos__retenido.is-vacio {
+  color: var(--muted);
+}
+
+.gastos__retenido.is-atascada {
+  --tono: var(--cinnabar);
+}
+
+.gastos__retenido::before {
   display: none;
 }
 
@@ -13052,6 +13069,56 @@ body::after {
 .pendientes__nuevo .pendientes__cantidad {
   flex: 0 0 72px;
   text-align: right;
+}
+
+.retenciones__fila {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: "que liberar cobrar" "cuanto liberar cobrar" "dias liberar cobrar";
+  background: color-mix(in srgb, var(--viaje-azul) 8%, transparent);
+}
+
+.retenciones__fila .retenciones__liberar {
+  grid-area: liberar;
+}
+
+.retenciones__fila .retenciones__cobrar {
+  grid-area: cobrar;
+  color: var(--muted);
+}
+
+.retenciones__dias {
+  grid-area: dias;
+  font-size: 9.5px;
+  color: var(--muted);
+}
+
+/* La que lleva demasiado: en rojo y con el candado tirando, como quien prueba la puerta. */
+.retenciones__dias.is-atascada {
+  font-weight: 600;
+  color: var(--cinnabar);
+}
+
+.retenciones__fila:has(.is-atascada) .pendientes__que {
+  animation: candado-tira 600ms var(--ease-spring) 400ms 2 both;
+}
+
+@keyframes candado-tira {
+  0%, 100% { transform: translateX(0); }
+  30% { transform: translateX(-2px); }
+  60% { transform: translateX(1.5px); }
+}
+
+.retenciones__nota {
+  margin: 6px 2px 0;
+  font-size: 9.5px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .retenciones__fila:has(.is-atascada) .pendientes__que {
+    animation: none;
+  }
 }
 
 .pendientes__nuevo .gastos__concepto.is-mal {

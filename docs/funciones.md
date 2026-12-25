@@ -436,6 +436,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   lista sale lo que vale a la tasa de hoy frente a cuando lo apuntaste ("625,78
   EUR: 34,22 menos que al apuntarlo") y, si el gráfico tiene la franja de un
   mes, cuánto puede moverse hasta entonces ("±17,02 EUR")
+- Lo retenido en la tarjeta: la fianza del coche o del hotel. Con el 🔒 de debajo del total la apuntas y no cuenta en lo gastado ni en el presupuesto. Con **Liberada** se quita (con su Deshacer) y con **Cobrada** pasa a gasto con la tasa de hoy. Si a los diez días sigue ahí, sale en rojo y te llega una notificación para reclamarla
 - Los gastos de empresa: al pulsar el concepto, con el 💼 de al lado de la nota
   dices que te lo paga el trabajo. Sale de tus cuentas (el total, el presupuesto,
   el resumen) y va a su propia lista, con **CSV** e **Imprimir** para sacar la

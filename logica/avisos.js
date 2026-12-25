@@ -1600,6 +1600,7 @@ const FUNCIONES = [
   { accion: "tramos", claves: "ciudades etapas paradas ciudad cities legs stops" },
   { accion: "cajero", claves: "efectivo cajero billetes sacar atm cash withdraw" },
   { accion: "pendientes", claves: "pendiente por pagar hotel reserva pending unpaid" },
+  { accion: "retenciones", claves: "fianza retencion retenido bloqueado deposito coche alquiler deposit hold blocked car hire" },
   { accion: "empresa", claves: "trabajo empresa nota de gastos business work reimburse" },
   { accion: "gente", claves: "quien pago deudas cuentas amigos grupo who paid debts split group" },
   { accion: "curva", claves: "grafico ritmo dia a dia evolucion pace chart" },

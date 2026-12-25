@@ -274,6 +274,14 @@ const el = {
   pendientesDivisa: document.getElementById("pendientes-divisa"),
   pendientesVence: document.getElementById("pendientes-vence"),
   presupuestoPendiente: document.getElementById("presupuesto-pendiente"),
+  gastosRetenido: document.getElementById("gastos-retenido"),
+  retenciones: document.getElementById("retenciones"),
+  retencionesLista: document.getElementById("retenciones-lista"),
+  retencionesForm: document.getElementById("retenciones-form"),
+  retencionesConcepto: document.getElementById("retenciones-concepto"),
+  retencionesCantidad: document.getElementById("retenciones-cantidad"),
+  retencionesDivisa: document.getElementById("retenciones-divisa"),
+  retencionesNota: document.getElementById("retenciones-nota"),
   ensayoAbrir: document.getElementById("ensayo-abrir"),
   ensayo: document.getElementById("ensayo"),
   ensayoTexto: document.getElementById("ensayo-texto"),
@@ -770,6 +778,7 @@ let retiradaNueva = null;
 let saldadoNuevo = null;
 let tramoNuevo = null;
 let pendienteNuevo = null;
+let retencionNueva = null;
 let planeadaNueva = null;
 let curvaMirando = null;
 
@@ -6794,6 +6803,7 @@ function abrirHoras() {
   cerrarCajero();
   cerrarTramos();
   cerrarPendientes();
+  cerrarRetenciones();
   cerrarPlaneadas();
   cerrarLibreta();
   cerrarEmpresa();
@@ -9079,6 +9089,7 @@ function abrirEmpresa() {
   cerrarCajero();
   cerrarTramos();
   cerrarPendientes();
+  cerrarRetenciones();
   cerrarPlaneadas();
   cerrarLibreta();
   cerrarCurva();
@@ -9164,6 +9175,178 @@ function pintarBotonPendiente() {
 function pintarPendiente() {
   pintarBotonPendiente();
   if (!el.pendientes.hidden) pintarPendientes();
+  pintarRetenido();
+}
+
+// Vacío es solo el candado, y solo con el viaje en marcha: antes no hay fianza que valga.
+function pintarBotonRetenido() {
+  const lista = leerRetenciones(viajeActivo(viajes).retenciones);
+  const boton = el.gastosRetenido;
+  boton.hidden = lista.length === 0 && gastos.length === 0;
+  if (boton.hidden) return;
+  const atascadas = lista.filter((r) => retencionAtascada(r)).length;
+  boton.classList.toggle("is-vacio", lista.length === 0);
+  boton.classList.toggle("is-atascada", atascadas > 0);
+  if (lista.length === 0) {
+    boton.textContent = tr("retenciones.invitar");
+    boton.title = tr("retenciones.invitarTitulo");
+    return;
+  }
+  const to = presupuesto?.to ?? sumarPorDivisa(lista)[0].to;
+  boton.textContent = tr("retenciones.boton", { valor: nf.format(totalRetenido(lista, to)) });
+  boton.title = atascadas ? tr("retenciones.botonAtascada", { n: atascadas, dias: RETENCION_DIAS }) : tr("retenciones.botonTitulo", { n: lista.length });
+}
+
+function pintarRetenido() {
+  pintarBotonRetenido();
+  if (!el.retenciones.hidden) pintarRetenciones();
+}
+
+function textoDiasRetenida(r) {
+  const dias = diasRetenida(r);
+  if (retencionAtascada(r)) return tr("retenciones.reclamar", { n: dias });
+  if (dias === 0) return tr("retenciones.hoy");
+  return dias === 1 ? tr("retenciones.ayer") : tr("retenciones.dias", { n: dias });
+}
+
+function pintarRetenciones() {
+  const lista = leerRetenciones(viajeActivo(viajes).retenciones);
+  el.retencionesDivisa.textContent = el.from.value;
+  el.retencionesNota.textContent = tr("retenciones.nota", { dias: RETENCION_DIAS });
+  el.retencionesLista.replaceChildren(...lista.map((r, i) => {
+    const fila = document.createElement("li");
+    fila.className = "pendientes__fila retenciones__fila";
+    fila.style.setProperty("--i", i);
+    fila.dataset.id = r.id;
+    if (r.id === retencionNueva) fila.classList.add("is-nueva");
+    const nombre = r.concepto || tr("gastos.sinConcepto");
+    const que = document.createElement("span");
+    que.className = "pendientes__que";
+    que.textContent = `🔒 ${nombre}`;
+    const cuanto = document.createElement("span");
+    cuanto.className = "pendientes__cuanto";
+    cuanto.textContent = r.from === r.to ? `${nf.format(r.valor)} ${r.to}` : `${nf.format(r.cantidad)} ${r.from} ≈ ${nf.format(r.valor)} ${r.to}`;
+    const dias = document.createElement("span");
+    dias.className = "retenciones__dias";
+    dias.classList.toggle("is-atascada", retencionAtascada(r));
+    dias.textContent = textoDiasRetenida(r);
+    const liberar = document.createElement("button");
+    liberar.type = "button";
+    liberar.className = "gente__saldar retenciones__liberar";
+    liberar.textContent = tr("retenciones.liberar");
+    liberar.title = tr("retenciones.liberarTitulo");
+    liberar.addEventListener("click", () => onLiberarRetencion(r.id));
+    const cobrar = document.createElement("button");
+    cobrar.type = "button";
+    cobrar.className = "gente__saldar retenciones__cobrar";
+    cobrar.textContent = tr("retenciones.cobrar");
+    cobrar.title = tr("retenciones.cobrarTitulo");
+    cobrar.addEventListener("click", () => onCobrarRetencion(r.id));
+    fila.append(que, cuanto, dias, liberar, cobrar);
+    return fila;
+  }));
+  retencionNueva = null;
+}
+
+function abrirRetenciones() {
+  cerrarViajes();
+  cerrarPendientes();
+  cerrarPlaneadas();
+  cerrarLibreta();
+  cerrarCajero();
+  cerrarTramos();
+  cerrarCurva();
+  cerrarCalor();
+  cerrarMaleta();
+  cerrarHoras();
+  cerrarGente();
+  cerrarCategorias();
+  dejarDeEditarPresupuesto();
+  const arriba = el.gastosSuma.getBoundingClientRect().bottom - el.gastos.getBoundingClientRect().top;
+  el.retenciones.style.setProperty("--cajero-arriba", `${Math.round(arriba) + 4}px`);
+  el.retencionesConcepto.value = "";
+  el.retencionesCantidad.value = "";
+  el.retenciones.hidden = false;
+  el.gastosRetenido.setAttribute("aria-expanded", "true");
+  pintarRetenciones();
+  el.retencionesConcepto.focus();
+}
+
+function cerrarRetenciones() {
+  if (el.retenciones.hidden) return false;
+  el.retenciones.hidden = true;
+  el.gastosRetenido.setAttribute("aria-expanded", "false");
+  return true;
+}
+
+// Como lo pendiente: en la divisa del presupuesto, y la cantidad en la de arriba.
+function onApuntarRetencion(event) {
+  event.preventDefault();
+  const from = el.from.value;
+  const to = presupuesto?.to ?? el.to.value;
+  const cantidad = leerImporte(el.retencionesCantidad.value);
+  if (!(cantidad > 0)) {
+    restartAnimation(el.retencionesCantidad, "is-mal");
+    el.retencionesCantidad.focus();
+    return;
+  }
+  const tasa = from === to ? null : tasaDeHoy(from, to);
+  if (!tasa) {
+    el.retencionesCantidad.title = tr("retenciones.sinTasa", { from, to });
+    restartAnimation(el.retencionesCantidad, "is-mal");
+    return;
+  }
+  const retencion = crearRetencion({
+    id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    from, to, cantidad, valor: cantidad * tasa, concepto: el.retencionesConcepto.value, cuando: Date.now(),
+  });
+  if (!retencion) return;
+  viajes = cambiarViaje(viajes, viajes.activo, { retenciones: apuntarRetencion(viajeActivo(viajes).retenciones, retencion) });
+  retencionNueva = retencion.id;
+  el.retencionesConcepto.value = "";
+  el.retencionesCantidad.value = "";
+  el.retencionesCantidad.title = "";
+  guardarViajes();
+  pintarGastos();
+  el.retencionesConcepto.focus();
+}
+
+function onLiberarRetencion(id) {
+  const retenciones = leerRetenciones(viajeActivo(viajes).retenciones);
+  const era = retenciones.find((r) => r.id === id);
+  viajes = cambiarViaje(viajes, viajes.activo, { retenciones: quitarRetencion(retenciones, id) });
+  guardarViajes();
+  pintarGastos();
+  if (era) {
+    ofrecerSuelto(era.concepto || tr("gastos.sinConcepto"), el.retencionesLista,
+      () => devolverAlViaje("retenciones", leerRetenciones, era, retenciones.indexOf(era), { max: RETENCIONES_MAX }, el.retencionesLista));
+  }
+  (el.retencionesLista.querySelector(".gente__saldar") ?? el.retencionesConcepto).focus();
+}
+
+function onCobrarRetencion(id) {
+  const retenciones = leerRetenciones(viajeActivo(viajes).retenciones);
+  const retencion = retenciones.find((r) => r.id === id);
+  if (!retencion) return;
+  const gasto = cobrarRetencion(retencion, {
+    id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    cuando: Date.now(),
+    tasa: tasaDeHoy(retencion.from, retencion.to),
+    comision,
+  });
+  if (!gasto) return;
+  viajes = cambiarViaje(viajes, viajes.activo, { retenciones: quitarRetencion(retenciones, id) });
+  gastos = apuntarGasto(gastos, gasto);
+  sonar("moneda");
+  gastoNuevo = gasto.id;
+  gastoApuntado = gastoNuevo;
+  if (filtroCategoria && filtroCategoria !== gasto.categoria) filtroCategoria = null;
+  dejarVerGasto(gasto);
+  guardarViajes();
+  pintarGastos();
+  restartAnimation(el.abrirGastos, "is-apuntado");
+  el.gastosLista.scrollTop = 0;
+  (el.retencionesLista.querySelector(".gente__saldar") ?? el.retencionesConcepto).focus();
 }
 
 function pintarVence(chip, vence) {
@@ -9230,6 +9413,7 @@ function pintarRiesgoPendientes() {
 
 function abrirPendientes() {
   cerrarViajes();
+  cerrarRetenciones();
   cerrarPlaneadas();
   cerrarLibreta();
   cerrarCajero();
@@ -9448,6 +9632,7 @@ function abrirPlaneadas() {
   cerrarCajero();
   cerrarTramos();
   cerrarPendientes();
+  cerrarRetenciones();
   cerrarEmpresa();
   cerrarCurva();
   cerrarCalor();
@@ -9569,6 +9754,7 @@ function abrirLibreta() {
   cerrarCajero();
   cerrarTramos();
   cerrarPendientes();
+  cerrarRetenciones();
   cerrarPlaneadas();
   cerrarEmpresa();
   cerrarCurva();
@@ -10031,6 +10217,7 @@ function abrirMaleta() {
   cerrarCajero();
   cerrarTramos();
   cerrarPendientes();
+  cerrarRetenciones();
   cerrarPlaneadas();
   cerrarLibreta();
   cerrarEmpresa();
@@ -10061,6 +10248,7 @@ function abrirCurva() {
   cerrarCajero();
   cerrarTramos();
   cerrarPendientes();
+  cerrarRetenciones();
   cerrarPlaneadas();
   cerrarLibreta();
   cerrarEmpresa();
@@ -10092,6 +10280,7 @@ function abrirCalor() {
   cerrarCajero();
   cerrarTramos();
   cerrarPendientes();
+  cerrarRetenciones();
   cerrarPlaneadas();
   cerrarLibreta();
   cerrarEmpresa();
@@ -10283,6 +10472,7 @@ function abrirTramos() {
   cerrarViajes();
   cerrarCajero();
   cerrarPendientes();
+  cerrarRetenciones();
   cerrarPlaneadas();
   cerrarLibreta();
   cerrarEmpresa();
@@ -10386,6 +10576,7 @@ function abrirCajero() {
   cerrarViajes();
   cerrarTramos();
   cerrarPendientes();
+  cerrarRetenciones();
   cerrarPlaneadas();
   cerrarLibreta();
   cerrarEmpresa();
@@ -12478,6 +12669,7 @@ function abrirViajes() {
   cerrarCajero();
   cerrarTramos();
   cerrarPendientes();
+  cerrarRetenciones();
   cerrarPlaneadas();
   cerrarLibreta();
   cerrarEmpresa();
@@ -12528,6 +12720,7 @@ function ponerViaje(nuevos) {
   cerrarCajero();
   cerrarTramos();
   cerrarPendientes();
+  cerrarRetenciones();
   cerrarPlaneadas();
   cerrarLibreta();
   cerrarEmpresa();
@@ -13374,6 +13567,7 @@ function cerrarGastos() {
   cerrarCajero();
   cerrarTramos();
   cerrarPendientes();
+  cerrarRetenciones();
   cerrarPlaneadas();
   cerrarLibreta();
   cerrarEmpresa();
@@ -17136,6 +17330,7 @@ function hacerFuncion(accion, funcion = null) {
   else if (accion === "tramos") enGastos(abrirTramos);
   else if (accion === "cajero") enGastos(abrirCajero);
   else if (accion === "pendientes") enGastos(abrirPendientes);
+  else if (accion === "retenciones") enGastos(abrirRetenciones);
   else if (accion === "empresa") enGastos(abrirEmpresa);
   else if (accion === "gente") enGastos(abrirGente);
   else if (accion === "curva") enGastos(abrirCurva);
@@ -19225,6 +19420,8 @@ function bindEvents() {
   el.curvaSvg.addEventListener("blur", () => mirarCurva(null));
   el.curvaSvg.addEventListener("keydown", onTeclaCurva);
   el.gastosPendiente.addEventListener("click", () => (el.pendientes.hidden ? abrirPendientes() : cerrarPendientes()));
+  el.gastosRetenido.addEventListener("click", () => (el.retenciones.hidden ? abrirRetenciones() : cerrarRetenciones()));
+  el.retencionesForm.addEventListener("submit", onApuntarRetencion);
   el.gastosEmpresa.addEventListener("click", () => (el.empresa.hidden ? abrirEmpresa() : cerrarEmpresa()));
   el.empresaCsv.addEventListener("click", onCsvEmpresa);
   el.empresaImprimir.addEventListener("click", onImprimirEmpresa);
@@ -19581,6 +19778,7 @@ function bindEvents() {
       else if (cerrarCajero()) el.gastosEfectivo.focus();
       else if (cerrarTramos()) el.gastosTramo.focus();
       else if (cerrarPendientes()) el.gastosPendiente.focus();
+      else if (cerrarRetenciones()) el.gastosRetenido.focus();
       else if (cerrarPlaneadas()) el.gastosPlaneadas.focus();
       else if (cerrarLibreta()) el.gastosLibreta.focus();
       else if (cerrarEmpresa()) el.gastosEmpresa.focus();
@@ -19644,6 +19842,9 @@ function bindEvents() {
     }
     if (!el.pendientes.hidden && !el.pendientes.contains(event.target) && !el.gastosPendiente.contains(event.target)) {
       cerrarPendientes();
+    }
+    if (!el.retenciones.hidden && !el.retenciones.contains(event.target) && !el.gastosRetenido.contains(event.target)) {
+      cerrarRetenciones();
     }
     if (!el.planeadas.hidden && !el.planeadas.contains(event.target) && !el.gastosPlaneadas.contains(event.target)) {
       cerrarPlaneadas();
@@ -19870,6 +20071,7 @@ async function init() {
   if (abrir === "gente") recordarCuentas();
   if (abrir === "libreta") abrirLibreta();
   if (abrir === "maleta") abrirMaleta();
+  if (abrir === "retenciones") abrirRetenciones();
   if (typeof abrir === "string" && abrir.startsWith("tope:")) recordarTope(abrir.slice(5));
   if (typeof abrir === "string" && abrir.startsWith("buscar:")) {
     buscarEnGastos(abrir.slice(7));

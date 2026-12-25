@@ -150,6 +150,7 @@ chrome.runtime.onStartup.addListener(() => {
   avisarDeudas();
   avisarArchivar();
   avisarPendientes();
+  avisarRetenciones();
   avisarCobros();
   avisarCambioDePais();
 });
@@ -181,6 +182,7 @@ chrome.alarms.onAlarm.addListener((alarma) => {
   avisarDeudas();
   avisarArchivar();
   avisarPendientes();
+  avisarRetenciones();
   avisarCobros();
   avisarCambioDePais();
 });
@@ -3049,6 +3051,28 @@ async function avisarPendientes() {
   }
 }
 
+async function avisarRetenciones() {
+  try {
+    await idiomaListo;
+    const { retencionesAvisadas, viajes } = await chrome.storage.local.get(["retencionesAvisadas", "viajes"]);
+    if (!viajes) return;
+    const leidos = leerViajes(viajes);
+    const aviso = tocaRetenciones(leidos, retencionesAvisadas);
+    if (!aviso) return;
+    await chrome.storage.local.set({ retencionesAvisadas: avisadasRetenciones(retencionesAvisadas, leidos, aviso.atascadas) });
+    const { titulo, cuerpo } = mensajeRetenciones(aviso);
+    await chrome.notifications.create(`retenida:${aviso.viaje.id}`, {
+      type: "basic",
+      iconUrl: "icons/icon128.png",
+      title: titulo,
+      message: cuerpo,
+      priority: 1,
+    });
+  } catch (error) {
+    console.warn("No se pudo mirar lo retenido", error);
+  }
+}
+
 async function posponerDesdeAviso(viajeId) {
   try {
     await idiomaListo;
@@ -3169,6 +3193,7 @@ chrome.notifications.onClicked.addListener(async (id) => {
   if (id.startsWith("taxfree:")) await irAGastos(id.slice(8));
   if (id.startsWith("deudas:")) await irAGastos(id.slice(7), "gente");
   if (id.startsWith("pendiente:")) await irAGastos(id.slice(10));
+  if (id.startsWith("retenida:")) await irAGastos(id.slice(9), "retenciones");
   if (id.startsWith("archivar:")) await irAGastos(id.slice(9));
   if (id.startsWith("semana:")) await irAGastos(id.slice(7));
   if (id.startsWith("tope:")) await irAGastos(id.split(":")[1], `tope:${id.split(":")[2]}`);

@@ -762,6 +762,65 @@ function cambiarVence(lista, id, vence) {
   });
 }
 
+// La fianza del coche o del hotel: te la bloquean en la tarjeta pero no la has
+// gastado, así que no cuenta en nada. Si se la quedan, pasa a gasto.
+const RETENCIONES_MAX = 10;
+// Los bancos suelen soltarlas en una semana o poco más. A los diez días hay que reclamar.
+const RETENCION_DIAS = 10;
+
+const leerRetenciones = (guardado) => leerGastos(guardado).filter((r) => r.cantidad > 0).slice(0, RETENCIONES_MAX);
+
+function crearRetencion({ id, from, to, cantidad, valor, concepto = "", cuando }) {
+  if (!(cantidad > 0)) return null;
+  return crearGasto({ id, from, to, cantidad, valor, concepto, cuando, categoria: adivinarCategoria(limpiarConcepto(concepto)) ?? CATEGORIA_POR_DEFECTO });
+}
+
+function apuntarRetencion(lista, retencion) {
+  const buenas = leerRetenciones(lista);
+  if (!retencion || !(retencion.cantidad > 0) || buenas.length >= RETENCIONES_MAX || buenas.some((r) => r.id === retencion.id)) return buenas;
+  return [...buenas, retencion];
+}
+
+const quitarRetencion = (lista, id) => leerRetenciones(lista).filter((r) => r.id !== id);
+
+const totalRetenido = (lista, to) => leerRetenciones(lista).filter((r) => r.to === to).reduce((suma, r) => suma + r.valor, 0);
+
+const diasRetenida = (r, ahora = new Date()) => diasHasta(isoLocal(ahora), isoLocal(new Date(r.cuando))) - 1;
+
+const retencionAtascada = (r, ahora = new Date()) => diasRetenida(r, ahora) >= RETENCION_DIAS;
+
+// Se la han quedado: va como gasto de hoy, con la tasa y la comisión de ahora.
+const cobrarRetencion = (retencion, opciones) => repetirGasto(retencion, opciones);
+
+// Un aviso por fianza, no uno al día: con uno basta para acordarse de reclamar.
+function tocaRetenciones(viajes, avisados, ahora = new Date()) {
+  if (ahora.getHours() < PENDIENTE_HORA) return null;
+  const ya = new Set(Array.isArray(avisados) ? avisados : []);
+  for (const viaje of viajes?.lista ?? []) {
+    const atascadas = leerRetenciones(viaje.retenciones).filter((r) => retencionAtascada(r, ahora) && !ya.has(r.id));
+    if (atascadas.length) return { viaje, atascadas };
+  }
+  return null;
+}
+
+function avisadasRetenciones(avisados, viajes, atascadas) {
+  const vivas = new Set((viajes?.lista ?? []).flatMap((v) => leerRetenciones(v.retenciones).map((r) => r.id)));
+  return [...new Set([...(Array.isArray(avisados) ? avisados : []).filter((id) => vivas.has(id)), ...atascadas.map((r) => r.id)])];
+}
+
+function mensajeRetenciones({ viaje, atascadas }, ahora = new Date()) {
+  const dinero = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const [r] = atascadas;
+  const importe = (x) => `${dinero.format(x.cantidad)} ${x.from}`;
+  const cuerpo = atascadas.length === 1
+    ? tr("retenciones.aviso.cuerpo", { importe: importe(r), dias: diasRetenida(r, ahora) })
+    : atascadas.map((x) => `${x.concepto || tr("gastos.sinConcepto")} · ${importe(x)}`).join(", ");
+  return {
+    titulo: atascadas.length === 1 ? tr("retenciones.aviso.uno", { concepto: r.concepto || tr("gastos.sinConcepto") }) : tr("retenciones.aviso.varias", { n: atascadas.length }),
+    cuerpo: viaje.nombre ? tr("pendientes.aviso.en", { que: cuerpo, viaje: viaje.nombre }) : cuerpo,
+  };
+}
+
 // Lo que quieres comprar allí: el kimono, la cámara. Se guarda solo el precio
 // en su divisa; lo que te cuesta a ti sale con la tasa de cada momento, que
 // hasta que lo compras no hay nada fijo. Al comprarlo pasa a gasto de compras.
