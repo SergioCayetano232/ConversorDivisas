@@ -657,6 +657,7 @@ function limpiarCopia(crudo) {
   if (TEMAS.includes(d.tema)) datos.tema = d.tema;
   if (ACENTOS.includes(d.acento)) datos.acento = d.acento;
   if (typeof d.compacto === "boolean") datos.compacto = d.compacto;
+  if (TAMANOS_TEXTO.includes(d.tamano)) datos.tamano = d.tamano;
   if (esIso(d.pasaporteCaduca)) datos.pasaporteCaduca = d.pasaporteCaduca;
   if (leerComoPagar(d.comoMePagan)) datos.comoMePagan = leerComoPagar(d.comoMePagan);
   if (leerCategoriasPropias(d.categoriasPropias).length) datos.categoriasPropias = leerCategoriasPropias(d.categoriasPropias);
@@ -670,7 +671,7 @@ function limpiarCopia(crudo) {
 const CLAVES_COPIA = [
   "viajes", "gastosViaje", "presupuestoViaje", "lastPair", "paresRecientes", "divisasExtra", "avisos",
   "historialConversiones", "rangoGrafico", "comisionBanco", "tarjetasBanco", "impuestoVenta", "pagoGasto", "cuentaReparto", "insigniaActiva", "tasaAlReves", "idioma",
-  "recordatorioActivo", "recordatorioHora", "precioCafe", "sueldoHora", "categoriasPropias", "suscripciones", "cajeroGratis", "divisaCasa", "tema", "comoMePagan", "tasasPropias", "acento", "compacto", "topeAnio", "notasGrafico", "pasaporteCaduca",
+  "recordatorioActivo", "recordatorioHora", "precioCafe", "sueldoHora", "categoriasPropias", "suscripciones", "cajeroGratis", "divisaCasa", "tema", "comoMePagan", "tasasPropias", "acento", "compacto", "tamano", "topeAnio", "notasGrafico", "pasaporteCaduca",
 ];
 
 // Lo que se lleva tu cuenta de Chrome a tus otros ordenadores: cómo lo tienes
@@ -679,7 +680,7 @@ const CLAVES_COPIA = [
 // tampoco: saltarían en cada ordenador que tengas abierto.
 const CLAVES_SYNC = [
   "comisionBanco", "tarjetasBanco", "impuestoVenta", "precioCafe", "sueldoHora", "pagoGasto", "cuentaReparto", "divisasExtra",
-  "paresRecientes", "rangoGrafico", "insigniaActiva", "tasaAlReves", "idioma", "recordatorioActivo", "recordatorioHora", "cajeroGratis", "divisaCasa", "tema", "comoMePagan", "acento", "compacto", "pasaporteCaduca",
+  "paresRecientes", "rangoGrafico", "insigniaActiva", "tasaAlReves", "idioma", "recordatorioActivo", "recordatorioHora", "cajeroGratis", "divisaCasa", "tema", "comoMePagan", "acento", "compacto", "tamano", "pasaporteCaduca",
 ];
 
 // Lo que llega de otro ordenador pasa por los mismos lectores que la copia: si

@@ -483,20 +483,23 @@ textarea {
 }
 
 /* En el panel lateral el ancho lo pone Chrome (y lo puedes arrastrar), así que
-   ocupo lo que haya en vez de los 340 del popup. */
+   ocupo lo que haya en vez de los 340 del popup. Entre el zoom, que con el
+   texto grande el mínimo se salía de la ventana. */
 .es-panel body {
   width: auto;
-  min-width: 320px;
+  min-width: calc(320px / var(--zoom, 1));
 }
 
 /* Con todo el alto, la cartera crece hasta abajo (su alto sale del de .app) y
    el pie se queda al final en vez de flotar a media pantalla. */
 .es-panel .app {
-  min-height: 100vh;
+  min-height: calc(100vh / var(--zoom, 1));
 }
 
 .es-panel .footer {
   margin-top: auto;
+  /* Estrecho y con el texto grande no cabe en una fila: la fecha baja. */
+  flex-wrap: wrap;
 }
 
 /* Las manchas van en un pseudoelemento fijo: si las pongo de fondo del body
@@ -10388,7 +10391,8 @@ button.gastos__taxfree.is-nada {
 /* Lo del cajero, flotando debajo del total como el cambio de viaje. */
 .cajero {
   position: absolute;
-  top: var(--cajero-arriba, 56px);
+  /* Se mide con getBoundingClientRect, que con el texto grande ya va con zoom. */
+  top: calc(var(--cajero-arriba, 56px) / var(--zoom, 1));
   left: 8px;
   right: 8px;
   z-index: 4;

@@ -74,3 +74,33 @@ test("el modo compacto va en la copia y a tus otros ordenadores, solo si es sí 
   assert.equal(limpiarSync({ compacto: true }).compacto, true);
   for (const idioma of ["es", "en"]) assert.ok(TEXTOS[idioma]["menu.compacto"]);
 });
+
+test("el tamaño del texto: tres, y lo raro es normal", () => {
+  const { TAMANOS_TEXTO, leerTamanoTexto, siguienteTamanoTexto, zoomDeTamanoTexto } = require("../comun/tema.js");
+  assert.deepEqual(TAMANOS_TEXTO, ["normal", "grande", "enorme"]);
+  assert.equal(leerTamanoTexto("grande"), "grande");
+  assert.equal(leerTamanoTexto("gigante"), "normal");
+  assert.equal(leerTamanoTexto(undefined), "normal");
+  assert.equal(siguienteTamanoTexto("normal"), "grande");
+  assert.equal(siguienteTamanoTexto("enorme"), "normal");
+  assert.equal(siguienteTamanoTexto("x"), "grande");
+  assert.equal(zoomDeTamanoTexto("normal"), 1);
+  assert.ok(zoomDeTamanoTexto("grande") > 1 && zoomDeTamanoTexto("enorme") > zoomDeTamanoTexto("grande"));
+  for (const t of TAMANOS_TEXTO) for (const idioma of ["es", "en"]) assert.ok(TEXTOS[idioma][`tamano.${t}`], `${idioma} ${t}`);
+});
+
+test("en un panel estrecho crece solo hasta donde cabe", () => {
+  const { zoomQueCabe, zoomDeTamanoTexto, ANCHO_MINIMO } = require("../comun/tema.js");
+  assert.equal(zoomQueCabe("enorme"), zoomDeTamanoTexto("enorme"));
+  assert.equal(zoomQueCabe("enorme", 1000), zoomDeTamanoTexto("enorme"));
+  assert.equal(zoomQueCabe("enorme", ANCHO_MINIMO), 1);
+  assert.equal(zoomQueCabe("grande", 200), 1);
+  assert.equal(zoomQueCabe("enorme", 360), 360 / ANCHO_MINIMO);
+  assert.equal(zoomQueCabe("normal", 1000), 1);
+});
+
+test("el tamaño del texto va en la copia y a tus otros ordenadores", () => {
+  assert.equal(limpiarCopia({ tamano: "enorme" }).tamano, "enorme");
+  assert.equal("tamano" in limpiarCopia({ tamano: 2 }), false);
+  assert.equal(limpiarSync({ tamano: "grande" }).tamano, "grande");
+});

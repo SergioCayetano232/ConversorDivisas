@@ -17336,6 +17336,7 @@ function hacerAtajo(accion) {
   else if (accion === "ayuda") abrirAyuda();
   else if (accion === "acento") cambiarDeAcento();
   else if (accion === "compacto") cambiarCompacto();
+  else if (accion === "tamano") cambiarTamano();
   else if (accion === "gastos") viajeBandeja(el.abrirGastos, el.gastos, () => (el.gastos.hidden ? abrirGastos() : cerrarGastos()?.focus()));
   else if (accion === "cuenta") (el.cuenta.hidden ? abrirCuenta() : cerrarCuenta()?.focus());
   else if (accion === "comparar") (el.comparar.hidden ? abrirComparar() : cerrarComparar()?.focus());
@@ -17372,6 +17373,13 @@ function hacerAtajo(accion) {
 let funcionesHalladas = [];
 let funcionElegida = 0;
 let focoAntesDeFunciones = null;
+
+// Del buscador: el siguiente tamaño, y vuelta a empezar. Lo pone tema.js.
+function cambiarTamano() {
+  const tamano = siguienteTamanoTexto(document.documentElement.dataset.tamano);
+  chrome.storage.local.set({ tamano }).catch((error) => console.warn("No se pudo guardar el tamaño del texto", error));
+  avisar(tr(`tamano.${tamano}`), true);
+}
 
 function cambiarCompacto() {
   const si = !document.documentElement.hasAttribute("data-compacto");

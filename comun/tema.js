@@ -13,6 +13,17 @@ const MEDIA_CLARO = "(prefers-color-scheme: light)";
 const ACENTOS = ["laton", "cobre", "plata"];
 const leerAcento = (valor) => (ACENTOS.includes(valor) ? valor : "laton");
 const siguienteAcento = (valor) => ACENTOS[(ACENTOS.indexOf(leerAcento(valor)) + 1) % ACENTOS.length];
+// El tamaño del texto, para quien lo ve pequeño. Todo el diseño va en píxeles,
+// así que crece entero con zoom y no se descoloca nada.
+const TAMANOS_TEXTO = ["normal", "grande", "enorme"];
+const ZOOM_TAMANO_TEXTO = { normal: 1, grande: 1.12, enorme: 1.25 };
+const leerTamanoTexto = (valor) => (TAMANOS_TEXTO.includes(valor) ? valor : "normal");
+const siguienteTamanoTexto = (valor) => TAMANOS_TEXTO[(TAMANOS_TEXTO.indexOf(leerTamanoTexto(valor)) + 1) % TAMANOS_TEXTO.length];
+const zoomDeTamanoTexto = (valor) => ZOOM_TAMANO_TEXTO[leerTamanoTexto(valor)];
+// El popup está hecho para 320 px como poco. En un panel lateral estrecho el
+// texto crece solo hasta donde quepa eso; si no, se cortaba la tarjeta.
+const ANCHO_MINIMO = 320;
+const zoomQueCabe = (valor, ancho = Infinity) => Math.max(1, Math.min(zoomDeTamanoTexto(valor), ancho / ANCHO_MINIMO));
 const mediaDeTema = (tema) => ({ claro: "all", oscuro: "not all" })[leerTema(tema)] ?? MEDIA_CLARO;
 
 if (typeof document !== "undefined") {
@@ -129,21 +140,48 @@ if (typeof document !== "undefined") {
     ponerCompacto(false);
   }
 
+  // Con zoom 1 lo quito, que un zoom puesto, aunque sea 1, ya cambia cómo se
+  // miden algunas cosas.
+  const enPanel = new URLSearchParams(location.search).has("panel");
+  const ponerTamano = (tamano) => {
+    const t = leerTamanoTexto(tamano);
+    const zoom = zoomQueCabe(t, enPanel ? innerWidth : Infinity);
+    document.documentElement.dataset.tamano = t;
+    document.documentElement.style.zoom = zoom === 1 ? "" : String(zoom);
+    // Para lo que se mide contra la ventana: con zoom, 320px son 358 de verdad.
+    document.documentElement.style.setProperty("--zoom", String(zoom));
+    try {
+      localStorage.setItem("tamano", t);
+    } catch {
+      // Sin localStorage, al abrir se vería un instante en normal.
+    }
+  };
+
+  try {
+    ponerTamano(localStorage.getItem("tamano"));
+  } catch {
+    ponerTamano("normal");
+  }
+  // El panel se puede arrastrar más ancho o más estrecho.
+  if (enPanel) addEventListener("resize", () => ponerTamano(document.documentElement.dataset.tamano));
+
   if (globalThis.chrome?.storage) {
-    chrome.storage.local.get(["tema", "acento", "compacto"]).then(({ tema, acento, compacto }) => {
+    chrome.storage.local.get(["tema", "acento", "compacto", "tamano"]).then(({ tema, acento, compacto, tamano }) => {
       cambiarTema(tema);
       cambiarAcento(acento);
       ponerCompacto(compacto);
+      ponerTamano(tamano);
     }).catch((error) => console.warn("No se pudo leer el tema", error));
     // El panel lateral sigue abierto mientras lo cambias en el menú del icono.
     chrome.storage.onChanged.addListener((cambios, zona) => {
       if (zona === "local" && cambios.tema) cambiarTema(cambios.tema.newValue, true);
       if (zona === "local" && cambios.acento) cambiarAcento(cambios.acento.newValue);
       if (zona === "local" && cambios.compacto) ponerCompacto(cambios.compacto.newValue);
+      if (zona === "local" && cambios.tamano) ponerTamano(cambios.tamano.newValue);
     });
   }
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { TEMAS, leerTema, MEDIA_CLARO, mediaDeTema, ACENTOS, leerAcento, siguienteAcento };
+  module.exports = { TEMAS, leerTema, MEDIA_CLARO, mediaDeTema, ACENTOS, leerAcento, siguienteAcento, TAMANOS_TEXTO, ZOOM_TAMANO_TEXTO, leerTamanoTexto, siguienteTamanoTexto, zoomDeTamanoTexto, ANCHO_MINIMO, zoomQueCabe };
 }

@@ -1658,6 +1658,7 @@ const FUNCIONES = [
   { accion: "copiaSeguridad", claves: "copia backup restaurar exportar restore" },
   { accion: "bienvenida", claves: "mi divisa casa moneda idioma atajos bienvenida home currency language welcome" },
   { accion: "alt", claves: "alt raton pasar encima precio web tienda permiso hover mouse price page" },
+  { accion: "tamano", claves: "letra texto tamaño grande pequeño zoom leer vista font text size bigger larger small read" },
   { accion: "compacto", claves: "compacto denso apretado juntas espacio filas compact dense tight rows spacing" },
   { accion: "acento", claves: "color colour tema laton cobre plata dorado theme accent brass copper silver gold" },
   { accion: "panel", claves: "lateral fijo abierto al lado side panel dock pin" },
