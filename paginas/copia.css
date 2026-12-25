@@ -1340,3 +1340,69 @@ body::after {
     --cinabrio: #A85500;
   }
 }
+
+/* Alto contraste, como en el popup: si el sistema lo pide, una paleta propia en
+   cada tema, el cristal opaco y nada de manchas ni grano detrás del texto. Los
+   números los comprueba test/altoContrastePaginas.test.js: todo por encima de 7:1. */
+@media (prefers-contrast: more) {
+  :root {
+    --fondo: #05070A;
+    --texto: #FFFFFF;
+    --tenue: #C9D1D9;
+    --dorado: #F5C86E;
+    --jade: #7EE29A;
+    --cinabrio: #FF8A80;
+    --cristal: rgba(12, 15, 20, 0.97);
+    --losa: rgba(255, 255, 255, 0.1);
+    --borde: rgba(255, 255, 255, 0.34);
+    --borde-fuerte: rgba(255, 255, 255, 0.6);
+    --dorado-tenue: rgba(245, 200, 110, 0.8);
+    --dorado-fantasma: rgba(245, 200, 110, 0.2);
+  }
+
+  :root[data-daltonico] {
+    --jade: #8EC9FF;
+    --cinabrio: #FFB866;
+  }
+}
+
+/* Dentro del @media del claro, para que el tema a mano también lo cambie. */
+@media (prefers-color-scheme: light) {
+  @media (prefers-contrast: more) {
+    :root {
+      --fondo: #FFFFFF;
+      --texto: #000000;
+      --tenue: #33383F;
+      --dorado: #5C3D00;
+      --jade: #135C2B;
+      --cinabrio: #A3170F;
+      --cristal: rgba(255, 255, 255, 0.98);
+      --losa: rgba(0, 0, 0, 0.05);
+      --borde: rgba(0, 0, 0, 0.4);
+      --borde-fuerte: rgba(0, 0, 0, 0.65);
+      --dorado-tenue: rgba(92, 61, 0, 0.8);
+      --dorado-fantasma: rgba(92, 61, 0, 0.14);
+    }
+
+    :root[data-daltonico] {
+      --jade: #0A4C8C;
+      --cinabrio: #7A3D00;
+    }
+  }
+}
+
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  html::before,
+  html::after,
+  body::before,
+  body::after {
+    display: none;
+  }
+}
+
+/* Con el cristal ya opaco, el desenfoque solo cuesta y no aporta. */
+@media (prefers-contrast: more) {
+  * {
+    backdrop-filter: none !important;
+  }
+}
