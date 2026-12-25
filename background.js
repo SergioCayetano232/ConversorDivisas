@@ -76,7 +76,7 @@ async function hacerMenus() {
       contexts: ["action"],
     });
   }
-  const { tema, acento, compacto = false, tamano } = await chrome.storage.local.get(["tema", "acento", "compacto", "tamano"]);
+  const { tema, acento, compacto = false, tamano, daltonico = false } = await chrome.storage.local.get(["tema", "acento", "compacto", "tamano", "daltonico"]);
   chrome.contextMenus.create({ id: "tema", title: tr("menu.tema"), contexts: ["action"] });
   for (const valor of TEMAS) {
     chrome.contextMenus.create({
@@ -102,6 +102,7 @@ async function hacerMenus() {
   }
   chrome.contextMenus.create({ id: "tema-raya2", parentId: "tema", type: "separator", contexts: ["action"] });
   chrome.contextMenus.create({ id: "compacto", parentId: "tema", title: tr("menu.compacto"), type: "checkbox", checked: compacto === true, contexts: ["action"] });
+  chrome.contextMenus.create({ id: "daltonico", parentId: "tema", title: tr("menu.daltonico"), type: "checkbox", checked: daltonico === true, contexts: ["action"] });
   chrome.contextMenus.create({ id: "tema-raya3", parentId: "tema", type: "separator", contexts: ["action"] });
   for (const valor of TAMANOS_TEXTO) {
     chrome.contextMenus.create({
@@ -251,7 +252,7 @@ chrome.storage.onChanged.addListener((cambios, zona) => {
   subirSync(cambios);
   if (cambios.categoriasPropias) ponerCategoriasPropias(cambios.categoriasPropias.newValue);
   // Si llegan del otro ordenador, el menú del icono tiene que enseñarlas.
-  if (cambios.insigniaActiva || cambios.recordatorioActivo || cambios.recordatorioHora || cambios.tema || cambios.acento || cambios.compacto || cambios.tamano) crearMenus();
+  if (cambios.insigniaActiva || cambios.recordatorioActivo || cambios.recordatorioHora || cambios.tema || cambios.acento || cambios.compacto || cambios.tamano || cambios.daltonico) crearMenus();
   if (cambios.viajes) {
     revisarPresupuesto(cambios.viajes.oldValue, cambios.viajes.newValue);
     ponerTitulo();
@@ -3307,6 +3308,7 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (String(info.menuItemId).startsWith("tema:")) chrome.storage.local.set({ tema: info.menuItemId.slice(5) });
   if (String(info.menuItemId).startsWith("acento:")) chrome.storage.local.set({ acento: info.menuItemId.slice(7) });
   if (info.menuItemId === "compacto") chrome.storage.local.set({ compacto: info.checked });
+  if (info.menuItemId === "daltonico") chrome.storage.local.set({ daltonico: info.checked });
   if (String(info.menuItemId).startsWith("tamano:")) chrome.storage.local.set({ tamano: info.menuItemId.slice(7) });
   // El aviso es para el popup: la próxima vez que lo abras te dice en qué idioma está.
   if (String(info.menuItemId).startsWith("idioma:")) {

@@ -1327,3 +1327,16 @@ body::after {
     animation: none !important;
   }
 }
+
+/* Para daltónicos, como en el popup: azul lo que sube y naranja lo que baja. */
+:root[data-daltonico] {
+  --jade: #56A8F0;
+  --cinabrio: #F0A030;
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-daltonico] {
+    --jade: #1F67B0;
+    --cinabrio: #A85500;
+  }
+}

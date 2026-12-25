@@ -126,6 +126,39 @@
   }
 }
 
+/* Para daltónicos: lo que sube en azul y lo que baja en naranja, que el verde
+   y el rojo son los que más se confunden. Los números los comprueba
+   test/daltonico.test.js contra el fondo de cada tema. */
+:root[data-daltonico] {
+  --jade: #56A8F0;
+  --cinnabar: #F0A030;
+  --jade-glow: rgba(86, 168, 240, 0.6);
+  --cinnabar-glow: rgba(240, 160, 48, 0.6);
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-daltonico] {
+    --jade: #1F67B0;
+    --cinnabar: #A85500;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root[data-daltonico] {
+    --jade: #8EC9FF;
+    --cinnabar: #FFB866;
+  }
+}
+
+@media (prefers-color-scheme: light) {
+  @media (prefers-contrast: more) {
+    :root[data-daltonico] {
+      --jade: #0A4C8C;
+      --cinnabar: #7A3D00;
+    }
+  }
+}
+
 /* En claro, más oscuros: un cobre o una plata pálidos no se leen sobre crema. */
 @media (prefers-color-scheme: light) {
   @media not (prefers-contrast: more) {

@@ -2570,6 +2570,8 @@ function pintarAniosGrafico(puntos) {
 const FOTO_ANCHO = 1200;
 const FOTO_ALTO = 675;
 const FOTO_COLORES = { fondo: "#0B0E13", texto: "#E6EDF3", tenue: "#8B949E", sube: "#4EA96B", baja: "#E5534B", igual: "#E8B75C" };
+// La foto va siempre en oscuro: con el modo para daltónicos, los de la paleta oscura.
+const FOTO_DALTONICO = { sube: "#56A8F0", baja: "#F0A030" };
 const FOTO_LETRA = 'system-ui, -apple-system, "Segoe UI", Inter, sans-serif';
 const FOTO_MONO = 'ui-monospace, "SF Mono", Menlo, monospace';
 
@@ -2578,7 +2580,7 @@ function dibujarFotoGrafico(p, anios) {
   lienzo.width = FOTO_ANCHO;
   lienzo.height = FOTO_ALTO;
   const ctx = lienzo.getContext("2d");
-  const c = FOTO_COLORES;
+  const c = document.documentElement.hasAttribute("data-daltonico") ? { ...FOTO_COLORES, ...FOTO_DALTONICO } : FOTO_COLORES;
   const tono = c[p.tono];
   const m = 64;
 
@@ -17337,6 +17339,7 @@ function hacerAtajo(accion) {
   else if (accion === "acento") cambiarDeAcento();
   else if (accion === "compacto") cambiarCompacto();
   else if (accion === "tamano") cambiarTamano();
+  else if (accion === "daltonico") cambiarDaltonico();
   else if (accion === "gastos") viajeBandeja(el.abrirGastos, el.gastos, () => (el.gastos.hidden ? abrirGastos() : cerrarGastos()?.focus()));
   else if (accion === "cuenta") (el.cuenta.hidden ? abrirCuenta() : cerrarCuenta()?.focus());
   else if (accion === "comparar") (el.comparar.hidden ? abrirComparar() : cerrarComparar()?.focus());
@@ -17373,6 +17376,12 @@ function hacerAtajo(accion) {
 let funcionesHalladas = [];
 let funcionElegida = 0;
 let focoAntesDeFunciones = null;
+
+function cambiarDaltonico() {
+  const si = !document.documentElement.hasAttribute("data-daltonico");
+  chrome.storage.local.set({ daltonico: si }).catch((error) => console.warn("No se pudo guardar el modo para daltónicos", error));
+  avisar(tr(si ? "daltonico.si" : "daltonico.no"), true);
+}
 
 // Del buscador: el siguiente tamaño, y vuelta a empezar. Lo pone tema.js.
 function cambiarTamano() {

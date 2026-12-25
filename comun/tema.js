@@ -140,6 +140,23 @@ if (typeof document !== "undefined") {
     ponerCompacto(false);
   }
 
+  // Para daltónicos: el CSS cambia el verde y el rojo por azul y naranja.
+  const ponerDaltonico = (si) => {
+    const activo = si === true || si === "1";
+    document.documentElement.toggleAttribute("data-daltonico", activo);
+    try {
+      localStorage.setItem("daltonico", activo ? "1" : "");
+    } catch {
+      // Sin localStorage, al abrir se verían un instante en verde y rojo.
+    }
+  };
+
+  try {
+    ponerDaltonico(localStorage.getItem("daltonico"));
+  } catch {
+    ponerDaltonico(false);
+  }
+
   // Con zoom 1 lo quito, que un zoom puesto, aunque sea 1, ya cambia cómo se
   // miden algunas cosas.
   const enPanel = new URLSearchParams(location.search).has("panel");
@@ -166,11 +183,12 @@ if (typeof document !== "undefined") {
   if (enPanel) addEventListener("resize", () => ponerTamano(document.documentElement.dataset.tamano));
 
   if (globalThis.chrome?.storage) {
-    chrome.storage.local.get(["tema", "acento", "compacto", "tamano"]).then(({ tema, acento, compacto, tamano }) => {
+    chrome.storage.local.get(["tema", "acento", "compacto", "tamano", "daltonico"]).then(({ tema, acento, compacto, tamano, daltonico }) => {
       cambiarTema(tema);
       cambiarAcento(acento);
       ponerCompacto(compacto);
       ponerTamano(tamano);
+      ponerDaltonico(daltonico);
     }).catch((error) => console.warn("No se pudo leer el tema", error));
     // El panel lateral sigue abierto mientras lo cambias en el menú del icono.
     chrome.storage.onChanged.addListener((cambios, zona) => {
@@ -178,6 +196,7 @@ if (typeof document !== "undefined") {
       if (zona === "local" && cambios.acento) cambiarAcento(cambios.acento.newValue);
       if (zona === "local" && cambios.compacto) ponerCompacto(cambios.compacto.newValue);
       if (zona === "local" && cambios.tamano) ponerTamano(cambios.tamano.newValue);
+      if (zona === "local" && cambios.daltonico) ponerDaltonico(cambios.daltonico.newValue);
     });
   }
 }
