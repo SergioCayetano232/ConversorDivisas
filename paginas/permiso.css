@@ -62,6 +62,44 @@
   color: var(--tenue);
 }
 
+/* Las barras de la voz, como un ecualizador. Crecen desde el centro hacia
+   arriba y hacia abajo; el alto lo pone permiso.js en cada fotograma. */
+.voz {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  height: 44px;
+}
+
+.voz[hidden] {
+  display: none;
+}
+
+.voz span {
+  width: 5px;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(var(--dorado), color-mix(in srgb, var(--dorado) 55%, var(--jade)));
+  transform: scaleY(calc(0.08 + var(--alto, 0) * 0.92));
+  transition: transform 90ms linear, background-color var(--medio) ease;
+  animation: barra-entra var(--medio) var(--muelle) backwards;
+  animation-delay: calc(var(--i) * 25ms);
+}
+
+/* En cuanto te oye, a verde: es lo que querías saber. */
+.voz.is-oido span {
+  background: var(--jade);
+}
+
+.voz.is-parado span {
+  transition: transform var(--lento) var(--suave);
+}
+
+@keyframes barra-entra {
+  from { transform: scaleY(0); }
+}
+
 @keyframes onda {
   from {
     opacity: 1;
@@ -87,5 +125,10 @@
   .microfono::before,
   .microfono::after {
     display: none;
+  }
+
+  .voz span {
+    animation: none;
+    transition: none;
   }
 }

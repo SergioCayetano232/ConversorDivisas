@@ -352,6 +352,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   primera vez abre una pestaña para dar permiso al micrófono, que desde el
   popup Chrome no lo pregunta. Ojo: el reconocimiento de voz es el de Chrome,
   que manda el audio a Google
+- En esa pestaña, al dar el permiso, unas barras bailan con tu voz unos segundos para que veas que te oye (se ponen verdes en cuanto te oye, "Te oigo bien"). Luego suelta el micrófono sola, sin dejar el punto rojo en la pestaña
 - El viaje en un calendario, con el botón de los cuatro cuadritos: cada día
   teñido de dorado según lo que gastaste, de lunes a domingo, con hoy
   recuadrado, lo que falta del viaje a rayas y un puntito rojo en los días que

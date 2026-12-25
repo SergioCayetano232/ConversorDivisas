@@ -38,6 +38,29 @@ function descifrado(texto, t, azar = Math.random) {
   }).join("");
 }
 
+// Las barras que bailan con tu voz al dar el permiso del micrófono. La voz cae
+// en los graves y medios: con 512 puntos a 48 kHz, los 32 primeros llegan a
+// unos 3.000 Hz, y lo de arriba casi siempre es ruido.
+const BARRAS_VOZ = 12;
+const VOZ_HASTA = 32;
+// Por debajo, el ruido del cuarto; por encima ya es alguien hablando.
+const SE_OYE = 0.35;
+
+function barrasDeVoz(datos, n = BARRAS_VOZ) {
+  const hasta = Math.min(datos?.length ?? 0, VOZ_HASTA);
+  if (!hasta || n < 1) return Array(Math.max(n, 0)).fill(0);
+  return Array.from({ length: n }, (_, i) => {
+    const desde = Math.floor((i * hasta) / n);
+    const fin = Math.max(desde + 1, Math.floor(((i + 1) * hasta) / n));
+    let suma = 0;
+    for (let k = desde; k < fin; k += 1) suma += datos[k];
+    // Con la raíz las flojas se ven: hablando bajito las barras apenas subían.
+    return Math.round(Math.sqrt(Math.min(1, suma / (fin - desde) / 255)) * 100) / 100;
+  });
+}
+
+const seOye = (barras) => Math.max(0, ...barras) >= SE_OYE;
+
 const DESCIFRAR_MS = 520;
 const descifrando = new WeakMap();
 
@@ -83,5 +106,5 @@ if (typeof document !== "undefined") {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { SOMBRA_MAX, sombraDeLuz, HOLO_VUELTA, tonoHolograma, SIGNOS_DESCIFRAR, descifrado };
+  module.exports = { SOMBRA_MAX, sombraDeLuz, HOLO_VUELTA, tonoHolograma, SIGNOS_DESCIFRAR, descifrado, BARRAS_VOZ, VOZ_HASTA, SE_OYE, barrasDeVoz, seOye };
 }
