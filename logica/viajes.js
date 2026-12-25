@@ -1997,6 +1997,18 @@ function gastoRepetido(gastos, gasto, ahora = Date.now()) {
   return mismo ? { segundos: Math.max(1, Math.round((ahora - mismo.cuando) / 1000)) } : null;
 }
 
+const haceSegundos = (s) => (s < 60 ? `${s} s` : `${Math.floor(s / 60)} min`);
+
+// Desde la barra no hay botón que tiemble: el segundo Enter no apunta y te lo
+// dice una notificación, con su botón por si de verdad eran dos.
+function avisoRepetidoBarra(gasto, segundos) {
+  const dinero = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return {
+    titulo: tr("barra.repetidoTitulo", { concepto: gasto.concepto || nombreCategoria(gasto.categoria) }),
+    cuerpo: tr("barra.repetidoCuerpo", { importe: `${dinero.format(gasto.cantidad)} ${gasto.from}`, hace: haceSegundos(segundos) }),
+  };
+}
+
 // Lo que pesa cada gasto al lado del más caro de su divisa, para la barra de
 // fondo. Cada divisa con su máximo, por lo mismo de arriba.
 function pesoDeLosGastos(gastos) {

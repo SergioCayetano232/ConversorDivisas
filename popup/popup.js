@@ -6866,7 +6866,6 @@ function pintarLoQueSeLleva(gasto = gastoDePantalla()) {
 
 const claveRaro = (g) => `${g.valor} ${g.to} ${g.categoria}`;
 const claveRepetido = (g) => `${g.cantidad} ${g.from} ${g.concepto.toLowerCase()}`;
-const haceSegundos = (s) => (s < 60 ? `${s} s` : `${Math.floor(s / 60)} min`);
 
 // Mientras escribes ya ves que es raro; al apuntar, el primer clic pregunta.
 function pintarGastoRaro(gasto, entero = gasto) {

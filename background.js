@@ -888,9 +888,11 @@ async function sugerirGasto(texto, sugerir, actual) {
     const { gasto, viaje, dia } = listo;
     const que = [cifraGasto(gasto.cantidad, gasto.from), gasto.concepto || nombreCategoria(gasto.categoria), ...diaDelGastoBarra(dia)].join(" · ");
     const donde = viaje.nombre ? tr("barra.gastoEn", { viaje: viaje.nombre }) : tr("barra.gastoApunta");
+    const repetido = gastoRepetido(viaje.gastos, gasto);
+    const aviso = repetido ? `${tr("barra.repetido", { hace: haceSegundos(repetido.segundos) })} · ` : "";
     chrome.omnibox.setDefaultSuggestion({
       description: `${escaparXml(donde)} <match>${escaparXml(que)}</match>`
-        + ` <dim>${escaparXml(`= ${cifraGasto(gasto.valor, gasto.to)} · ${tr(`pago.${gasto.pago}`)} · ${tr("barra.gastoEnter")}`)}</dim>`,
+        + ` <dim>${escaparXml(`${aviso}= ${cifraGasto(gasto.valor, gasto.to)} · ${tr(`pago.${gasto.pago}`)} · ${tr("barra.gastoEnter")}`)}</dim>`,
     });
   } catch (error) {
     if (actual !== barraId) return;
@@ -898,11 +900,16 @@ async function sugerirGasto(texto, sugerir, actual) {
   }
 }
 
-async function apuntarDesdeBarra(texto) {
+async function apuntarDesdeBarra(texto, igual = false) {
   try {
     const listo = await prepararGasto(texto);
     if (!listo) return false;
     const { gasto, viaje, dia } = listo;
+    const repetido = igual ? null : gastoRepetido(viaje.gastos, gasto);
+    if (repetido) {
+      await avisarRepetidoBarra(texto, listo, repetido);
+      return true;
+    }
     await guardarGasto(listo);
     const cuerpo = [gasto.concepto || nombreCategoria(gasto.categoria), cifraGasto(gasto.valor, gasto.to), ...diaDelGastoBarra(dia)].join(" · ");
     await chrome.notifications.create(`gasto:${viaje.id}:${gasto.id}`, {
@@ -919,6 +926,33 @@ async function apuntarDesdeBarra(texto) {
     pistaBarra(errorMessageFor(error));
   }
   return true;
+}
+
+// Guardo lo que escribiste, no el gasto: si dices "apuntarlo igual" un rato
+// después, va con la hora y la tasa de ese momento.
+async function avisarRepetidoBarra(texto, { gasto, viaje }, { segundos }) {
+  await chrome.storage.session.set({ [`repetido:${viaje.id}`]: texto });
+  const { titulo, cuerpo } = avisoRepetidoBarra(gasto, segundos);
+  await chrome.notifications.create(`repetido:${viaje.id}`, {
+    type: "basic",
+    iconUrl: "icons/icon128.png",
+    title: titulo,
+    message: cuerpo,
+    priority: 1,
+    buttons: [{ title: tr("barra.repetidoIgual") }],
+  });
+}
+
+async function apuntarRepetidoIgual(notificacion) {
+  try {
+    await idiomaListo;
+    const { [notificacion]: texto } = await chrome.storage.session.get(notificacion);
+    if (!texto) return;
+    await chrome.storage.session.remove(notificacion);
+    await apuntarDesdeBarra(texto, true);
+  } catch (error) {
+    console.warn("No se pudo apuntar el gasto repetido", error);
+  }
 }
 
 async function sugerirHoy(sugerir, actual, resumir = resumenHoyBarra, elegir = viajeActivo) {
@@ -3241,6 +3275,7 @@ async function deshacerGastoBarra(notificacion) {
 chrome.notifications.onButtonClicked.addListener((id) => {
   chrome.notifications.clear(id);
   if (id.startsWith("gasto:")) deshacerGastoBarra(id);
+  if (id.startsWith("repetido:")) apuntarRepetidoIgual(id);
   if (id.startsWith("archivar:")) archivarDesdeAviso(id.slice(9));
   if (id.startsWith("archivado:")) archivarDesdeAviso(id.slice(10), true);
   if (id.startsWith("recordatorio:")) hoyTranquilo(id);
