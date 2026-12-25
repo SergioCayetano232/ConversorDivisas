@@ -282,6 +282,14 @@ const el = {
   retencionesCantidad: document.getElementById("retenciones-cantidad"),
   retencionesDivisa: document.getElementById("retenciones-divisa"),
   retencionesNota: document.getElementById("retenciones-nota"),
+  gastosPorCobrar: document.getElementById("gastos-porcobrar"),
+  porCobrar: document.getElementById("porcobrar"),
+  porCobrarLista: document.getElementById("porcobrar-lista"),
+  porCobrarForm: document.getElementById("porcobrar-form"),
+  porCobrarConcepto: document.getElementById("porcobrar-concepto"),
+  porCobrarCantidad: document.getElementById("porcobrar-cantidad"),
+  porCobrarDivisa: document.getElementById("porcobrar-divisa"),
+  porCobrarVence: document.getElementById("porcobrar-vence"),
   ensayoAbrir: document.getElementById("ensayo-abrir"),
   ensayo: document.getElementById("ensayo"),
   ensayoTexto: document.getElementById("ensayo-texto"),
@@ -779,6 +787,9 @@ let saldadoNuevo = null;
 let tramoNuevo = null;
 let pendienteNuevo = null;
 let retencionNueva = null;
+let porCobrarNuevo = null;
+// Lo que trae puesto al abrirlo desde el tax free, con su divisa y lo que vale.
+let porCobrarPuesto = null;
 let planeadaNueva = null;
 let curvaMirando = null;
 
@@ -6804,6 +6815,7 @@ function abrirHoras() {
   cerrarTramos();
   cerrarPendientes();
   cerrarRetenciones();
+  cerrarPorCobrar();
   cerrarPlaneadas();
   cerrarLibreta();
   cerrarEmpresa();
@@ -7627,6 +7639,7 @@ function pintarTaxFree() {
       return partes.join(" ");
     }),
     tr("taxfree.como"),
+    ...(primero.tuya ? [tr("porCobrar.pedirTaxFree")] : []),
   ].join("\n");
   if (habia && habia !== texto) restartAnimation(nodo, "is-tic");
 }
@@ -9089,6 +9102,7 @@ function abrirEmpresa() {
   cerrarTramos();
   cerrarPendientes();
   cerrarRetenciones();
+  cerrarPorCobrar();
   cerrarPlaneadas();
   cerrarLibreta();
   cerrarCurva();
@@ -9175,6 +9189,7 @@ function pintarPendiente() {
   pintarBotonPendiente();
   if (!el.pendientes.hidden) pintarPendientes();
   pintarRetenido();
+  pintarPorCobrarTodo();
 }
 
 // Vacío es solo el candado, y solo con el viaje en marcha: antes no hay fianza que valga.
@@ -9250,6 +9265,7 @@ function pintarRetenciones() {
 function abrirRetenciones() {
   cerrarViajes();
   cerrarPendientes();
+  cerrarPorCobrar();
   cerrarPlaneadas();
   cerrarLibreta();
   cerrarCajero();
@@ -9413,6 +9429,7 @@ function pintarRiesgoPendientes() {
 function abrirPendientes() {
   cerrarViajes();
   cerrarRetenciones();
+  cerrarPorCobrar();
   cerrarPlaneadas();
   cerrarLibreta();
   cerrarCajero();
@@ -9527,6 +9544,200 @@ function onPagarPendiente(id) {
   (el.pendientesLista.querySelector(".gente__saldar") ?? el.pendientesConcepto).focus();
 }
 
+// Sin nada no sale: se llega desde el tax free o con Ctrl+K.
+function pintarBotonPorCobrar() {
+  const lista = leerPorCobrar(viajeActivo(viajes).porCobrar);
+  const boton = el.gastosPorCobrar;
+  boton.hidden = lista.length === 0;
+  if (boton.hidden) return;
+  const pasados = lista.filter((c) => c.vence && c.vence < hoy()).length;
+  boton.classList.toggle("is-pasado", pasados > 0);
+  const to = presupuesto?.to ?? sumarPorDivisa(lista)[0].to;
+  boton.textContent = tr("porCobrar.boton", { valor: nf.format(totalPorCobrar(lista, to)) });
+  boton.title = pasados ? tr("porCobrar.botonPasado", { n: pasados }) : tr("porCobrar.botonTitulo", { n: lista.length });
+}
+
+function pintarPorCobrarTodo() {
+  pintarBotonPorCobrar();
+  if (!el.porCobrar.hidden) pintarPorCobrar();
+}
+
+function pintarLlega(chip, vence) {
+  chip.dataset.tono = vence ? tonoVence(vence) : "sin";
+  chip.firstChild.textContent = `📅 ${vence ? textoVence(vence) : tr("porCobrar.ponerFecha")}`;
+}
+
+function pintarPorCobrar() {
+  const lista = porCobrarPorFecha(viajeActivo(viajes).porCobrar);
+  el.porCobrarDivisa.textContent = porCobrarPuesto?.from ?? el.from.value;
+  el.porCobrarLista.replaceChildren(...lista.map((c, i) => {
+    const nombre = c.concepto || tr("gastos.sinConcepto");
+    const fila = document.createElement("li");
+    fila.className = "pendientes__fila porcobrar__fila";
+    fila.style.setProperty("--i", i);
+    fila.dataset.id = c.id;
+    if (c.id === porCobrarNuevo) fila.classList.add("is-nueva");
+    const que = document.createElement("span");
+    que.className = "pendientes__que";
+    que.textContent = `💶 ${nombre}`;
+    const cuanto = document.createElement("span");
+    cuanto.className = "pendientes__cuanto";
+    cuanto.textContent = c.from === c.to ? `${nf.format(c.valor)} ${c.to}` : `${nf.format(c.cantidad)} ${c.from} ≈ ${nf.format(c.valor)} ${c.to}`;
+    const llega = document.createElement("label");
+    llega.className = "pendientes__vence";
+    llega.append(document.createElement("span"));
+    const campo = document.createElement("input");
+    campo.type = "date";
+    campo.value = c.vence ?? "";
+    campo.setAttribute("aria-label", tr("porCobrar.cambiarFecha", { concepto: nombre }));
+    campo.addEventListener("change", () => onCambiarLlega(c.id, campo.value, llega));
+    llega.append(campo);
+    pintarLlega(llega, c.vence);
+    const cobrar = document.createElement("button");
+    cobrar.type = "button";
+    cobrar.className = "gente__saldar";
+    cobrar.textContent = tr("porCobrar.cobrar");
+    cobrar.title = tr("porCobrar.cobrarTitulo");
+    cobrar.addEventListener("click", () => onCobrarPorCobrar(c.id));
+    const quitar = document.createElement("button");
+    quitar.type = "button";
+    quitar.className = "gastos__quitar historial__quitar";
+    quitar.textContent = "✕";
+    quitar.setAttribute("aria-label", tr("porCobrar.quitar", { concepto: nombre }));
+    quitar.addEventListener("click", () => onQuitarPorCobrar(c.id));
+    fila.append(que, cuanto, llega, cobrar, quitar);
+    return fila;
+  }));
+  porCobrarNuevo = null;
+}
+
+function abrirPorCobrar(puesto = null) {
+  cerrarViajes();
+  cerrarPendientes();
+  cerrarRetenciones();
+  cerrarPlaneadas();
+  cerrarLibreta();
+  cerrarCajero();
+  cerrarTramos();
+  cerrarCurva();
+  cerrarCalor();
+  cerrarMaleta();
+  cerrarHoras();
+  cerrarGente();
+  cerrarCategorias();
+  dejarDeEditarPresupuesto();
+  porCobrarPuesto = puesto;
+  const arriba = el.gastosSuma.getBoundingClientRect().bottom - el.gastos.getBoundingClientRect().top;
+  el.porCobrar.style.setProperty("--cajero-arriba", `${Math.round(arriba) + 4}px`);
+  el.porCobrarConcepto.value = puesto?.concepto ?? "";
+  el.porCobrarCantidad.value = puesto ? nf.format(puesto.cantidad) : "";
+  el.porCobrarVence.value = "";
+  el.porCobrarVence.min = hoy();
+  el.porCobrar.hidden = false;
+  el.gastosPorCobrar.setAttribute("aria-expanded", "true");
+  pintarPorCobrar();
+  (puesto ? el.porCobrarVence : el.porCobrarConcepto).focus();
+}
+
+function cerrarPorCobrar() {
+  if (el.porCobrar.hidden) return false;
+  el.porCobrar.hidden = true;
+  porCobrarPuesto = null;
+  el.gastosPorCobrar.setAttribute("aria-expanded", "false");
+  return true;
+}
+
+// El tax free ya sabe lo que vale en tu divisa: si lo dejas como venía, uso esa
+// tasa y no hace falta tener arriba la divisa de allí.
+function onApuntarPorCobrar(event) {
+  event.preventDefault();
+  const from = porCobrarPuesto?.from ?? el.from.value;
+  const to = presupuesto?.to ?? porCobrarPuesto?.to ?? el.to.value;
+  const cantidad = leerImporte(el.porCobrarCantidad.value);
+  if (!(cantidad > 0)) {
+    restartAnimation(el.porCobrarCantidad, "is-mal");
+    el.porCobrarCantidad.focus();
+    return;
+  }
+  const puesta = porCobrarPuesto?.to === to && porCobrarPuesto.cantidad > 0 ? porCobrarPuesto.valor / porCobrarPuesto.cantidad : null;
+  const tasa = from === to ? 1 : tasaDeHoy(from, to) ?? puesta;
+  if (!tasa) {
+    el.porCobrarCantidad.title = tr("porCobrar.sinTasa", { from, to });
+    restartAnimation(el.porCobrarCantidad, "is-mal");
+    return;
+  }
+  const cobro = crearPorCobrar({
+    id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    from, to, cantidad, valor: cantidad * tasa, concepto: el.porCobrarConcepto.value, cuando: Date.now(), vence: el.porCobrarVence.value,
+  });
+  if (!cobro) return;
+  viajes = cambiarViaje(viajes, viajes.activo, { porCobrar: apuntarPorCobrar(viajeActivo(viajes).porCobrar, cobro) });
+  porCobrarNuevo = cobro.id;
+  porCobrarPuesto = null;
+  el.porCobrarConcepto.value = "";
+  el.porCobrarCantidad.value = "";
+  el.porCobrarVence.value = "";
+  el.porCobrarCantidad.title = "";
+  guardarViajes();
+  pintarGastos();
+  el.porCobrarConcepto.focus();
+}
+
+function onCambiarLlega(id, valor, chip) {
+  const lista = leerPorCobrar(viajeActivo(viajes).porCobrar).map(({ vence, ...c }) => {
+    const dia = c.id === id ? valor : vence;
+    return dia ? { ...c, vence: dia } : c;
+  });
+  viajes = cambiarViaje(viajes, viajes.activo, { porCobrar: leerPorCobrar(lista) });
+  guardarViajes();
+  pintarLlega(chip, valor || null);
+  pintarBotonPorCobrar();
+}
+
+function onQuitarPorCobrar(id) {
+  const lista = leerPorCobrar(viajeActivo(viajes).porCobrar);
+  const era = lista.find((c) => c.id === id);
+  viajes = cambiarViaje(viajes, viajes.activo, { porCobrar: quitarPorCobrar(lista, id) });
+  guardarViajes();
+  pintarGastos();
+  if (era) {
+    ofrecerSuelto(era.concepto || tr("gastos.sinConcepto"), el.porCobrarLista,
+      () => devolverAlViaje("porCobrar", leerPorCobrar, era, lista.indexOf(era), { max: POR_COBRAR_MAX }, el.porCobrarLista));
+  }
+  (el.porCobrarLista.querySelector(".gente__saldar") ?? el.porCobrarConcepto).focus();
+}
+
+function onCobrarPorCobrar(id) {
+  const lista = leerPorCobrar(viajeActivo(viajes).porCobrar);
+  const cobro = lista.find((c) => c.id === id);
+  if (!cobro) return;
+  const devolucion = cobrarPorCobrar(cobro, {
+    id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    cuando: Date.now(),
+    tasa: cobro.from === cobro.to ? 1 : tasaDeHoy(cobro.from, cobro.to),
+  });
+  if (!devolucion) return;
+  viajes = cambiarViaje(viajes, viajes.activo, { porCobrar: quitarPorCobrar(lista, id) });
+  gastos = apuntarGasto(gastos, devolucion);
+  sonar("moneda");
+  gastoNuevo = devolucion.id;
+  gastoApuntado = gastoNuevo;
+  if (filtroCategoria && filtroCategoria !== devolucion.categoria) filtroCategoria = null;
+  dejarVerGasto(devolucion);
+  guardarViajes();
+  pintarGastos();
+  restartAnimation(el.abrirGastos, "is-apuntado");
+  el.gastosLista.scrollTop = 0;
+  (el.porCobrarLista.querySelector(".gente__saldar") ?? el.porCobrarConcepto).focus();
+}
+
+// Desde la pastilla del tax free: el primero que llega al mínimo, ya puesto.
+function onTaxFreeACobrar() {
+  const d = taxFree(gastos).find((x) => x.tuya);
+  if (!d) return;
+  abrirPorCobrar({ concepto: tr("porCobrar.concepto").replace("…", ""), from: d.divisa, to: d.tuya.to, cantidad: d.devolucion, valor: d.tuya.valor });
+}
+
 // La lista de lo que quieres comprar. Lo de tu divisa sale con la tasa de
 // cada momento: hasta que lo compras no hay nada fijo. Si arriba tienes otro
 // par, tiro de las tasas de todas hacia tu divisa, una petición al día.
@@ -9632,6 +9843,7 @@ function abrirPlaneadas() {
   cerrarTramos();
   cerrarPendientes();
   cerrarRetenciones();
+  cerrarPorCobrar();
   cerrarEmpresa();
   cerrarCurva();
   cerrarCalor();
@@ -9754,6 +9966,7 @@ function abrirLibreta() {
   cerrarTramos();
   cerrarPendientes();
   cerrarRetenciones();
+  cerrarPorCobrar();
   cerrarPlaneadas();
   cerrarEmpresa();
   cerrarCurva();
@@ -10217,6 +10430,7 @@ function abrirMaleta() {
   cerrarTramos();
   cerrarPendientes();
   cerrarRetenciones();
+  cerrarPorCobrar();
   cerrarPlaneadas();
   cerrarLibreta();
   cerrarEmpresa();
@@ -10248,6 +10462,7 @@ function abrirCurva() {
   cerrarTramos();
   cerrarPendientes();
   cerrarRetenciones();
+  cerrarPorCobrar();
   cerrarPlaneadas();
   cerrarLibreta();
   cerrarEmpresa();
@@ -10280,6 +10495,7 @@ function abrirCalor() {
   cerrarTramos();
   cerrarPendientes();
   cerrarRetenciones();
+  cerrarPorCobrar();
   cerrarPlaneadas();
   cerrarLibreta();
   cerrarEmpresa();
@@ -10472,6 +10688,7 @@ function abrirTramos() {
   cerrarCajero();
   cerrarPendientes();
   cerrarRetenciones();
+  cerrarPorCobrar();
   cerrarPlaneadas();
   cerrarLibreta();
   cerrarEmpresa();
@@ -10576,6 +10793,7 @@ function abrirCajero() {
   cerrarTramos();
   cerrarPendientes();
   cerrarRetenciones();
+  cerrarPorCobrar();
   cerrarPlaneadas();
   cerrarLibreta();
   cerrarEmpresa();
@@ -12669,6 +12887,7 @@ function abrirViajes() {
   cerrarTramos();
   cerrarPendientes();
   cerrarRetenciones();
+  cerrarPorCobrar();
   cerrarPlaneadas();
   cerrarLibreta();
   cerrarEmpresa();
@@ -12720,6 +12939,7 @@ function ponerViaje(nuevos) {
   cerrarTramos();
   cerrarPendientes();
   cerrarRetenciones();
+  cerrarPorCobrar();
   cerrarPlaneadas();
   cerrarLibreta();
   cerrarEmpresa();
@@ -13567,6 +13787,7 @@ function cerrarGastos() {
   cerrarTramos();
   cerrarPendientes();
   cerrarRetenciones();
+  cerrarPorCobrar();
   cerrarPlaneadas();
   cerrarLibreta();
   cerrarEmpresa();
@@ -17330,6 +17551,7 @@ function hacerFuncion(accion, funcion = null) {
   else if (accion === "cajero") enGastos(abrirCajero);
   else if (accion === "pendientes") enGastos(abrirPendientes);
   else if (accion === "retenciones") enGastos(abrirRetenciones);
+  else if (accion === "porCobrar") enGastos(() => abrirPorCobrar());
   else if (accion === "empresa") enGastos(abrirEmpresa);
   else if (accion === "gente") enGastos(abrirGente);
   else if (accion === "curva") enGastos(abrirCurva);
@@ -19421,6 +19643,9 @@ function bindEvents() {
   el.gastosPendiente.addEventListener("click", () => (el.pendientes.hidden ? abrirPendientes() : cerrarPendientes()));
   el.gastosRetenido.addEventListener("click", () => (el.retenciones.hidden ? abrirRetenciones() : cerrarRetenciones()));
   el.retencionesForm.addEventListener("submit", onApuntarRetencion);
+  el.gastosPorCobrar.addEventListener("click", () => (el.porCobrar.hidden ? abrirPorCobrar() : cerrarPorCobrar()));
+  el.porCobrarForm.addEventListener("submit", onApuntarPorCobrar);
+  el.gastosTaxFree.addEventListener("click", onTaxFreeACobrar);
   el.gastosEmpresa.addEventListener("click", () => (el.empresa.hidden ? abrirEmpresa() : cerrarEmpresa()));
   el.empresaCsv.addEventListener("click", onCsvEmpresa);
   el.empresaImprimir.addEventListener("click", onImprimirEmpresa);
@@ -19778,6 +20003,7 @@ function bindEvents() {
       else if (cerrarTramos()) el.gastosTramo.focus();
       else if (cerrarPendientes()) el.gastosPendiente.focus();
       else if (cerrarRetenciones()) el.gastosRetenido.focus();
+      else if (cerrarPorCobrar()) el.gastosPorCobrar.focus();
       else if (cerrarPlaneadas()) el.gastosPlaneadas.focus();
       else if (cerrarLibreta()) el.gastosLibreta.focus();
       else if (cerrarEmpresa()) el.gastosEmpresa.focus();
@@ -19844,6 +20070,9 @@ function bindEvents() {
     }
     if (!el.retenciones.hidden && !el.retenciones.contains(event.target) && !el.gastosRetenido.contains(event.target)) {
       cerrarRetenciones();
+    }
+    if (!el.porCobrar.hidden && !el.porCobrar.contains(event.target) && !el.gastosPorCobrar.contains(event.target) && !el.gastosTaxFree.contains(event.target)) {
+      cerrarPorCobrar();
     }
     if (!el.planeadas.hidden && !el.planeadas.contains(event.target) && !el.gastosPlaneadas.contains(event.target)) {
       cerrarPlaneadas();

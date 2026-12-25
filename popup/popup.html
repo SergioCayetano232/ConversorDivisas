@@ -1123,6 +1123,7 @@
         <button class="gastos__efectivo gastos__tramo" type="button" id="gastos-tramo" aria-expanded="false" aria-controls="tramos" hidden></button>
         <button class="gastos__efectivo gastos__pendiente" type="button" id="gastos-pendiente" aria-expanded="false" aria-controls="pendientes" hidden></button>
         <button class="gastos__efectivo gastos__retenido" type="button" id="gastos-retenido" aria-expanded="false" aria-controls="retenciones" hidden></button>
+        <button class="gastos__efectivo gastos__porcobrar" type="button" id="gastos-porcobrar" aria-expanded="false" aria-controls="porcobrar" hidden></button>
         <button class="gastos__efectivo gastos__planeadas" type="button" id="gastos-planeadas" aria-expanded="false" aria-controls="planeadas" hidden></button>
         <button class="gastos__efectivo gastos__libreta" type="button" id="gastos-libreta" aria-expanded="false" aria-controls="libreta" hidden></button>
         <button class="gastos__efectivo gastos__empresa" type="button" id="gastos-empresa" aria-expanded="false" aria-controls="empresa" hidden></button>
@@ -1135,7 +1136,7 @@
           <span class="mismo-dia__barras" aria-hidden="true"><span class="mismo-dia__barra mismo-dia__barra--antes"></span><span class="mismo-dia__barra mismo-dia__barra--ahora"></span></span>
           <span class="mismo-dia__texto" id="gastos-mismo-dia-texto"></span>
         </span>
-        <span class="gastos__dato gastos__taxfree" id="gastos-taxfree" hidden></span>
+        <button class="gastos__dato gastos__taxfree" type="button" id="gastos-taxfree" hidden></button>
         <span class="gastos__dato gastos__propinas" id="gastos-propinas" hidden><span class="gastos__propinas-mano" aria-hidden="true">🫴</span><span class="gastos__propinas-texto"></span></span>
         <span class="gastos__dato gastos__trabajo" id="gastos-trabajo" hidden><svg class="arena" viewBox="0 0 12 16" aria-hidden="true"><path class="arena__marco" d="M2 1.5h8M2 14.5h8M3 1.5c0 4 3 4.6 3 6.5S3 10.5 3 14.5M9 1.5c0 4-3 4.6-3 6.5s3 2.5 3 6.5"/><path class="arena__arriba" d="M4.2 4.2h3.6L6 7z"/><path class="arena__abajo" d="M3.8 14h4.4L6 11.4z"/><path class="arena__chorro" d="M6 7.4v4"/></svg><span class="gastos__trabajo-texto"></span></span>
         <span class="gastos__dato gastos__vacaciones" id="gastos-vacaciones" hidden><svg class="sol-sale" viewBox="0 0 16 12" aria-hidden="true"><g class="sol-sale__sol"><circle cx="8" cy="9" r="3"/><path class="sol-sale__rayos" d="M8 3.6V2.2M4.2 5.2l-1-1M11.8 5.2l1-1M2.6 9H1.2M13.4 9h1.4"/></g><path class="sol-sale__mar" d="M.8 10.6c1.2 0 1.2.8 2.4.8s1.2-.8 2.4-.8 1.2.8 2.4.8 1.2-.8 2.4-.8 1.2.8 2.4.8 1.2-.8 2.4-.8"/></svg><span class="gastos__vacaciones-texto"></span></span>
@@ -1360,6 +1361,38 @@
           <button class="gastos__apuntar" type="submit" aria-label="Apuntar la retención" data-t-aria-label="retenciones.anadir">+</button>
         </form>
         <p class="retenciones__nota" id="retenciones-nota"></p>
+      </div>
+      <div class="cajero pendientes porcobrar" id="porcobrar" role="group" aria-labelledby="porcobrar-titulo" hidden>
+        <p class="cajero__titulo" id="porcobrar-titulo" data-t="porCobrar.titulo">Por cobrar</p>
+        <ul class="pendientes__lista" id="porcobrar-lista"></ul>
+        <form class="cajero__nuevo pendientes__nuevo" id="porcobrar-form" novalidate>
+          <input
+            class="gastos__concepto pendientes__concepto"
+            type="text"
+            id="porcobrar-concepto"
+            maxlength="40"
+            autocomplete="off"
+            placeholder="Tax free…"
+            aria-label="Qué te tienen que devolver"
+            data-t-placeholder="porCobrar.concepto"
+            data-t-aria-label="porCobrar.conceptoAria">
+          <input
+            class="gastos__concepto pendientes__cantidad"
+            type="text"
+            id="porcobrar-cantidad"
+            inputmode="decimal"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="0"
+            aria-label="Cuánto"
+            data-t-aria-label="porCobrar.cantidadAria">
+          <span class="cajero__divisa" id="porcobrar-divisa"></span>
+          <button class="gastos__apuntar" type="submit" aria-label="Apuntarlo como por cobrar" data-t-aria-label="porCobrar.anadir">+</button>
+          <label class="pendientes__cuando">
+            <span data-t="porCobrar.venceEtiqueta">Llega el</span>
+            <input class="presupuesto__fecha" type="date" id="porcobrar-vence" aria-label="Qué día crees que llega (opcional)" data-t-aria-label="porCobrar.venceAria">
+          </label>
+        </form>
       </div>
       <div class="cajero libreta" id="libreta" role="group" aria-labelledby="libreta-titulo" hidden>
         <p class="cajero__titulo libreta__cabeza"><span id="libreta-titulo" data-t="libreta.titulo">Notas del viaje</span><button class="libreta__editar" type="button" id="libreta-editar"></button></p>

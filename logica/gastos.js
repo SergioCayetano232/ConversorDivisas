@@ -821,6 +821,44 @@ function mensajeRetenciones({ viaje, atascadas }, ahora = new Date()) {
   };
 }
 
+// Lo que te tienen que devolver y aún no ha llegado: el tax free que pediste en
+// el aeropuerto, la compra devuelta que tarda semanas. No resta hasta que
+// llega, y entonces entra como una devolución, al cambio de ese día.
+const POR_COBRAR_MAX = 20;
+
+function leerPorCobrar(guardado) {
+  return leerGastos(guardado).filter((c) => c.cantidad > 0).slice(0, POR_COBRAR_MAX)
+    .map(({ vence, ...c }) => (leerVence(vence) ? { ...c, vence } : c));
+}
+
+function crearPorCobrar({ id, from, to, cantidad, valor, concepto = "", cuando, vence }) {
+  if (!(cantidad > 0)) return null;
+  const cobro = crearGasto({ id, from, to, cantidad, valor, concepto, cuando, categoria: adivinarCategoria(limpiarConcepto(concepto)) ?? "compras" });
+  return cobro && leerVence(vence) ? { ...cobro, vence } : cobro;
+}
+
+function apuntarPorCobrar(lista, cobro) {
+  const buenos = leerPorCobrar(lista);
+  if (!cobro || !(cobro.cantidad > 0) || buenos.length >= POR_COBRAR_MAX || buenos.some((c) => c.id === cobro.id)) return buenos;
+  return [...buenos, cobro];
+}
+
+const quitarPorCobrar = (lista, id) => leerPorCobrar(lista).filter((c) => c.id !== id);
+
+const totalPorCobrar = (lista, to) => leerPorCobrar(lista).filter((c) => c.to === to).reduce((suma, c) => suma + c.valor, 0);
+
+// Lo que antes llega, arriba; sin fecha, al final, como lo pendiente.
+const porCobrarPorFecha = (lista) => [...leerPorCobrar(lista)].sort((a, b) => (a.vence ?? "9999").localeCompare(b.vence ?? "9999"));
+
+// Ha llegado: en negativo y sin comisión, que al devolverte el banco no cobra.
+// Si no hay tasa, con la que tenía al apuntarlo.
+function cobrarPorCobrar(cobro, { id, cuando, tasa = null }) {
+  if (!cobro) return null;
+  const valor = Number.isFinite(tasa) && tasa > 0 ? cobro.cantidad * tasa : cobro.valor;
+  const { vence: _, ...resto } = cobro;
+  return crearGasto({ ...resto, id, cuando, cantidad: -cobro.cantidad, valor: -valor, comision: 0 });
+}
+
 // Lo que quieres comprar allí: el kimono, la cámara. Se guarda solo el precio
 // en su divisa; lo que te cuesta a ti sale con la tasa de cada momento, que
 // hasta que lo compras no hay nada fijo. Al comprarlo pasa a gasto de compras.

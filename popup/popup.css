@@ -8133,6 +8133,27 @@ body::after {
   color: var(--muted);
 }
 
+/* Es un botón (lleva a "Por cobrar"), pero se lee como el resto de datos. */
+button.gastos__taxfree {
+  padding: 0;
+  font: inherit;
+  font-size: 10px;
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+button.gastos__taxfree:not(.is-nada):hover {
+  color: var(--jade);
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
+
+button.gastos__taxfree.is-nada {
+  cursor: default;
+}
+
 .gastos__taxfree[hidden] {
   display: none;
 }
@@ -8663,6 +8684,19 @@ body::after {
 }
 
 .gastos__retenido::before {
+  display: none;
+}
+
+/* Verde: es dinero que vuelve. */
+.gastos__porcobrar {
+  --tono: var(--jade);
+}
+
+.gastos__porcobrar.is-pasado {
+  --tono: var(--cinnabar);
+}
+
+.gastos__porcobrar::before {
   display: none;
 }
 
@@ -13075,6 +13109,10 @@ body::after {
   grid-template-columns: minmax(0, 1fr) auto auto;
   grid-template-areas: "que liberar cobrar" "cuanto liberar cobrar" "dias liberar cobrar";
   background: color-mix(in srgb, var(--viaje-azul) 8%, transparent);
+}
+
+.porcobrar__fila {
+  background: color-mix(in srgb, var(--jade) 8%, transparent);
 }
 
 .retenciones__fila .retenciones__liberar {
