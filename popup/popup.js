@@ -351,6 +351,7 @@ const el = {
   maletaLista: document.getElementById("maleta-lista"),
   maletaEnchufe: document.getElementById("maleta-enchufe"),
   maletaPie: document.getElementById("maleta-pie"),
+  maletaImprimir: document.getElementById("maleta-imprimir"),
   maletaForm: document.getElementById("maleta-form"),
   maletaCampo: document.getElementById("maleta-campo"),
   horas: document.getElementById("horas"),
@@ -10990,13 +10991,7 @@ function pintarCurvaBoton() {
 // Antes de salir, lo que queda por hacer. Solo con el día de salida puesto y
 // mientras no hayas salido, que luego ya no hay nada que preparar.
 function cosasMaleta() {
-  if (cuentaAtras(presupuesto) === null) return null;
-  const aqui = presupuesto.to;
-  const destino = destinoDelViaje(viajeActivo(viajes), { aqui, from: el.from.value });
-  const mias = leerCosasMias(viajeActivo(viajes).cosasMias).map(({ id, texto, hecha }) => ({ clave: id, texto, hecha, mia: true }));
-  const pasaporte = { desde: presupuesto.desde, hasta: presupuesto.hasta, caduca: pasaporteCaduca };
-  const cosas = [...antesDeSalir(destino, aqui, horaAlli(destino)?.diferencia, pasaporte), ...mias];
-  return cosas.length ? { destino, cosas } : null;
+  return cosasDeLaMaleta(viajeActivo(viajes), { from: el.from.value, caduca: pasaporteCaduca });
 }
 
 function pintarMaletaBoton() {
@@ -21051,6 +21046,9 @@ function bindEvents() {
     }
   });
   el.planeadasForm.addEventListener("submit", onApuntarPlaneada);
+  el.maletaImprimir.addEventListener("click", () => chrome.tabs.create({
+    url: `/paginas/maleta.html?viaje=${encodeURIComponent(viajes.activo)}&from=${el.from.value}`,
+  }));
   el.regalosForm.addEventListener("submit", onApuntarRegalo);
   el.pesoLinea.addEventListener("click", onEditarPeso);
   el.pesoForm.addEventListener("submit", onGuardarPeso);

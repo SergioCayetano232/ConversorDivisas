@@ -15538,6 +15538,27 @@ button.tramos__dia.is-sin:focus-visible {
   }
 }
 
+/* Discreto, debajo de la cuenta: es para cuando ya está la lista hecha. */
+.maleta__imprimir {
+  display: block;
+  margin: 6px 0 0 auto;
+  padding: 2px 8px;
+  border: 1px dashed var(--hairline);
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color var(--fast) var(--ease), border-color var(--fast) var(--ease);
+}
+
+.maleta__imprimir:hover {
+  color: var(--brass);
+  border-color: var(--brass-dim);
+}
+
 .maleta__pie {
   margin-top: 6px;
   padding-top: 6px;

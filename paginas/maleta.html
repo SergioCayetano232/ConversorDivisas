@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ConversorDivisas · La maleta</title>
+  <link rel="icon" href="../icons/icon48.png">
+  <link rel="stylesheet" href="copia.css">
+  <link rel="stylesheet" href="maleta.css">
+  <script src="../comun/tema.js"></script>
+</head>
+<body>
+  <main class="pagina">
+    <header class="cabeza">
+      <img class="cabeza__logo" src="../icons/icon128.png" alt="" width="44" height="44">
+      <div>
+        <p class="cabeza__app">ConversorDivisas</p>
+        <h1 class="cabeza__titulo" id="titulo" data-t="hojaMaleta.titulo">La maleta</h1>
+      </div>
+    </header>
+    <p class="intro" data-t="nota.intro">Lista para imprimir o guardar en PDF.</p>
+
+    <section class="tarjeta hoja" id="hoja" hidden>
+      <h2 class="hoja__destino" id="hoja-destino"></h2>
+      <p class="hoja__periodo" id="hoja-periodo"></p>
+      <ul class="hoja__lista" id="hoja-lista"></ul>
+      <p class="hoja__ademas" data-t="hojaMaleta.ademas">Y además</p>
+      <ul class="hoja__lista hoja__lista--vacia" aria-hidden="true">
+        <li class="hoja__cosa"></li><li class="hoja__cosa"></li><li class="hoja__cosa"></li><li class="hoja__cosa"></li><li class="hoja__cosa"></li>
+      </ul>
+      <p class="hoja__pie" id="hoja-pie"></p>
+      <button class="boton boton--dorado" type="button" id="imprimir">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6V2.5h7V6"/><rect x="2" y="6" width="12" height="5.5" rx="1"/><path d="M4.5 9.5h7v4h-7z"/></svg>
+        <span data-t="empresa.imprimir">Imprimir</span>
+      </button>
+    </section>
+    <p class="error" id="error" role="alert" hidden></p>
+  </main>
+
+  <script src="../comun/luz.js"></script>
+  <script src="../comun/textos.js"></script>
+  <script src="../logica/divisas.js"></script>
+  <script src="../logica/conversor.js"></script>
+  <script src="../logica/alli.js"></script>
+  <script src="../logica/leer.js"></script>
+  <script src="../logica/gastos.js"></script>
+  <script src="../logica/viajes.js"></script>
+  <script src="../logica/presupuesto.js"></script>
+  <script src="../logica/copiar.js"></script>
+  <script src="../logica/medidas.js"></script>
+  <script src="../logica/avisos.js"></script>
+  <script src="../logica/datos.js"></script>
+  <script src="../logica/web.js"></script>
+  <script src="../logica/mapa.js"></script>
+  <script src="maleta.js"></script>
+</body>
+</html>

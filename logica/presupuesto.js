@@ -460,6 +460,35 @@ function progresoMaleta(cosas, listo) {
   return { hechas: cosas.filter((c) => cosaHecha(c, hechas)).length, total: cosas.length };
 }
 
+// La maleta entera de un viaje: los consejos del destino y lo que añadiste tú.
+// La usan el popup y la hoja para imprimir, que así dicen lo mismo. Solo antes
+// de salir, como el botón.
+function cosasDeLaMaleta(viaje, { from = null, caduca = null, ahora = new Date(), hoyIso = hoy() } = {}) {
+  const presupuesto = viaje?.presupuesto;
+  if (cuentaAtras(presupuesto, hoyIso) === null) return null;
+  const aqui = presupuesto.to;
+  const destino = destinoDelViaje(viaje, { aqui, from });
+  const mias = leerCosasMias(viaje.cosasMias).map(({ id, texto, hecha }) => ({ clave: id, texto, hecha, mia: true }));
+  const pasaporte = { desde: presupuesto.desde, hasta: presupuesto.hasta, caduca };
+  const cosas = [...antesDeSalir(destino, aqui, horaAlli(destino, ahora)?.diferencia, pasaporte), ...mias];
+  return cosas.length ? { destino, cosas } : null;
+}
+
+// Lo de la hoja: cada cosa con su casilla, marcada o no, y la cuenta.
+function hojaMaleta(viaje, opciones = {}) {
+  const maleta = cosasDeLaMaleta(viaje, opciones);
+  if (!maleta) return null;
+  const listo = new Set(leerListo(viaje.listo));
+  const cosas = maleta.cosas.map((c) => ({ texto: c.texto, hecha: cosaHecha(c, listo), mia: Boolean(c.mia) }));
+  return {
+    destino: maleta.destino,
+    desde: viaje.presupuesto.desde,
+    hasta: viaje.presupuesto.hasta ?? null,
+    cosas,
+    hechas: cosas.filter((c) => c.hecha).length,
+  };
+}
+
 // Lo que añades tú a la maleta. Va con su propia marca y no en listo, que ahí
 // las claves son las de los consejos.
 const COSAS_MIAS_MAX = 30;
