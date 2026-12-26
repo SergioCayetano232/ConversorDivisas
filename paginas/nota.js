@@ -40,6 +40,13 @@ function pintar(nota) {
       marca.textContent = tr("nota.pagadoEl", { dia: fechaCorta(f.reembolsado) });
       concepto.append(" ", marca);
     }
+    if (f.pasaDieta) {
+      tr_.classList.add("is-pasa-dieta");
+      const marca = document.createElement("span");
+      marca.className = "nota__dieta";
+      marca.textContent = tr("nota.pasaDieta");
+      concepto.append(" ", marca);
+    }
     tr_.append(
       celda(fechaCorta(f.dia)),
       concepto,
@@ -66,12 +73,34 @@ function pintar(nota) {
     fila.append(nombre, celda(`${dos.format(t.total)} ${t.to}`, "nota__cifra"));
     if (nota.tiques) fila.append(celda(""));
     return fila;
-  }));
+  }), ...filasDieta(nota, dos));
   el.sello.hidden = !nota.reembolsada;
   if (nota.reembolsada) el.sello.textContent = tr("nota.sello", { dia: fechaLarga(nota.reembolsada) });
   el.colTique.hidden = !nota.tiques;
   document.title = `${tr("nota.titulo")} · ${nota.nombre}`;
   el.nota.hidden = false;
+}
+
+// Lo que pasa de la dieta se lo resto delante de quien la revisa: así la cifra
+// a reembolsar es la que de verdad van a pagar.
+function filasDieta(nota, dos) {
+  if (!nota.dieta?.exceso) return [];
+  const { importe, to, exceso, dias } = nota.dieta;
+  const total = nota.totales.find((t) => t.to === to);
+  const fila = (texto, cifra, clase) => {
+    const tr_ = document.createElement("tr");
+    tr_.className = clase;
+    const nombre = celda(texto);
+    nombre.colSpan = 5;
+    tr_.append(nombre, celda(cifra, "nota__cifra"));
+    if (nota.tiques) tr_.append(celda(""));
+    return tr_;
+  };
+  const precio = `${dos.format(importe)} ${to}`;
+  return [
+    fila(tr(dias === 1 ? "nota.dietaUno" : "nota.dietaVarios", { importe: precio, n: dias }), `−${dos.format(exceso)} ${to}`, "nota__fuera-dieta"),
+    ...(total ? [fila(tr("nota.aReembolsar"), `${dos.format(total.total - exceso)} ${to}`, "nota__a-reembolsar")] : []),
+  ];
 }
 
 // Debajo de la tabla, cada foto con su número y lo que es, para que quien la

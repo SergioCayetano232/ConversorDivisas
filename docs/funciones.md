@@ -455,6 +455,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   una columna **Tique** ("#1", "#2") y debajo las fotos con su número, fecha,
   concepto e importe, de dos en dos y sin partirse entre páginas
 - Lo que ya te ha pagado la empresa: en la lista de empresa, cada gasto tiene un ✓ para marcarlo como pagado (otro clic lo desmarca), o **✓ Pagado** para todos. Abajo dice lo que aún te deben, y el 💼 enseña solo eso. En la nota de gastos, los pagados llevan "✓ pagado el 25 dic" y una línea con lo pendiente; con todo pagado, un sello de REEMBOLSADO con la fecha, que sale también impreso
+- La dieta de la empresa: en la lista de empresa, **🍽️ ¿Te dan dieta al día?** pones lo que te pagan por comer (50 EUR) y cada día compara con eso la comida de empresa, con una columna por día y en rojo lo que asoma por encima ("35,00 no entran"). Lo de un día no tapa lo de otro, y el hotel y el taxi van aparte. Las comidas de esos días llevan un puntito rojo, y en la nota de gastos sale "pasa de la dieta", lo que no entra y lo que queda a reembolsar. Va con el viaje
 - Mover un gasto a otro viaje, si lo apuntaste con el que no era abierto: al
   pulsar el concepto, con las flechas ⇄ que hay al lado de **↩ Devuelto**,
   eliges a cuál. Se va con su tasa, su fecha y su nota, y con **Deshacer**

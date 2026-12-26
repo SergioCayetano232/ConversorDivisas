@@ -276,6 +276,11 @@ const el = {
   empresa: document.getElementById("empresa"),
   empresaLista: document.getElementById("empresa-lista"),
   empresaTotal: document.getElementById("empresa-total"),
+  dietaLinea: document.getElementById("dieta-linea"),
+  dietaTexto: document.getElementById("dieta-texto"),
+  dietaVeredicto: document.getElementById("dieta-veredicto"),
+  dietaCampo: document.getElementById("dieta-campo"),
+  dietaPlatos: document.getElementById("dieta-platos"),
   empresaTodo: document.getElementById("empresa-todo"),
   empresaCsv: document.getElementById("empresa-csv"),
   empresaImprimir: document.getElementById("empresa-imprimir"),
@@ -9378,6 +9383,8 @@ function pintarEmpresa() {
   // Al guardar, el popup vuelve a pintar la lista: que el foco siga en el mismo botón.
   const enFoco = document.activeElement?.closest?.("#empresa-lista [data-id]");
   const focoEn = enFoco && { id: enFoco.dataset.id, clase: document.activeElement.classList[0] };
+  const dieta = cuentaDieta(lista, viajeActivo(viajes).dieta);
+  const fueraDieta = new Set(dieta ? lista.filter((g) => g.categoria === "comida" && g.to === dieta.to && dieta.pasados.includes(isoLocal(new Date(g.cuando)))).map((g) => g.id) : []);
   el.empresaLista.replaceChildren(...lista.map((g, i) => {
     const concepto = g.concepto || tr("gastos.sinConcepto");
     const fila = document.createElement("li");
@@ -9415,9 +9422,86 @@ function pintarEmpresa() {
     tique.setAttribute("aria-label", `${tique.title}: ${concepto}`);
     tique.addEventListener("click", () => (conTique.has(g.id) ? abrirTique(g) : elegirTique(g)));
     fila.append(que, cuanto, pagado, tique, volver);
+    if (fueraDieta.has(g.id)) {
+      fila.classList.add("is-pasa-dieta");
+      cuanto.title = tr("dieta.fila");
+    }
     return fila;
   }));
+  pintarDieta();
   if (focoEn) el.empresaLista.querySelector(`[data-id="${CSS.escape(focoEn.id)}"] .${focoEn.clase}`)?.focus();
+}
+
+// La dieta: una columna por día con comidas de empresa, rellena hasta lo que
+// gastaste y en rojo lo que pasa de la raya de la dieta.
+function pintarDieta() {
+  const dieta = cuentaDieta(deEmpresa(), viajeActivo(viajes).dieta);
+  const editando = !el.dietaCampo.hidden;
+  el.dietaLinea.hidden = editando;
+  el.dietaPlatos.hidden = !dieta?.dias.length || editando;
+  el.dietaLinea.classList.toggle("is-sin-tope", !dieta);
+  el.dietaLinea.closest(".empresa__dieta").classList.toggle("is-sin-tope", !dieta);
+  if (!dieta) {
+    el.dietaTexto.textContent = tr("dieta.poner");
+    el.dietaVeredicto.textContent = "";
+    el.dietaLinea.title = tr("dieta.ponerTitulo");
+    return;
+  }
+  const dinero = (n) => `${nf.format(n)} ${dieta.to}`;
+  el.dietaTexto.textContent = tr("dieta.linea", { importe: dinero(dieta.importe) });
+  el.dietaVeredicto.textContent = !dieta.dias.length ? tr("dieta.sinComidas")
+    : dieta.exceso > 0 ? tr("dieta.fuera", { valor: nf.format(dieta.exceso) }) : tr("dieta.dentro");
+  el.dietaVeredicto.dataset.tono = !dieta.dias.length ? "nada" : dieta.exceso > 0 ? "pasas" : "";
+  const fechas = dieta.pasados.map((d) => fechaCorta(d)).join(", ");
+  el.dietaLinea.title = [
+    dieta.exceso > 0 ? tr(dieta.pasados.length === 1 ? "dieta.tituloPasasUno" : "dieta.tituloPasas", { n: dieta.pasados.length, fechas, valor: dinero(dieta.exceso) })
+      : dieta.dias.length ? tr("dieta.tituloDentro") : "",
+    dieta.sobra > 0 ? tr("dieta.tituloSobra", { valor: dinero(dieta.sobra) }) : "",
+    tr("dieta.tituloSolo", { divisa: dieta.to }),
+    tr("anual.cambiar"),
+  ].filter(Boolean).join(". ");
+  const escala = Math.max(dieta.importe, ...dieta.dias.map((d) => d.gastado));
+  el.dietaPlatos.style.setProperty("--tope", (dieta.importe / escala).toFixed(4));
+  el.dietaPlatos.replaceChildren(...dieta.dias.map((d, i) => {
+    const dia = document.createElement("span");
+    dia.className = "empresa__plato";
+    dia.classList.toggle("is-pasa", d.exceso > 0);
+    dia.style.setProperty("--lleno", (Math.max(0, d.gastado) / escala).toFixed(4));
+    dia.style.setProperty("--corte", d.gastado > 0 ? Math.min(1, dieta.importe / d.gastado).toFixed(4) : 1);
+    dia.style.setProperty("--i", Math.min(i, 20));
+    dia.title = tr("dieta.dia", { dia: fechaCorta(d.dia), gastado: dinero(d.gastado), importe: dinero(dieta.importe) });
+    return dia;
+  }));
+}
+
+function editarDieta() {
+  const dieta = leerDieta(viajeActivo(viajes).dieta);
+  const divisa = dieta?.to ?? miDivisa();
+  el.dietaCampo.hidden = false;
+  el.dietaCampo.value = dieta ? nf.format(dieta.importe) : "";
+  el.dietaCampo.placeholder = tr("dieta.pista", { divisa });
+  el.dietaCampo.setAttribute("aria-label", tr("dieta.campo", { divisa }));
+  pintarDieta();
+  el.dietaCampo.focus();
+  el.dietaCampo.select();
+}
+
+// Vacío la quita. Va con el viaje, que cada empresa y cada destino tiene la suya.
+function guardarDieta() {
+  if (el.dietaCampo.hidden) return;
+  const texto = el.dietaCampo.value.trim();
+  const habia = leerDieta(viajeActivo(viajes).dieta);
+  const nueva = texto === "" ? null : leerDieta({ importe: leerImporte(texto), to: habia?.to ?? miDivisa() });
+  if (texto !== "" && !nueva) {
+    restartAnimation(el.dietaCampo, "is-mal");
+    return;
+  }
+  el.dietaCampo.hidden = true;
+  viajes = cambiarViaje(viajes, viajes.activo, { dieta: nueva ?? undefined });
+  guardarViajes();
+  pintarEmpresa();
+  if (nueva && !habia) restartAnimation(el.dietaPlatos, "is-entra");
+  el.dietaLinea.focus();
 }
 
 // Se marca y se desmarca con el mismo botón: si te equivocas, otro clic.
@@ -20409,6 +20493,21 @@ function bindEvents() {
   el.gastosEmpresa.addEventListener("click", () => (el.empresa.hidden ? abrirEmpresa() : cerrarEmpresa()));
   el.empresaCsv.addEventListener("click", onCsvEmpresa);
   el.empresaTodo.addEventListener("click", () => onReembolsado(estadoReembolso(deEmpresa()).pendientes, Date.now()));
+  el.dietaLinea.addEventListener("click", editarDieta);
+  el.dietaCampo.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      guardarDieta();
+    }
+    if (event.key === "Escape") {
+      event.stopPropagation();
+      el.dietaCampo.hidden = true;
+      pintarDieta();
+      el.dietaLinea.focus();
+    }
+  });
+  el.dietaCampo.addEventListener("blur", guardarDieta);
+  el.dietaCampo.addEventListener("animationend", () => el.dietaCampo.classList.remove("is-mal"));
   el.empresaImprimir.addEventListener("click", onImprimirEmpresa);
   el.pendientesForm.addEventListener("submit", onApuntarPendiente);
   el.gastosPlaneadas.addEventListener("click", () => (el.planeadas.hidden ? abrirPlaneadas() : cerrarPlaneadas()));

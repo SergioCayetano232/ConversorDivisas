@@ -10677,7 +10677,8 @@ button.gastos__taxfree.is-nada {
 
 /* Con el bote, las cuentas pasan del borde de los gastos, y ahí el blur ya no
    ve lo de detrás: casi opaco, que si no se leen las letras de abajo. */
-.cajero.gente {
+.cajero.gente,
+.cajero.empresa {
   background: color-mix(in srgb, var(--graphite) 97%, transparent);
 }
 
@@ -13364,6 +13365,99 @@ button.gastos__taxfree.is-nada {
 .empresa__lista {
   max-height: 150px;
   overflow-y: auto;
+}
+
+/* La dieta, entre la lista y el pie. Las columnas son los días, y la raya a
+   trazos, lo que te dan: lo que asoma por encima va en rojo. */
+.empresa__dieta {
+  display: grid;
+  gap: 5px;
+  margin-top: 6px;
+  padding: 6px 2px 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.empresa__dieta .anual__queda[data-tono="nada"] {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.empresa__dieta.is-sin-tope .anual__linea {
+  color: var(--muted);
+  transition: color var(--fast) var(--ease);
+}
+
+.empresa__dieta.is-sin-tope .anual__linea:hover,
+.empresa__dieta.is-sin-tope .anual__linea:focus-visible {
+  color: var(--brass);
+}
+
+.empresa__platos {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 26px;
+  padding-bottom: 1px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.empresa__platos[hidden] {
+  display: none;
+}
+
+.empresa__platos::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--tope, 1) * 25px + 1px);
+  border-top: 1px dashed color-mix(in srgb, var(--mist) 70%, transparent);
+  pointer-events: none;
+}
+
+.empresa__plato {
+  flex: 1 1 0;
+  max-width: 16px;
+  height: calc(var(--lleno, 0) * 25px);
+  min-height: 2px;
+  border-radius: 3px 3px 1px 1px;
+  background: linear-gradient(0deg, var(--brass-dim), var(--brass));
+  transform-origin: bottom;
+}
+
+.empresa__plato.is-pasa {
+  background: linear-gradient(0deg,
+    var(--brass-dim) 0, var(--brass) calc(var(--corte) * 100%),
+    var(--cinnabar) calc(var(--corte) * 100%), var(--cinnabar) 100%);
+}
+
+.empresa__platos.is-entra .empresa__plato {
+  animation: plato-sube 520ms var(--ease-spring) both;
+  animation-delay: calc(var(--i) * 30ms);
+}
+
+@keyframes plato-sube {
+  from { transform: scaleY(0); }
+}
+
+/* En la lista, un puntito rojo en la cifra de las comidas de esos días. */
+.empresa__lista .is-pasa-dieta .pendientes__cuanto::after {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: var(--cinnabar);
+  vertical-align: middle;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .empresa__platos.is-entra .empresa__plato,
+  .empresa__dieta .anual__campo.is-mal {
+    animation: none;
+  }
 }
 
 .empresa__pie {

@@ -790,6 +790,7 @@ const leerViaje = (v) => ({
   ...(Object.keys(leerAnimosDia(v.animosDia)).length ? { animosDia: leerAnimosDia(v.animosDia) } : {}),
   ...(leerTranquilos(v.tranquilos).length ? { tranquilos: leerTranquilos(v.tranquilos) } : {}),
   ...(leerPlanCambio(v.planCambio) ? { planCambio: leerPlanCambio(v.planCambio) } : {}),
+  ...(leerDieta(v.dieta) ? { dieta: leerDieta(v.dieta) } : {}),
 });
 
 // Sin archivados no lo guardo: así lo de antes sale igual que siempre.
@@ -3321,6 +3322,35 @@ function estadoReembolso(empresa) {
   };
 }
 
+// La dieta de la empresa: lo que te paga al día por comer. Solo la comida, que
+// el hotel y el taxi van aparte con su factura. Lo que pasa de ella cada día no
+// lo cobras, y lo que sobra un día no tapa lo de otro: así lo cuentan casi todas.
+function leerDieta(guardado) {
+  const { importe, to } = guardado ?? {};
+  return importe > 0 && Number.isFinite(importe) && isValidCode(to) ? { importe: Math.round(importe * 100) / 100, to } : null;
+}
+
+function cuentaDieta(empresa, dieta) {
+  const d = leerDieta(dieta);
+  if (!d) return null;
+  const redondo = (n) => Math.round(n * 100) / 100;
+  const porDia = new Map();
+  for (const g of empresa ?? []) {
+    if (g.categoria !== "comida" || g.to !== d.to) continue;
+    const dia = isoLocal(new Date(g.cuando));
+    porDia.set(dia, (porDia.get(dia) ?? 0) + g.valor);
+  }
+  const dias = [...porDia].sort(([a], [b]) => a.localeCompare(b)).map(([dia, gastado]) => ({
+    dia, gastado: redondo(gastado), exceso: redondo(Math.max(0, gastado - d.importe)),
+  }));
+  return {
+    ...d, dias,
+    exceso: redondo(dias.reduce((suma, x) => suma + x.exceso, 0)),
+    sobra: redondo(dias.reduce((suma, x) => suma + Math.max(0, d.importe - x.gastado), 0)),
+    pasados: dias.filter((x) => x.exceso > 0).map((x) => x.dia),
+  };
+}
+
 // Para la nota: saldada (con su día) o, si va a medias, lo que falta.
 function reembolsoDeLaNota(lista) {
   const r = estadoReembolso(lista);
@@ -3336,6 +3366,8 @@ function notaDeGastos(viaje, conTique = new Set()) {
   const dia = (g) => isoLocal(new Date(g.cuando));
   let n = 0;
   const numeros = new Map(lista.filter((g) => conTique.has(g.id)).map((g) => [g.id, (n += 1)]));
+  const dieta = cuentaDieta(lista, viaje.dieta);
+  const pasaDieta = (g) => dieta && g.categoria === "comida" && g.to === dieta.to && dieta.pasados.includes(dia(g));
   return {
     tiques: numeros.size,
     nombre: viaje.nombre || tr("viajes.sinNombre"),
@@ -3350,8 +3382,10 @@ function notaDeGastos(viaje, conTique = new Set()) {
       cantidad: g.cantidad, from: g.from, valor: g.valor, to: g.to,
       pago: tr(`pago.${leerPago(g.pago)}`),
       ...(g.reembolsado ? { reembolsado: dia({ cuando: g.reembolsado }) } : {}),
+      ...(pasaDieta(g) ? { pasaDieta: true } : {}),
     })),
     totales: sumarPorDivisa(lista),
+    ...(dieta?.dias.length ? { dieta: { importe: dieta.importe, to: dieta.to, exceso: dieta.exceso, dias: dieta.pasados.length } } : {}),
     ...reembolsoDeLaNota(lista),
   };
 }

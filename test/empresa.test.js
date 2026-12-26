@@ -2,7 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert");
 const {
   crearGasto, leerViajes, pasarAEmpresa, sacarDeEmpresa, notaDeGastos, puedeSerDeEmpresa, sumarPorDivisa, efectivoQueda, cuantoSacar, loQueSobra,
-  resumenCopia, sinCategoria, estadoPresupuesto,
+  resumenCopia, sinCategoria, estadoPresupuesto, leerDieta, cuentaDieta, limpiarCopia,
 } = require("../logica.js");
 
 const gasto = (id, dia, valor, extra = {}) => crearGasto({
@@ -93,4 +93,39 @@ test("la copia cuenta también los de la empresa", () => {
 test("al quitar una categoría propia, también aquí pasa a otros", () => {
   const viajes = { activo: "t", lista: [{ id: "t", gastos: [], presupuesto: null, empresa: [{ ...gasto("a", "01", 1), categoria: "buceo" }] }] };
   assert.equal(sinCategoria(viajes, "buceo").lista[0].empresa[0].categoria, "otros");
+});
+
+test("la dieta: importe con sentido y su divisa", () => {
+  assert.deepEqual(leerDieta({ importe: 53.345, to: "EUR" }), { importe: 53.35, to: "EUR" });
+  assert.equal(leerDieta({ importe: 0, to: "EUR" }), null);
+  assert.equal(leerDieta({ importe: 50, to: "XXX" }), null);
+  assert.equal(leerDieta(undefined), null);
+});
+
+test("la dieta, día a día: lo que pasa no entra y lo que sobra un día no tapa otro", () => {
+  const empresa = [gasto("a", "01", 30), gasto("b", "01", 35), gasto("c", "02", 20), gasto("d", "02", 10, { categoria: "transporte" })];
+  const d = cuentaDieta(empresa, { importe: 50, to: "EUR" });
+  assert.deepEqual(d.dias.map((x) => [x.dia, x.gastado, x.exceso]), [["2026-06-01", 65, 15], ["2026-06-02", 20, 0]]);
+  assert.deepEqual([d.exceso, d.sobra, d.pasados], [15, 30, ["2026-06-01"]]);
+});
+
+test("la dieta solo mira lo de su divisa", () => {
+  const d = cuentaDieta([gasto("a", "01", 80, { to: "USD" })], { importe: 50, to: "EUR" });
+  assert.deepEqual([d.dias.length, d.exceso], [0, 0]);
+});
+
+test("sin dieta no hay cuenta, y el viaje la guarda al leerlo", () => {
+  assert.equal(cuentaDieta([gasto("a", "01", 80)], null), null);
+  const viajes = leerViajes({ activo: "x", lista: [{ id: "x", gastos: [], dieta: { importe: 50, to: "EUR" } }] });
+  assert.deepEqual(viajes.lista[0].dieta, { importe: 50, to: "EUR" });
+  assert.equal(leerViajes({ activo: "x", lista: [{ id: "x", gastos: [] }] }).lista[0].dieta, undefined);
+  assert.deepEqual(limpiarCopia({ viajes: viajes }).viajes.lista[0].dieta, { importe: 50, to: "EUR" });
+});
+
+test("la nota marca las comidas de los días que pasan de la dieta y lo que no entra", () => {
+  const viaje = { nombre: "Feria", empresa: [gasto("a", "01", 65), gasto("b", "02", 20), gasto("c", "01", 40, { categoria: "transporte" })], dieta: { importe: 50, to: "EUR" } };
+  const nota = notaDeGastos(viaje);
+  assert.deepEqual(nota.filas.map((f) => [f.id, Boolean(f.pasaDieta)]), [["a", true], ["c", false], ["b", false]]);
+  assert.deepEqual(nota.dieta, { importe: 50, to: "EUR", exceso: 15, dias: 1 });
+  assert.equal(notaDeGastos({ ...viaje, dieta: undefined }).dieta, undefined);
 });

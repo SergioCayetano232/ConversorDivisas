@@ -45,6 +45,23 @@
   }
 }
 
+/* Lo que pasa de la dieta, en rojo de corrector, y la cifra buena, en negrita. */
+.nota__dieta {
+  font-size: 0.8em;
+  color: var(--cinabrio);
+  white-space: nowrap;
+}
+
+.nota__fuera-dieta td,
+.nota__fuera-dieta .nota__cifra {
+  color: var(--cinabrio);
+}
+
+.nota__a-reembolsar td {
+  font-weight: 700;
+  border-top: 1px solid var(--borde-fuerte);
+}
+
 .nota__pagado {
   font-size: 11px;
   font-weight: 600;
