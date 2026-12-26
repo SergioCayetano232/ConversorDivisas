@@ -347,6 +347,52 @@ function filasEscritas(filas) {
 
 // La de un iPhone; Android la recorta por los lados, así que nada va pegado al borde.
 // Arriba queda libre para la hora y abajo para la linterna y la cámara.
+// El guilloché de los billetes para cada cara de la chuleta impresa: una roseta
+// de curvas que se cruzan y una cenefa de ondas arriba. Sale del código de la
+// divisa, así cada una tiene la suya y la misma siempre. Medidas en décimas de
+// milímetro, las de la cara: 856 por 540.
+const GUILLOCHE = { ancho: 856, alto: 540 };
+const ROSETAS = [[96, 36], [100, 35], [90, 33], [105, 40], [84, 30], [99, 42]];
+
+const mcd = (a, b) => (b ? mcd(b, a % b) : a);
+const trazoCerrado = (puntos) => `M${puntos.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}Z`;
+
+// Una hipotrocoide: lo que dibuja un punto de una rueda que gira dentro de otra.
+function hipotrocoide(R, r, d, cx, cy, radio, giro) {
+  const vueltas = r / mcd(R, r);
+  const escala = radio / (R - r + d);
+  const pasos = Math.round(240 * vueltas);
+  const puntos = [];
+  for (let i = 0; i < pasos; i++) {
+    const t = (i / pasos) * 2 * Math.PI * vueltas;
+    const x = (R - r) * Math.cos(t) + d * Math.cos(((R - r) / r) * t);
+    const y = (R - r) * Math.sin(t) - d * Math.sin(((R - r) / r) * t);
+    puntos.push([cx + escala * (x * Math.cos(giro) - y * Math.sin(giro)), cy + escala * (x * Math.sin(giro) + y * Math.cos(giro))]);
+  }
+  return trazoCerrado(puntos);
+}
+
+function guillocheDe(code) {
+  if (!isValidCode(code)) return null;
+  const semilla = [...code].reduce((n, c, i) => n + c.charCodeAt(0) * (i + 7), 0);
+  const [R, r] = ROSETAS[semilla % ROSETAS.length];
+  const { ancho, alto } = GUILLOCHE;
+  const cx = ancho * 0.72;
+  const cy = alto * 0.56;
+  const giro = (semilla % 360) * (Math.PI / 180);
+  // Cuatro anillos con la rueda un poco más larga cada vez: se cruzan como en un billete.
+  const roseta = [0.55, 0.75, 0.95, 1.15].map((f, i) => hipotrocoide(R, r, r * f, cx, cy, 150 + i * 22, giro + i * 0.06));
+  const ondas = [];
+  const largo = 60 + (semilla % 5) * 8;
+  for (let i = 0; i < 6; i++) {
+    const puntos = [];
+    // Arriba, en el margen antes de la cabecera: abajo quedaban detrás del pie y lo emborronaban.
+    for (let x = 0; x <= ancho; x += 4) puntos.push([x, 16 + 9 * Math.sin((2 * Math.PI * x) / largo + (i * Math.PI) / 3)]);
+    ondas.push(`M${puntos.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}`);
+  }
+  return { roseta, ondas };
+}
+
 const FONDO_MOVIL = { ancho: 1170, alto: 2532, arriba: 0.38, abajo: 0.1 };
 
 // La chuleta como fondo de la pantalla de bloqueo: se mira sin desbloquear y sin

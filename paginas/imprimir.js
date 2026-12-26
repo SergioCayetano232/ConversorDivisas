@@ -23,6 +23,28 @@ async function ponerIdiomaGuardado() {
   document.title = `ConversorDivisas · ${tr(document.getElementById("titulo").dataset.t)}`;
 }
 
+// En SVG dentro de la cara y no de fondo: Chrome no imprime los fondos si no
+// marcas "Gráficos de fondo".
+const SVG = "http://www.w3.org/2000/svg";
+
+function crearGuilloche(code) {
+  const g = guillocheDe(code);
+  if (!g) return null;
+  const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("class", "cara__guilloche");
+  svg.setAttribute("viewBox", `0 0 ${GUILLOCHE.ancho} ${GUILLOCHE.alto}`);
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.setAttribute("aria-hidden", "true");
+  [...g.roseta, ...g.ondas].forEach((d, i) => {
+    const trazo = document.createElementNS(SVG, "path");
+    trazo.setAttribute("d", d);
+    trazo.setAttribute("pathLength", "1");
+    trazo.style.setProperty("--i", i);
+    svg.append(trazo);
+  });
+  return svg;
+}
+
 function crearCara(filas, de, a, nota) {
   const cara = document.createElement("article");
   cara.className = "cara";
@@ -46,7 +68,7 @@ function crearCara(filas, de, a, nota) {
   const pie = document.createElement("footer");
   pie.className = "cara__pie";
   pie.textContent = nota;
-  cara.append(cabeza, lista, pie);
+  cara.append(...[crearGuilloche(de)].filter(Boolean), cabeza, lista, pie);
   return cara;
 }
 

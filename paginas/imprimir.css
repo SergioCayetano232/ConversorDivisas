@@ -23,6 +23,9 @@
 }
 
 .cara {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   width: var(--ancho);
@@ -36,6 +39,42 @@
 
 .cara:first-child {
   border-radius: 4mm 0 0 4mm;
+}
+
+/* El guilloché de billete, detrás de las cifras. En pantalla se dibuja solo,
+   anillo a anillo, como con la plumilla; en papel sale en gris claro. */
+.cara__guilloche {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--dorado);
+  stroke-width: 1.1;
+  stroke-opacity: 0.2;
+  pointer-events: none;
+}
+
+.cara__guilloche path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: guilloche-traza 2.4s cubic-bezier(0.45, 0, 0.25, 1) backwards;
+  animation-delay: calc(var(--i) * 140ms + 300ms);
+}
+
+.cara:last-child .cara__guilloche path {
+  animation-delay: calc(var(--i) * 140ms + 500ms);
+}
+
+@keyframes guilloche-traza {
+  from { stroke-dashoffset: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cara__guilloche path {
+    animation: none;
+  }
 }
 
 .cara:last-child {
@@ -318,6 +357,16 @@
 
   .cara__cabeza {
     border-bottom-color: #000;
+  }
+
+  .cara__guilloche {
+    stroke: #9a9a9a;
+    stroke-opacity: 0.45;
+    stroke-width: 0.9;
+  }
+
+  .cara__guilloche path {
+    animation: none !important;
   }
 
   .cara__par i,
