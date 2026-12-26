@@ -328,7 +328,8 @@
        solo quien compra algo para que se lo manden lo abre. */
     .fuera[hidden] { display: none; }
     .fuera { margin-top: 6px; }
-    .abrir-fuera {
+    .abrir-fuera,
+    .abrir-otras {
       padding: 0;
       background: none;
       border: none;
@@ -336,16 +337,17 @@
       font-size: 10.5px;
       transition: color 180ms ease;
     }
-    .abrir-fuera::after {
+    .abrir-fuera::after,
+    .abrir-otras::after {
       content: "›";
       display: inline-block;
       margin-left: 4px;
       transition: transform 260ms var(--muelle);
     }
-    .abrir-fuera:hover { color: var(--dorado); }
-    .abrir-fuera[aria-expanded="true"] { color: var(--texto); }
-    .abrir-fuera[aria-expanded="true"]::after { transform: rotate(90deg); }
-    .abrir-fuera:focus-visible { outline: 2px solid var(--dorado); outline-offset: 2px; border-radius: 4px; }
+    .abrir-fuera:hover, .abrir-otras:hover { color: var(--dorado); }
+    .abrir-fuera[aria-expanded="true"], .abrir-otras[aria-expanded="true"] { color: var(--texto); }
+    .abrir-fuera[aria-expanded="true"]::after, .abrir-otras[aria-expanded="true"]::after { transform: rotate(90deg); }
+    .abrir-fuera:focus-visible, .abrir-otras:focus-visible { outline: 2px solid var(--dorado); outline-offset: 2px; border-radius: 4px; }
     .cuenta-fuera {
       display: grid;
       grid-template-rows: 0fr;
@@ -365,6 +367,60 @@
       font-size: 10.5px;
       line-height: 1.4;
       color: var(--tenue);
+    }
+    /* Tus otras divisas, plegadas como lo del envío: la mayoría de las veces
+       basta con la tuya. Cada fila se copia al pulsarla. */
+    .otras[hidden] { display: none; }
+    .otras { margin-top: 6px; }
+    .is-medida .otras { display: none; }
+    .cuenta-otras {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 320ms var(--suave);
+    }
+    .cuenta-otras > ul { overflow: hidden; margin: 0; padding: 0; list-style: none; }
+    .abrir-otras[aria-expanded="true"] + .cuenta-otras { grid-template-rows: 1fr; }
+    .otra {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      margin-top: 3px;
+      padding: 3px 6px;
+      font: inherit;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--texto);
+      text-align: left;
+      background: none;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 180ms ease, border-color 180ms ease;
+    }
+    .otra:first-child { margin-top: 5px; }
+    .abrir-otras[aria-expanded="true"] + .cuenta-otras .otra {
+      animation: otra-entra 360ms var(--muelle) backwards;
+      animation-delay: calc(var(--i) * 45ms + 60ms);
+    }
+    .otra:hover, .otra:focus-visible { background: var(--dorado-ghost); border-color: var(--dorado-dim); outline: none; }
+    .otra-bandera { font-family: system-ui, sans-serif; font-size: 13px; }
+    .otra-copiado {
+      margin-left: auto;
+      font-family: system-ui, sans-serif;
+      font-size: 10px;
+      color: var(--jade);
+      opacity: 0;
+      transition: opacity 180ms ease;
+    }
+    .otra.is-hecho .otra-copiado { opacity: 1; }
+    @keyframes otra-entra {
+      from { opacity: 0; transform: translateY(-4px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .cuenta-otras { transition: none; }
+      .abrir-otras[aria-expanded="true"] + .cuenta-otras .otra { animation: none; }
     }
     /* Lo que te cobrarían en tu divisa contra el cambio real. Es lo más
        importante de la tarjeta cuando sale, por eso va en caja y no en línea. */
@@ -1000,6 +1056,10 @@
         <div class="pista"><span class="gastado"></span><span class="esto"></span></div>
         <p class="frase"></p>
       </div>
+      <div class="otras" hidden>
+        <button class="abrir-otras" type="button" aria-expanded="false"></button>
+        <div class="cuenta-otras"><ul></ul></div>
+      </div>
       <div class="fuera" hidden>
         <button class="abrir-fuera" type="button" aria-expanded="false"></button>
         <div class="cuenta-fuera"><div><p class="fuera-total"></p><p class="fuera-detalle"></p></div></div>
@@ -1069,6 +1129,11 @@
     $(".girar").addEventListener("click", girar);
     $(".avisar").addEventListener("click", abrirAlerta);
     $(".alerta-ok").addEventListener("click", avisar);
+    $(".abrir-otras").addEventListener("click", (event) => {
+      const boton = event.currentTarget;
+      boton.setAttribute("aria-expanded", String(boton.getAttribute("aria-expanded") !== "true"));
+      setTimeout(colocar, 340);
+    });
     $(".abrir-fuera").addEventListener("click", (event) => {
       const boton = event.currentTarget;
       boton.setAttribute("aria-expanded", String(boton.getAttribute("aria-expanded") !== "true"));
@@ -1429,6 +1494,7 @@
       pintarVisto(d.visto);
       pintarAlerta(d.aviso);
       pintarFuera(d.fuera);
+      pintarOtras(d.otras);
       pintarPresupuesto(d.presupuesto);
       pintarBillete(d.billete);
       contar(d.resultado);
@@ -1567,6 +1633,64 @@
     const r = tarjeta.getBoundingClientRect();
     const x = Math.min(1, Math.max(0, (event.clientX - r.left) / r.width));
     tarjeta.style.setProperty("--holo", `${Math.round(x * 300)}deg`);
+  }
+
+  function pintarOtras(o) {
+    const caja = $(".otras");
+    caja.hidden = !o;
+    $(".abrir-otras").setAttribute("aria-expanded", "false");
+    const lista = $(".cuenta-otras ul");
+    lista.replaceChildren();
+    if (!o) return;
+    $(".abrir-otras").textContent = o.boton;
+    for (const [i, f] of o.filas.entries()) {
+      const fila = document.createElement("li");
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.className = "otra";
+      boton.style.setProperty("--i", i);
+      boton.title = o.copiar.replace("{texto}", f.texto);
+      const bandera = document.createElement("span");
+      bandera.className = "otra-bandera";
+      bandera.textContent = f.bandera;
+      const cifra = document.createElement("span");
+      cifra.textContent = f.texto;
+      const hecho = document.createElement("span");
+      hecho.className = "otra-copiado";
+      hecho.textContent = datos?.textos?.copiado ?? "Copiado";
+      boton.append(bandera, cifra, hecho);
+      boton.addEventListener("click", () => copiarOtra(f.copia, boton));
+      fila.append(boton);
+      lista.append(fila);
+    }
+  }
+
+  // Hay webs que no dejan usar el portapapeles moderno: ahí, a la antigua.
+  async function alPortapapeles(texto) {
+    try {
+      await navigator.clipboard.writeText(texto);
+      return true;
+    } catch (error) {
+      const campo = document.createElement("textarea");
+      campo.value = texto;
+      campo.style.cssText = "position:fixed;top:-100px;opacity:0";
+      document.body.appendChild(campo);
+      campo.select();
+      let hecho = false;
+      try {
+        hecho = document.execCommand("copy");
+      } catch (otro) {
+        hecho = false;
+      }
+      campo.remove();
+      return hecho;
+    }
+  }
+
+  async function copiarOtra(texto, boton) {
+    if (!(await alPortapapeles(texto))) return;
+    boton.classList.add("is-hecho");
+    setTimeout(() => boton.classList.remove("is-hecho"), 1400);
   }
 
   function pintarFuera(f) {
@@ -1814,23 +1938,7 @@
     if (!datos || (datos.estado !== "ok" && datos.estado !== "medida")) return;
     const numero = datos.copia ?? datos.resultado.toFixed(2).replace(".", ",");
     const texto = event?.shiftKey && datos.frase ? datos.frase : numero;
-    let hecho = false;
-    try {
-      await navigator.clipboard.writeText(texto);
-      hecho = true;
-    } catch (error) {
-      const campo = document.createElement("textarea");
-      campo.value = texto;
-      campo.style.cssText = "position:fixed;top:-100px;opacity:0";
-      document.body.appendChild(campo);
-      campo.select();
-      try {
-        hecho = document.execCommand("copy");
-      } catch (otro) {
-        hecho = false;
-      }
-      campo.remove();
-    }
+    const hecho = await alPortapapeles(texto);
 
     const boton = $(".copiar");
     boton.textContent = hecho ? datos.textos?.copiado ?? "Copiado" : datos.textos?.fallo ?? "No se pudo";

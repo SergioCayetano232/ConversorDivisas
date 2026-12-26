@@ -299,6 +299,18 @@ function extrasParaCompartir(cantidad, from, filas, comision = 0) {
   return texto.join("\n");
 }
 
+// Tus otras divisas en la tarjeta del clic derecho, como debajo en la barra. Las
+// tasas son las del origen a todas; las que no trae, fuera.
+function otrasEnTarjeta({ cantidad, from, to }, extras, rates) {
+  if (!(cantidad > 0) || !rates) return [];
+  return leerExtras(extras)
+    .filter((code) => code !== from && code !== to && Number.isFinite(rates[code]) && rates[code] > 0)
+    .map((code) => {
+      const valor = cantidad * rates[code];
+      return { code, bandera: banderaDivisa(code), texto: `${cifraConversion(valor)} ${code}`, copia: textoParaCopiar(valor) };
+    });
+}
+
 // La chuleta para imprimir va por la URL de su pestaña: así no depende de que el
 // popup siga abierto, que se cierra en cuanto sale el diálogo de imprimir.
 function urlImpresion({ from, to, rate, comision = 0, fecha = null, fondo = false }) {

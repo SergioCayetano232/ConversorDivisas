@@ -451,6 +451,7 @@ async function calcular(texto, url = null) {
       ...siTeLoEnvian({ cantidad: leido.cantidad, from, to }, rate),
       ...(await conLoGuardado({ cantidad: leido.cantidad, from, web: url }, resultado, to)),
       ...paraAvisar(resultado, from, to),
+      ...(await otrasDivisas({ cantidad: leido.cantidad, from, to })),
       estado: "ok",
       original: `${cifraConversion(leido.cantidad)} ${from}`,
       nota: notaDeLaTarjeta({ suma, leido, from, url }),
@@ -467,6 +468,18 @@ async function calcular(texto, url = null) {
     };
   } catch (error) {
     return { estado: "error", original: texto, mensaje: errorMessageFor(error) };
+  }
+}
+
+// Tus otras divisas, plegadas debajo. Si no llegan las tasas, la tarjeta sale igual.
+async function otrasDivisas(precio) {
+  try {
+    const [rates, { divisasExtra }] = await Promise.all([tasasDe(precio.from), chrome.storage.local.get("divisasExtra")]);
+    const filas = otrasEnTarjeta(precio, divisasExtra, rates);
+    return filas.length ? { otras: { filas, boton: tr("tarjeta.otras", { n: filas.length }), copiar: tr("tarjeta.otraCopiar") } } : {};
+  } catch (error) {
+    console.warn("No se pudieron mirar tus otras divisas", error);
+    return {};
   }
 }
 
