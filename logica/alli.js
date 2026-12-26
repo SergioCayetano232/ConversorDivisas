@@ -923,6 +923,16 @@ function paraDecir(cantidad, code) {
   return { lang, texto };
 }
 
+// En la tarjeta del clic derecho, el precio de la web escrito como allí
+// ("฿300"), para decirlo con la voz de allí. Solo cuando es de fuera: lo que ya
+// está en tu divisa no hace falta oírlo, y el euro no tiene idioma propio.
+function comoAlliEnTarjeta({ cantidad, from, to }) {
+  if (from === to) return null;
+  const dicho = paraDecir(cantidad, from);
+  if (!dicho) return null;
+  return { texto: dicho.texto, lang: dicho.lang, rtl: dicho.lang.startsWith("ar"), titulo: tr("tarjeta.alli", { texto: dicho.texto }) };
+}
+
 // Enseñar el precio al vendedor: grande y escrito como allí. Donde se regatea,
 // con la frase para pedirlo por ese precio. Solo las que sé decir bien; en el
 // resto de mercados (Nepal, Camboya, Kenia…) va en inglés, que lo entienden.

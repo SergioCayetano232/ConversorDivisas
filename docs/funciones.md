@@ -271,6 +271,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   (21 %: 47,66 EUR)"), y si pasa de 150 € avisa de que puede haber aranceles.
   Va plegado porque con el hotel o la cena del viaje no pinta nada. Solo con el
   euro como tu divisa
+- El precio como allí en la tarjeta del clic derecho: al lado del precio de la web sale escrito como lo escriben allí ("🔊 ฿300", "￥84,000"), y pulsándolo te lo dice con la voz de allí, que es como lo vas a oír en la tienda. Solo con precios de fuera; el euro no tiene idioma propio
 - Tus otras divisas en la tarjeta del clic derecho: **En tus otras divisas (4)** despliega las mismas que tienes en el popup y en la barra ("🇯🇵 3.239,00 JPY"), y pulsando una se copia la cifra
 - Todos los precios de una web a la vez: clic derecho en la página, **Convertir
   los precios de la página**, y al lado de cada precio sale lo que vale en tu

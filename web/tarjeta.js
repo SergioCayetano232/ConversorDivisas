@@ -220,6 +220,42 @@
 
     .original:empty { display: none; }
 
+    .linea-original {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      min-width: 0;
+    }
+    .linea-original .original { flex: 0 1 auto; min-width: 0; }
+    /* El precio como allí, con un altavoz que se mueve mientras lo dice. */
+    .alli[hidden] { display: none; }
+    .alli {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin: 8px 0 0;
+      padding: 0 6px;
+      font: inherit;
+      font-size: 11px;
+      line-height: 16px;
+      color: var(--dorado);
+      background: var(--dorado-ghost);
+      border: 1px solid transparent;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: border-color 180ms ease, background 180ms ease;
+    }
+    .alli::before { content: "🔊"; font-size: 9px; }
+    .alli:hover, .alli:focus-visible { border-color: var(--dorado-dim); outline: none; }
+    .alli.is-diciendo::before { animation: alli-habla 420ms ease-in-out infinite alternate; }
+    .is-medida .alli { display: none; }
+    @keyframes alli-habla {
+      to { transform: scale(1.3); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .alli.is-diciendo::before { animation: none; }
+    }
     .original {
       margin: 8px 0 0;
       font-family: var(--mono);
@@ -1038,7 +1074,10 @@
         <button class="girar" type="button" aria-pressed="false" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 11.5l3-3.5 2.5 2 5-6"/><path d="M10 4h3v3"/></svg></button>
         <button class="cerrar" type="button" aria-label="Cerrar">✕</button>
       </div>
-      <p class="original"></p>
+      <div class="linea-original">
+        <p class="original"></p>
+        <button class="alli" type="button" hidden><span class="alli-texto"></span></button>
+      </div>
       <div class="barra"></div>
       <div class="cifra" aria-live="polite"><span class="valor"></span><span class="codigo"></span></div>
       <span class="micro" aria-hidden="true" hidden></span>
@@ -1495,6 +1534,7 @@
       pintarAlerta(d.aviso);
       pintarFuera(d.fuera);
       pintarOtras(d.otras);
+      pintarAlli(d.alli);
       pintarPresupuesto(d.presupuesto);
       pintarBillete(d.billete);
       contar(d.resultado);
@@ -1633,6 +1673,28 @@
     const r = tarjeta.getBoundingClientRect();
     const x = Math.min(1, Math.max(0, (event.clientX - r.left) / r.width));
     tarjeta.style.setProperty("--holo", `${Math.round(x * 300)}deg`);
+  }
+
+  // Con la voz de la página: el service worker no puede hablar sin otro permiso.
+  function pintarAlli(a) {
+    const boton = $(".alli");
+    boton.hidden = !a || !("speechSynthesis" in window);
+    boton.classList.remove("is-diciendo");
+    if (boton.hidden) return;
+    $(".alli-texto").textContent = a.texto;
+    $(".alli-texto").dir = a.rtl ? "rtl" : "ltr";
+    $(".alli-texto").lang = a.lang;
+    boton.title = a.titulo;
+    boton.onclick = () => {
+      speechSynthesis.cancel();
+      const frase = new SpeechSynthesisUtterance(a.texto);
+      frase.lang = a.lang;
+      const voz = speechSynthesis.getVoices().find((v) => v.lang === a.lang) ?? speechSynthesis.getVoices().find((v) => v.lang.startsWith(a.lang.split("-")[0]));
+      if (voz) frase.voice = voz;
+      frase.onend = frase.onerror = () => boton.classList.remove("is-diciendo");
+      boton.classList.add("is-diciendo");
+      speechSynthesis.speak(frase);
+    };
   }
 
   function pintarOtras(o) {
@@ -1897,6 +1959,7 @@
     const tarjeta = $(".tarjeta");
     if (tarjeta.classList.contains("is-saliendo")) return;
     cuenta++;
+    if ($(".alli").classList.contains("is-diciendo")) speechSynthesis.cancel();
     document.removeEventListener("mousedown", fuera, true);
     document.removeEventListener("keydown", tecla, true);
     removeEventListener("resize", colocar);

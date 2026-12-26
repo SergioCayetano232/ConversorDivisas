@@ -452,6 +452,7 @@ async function calcular(texto, url = null) {
       ...(await conLoGuardado({ cantidad: leido.cantidad, from, web: url }, resultado, to)),
       ...paraAvisar(resultado, from, to),
       ...(await otrasDivisas({ cantidad: leido.cantidad, from, to })),
+      ...(comoAlliEnTarjeta({ cantidad: leido.cantidad, from, to }) ? { alli: comoAlliEnTarjeta({ cantidad: leido.cantidad, from, to }) } : {}),
       estado: "ok",
       original: `${cifraConversion(leido.cantidad)} ${from}`,
       nota: notaDeLaTarjeta({ suma, leido, from, url }),
