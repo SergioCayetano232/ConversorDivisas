@@ -16209,15 +16209,17 @@ async function nevar() {
     const corazones = tocaCorazones(hoy(), vista);
     const halloween = tocaHalloween(hoy(), vista);
     const carnaval = tocaCarnaval(hoy(), vista);
+    const muertos = tocaMuertos(hoy(), vista);
     const escarcha = tocaEscarcha(hoy(), vista);
     const lluvia = tocaLluvia(hoy(), vista);
     // La guirnalda va con la nieve, no en su lugar.
     if (tocaGuirnalda(hoy(), vista)) colgarGuirnalda();
     if (tocaReyes(hoy(), vista)) cruzarReyes();
-    if (!fuegos && !halloween && !carnaval && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !carnaval && !muertos && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (fuegos) return lanzarFuegos();
     if (halloween) return soltarMurcielagos();
+    if (muertos) return colgarPapelPicado();
     if (luciernagas) return soltarLuciernagas();
     if (vilanos) return soltarVilanos();
     if (mariposas) return soltarMariposas();
@@ -16808,6 +16810,60 @@ const FAROLILLOS_MS = 12000;
 
 // Las serpentinas son SVG: así se desenrollan, con el trazo dibujándose de
 // arriba abajo. El confeti cae por todo el popup mientras tanto.
+// Día de Muertos: la tira de papel picado baja de arriba bandera a bandera y
+// se mece; los pétalos de caléndula caen por detrás.
+const CALENDULAS = 40;
+const MUERTOS_MS = 11000;
+
+function colgarPapelPicado() {
+  const caja = document.createElement("div");
+  caja.className = "muertos";
+  caja.setAttribute("aria-hidden", "true");
+  const svgNs = "http://www.w3.org/2000/svg";
+  const ancho = innerWidth;
+  const tira = crearPapelPicado(ancho);
+  const cuerda = document.createElementNS(svgNs, "svg");
+  cuerda.setAttribute("class", "muertos__cuerda");
+  cuerda.setAttribute("viewBox", `0 0 ${ancho} 24`);
+  const linea = document.createElementNS(svgNs, "path");
+  linea.setAttribute("d", `M0 6Q${ancho / 2} 26 ${ancho} 6`);
+  cuerda.append(linea);
+  caja.append(cuerda);
+  const lado = Math.min(34, ancho / tira.length - 4);
+  for (const b of tira) {
+    const svg = document.createElementNS(svgNs, "svg");
+    svg.setAttribute("class", "picado");
+    svg.setAttribute("viewBox", "0 0 30 36");
+    svg.style.left = `${(b.x - lado / 2).toFixed(1)}px`;
+    svg.style.top = `${(6 + b.caida).toFixed(1)}px`;
+    svg.style.width = `${lado.toFixed(1)}px`;
+    svg.style.setProperty("--tono", `var(--viaje-${b.tono})`);
+    svg.style.setProperty("--baja", `${b.baja.toFixed(0)}ms`);
+    svg.style.setProperty("--periodo", `${b.periodo.toFixed(2)}s`);
+    const papel = document.createElementNS(svgNs, "path");
+    papel.setAttribute("d", banderaPicada(b.patron));
+    papel.setAttribute("fill-rule", "evenodd");
+    svg.append(papel);
+    caja.append(svg);
+  }
+  for (const p of crearCalendulas(CALENDULAS, ancho)) {
+    const petalo = document.createElement("span");
+    petalo.className = `calendula is-${p.tono}`;
+    petalo.style.left = `${p.x.toFixed(1)}px`;
+    petalo.style.setProperty("--tam", `${p.tam.toFixed(1)}px`);
+    petalo.style.setProperty("--cae", `${p.cae.toFixed(2)}s`);
+    petalo.style.setProperty("--espera", `${p.espera.toFixed(2)}s`);
+    petalo.style.setProperty("--vaiven", `${p.vaiven.toFixed(0)}px`);
+    petalo.style.setProperty("--giro", `${p.giro.toFixed(0)}deg`);
+    caja.append(petalo);
+  }
+  document.body.append(caja);
+  setTimeout(() => {
+    caja.classList.add("is-va");
+    setTimeout(() => caja.remove(), 900);
+  }, MUERTOS_MS);
+}
+
 const SERPENTINAS = 7;
 const CONFETI_CARNAVAL = 56;
 const CARNAVAL_MS = 10000;

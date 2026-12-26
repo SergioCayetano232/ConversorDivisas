@@ -1341,6 +1341,72 @@ function crearConfetiCarnaval(n, ancho, azar = Math.random) {
   }));
 }
 
+// Día de Muertos, el 1 y el 2 de noviembre: una tira de papel picado de lado a
+// lado y pétalos de caléndula (cempasúchil) cayendo. Va antes que las hojas.
+const PICADO_TONOS = ["rosa", "coral", "oro", "jade", "azul", "lila"];
+
+function tocaMuertos(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  return hoyIso.endsWith("-11-01") || hoyIso.endsWith("-11-02");
+}
+
+// Una banderita con sus agujeros: el contorno con el borde de abajo en picos y,
+// con evenodd, cada recorte un hueco. Tres dibujos que se van alternando: una
+// flor, una calavera y un rombo con su orla.
+function banderaPicada(patron, ancho = 30, alto = 36) {
+  const f = (n) => Number(n.toFixed(1));
+  const picos = 6;
+  let d = `M0 0H${ancho}V${alto - 4}`;
+  for (let i = picos; i > 0; i -= 1) d += `L${f(((i - 0.5) / picos) * ancho)} ${alto}L${f(((i - 1) / picos) * ancho)} ${alto - 4}`;
+  d += "Z";
+  const circulo = (cx, cy, r) => `M${f(cx - r)} ${f(cy)}a${r} ${r} 0 1 0 ${f(r * 2)} 0a${r} ${r} 0 1 0 ${f(-r * 2)} 0Z`;
+  const rombo = (cx, cy, r) => `M${f(cx)} ${f(cy - r)}L${f(cx + r)} ${f(cy)}L${f(cx)} ${f(cy + r)}L${f(cx - r)} ${f(cy)}Z`;
+  const cx = ancho / 2;
+  const cy = alto * 0.48;
+  // La orla de arriba, en todas: una fila de rombitos.
+  for (let i = 1; i < 6; i += 1) d += rombo((i / 6) * ancho, 4.5, 1.6);
+  if (patron === 0) {
+    d += circulo(cx, cy, 2.6);
+    for (let i = 0; i < 6; i += 1) {
+      const a = (i / 6) * Math.PI * 2;
+      d += circulo(cx + Math.cos(a) * 6.5, cy + Math.sin(a) * 6.5, 2.4);
+    }
+  } else if (patron === 1) {
+    d += circulo(cx - 3.6, cy - 1.5, 2.6) + circulo(cx + 3.6, cy - 1.5, 2.6);
+    d += `M${f(cx)} ${f(cy + 1.8)}L${f(cx + 1.5)} ${f(cy + 4.2)}H${f(cx - 1.5)}Z`;
+    for (let i = -2; i <= 2; i += 1) d += `M${f(cx + i * 2.2 - 0.7)} ${f(cy + 6.4)}h1.4v2.6h-1.4Z`;
+  } else {
+    d += rombo(cx, cy, 8) + rombo(cx, cy, 3.2);
+    for (const [dx, dy] of [[-10, -6], [10, -6], [-10, 8], [10, 8]]) d += circulo(cx + dx, cy + dy, 1.6);
+  }
+  return d;
+}
+
+function crearPapelPicado(ancho, azar = Math.random) {
+  const n = Math.max(5, Math.round(ancho / 36));
+  return Array.from({ length: n }, (_, i) => ({
+    x: ((i + 0.5) / n) * ancho,
+    tono: PICADO_TONOS[i % PICADO_TONOS.length],
+    patron: i % 3,
+    // La cuerda cae un poco en el centro: las de en medio, más abajo.
+    caida: Math.sin(((i + 0.5) / n) * Math.PI) * 10,
+    baja: i * 90 + azar() * 80,
+    periodo: 2.2 + azar() * 1.2,
+  }));
+}
+
+function crearCalendulas(n, ancho, azar = Math.random) {
+  return Array.from({ length: n }, () => ({
+    x: azar() * ancho,
+    tam: 5 + azar() * 4,
+    tono: azar() < 0.65 ? "naranja" : "amarillo",
+    cae: 4.5 + azar() * 3,
+    espera: 0.6 + azar() * 5,
+    vaiven: 10 + azar() * 24,
+    giro: (azar() < 0.5 ? -1 : 1) * (180 + azar() * 360),
+  }));
+}
+
 // El Año Nuevo chino y los dos días de después, farolillos rojos en vez de la
 // escarcha. Las fechas son las de "cd festivos", que van con la luna.
 const FAROLILLOS_DIAS = 3;
