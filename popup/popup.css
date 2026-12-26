@@ -7750,6 +7750,83 @@ body::after {
   }
 }
 
+/* La segunda fila no lleva su raya: va pegada a la del dinero. */
+.anual:not([hidden]) + .vacas {
+  margin-top: 2px;
+  border-top: 0;
+}
+
+/* Un cuadrito por día libre. Con muchos se juntan en una barra, que si no
+   serían rayitas. */
+.vacas__dias {
+  display: flex;
+  gap: 2px;
+  height: 7px;
+}
+
+.vacas__dias[hidden] {
+  display: none;
+}
+
+.vacas__dias.is-muchos {
+  gap: 0;
+}
+
+.vacas__dia {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 14px;
+  border-radius: 2px;
+  background: var(--slate);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  transition: background-color var(--fast) var(--ease);
+}
+
+.vacas__dias.is-muchos .vacas__dia {
+  max-width: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.vacas__dia[data-estado="usado"] {
+  background: linear-gradient(180deg, var(--brass), var(--brass-dim));
+  box-shadow: none;
+}
+
+.vacas__dia[data-estado="planeado"] {
+  background: repeating-linear-gradient(-45deg, var(--brass-dim) 0 1.5px, transparent 1.5px 3px);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brass) 45%, transparent);
+}
+
+.vacas__dia[data-estado="pasa"] {
+  background: repeating-linear-gradient(-45deg, var(--cinnabar) 0 1.5px, transparent 1.5px 3px);
+  box-shadow: inset 0 0 0 1px var(--cinnabar);
+}
+
+/* Al poner los días caen uno detrás de otro, como fichas. */
+.vacas__dias.is-entra .vacas__dia {
+  animation: vacas-cae 420ms var(--ease-spring) both;
+  animation-delay: calc(min(var(--i), 30) * 18ms);
+}
+
+@keyframes vacas-cae {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vacas__dia {
+    transition: none;
+  }
+
+  .vacas__dias.is-entra .vacas__dia,
+  .vacas .anual__campo.is-mal {
+    animation: none;
+  }
+}
+
 .viajes__pie {
   display: flex;
   align-items: center;

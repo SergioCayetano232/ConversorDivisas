@@ -407,6 +407,12 @@ const el = {
   anualQueda: document.getElementById("anual-queda"),
   anualCampo: document.getElementById("anual-campo"),
   anualBarra: document.getElementById("anual-barra"),
+  viajesVacas: document.getElementById("viajes-vacas"),
+  vacasLinea: document.getElementById("vacas-linea"),
+  vacasTexto: document.getElementById("vacas-texto"),
+  vacasQueda: document.getElementById("vacas-queda"),
+  vacasCampo: document.getElementById("vacas-campo"),
+  vacasDias: document.getElementById("vacas-dias"),
   gastos: document.getElementById("gastos"),
   gastosVaciar: document.getElementById("gastos-vaciar"),
   gastosSuma: document.getElementById("gastos-suma"),
@@ -3720,6 +3726,8 @@ let divisaCasa = null;
 // Lo que te das al año para viajar.
 const TOPE_ANIO_KEY = "topeAnio";
 let topeAnio = null;
+const VACAS_KEY = "vacacionesAnio";
+let vacacionesAnio = null;
 // Es tuyo y no del viaje: el mismo pasaporte vale para todos.
 const PASAPORTE_KEY = "pasaporteCaduca";
 let pasaporteCaduca = null;
@@ -13241,6 +13249,7 @@ function pintarViajes() {
   el.viajesPasaporte.hidden = sellosPasaporte(todosLosViajes(viajes)).length === 0;
   el.viajesPie.hidden = !anio && el.viajesPasaporte.hidden;
   pintarAnual();
+  pintarVacas();
   if (anio) {
     el.viajesAnio.textContent = tr("anio.abrir", { anio });
     el.viajesAnio.title = tr("anio.abrirTitulo", { anio });
@@ -13317,6 +13326,82 @@ async function guardarAnual() {
     else await chrome.storage.local.remove(TOPE_ANIO_KEY);
   } catch (error) {
     console.warn("No se pudo guardar lo que te das al año para viajar", error);
+  }
+}
+
+// Los días de vacaciones: un cuadrito por día, los gastados llenos, los de los
+// viajes que vienen a rayas y, si no te llegan, los que faltan en rojo.
+function pintarVacas() {
+  const hoyIso = hoy();
+  const anio = Number(hoyIso.slice(0, 4));
+  const lista = todosLosViajes(viajes);
+  const v = vacacionesDelAnio(lista, vacacionesAnio, anio, { casa: miDivisa(), idiomas: navigator.languages, hoyIso });
+  const editando = !el.vacasCampo.hidden;
+  el.viajesVacas.hidden = !v && !editando && !lista.some((x) => x.presupuesto?.hasta);
+  el.vacasLinea.hidden = editando;
+  el.vacasDias.hidden = !v || editando;
+  el.viajesVacas.classList.toggle("is-sin-tope", !v);
+  if (!v) {
+    el.vacasTexto.textContent = tr("vacas.poner", { anio });
+    el.vacasQueda.textContent = "";
+    el.vacasLinea.title = tr("vacas.ponerTitulo");
+    return;
+  }
+  el.vacasTexto.textContent = tr("vacas.linea", { anio, usados: v.usados, total: v.total });
+  el.vacasQueda.textContent = v.queda < 0 ? tr("vacas.pasas", { n: -v.queda }) : tr(v.queda === 1 ? "vacas.quedaUno" : "vacas.queda", { n: v.queda });
+  el.vacasQueda.dataset.tono = v.queda < 0 ? "pasas" : v.queda <= Math.max(1, Math.round(v.total * 0.1)) ? "justo" : "";
+  const planes = v.planes.map((p) => tr("vacas.plan", { nombre: p.nombre || tr("viajes.sinNombre"), n: p.dias })).join(" · ");
+  el.vacasLinea.title = [
+    tr("vacas.titulo", { usados: v.usados, total: v.total, anio }),
+    v.planeados > 0 ? tr("vacas.tituloPlaneado", { n: v.planeados, planes }) : "",
+    v.queda < 0 ? tr("vacas.tituloPasas", { n: -v.queda }) : tr("vacas.tituloQueda", { n: v.queda }),
+    v.conFestivos ? "" : tr("vacas.sinFestivos"),
+    tr("anual.cambiar"),
+  ].filter(Boolean).join(". ");
+  const cuantos = Math.max(v.total, v.usados + v.planeados);
+  const clave = `${v.usados}/${v.planeados}/${v.total}`;
+  if (el.vacasDias.dataset.clave === clave) return;
+  el.vacasDias.dataset.clave = clave;
+  el.vacasDias.classList.toggle("is-muchos", cuantos > 40);
+  el.vacasDias.replaceChildren(...Array.from({ length: cuantos }, (_, i) => {
+    const dia = document.createElement("span");
+    dia.className = "vacas__dia";
+    dia.dataset.estado = i >= v.total ? "pasa" : i < v.usados ? "usado" : i < v.usados + v.planeados ? "planeado" : "libre";
+    dia.style.setProperty("--i", i);
+    return dia;
+  }));
+}
+
+function editarVacas() {
+  el.vacasCampo.hidden = false;
+  el.vacasCampo.value = vacacionesAnio ?? "";
+  el.vacasCampo.placeholder = tr("vacas.pista");
+  el.vacasCampo.setAttribute("aria-label", tr("vacas.campo"));
+  pintarVacas();
+  el.vacasCampo.focus();
+  el.vacasCampo.select();
+}
+
+// Vacío lo quita, como lo del año para viajar.
+async function guardarVacas() {
+  if (el.vacasCampo.hidden) return;
+  const texto = el.vacasCampo.value.trim();
+  const nuevo = texto === "" ? null : leerVacacionesAnio(/^\d+$/.test(texto) ? Number(texto) : NaN);
+  if (texto !== "" && !nuevo) {
+    restartAnimation(el.vacasCampo, "is-mal");
+    return;
+  }
+  el.vacasCampo.hidden = true;
+  const habia = vacacionesAnio;
+  vacacionesAnio = nuevo;
+  pintarVacas();
+  if (nuevo && !habia) restartAnimation(el.vacasDias, "is-entra");
+  el.vacasLinea.focus();
+  try {
+    if (nuevo) await chrome.storage.local.set({ [VACAS_KEY]: nuevo });
+    else await chrome.storage.local.remove(VACAS_KEY);
+  } catch (error) {
+    console.warn("No se pudieron guardar tus días de vacaciones", error);
   }
 }
 
@@ -18195,7 +18280,10 @@ function hacerFuncion(accion, funcion = null) {
   else if (accion === "papelera") enGastos(abrirPapelera);
   else if (accion === "tiques") enGastos(abrirGaleria);
   else if (accion === "diario") abrirPestana(`/paginas/diario.html?viaje=${encodeURIComponent(viajes.activo)}`);
-  else if (accion === "anio") abrirPestana(`/paginas/resumen.html?anio=${aniosConGastos(todosLosViajes(viajes))[0]}`);
+  else if (accion === "vacaciones") {
+    enGastos(abrirViajes);
+    editarVacas();
+  } else if (accion === "anio") abrirPestana(`/paginas/resumen.html?anio=${aniosConGastos(todosLosViajes(viajes))[0]}`);
   else if (accion === "ensenar") abrirEnsenar();
   else if (accion === "comision") abrirBurbuja();
   else if (accion === "copiaSeguridad") chrome.runtime.openOptionsPage();
@@ -20126,6 +20214,21 @@ function bindEvents() {
   });
   el.anualCampo.addEventListener("blur", guardarAnual);
   el.anualCampo.addEventListener("animationend", () => el.anualCampo.classList.remove("is-mal"));
+  el.vacasLinea.addEventListener("click", editarVacas);
+  el.vacasCampo.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      guardarVacas();
+    }
+    if (event.key === "Escape") {
+      event.stopPropagation();
+      el.vacasCampo.hidden = true;
+      pintarVacas();
+      el.vacasLinea.focus();
+    }
+  });
+  el.vacasCampo.addEventListener("blur", guardarVacas);
+  el.vacasCampo.addEventListener("animationend", () => el.vacasCampo.classList.remove("is-mal"));
   el.viajesAnio.addEventListener("click", () => chrome.tabs.create({ url: `/paginas/resumen.html?anio=${el.viajesAnio.dataset.anio}` }));
   el.viajesPasaporte.addEventListener("click", () => chrome.tabs.create({ url: "/paginas/pasaporte.html" }));
   el.selloNuevoBoton.addEventListener("click", () => chrome.tabs.create({ url: `/paginas/pasaporte.html?sello=${encodeURIComponent(el.selloNuevo.dataset.divisa)}` }));
@@ -20615,6 +20718,10 @@ function bindEvents() {
       topeAnio = leerTopeAnio(cambios[TOPE_ANIO_KEY].newValue);
       if (!el.viajes.hidden) pintarAnual();
     }
+    if (cambios[VACAS_KEY] && (cambios[VACAS_KEY].newValue ?? null) !== vacacionesAnio) {
+      vacacionesAnio = leerVacacionesAnio(cambios[VACAS_KEY].newValue);
+      if (!el.viajes.hidden) pintarVacas();
+    }
     // Lo que llega de otro ordenador; lo que escribes aquí ya está pintado.
     if (cambios[PASAPORTE_KEY] && (cambios[PASAPORTE_KEY].newValue ?? null) !== pasaporteCaduca) {
       pasaporteCaduca = esIso(cambios[PASAPORTE_KEY].newValue) ? cambios[PASAPORTE_KEY].newValue : null;
@@ -20813,9 +20920,10 @@ async function init() {
   if (idiomaCambiado) saludarIdioma();
   cargarNovedades();
   try {
-    const guardado = await chrome.storage.local.get(["divisaCasa", PROPIAS_KEY, TOPE_ANIO_KEY, PASAPORTE_KEY]);
+    const guardado = await chrome.storage.local.get(["divisaCasa", PROPIAS_KEY, TOPE_ANIO_KEY, PASAPORTE_KEY, VACAS_KEY]);
     divisaCasa = leerDivisaCasa(guardado.divisaCasa);
     topeAnio = leerTopeAnio(guardado[TOPE_ANIO_KEY]);
+    vacacionesAnio = leerVacacionesAnio(guardado[VACAS_KEY]);
     pasaporteCaduca = esIso(guardado[PASAPORTE_KEY]) ? guardado[PASAPORTE_KEY] : null;
     tasasPropias = leerTasasPropias(guardado[PROPIAS_KEY]);
   } catch (error) {

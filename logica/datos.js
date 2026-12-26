@@ -655,6 +655,7 @@ function limpiarCopia(crudo) {
   if (d.idioma === "auto" || TEXTOS[d.idioma]) datos.idioma = d.idioma;
   if (leerDivisaCasa(d.divisaCasa)) datos.divisaCasa = d.divisaCasa;
   if (leerTopeAnio(d.topeAnio)) datos.topeAnio = leerTopeAnio(d.topeAnio);
+  if (leerVacacionesAnio(d.vacacionesAnio)) datos.vacacionesAnio = d.vacacionesAnio;
   if (TEMAS.includes(d.tema)) datos.tema = d.tema;
   if (ACENTOS.includes(d.acento)) datos.acento = d.acento;
   if (typeof d.compacto === "boolean") datos.compacto = d.compacto;
@@ -673,7 +674,7 @@ function limpiarCopia(crudo) {
 const CLAVES_COPIA = [
   "viajes", "gastosViaje", "presupuestoViaje", "lastPair", "paresRecientes", "divisasExtra", "avisos",
   "historialConversiones", "rangoGrafico", "comisionBanco", "tarjetasBanco", "impuestoVenta", "pagoGasto", "cuentaReparto", "insigniaActiva", "tasaAlReves", "idioma",
-  "recordatorioActivo", "recordatorioHora", "precioCafe", "sueldoHora", "categoriasPropias", "suscripciones", "cajeroGratis", "cajeroDiario", "divisaCasa", "tema", "comoMePagan", "tasasPropias", "acento", "compacto", "tamano", "daltonico", "topeAnio", "notasGrafico", "pasaporteCaduca",
+  "recordatorioActivo", "recordatorioHora", "precioCafe", "sueldoHora", "categoriasPropias", "suscripciones", "cajeroGratis", "cajeroDiario", "divisaCasa", "tema", "comoMePagan", "tasasPropias", "acento", "compacto", "tamano", "daltonico", "topeAnio", "notasGrafico", "pasaporteCaduca", "vacacionesAnio",
 ];
 
 // Lo que se lleva tu cuenta de Chrome a tus otros ordenadores: cómo lo tienes
@@ -682,7 +683,7 @@ const CLAVES_COPIA = [
 // tampoco: saltarían en cada ordenador que tengas abierto.
 const CLAVES_SYNC = [
   "comisionBanco", "tarjetasBanco", "impuestoVenta", "precioCafe", "sueldoHora", "pagoGasto", "cuentaReparto", "divisasExtra",
-  "paresRecientes", "rangoGrafico", "insigniaActiva", "tasaAlReves", "idioma", "recordatorioActivo", "recordatorioHora", "cajeroGratis", "cajeroDiario", "divisaCasa", "tema", "comoMePagan", "acento", "compacto", "tamano", "daltonico", "pasaporteCaduca",
+  "paresRecientes", "rangoGrafico", "insigniaActiva", "tasaAlReves", "idioma", "recordatorioActivo", "recordatorioHora", "cajeroGratis", "cajeroDiario", "divisaCasa", "tema", "comoMePagan", "acento", "compacto", "tamano", "daltonico", "pasaporteCaduca", "vacacionesAnio",
 ];
 
 // Lo que llega de otro ordenador pasa por los mismos lectores que la copia: si

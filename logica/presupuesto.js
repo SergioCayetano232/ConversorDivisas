@@ -802,11 +802,55 @@ function vacacionesDelViaje(presupuesto, gastos, { casa, idiomas = [], hoyIso = 
   let finde = 0;
   const enFestivo = [];
   for (let iso = desde; iso <= hasta; iso = sumarDiasIso(iso, 1)) {
-    const [a, m, d] = iso.split("-").map(Number);
-    const semana = new Date(a, m - 1, d).getDay();
-    if (semana === 0 || semana === 6) finde += 1;
-    else if (festivos.has(iso)) enFestivo.push({ fecha: iso, clave: festivos.get(iso) });
+    const tipo = tipoDeDia(iso, festivos);
+    if (tipo === "finde") finde += 1;
+    else if (tipo === "festivo") enFestivo.push({ fecha: iso, clave: festivos.get(iso) });
     else laborables += 1;
   }
   return { dias, laborables, finde, festivos: enFestivo, conFestivos: Boolean(FESTIVOS[casa]) };
+}
+
+function tipoDeDia(iso, festivos) {
+  const [a, m, d] = iso.split("-").map(Number);
+  const semana = new Date(a, m - 1, d).getDay();
+  if (semana === 0 || semana === 6) return "finde";
+  return festivos.has(iso) ? "festivo" : "laborable";
+}
+
+// Los días de vacaciones que tienes al año. 366 de tope, que más no caben.
+function leerVacacionesAnio(guardado) {
+  return Number.isInteger(guardado) && guardado > 0 && guardado <= 366 ? guardado : null;
+}
+
+// Lo que llevas gastado de ellas en el año y lo que ya tienes comprometido en
+// los viajes que vienen. Cada día cuenta una vez aunque se solapen dos viajes,
+// y un viaje de Nochevieja reparte sus días entre los dos años.
+function vacacionesDelAnio(lista, tienes, anio, { casa, idiomas = [], hoyIso = hoy() } = {}) {
+  const total = leerVacacionesAnio(tienes);
+  if (!total) return null;
+  const festivos = festivosDeCasa(casa, idiomas, [anio]);
+  const usados = new Set();
+  const planeados = new Map();
+  const primero = `${anio}-01-01`;
+  const ultimo = `${anio}-12-31`;
+  for (const v of lista) {
+    if (!v.presupuesto?.hasta) continue;
+    const inicio = inicioDelViaje(v.presupuesto, v.gastos ?? [], hoyIso);
+    if (diasHasta(v.presupuesto.hasta, inicio) > VACACIONES_MAX_DIAS) continue;
+    const desde = inicio > primero ? inicio : primero;
+    const hasta = v.presupuesto.hasta < ultimo ? v.presupuesto.hasta : ultimo;
+    for (let iso = desde; iso <= hasta; iso = sumarDiasIso(iso, 1)) {
+      if (tipoDeDia(iso, festivos) !== "laborable") continue;
+      if (iso <= hoyIso) usados.add(iso);
+      else if (!planeados.has(iso)) planeados.set(iso, v);
+    }
+  }
+  const porViaje = new Map();
+  for (const v of planeados.values()) porViaje.set(v, (porViaje.get(v) ?? 0) + 1);
+  return {
+    anio, total, usados: usados.size, planeados: planeados.size,
+    planes: [...porViaje].map(([v, dias]) => ({ id: v.id, nombre: v.nombre, dias })),
+    queda: total - usados.size - planeados.size,
+    conFestivos: Boolean(FESTIVOS[casa]),
+  };
 }
