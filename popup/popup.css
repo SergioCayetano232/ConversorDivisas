@@ -12482,6 +12482,67 @@ button.gastos__taxfree.is-nada {
   animation-delay: calc(var(--i, 0) * 30ms);
 }
 
+/* Mantener pulsado levanta el gasto: se despega un poco del papel, con su
+   sombra, y los días se ofrecen para recibirlo. */
+.gastos__fila.is-cogido {
+  position: relative;
+  z-index: 5;
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--graphite) 88%, var(--brass));
+  box-shadow: var(--shadow-md), 0 0 0 1px var(--brass-dim);
+  opacity: 0.9;
+  cursor: grabbing;
+  user-select: none;
+  touch-action: none;
+  animation: cogido-sube 280ms var(--ease-spring) both;
+}
+
+.gastos__lista.is-cogiendo {
+  cursor: grabbing;
+}
+
+.gastos__lista.is-cogiendo .gastos__dia[data-dia] {
+  border-radius: var(--r-sm);
+  outline: 1px dashed transparent;
+  outline-offset: -1px;
+  transition: outline-color var(--fast) var(--ease), background var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+
+.gastos__lista.is-cogiendo .gastos__dia[data-dia]:not(.gastos__dia--fijos) {
+  outline-color: var(--hairline-strong);
+}
+
+.gastos__dia.is-destino {
+  color: var(--brass);
+  background: var(--brass-ghost);
+  outline-color: var(--brass-dim) !important;
+  outline-style: solid !important;
+}
+
+.gastos__fila.is-aterriza {
+  animation: cogido-aterriza 420ms var(--ease-spring);
+}
+
+.gastos__dia.is-recibe {
+  animation: dia-recibe 600ms var(--ease-out);
+}
+
+@keyframes cogido-sube {
+  from { scale: 1; rotate: 0deg; }
+  to { scale: 1.03; rotate: -0.6deg; }
+}
+
+@keyframes cogido-aterriza {
+  0% { scale: 1.03; }
+  60% { scale: 0.98; }
+  100% { scale: 1; }
+}
+
+@keyframes dia-recibe {
+  0% { color: var(--brass); background: var(--brass-ghost); }
+  100% { background: transparent; }
+}
+
 /* Deslizar para quitar: mientras tiras va pegada al dedo, y se va tiñendo de
    rojo con lo que falta para que se quite. Con translate y no con transform,
    que las de entrar y salir ya lo usan. */

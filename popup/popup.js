@@ -16843,6 +16843,135 @@ function onQuitarGasto(id, fila, yaFuera = false) {
 // desplaza en vertical.
 const DESLIZAR_ARRANQUE = 8;
 
+// Mantener pulsado un gasto lo levanta, y soltándolo en otro día pasa a ese
+// día. A los lados sigue siendo deslizar; moverse antes de tiempo, desplazar.
+const COGER_ESPERA = 350;
+let gastoCogido = null;
+
+const diaDeGasto = (id) => {
+  const gasto = gastos.find((g) => g.id === id);
+  return gasto ? isoLocal(new Date(gasto.cuando)) : null;
+};
+
+// El día que hay bajo el puntero: su cabecera o cualquiera de sus gastos.
+function diaBajoPuntero(x, y) {
+  const debajo = document.elementsFromPoint(x, y).find((e) => e.closest?.(".gastos__dia[data-dia], .gastos__fila[data-id]") && !e.closest(".is-cogido"));
+  const cabecera = debajo?.closest(".gastos__dia[data-dia]");
+  if (cabecera) return cabecera.dataset.dia;
+  const fila = debajo?.closest(".gastos__fila[data-id]");
+  return fila ? diaDeGasto(fila.dataset.id) : null;
+}
+
+function desplazable(nodo) {
+  for (let n = nodo.parentElement; n; n = n.parentElement) {
+    if (/(auto|scroll)/.test(getComputedStyle(n).overflowY) && n.scrollHeight > n.clientHeight) return n;
+  }
+  return document.scrollingElement;
+}
+
+function cogerGasto(event) {
+  if (event.button !== 0 || !event.isPrimary || gastosElegidos !== null || ordenado || busqueda) return;
+  const fila = event.target.closest(".gastos__fila[data-id]");
+  if (!fila || event.target.closest("input, textarea, select") || fila.querySelector(".gastos__editar")) return;
+  const id = fila.dataset.id;
+  const desde = diaDeGasto(id);
+  if (!desde || !el.gastosLista.querySelector(".gastos__dia[data-dia]")) return;
+  const x0 = event.clientX;
+  const y0 = event.clientY;
+  const fin = new AbortController();
+  const opciones = { signal: fin.signal };
+  let caja = null;
+  let scroll0 = 0;
+  let destino = null;
+  let marcado = null;
+  let ultimoY = y0;
+  let rueda = 0;
+
+  const marcar = (dia) => {
+    if (dia === destino) return;
+    destino = dia;
+    marcado?.classList.remove("is-destino");
+    marcado = dia && dia !== desde && dia <= hoy() ? el.gastosLista.querySelector(`.gastos__dia[data-dia="${dia}"]`) : null;
+    marcado?.classList.add("is-destino");
+  };
+  const colocar = () => {
+    fila.style.translate = `0 ${ultimoY - y0 + caja.scrollTop - scroll0}px`;
+  };
+  // Cerca del borde de la lista, la lista baja o sube sola.
+  const rodar = () => {
+    const r = caja === document.scrollingElement ? { top: 0, bottom: innerHeight } : caja.getBoundingClientRect();
+    const borde = 36;
+    const v = ultimoY < r.top + borde ? -(r.top + borde - ultimoY) / 3 : ultimoY > r.bottom - borde ? (ultimoY - r.bottom + borde) / 3 : 0;
+    if (v) {
+      caja.scrollTop += v;
+      colocar();
+    }
+    rueda = requestAnimationFrame(rodar);
+  };
+  const acabar = (mover) => {
+    fin.abort();
+    clearTimeout(espera);
+    if (!gastoCogido) return;
+    cancelAnimationFrame(rueda);
+    gastoCogido = null;
+    marcado?.classList.remove("is-destino");
+    el.gastosLista.classList.remove("is-cogiendo");
+    const vuelta = fila.style.translate;
+    fila.classList.remove("is-cogido");
+    fila.style.removeProperty("translate");
+    addEventListener("click", tragarClic, { capture: true, once: true });
+    setTimeout(() => removeEventListener("click", tragarClic, true), 0);
+    const nuevos = mover && destino ? cambiarDia(gastos, id, destino) : gastos;
+    if (nuevos === gastos) {
+      if (!sinMovimiento.matches && vuelta) fila.animate([{ translate: vuelta }, { translate: "0 0" }], { duration: 360, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" });
+      return;
+    }
+    const antes = gastos.find((g) => g.id === id);
+    gastos = nuevos;
+    guardarViajes();
+    pintarGastos();
+    ofrecerDeshacer({ editado: { antes, despues: gastos.find((g) => g.id === id) } });
+    const ahora = el.gastosLista.querySelector(`.gastos__fila[data-id="${id}"]`);
+    if (ahora) restartAnimation(ahora, "is-aterriza");
+    const cabecera = el.gastosLista.querySelector(`.gastos__dia[data-dia="${destino}"]`);
+    if (cabecera) restartAnimation(cabecera, "is-recibe");
+    ahora?.querySelector(".gastos__que")?.focus({ preventScroll: true });
+  };
+
+  const espera = setTimeout(() => {
+    gastoCogido = id;
+    caja = desplazable(fila);
+    scroll0 = caja.scrollTop;
+    getSelection()?.removeAllRanges();
+    if (fila.contains(document.activeElement)) document.activeElement.blur();
+    for (const onda of document.querySelectorAll(".onda")) onda.remove();
+    fila.setPointerCapture(event.pointerId);
+    fila.classList.add("is-cogido");
+    el.gastosLista.classList.add("is-cogiendo");
+    rueda = requestAnimationFrame(rodar);
+  }, COGER_ESPERA);
+
+  addEventListener("pointermove", (e) => {
+    if (e.pointerId !== event.pointerId) return;
+    if (!gastoCogido) {
+      // Si te mueves antes de tiempo es que querías desplazar o deslizar.
+      if (Math.hypot(e.clientX - x0, e.clientY - y0) > DESLIZAR_ARRANQUE) acabar(false);
+      return;
+    }
+    ultimoY = e.clientY;
+    colocar();
+    marcar(diaBajoPuntero(e.clientX, e.clientY));
+  }, opciones);
+  addEventListener("pointerup", (e) => e.pointerId === event.pointerId && acabar(true), opciones);
+  addEventListener("pointercancel", (e) => e.pointerId === event.pointerId && acabar(false), opciones);
+  addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !gastoCogido) return;
+    e.preventDefault();
+    e.stopPropagation();
+    acabar(false);
+  }, { ...opciones, capture: true });
+}
+
 function empezarDeslizar(event) {
   if (event.button !== 0 || !event.isPrimary || gastosElegidos !== null) return;
   const fila = event.target.closest(".gastos__fila[data-id]");
@@ -16863,6 +16992,7 @@ function empezarDeslizar(event) {
     dx = e.clientX - x0;
     const dy = e.clientY - y0;
     if (!tirando) {
+      if (gastoCogido) return fin.abort();
       if (Math.abs(dy) > DESLIZAR_ARRANQUE && Math.abs(dy) > Math.abs(dx)) return fin.abort();
       if (Math.abs(dx) < DESLIZAR_ARRANQUE || Math.abs(dx) < Math.abs(dy) * 1.5) return;
       tirando = true;
@@ -20952,6 +21082,7 @@ function soltarOnda(event) {
 
 document.addEventListener("pointerdown", soltarOnda);
 el.gastosLista.addEventListener("pointerdown", empezarDeslizar);
+el.gastosLista.addEventListener("pointerdown", cogerGasto);
 el.gastosLista.addEventListener("click", onElegirFila, true);
 el.gastosLista.addEventListener("dblclick", (e) => gastosElegidos !== null && e.stopPropagation(), true);
 el.elegirAbrir.addEventListener("click", entrarEligiendo);

@@ -323,6 +323,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   (escribes "ca" y sale "Café", con su categoría), y lo aceptas con Tab o →. Y con el campo vacío, debajo salen los cuatro que más repites ("🍽️ Café", "🚕 Metro"), para ponerlos con un clic. Si lo escribiste mal, pulsas el concepto y lo cambias, y ahí mismo el importe: si pusiste 4.500 en vez de 450, lo de tu divisa se rehace con la tasa y la comisión de aquel día, no con las de hoy. Con doble clic en la cifra copias el gasto, "Cena · 27,60 EUR (4.500,00 JPY)", para mandarlo suelto, y en el total, el del viaje ("Japón: 40,46 EUR en 3 días").
   Ahí mismo sale una tira con **Hoy**, **Ayer** y un calendario, para la cena
   que se te olvidó apuntar: el gasto se va a su día con lo que valía.
+  O más rápido: mantienes pulsado el gasto, lo llevas a otro día (a su cabecera o encima de cualquiera de sus gastos) y lo sueltas ("Metro pasa al 24 dic", con **Deshacer**). Escape lo deja donde estaba.
   Con las flechas de al lado lo vuelves a apuntar hoy, para el metro o el café
   de cada día, con la tasa de hoy. Y si algo lo apuntaste ayer y anteayer y hoy
   aún no, arriba de la lista te pregunta "¿Hoy también?" con el metro o el
