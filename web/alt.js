@@ -9,55 +9,82 @@
   // Los precios partidos ("$" "49" ".99") se juntan en un bloque corto de arriba.
   const BLOQUE_MAX = 40;
 
+  // Una etiqueta de tienda, de cartón, colgada del precio por un hilo que entra
+  // por su ojal. Al salir se balancea hacia donde venía el ratón y se para.
   const CSS = `
     :host { all: initial; }
 
-    .globo {
-      --fondo: rgba(11, 14, 19, 0.92);
-      --texto: #E8B75C;
-      --tenue: rgba(232, 183, 92, 0.7);
-      --borde: rgba(232, 183, 92, 0.4);
-      --sheen: rgba(255, 255, 255, 0.12);
+    .colgante {
+      --carton: #F1E2BC;
+      --tinta: #5B3F10;
+      --tenue: rgba(91, 63, 16, 0.62);
+      --hilo: #A07B3C;
+      --ojal: #C9A766;
 
       position: fixed;
       z-index: 2147483647;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform-origin: 50% 0;
+      filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.22));
+      pointer-events: none;
+    }
+
+    .colgante[hidden] { display: none; }
+
+    .hilo {
+      position: relative;
+      z-index: 1;
+      width: 1px;
+      height: 18px;
+      margin-bottom: -7px;
+      background: var(--hilo);
+    }
+
+    .etiqueta {
       display: inline-flex;
       align-items: baseline;
       gap: 0.35em;
-      padding: 4px 10px 5px;
+      padding: 14px 10px 6px;
       font: 600 13px/1.2 ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Code", Menlo, monospace;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
-      color: var(--texto);
-      background: var(--fondo);
-      backdrop-filter: blur(12px) saturate(180%);
-      -webkit-backdrop-filter: blur(12px) saturate(180%);
-      border: 1px solid var(--borde);
-      border-radius: 999px;
-      box-shadow: inset 0 1px 0 var(--sheen), 0 4px 14px rgba(0, 0, 0, 0.22);
-      pointer-events: none;
-      animation: entrar 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+      color: var(--tinta);
+      background:
+        radial-gradient(circle at 50% 7px, transparent 2.6px, var(--ojal) 2.7px 4.2px, transparent 4.3px),
+        linear-gradient(170deg, rgba(255, 255, 255, 0.35), transparent 60%),
+        var(--carton);
+      clip-path: polygon(0 9px, 9px 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
+      -webkit-mask: radial-gradient(circle at 50% 7px, transparent 2.4px, #000 2.7px);
+      mask: radial-gradient(circle at 50% 7px, transparent 2.4px, #000 2.7px);
     }
 
-    .globo[hidden] { display: none; }
+    /* Sin sitio debajo, va encima: el ojal abajo y el hilo bajando al precio. */
+    .colgante.is-arriba { flex-direction: column-reverse; transform-origin: 50% 100%; }
+    .is-arriba .hilo { margin: -7px 0 0; }
+    .is-arriba .etiqueta {
+      padding: 6px 10px 14px;
+      background:
+        radial-gradient(circle at 50% calc(100% - 7px), transparent 2.6px, var(--ojal) 2.7px 4.2px, transparent 4.3px),
+        linear-gradient(170deg, rgba(255, 255, 255, 0.35), transparent 60%),
+        var(--carton);
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 9px 100%, 0 calc(100% - 9px));
+      -webkit-mask: radial-gradient(circle at 50% calc(100% - 7px), transparent 2.4px, #000 2.7px);
+      mask: radial-gradient(circle at 50% calc(100% - 7px), transparent 2.4px, #000 2.7px);
+    }
+
     .aprox, .divisa { font-weight: 500; color: var(--tenue); }
 
-    @keyframes entrar {
-      from { opacity: 0; scale: 0.9; }
-    }
-
-    @media (prefers-color-scheme: light) {
-      .globo {
-        --fondo: rgba(255, 250, 240, 0.95);
-        --texto: #8A5F10;
-        --tenue: rgba(138, 95, 16, 0.7);
-        --borde: rgba(154, 107, 20, 0.35);
-        --sheen: rgba(255, 255, 255, 0.9);
+    @media (prefers-color-scheme: dark) {
+      .colgante {
+        --carton: #DCC28A;
+        --tinta: #3A2706;
+        --tenue: rgba(58, 39, 6, 0.65);
+        --hilo: rgba(232, 183, 92, 0.75);
+        --ojal: #B8944F;
+        filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.5));
       }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .globo { animation: none; }
     }
   `;
 
@@ -76,9 +103,9 @@
   function crearGlobo() {
     const host = document.createElement("conversor-alt");
     const sombra = host.attachShadow({ mode: "closed" });
-    sombra.innerHTML = `<style>${CSS}</style><div class="globo" role="tooltip" hidden><span class="aprox">≈</span><span class="valor"></span><span class="divisa"></span></div>`;
+    sombra.innerHTML = `<style>${CSS}</style><div class="colgante" role="tooltip" hidden><span class="hilo"></span><div class="etiqueta"><span class="aprox">≈</span><span class="valor"></span><span class="divisa"></span></div></div>`;
     document.documentElement.append(host);
-    return { host, caja: sombra.querySelector(".globo"), valor: sombra.querySelector(".valor"), divisa: sombra.querySelector(".divisa") };
+    return { host, caja: sombra.querySelector(".colgante"), valor: sombra.querySelector(".valor"), divisa: sombra.querySelector(".divisa") };
   }
 
   function textoEn(x, y) {
@@ -112,7 +139,7 @@
     return bloques;
   }
 
-  // Con el bloque, el globo va sobre la caja de arriba que hizo de precio.
+  // Con el bloque, la etiqueta cuelga de la caja de arriba que hizo de precio.
   function cajaDe(nodo, r) {
     if (r.bloque == null) {
       const rango = document.createRange();
@@ -135,20 +162,37 @@
     return rango.getBoundingClientRect();
   }
 
+  // El balanceo, cada vez menos, hacia donde venía el ratón. Solo al colgar
+  // una etiqueta nueva: moviendo el ratón por el mismo precio se queda quieta.
+  const sinMovimiento = matchMedia("(prefers-reduced-motion: reduce)");
+  let colgado = null;
+  let empuje = 1;
+
+  function balancear(caja) {
+    if (sinMovimiento.matches || !caja.animate) return;
+    const grados = Math.max(-16, Math.min(16, empuje * 12));
+    caja.animate([1, -0.55, 0.3, -0.15, 0.06, 0].map((f) => ({ rotate: `${(grados * f).toFixed(1)}deg` })),
+      { duration: 1500, easing: "ease-in-out" });
+  }
+
   function enseñar(nodo, r) {
     globo ??= crearGlobo();
     if (!globo.host.isConnected) document.documentElement.append(globo.host);
     globo.valor.textContent = r.texto;
     globo.divisa.textContent = r.to;
     const caja = globo.caja;
+    const nuevo = caja.hidden || colgado?.nodo !== nodo || colgado?.inicio !== r.inicio;
+    colgado = { nodo, inicio: r.inicio };
     caja.hidden = false;
-    // Encima del precio; si no cabe, debajo. Y sin salirse por los lados.
+    // Colgando debajo del precio; si no cabe, encima. Y sin salirse por los lados.
     const precio = cajaDe(nodo, r);
     const { width, height } = caja.getBoundingClientRect();
     const izquierda = Math.min(Math.max(precio.left + precio.width / 2 - width / 2, 4), innerWidth - width - 4);
-    const arriba = precio.top - height - 6 >= 4 ? precio.top - height - 6 : precio.bottom + 6;
+    const debajo = precio.bottom + 1 + height <= innerHeight - 4;
+    caja.classList.toggle("is-arriba", !debajo);
     caja.style.left = `${izquierda}px`;
-    caja.style.top = `${arriba}px`;
+    caja.style.top = `${debajo ? precio.bottom + 1 : precio.top - height - 1}px`;
+    if (nuevo) balancear(caja);
     enseñado = true;
   }
 
@@ -237,6 +281,7 @@
   }
 
   function onRaton(event) {
+    if (raton && event.clientX !== raton.x) empuje = Math.max(-1.4, Math.min(1.4, (event.clientX - raton.x) / 12));
     raton = { x: event.clientX, y: event.clientY };
     alt = event.altKey;
     if (alt) enCuantoPuedas();

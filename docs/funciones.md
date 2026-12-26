@@ -251,8 +251,10 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   EUR". Cuenta en los cuatro avisos, y si el precio ya está en tu divisa la
   campana no sale, que ahí no hay cambio que esperar
 - Sin seleccionar ni hacer clic: con `Alt` (`⌥` en Mac) pulsado y el ratón
-  encima de un precio sale un globito con lo que vale en tu divisa ("≈ 45,71
-  EUR"), y al soltar se va. Entiende los mismos precios que las pastillas,
+  encima de un precio le cuelga una etiqueta de tienda, de cartón y con su
+  ojal, con lo que vale en tu divisa ("≈ 45,71 EUR"). Cuelga de un hilo, se
+  balancea hacia donde venía el ratón hasta pararse, y si no cabe debajo va
+  encima. Al soltar se va. Entiende los mismos precios que las pastillas,
   también los partidos en trozos ("$" "49" ".99"). Necesita leer todas las
   webs, así que viene apagado: se enciende con la tecla `Alt` del pie del popup,
   que te pide el permiso, y pulsándola otra vez lo devuelves
