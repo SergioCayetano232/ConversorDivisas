@@ -3218,6 +3218,130 @@ body::after {
   to { opacity: 0; transform: translateY(-12px); }
 }
 
+/* Diwali: las diyas se posan abajo y se encienden una a una; la luz cálida
+   sube por el popup desde ellas. */
+.diwali {
+  position: fixed;
+  inset: 0;
+  z-index: 61;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(120% 34% at 50% 100%, rgba(255, 150, 40, 0.18), transparent 70%);
+  animation: diwali-luz 1800ms var(--ease-out) backwards;
+}
+
+.diwali.is-va {
+  animation: carnaval-va 800ms var(--ease-out) forwards;
+}
+
+.diya {
+  position: absolute;
+  bottom: 10px;
+  width: var(--tam);
+  height: calc(var(--tam) * 1.5);
+  margin-left: calc(var(--tam) / -2);
+  animation: diya-posa 600ms var(--ease-spring) calc(var(--enciende) * 0.4) backwards;
+}
+
+/* El cuenco de barro, con su pico y una greca de puntos. */
+.diya__barro {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 46%;
+  border-radius: 10% 10% 50% 50% / 20% 20% 80% 80%;
+  background:
+    radial-gradient(circle, #F6D28B 0 1px, transparent 1.5px) 0 35% / 5px 5px repeat-x,
+    linear-gradient(180deg, #D0713A, #8E3B17);
+  box-shadow: inset 0 2px 0 rgba(255, 210, 150, 0.45);
+}
+
+.diya__barro::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  width: 30%;
+  height: 40%;
+  border-radius: 0 80% 20% 50%;
+  background: #B4542A;
+  rotate: -18deg;
+}
+
+.diya__llama {
+  position: absolute;
+  bottom: 44%;
+  left: 50%;
+  width: 34%;
+  height: 52%;
+  margin-left: -17%;
+  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  background: radial-gradient(circle at 50% 75%, #FFF6D0 0 18%, #FFC23D 42%, #FF7A1A 72%, transparent 76%);
+  box-shadow: 0 0 14px 5px rgba(255, 160, 50, 0.45);
+  transform-origin: 50% 100%;
+  animation:
+    diya-prende 500ms var(--ease-out) var(--enciende) backwards,
+    diya-tiembla var(--tiembla) ease-in-out calc(var(--enciende) + 500ms) infinite alternate;
+}
+
+.diya__chispa {
+  position: absolute;
+  bottom: 95%;
+  left: 50%;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: #FFE08A;
+  box-shadow: 0 0 4px 1px rgba(255, 200, 80, 0.8);
+  opacity: 0;
+  animation: diya-chispa var(--sube) ease-out var(--espera) 2;
+}
+
+.diwali__saludo {
+  position: absolute;
+  bottom: 74px;
+  left: 50%;
+  width: max-content;
+  max-width: 86%;
+  padding: 7px 16px;
+  translate: -50% 0;
+  background: var(--glass);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 150, 40, 0.5);
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 var(--sheen), var(--shadow-md), 0 0 24px -6px rgba(255, 150, 40, 0.7);
+  font-size: 17px;
+  font-weight: 700;
+  color: #D9661A;
+  animation: farolillos-saludo 1600ms var(--ease-out) var(--espera) backwards;
+}
+
+@keyframes diwali-luz {
+  from { background-color: transparent; opacity: 0; }
+}
+
+@keyframes diya-posa {
+  from { opacity: 0; transform: translateY(16px); }
+}
+
+@keyframes diya-prende {
+  from { opacity: 0; scale: 0.2; }
+  60% { opacity: 1; scale: 1.25; }
+}
+
+@keyframes diya-tiembla {
+  0% { scale: 1 1; rotate: -3deg; }
+  40% { scale: 0.92 1.08; rotate: 2deg; }
+  100% { scale: 1.04 0.95; rotate: -1deg; }
+}
+
+@keyframes diya-chispa {
+  0% { opacity: 1; transform: translate(0, 0); }
+  100% { opacity: 0; transform: translate(var(--x), -110px); }
+}
+
 /* Día de Muertos: papel picado colgado de una cuerda y pétalos de cempasúchil.
    El papel deja pasar algo de luz, como el de seda de verdad. */
 .muertos {

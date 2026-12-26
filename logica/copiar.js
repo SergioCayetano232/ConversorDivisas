@@ -1359,6 +1359,28 @@ function crearConfetiCarnaval(n, ancho, azar = Math.random) {
   }));
 }
 
+// Diwali, el día y el siguiente, con las fechas de "cd festivos": una fila de
+// diyas abajo que se encienden del centro hacia fuera, como se van pasando la
+// llama de una a otra.
+const DIWALI_DIAS = 2;
+
+function tocaDiwali(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  return FESTIVOS_LUNA.diwali.some((dia) => hoyIso >= dia && hoyIso < sumarDiasIso(dia, DIWALI_DIAS));
+}
+
+function crearDiyas(ancho, azar = Math.random) {
+  const n = Math.max(5, Math.round(ancho / 50));
+  const centro = (n - 1) / 2;
+  return Array.from({ length: n }, (_, i) => ({
+    x: ((i + 0.5) / n) * ancho,
+    tam: 20 + azar() * 6,
+    // Del centro hacia fuera, las dos de cada lado a la vez, con algo de mano.
+    enciende: Math.abs(i - centro) * 260 + azar() * 90,
+    tiembla: 0.9 + azar() * 0.7,
+  }));
+}
+
 // Día de Muertos, el 1 y el 2 de noviembre: una tira de papel picado de lado a
 // lado y pétalos de caléndula (cempasúchil) cayendo. Va antes que las hojas.
 const PICADO_TONOS = ["rosa", "coral", "oro", "jade", "azul", "lila"];

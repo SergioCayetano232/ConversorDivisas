@@ -16288,16 +16288,18 @@ async function nevar() {
     const halloween = tocaHalloween(hoy(), vista);
     const carnaval = tocaCarnaval(hoy(), vista);
     const muertos = tocaMuertos(hoy(), vista);
+    const diwali = tocaDiwali(hoy(), vista);
     const escarcha = tocaEscarcha(hoy(), vista);
     const lluvia = tocaLluvia(hoy(), vista);
     // La guirnalda va con la nieve, no en su lugar.
     if (tocaGuirnalda(hoy(), vista)) colgarGuirnalda();
     if (tocaReyes(hoy(), vista)) cruzarReyes();
-    if (!fuegos && !halloween && !carnaval && !muertos && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (fuegos) return lanzarFuegos();
     if (halloween) return soltarMurcielagos();
     if (muertos) return colgarPapelPicado();
+    if (diwali) return encenderDiyas();
     if (luciernagas) return soltarLuciernagas();
     if (vilanos) return soltarVilanos();
     if (mariposas) return soltarMariposas();
@@ -16888,6 +16890,50 @@ const FAROLILLOS_MS = 12000;
 
 // Las serpentinas son SVG: así se desenrollan, con el trazo dibujándose de
 // arriba abajo. El confeti cae por todo el popup mientras tanto.
+// Diwali: las diyas abajo, de barro con su llama, y chispitas que suben de
+// cada una. La llama tiembla a su ritmo; el saludo sale cuando ya arden todas.
+const DIWALI_MS = 11000;
+const CHISPAS_DIYA = 3;
+
+function encenderDiyas() {
+  const caja = document.createElement("div");
+  caja.className = "diwali";
+  caja.setAttribute("aria-hidden", "true");
+  const diyas = crearDiyas(innerWidth);
+  for (const d of diyas) {
+    const diya = document.createElement("span");
+    diya.className = "diya";
+    diya.style.left = `${d.x.toFixed(1)}px`;
+    diya.style.setProperty("--tam", `${d.tam.toFixed(1)}px`);
+    diya.style.setProperty("--enciende", `${d.enciende.toFixed(0)}ms`);
+    diya.style.setProperty("--tiembla", `${d.tiembla.toFixed(2)}s`);
+    const llama = document.createElement("span");
+    llama.className = "diya__llama";
+    const barro = document.createElement("span");
+    barro.className = "diya__barro";
+    diya.append(llama, barro);
+    for (let i = 0; i < CHISPAS_DIYA; i += 1) {
+      const chispa = document.createElement("span");
+      chispa.className = "diya__chispa";
+      chispa.style.setProperty("--x", `${((Math.random() - 0.5) * 26).toFixed(0)}px`);
+      chispa.style.setProperty("--espera", `${(d.enciende + 600 + Math.random() * 2400).toFixed(0)}ms`);
+      chispa.style.setProperty("--sube", `${(1.6 + Math.random() * 1.4).toFixed(2)}s`);
+      diya.append(chispa);
+    }
+    caja.append(diya);
+  }
+  const saludo = document.createElement("span");
+  saludo.className = "diwali__saludo";
+  saludo.textContent = `🪔 ${tr("diwali.feliz")}`;
+  saludo.style.setProperty("--espera", `${Math.max(...diyas.map((d) => d.enciende)) + 700}ms`);
+  caja.append(saludo);
+  document.body.append(caja);
+  setTimeout(() => {
+    caja.classList.add("is-va");
+    setTimeout(() => caja.remove(), 900);
+  }, DIWALI_MS);
+}
+
 // Día de Muertos: la tira de papel picado baja de arriba bandera a bandera y
 // se mece; los pétalos de caléndula caen por detrás.
 const CALENDULAS = 40;
