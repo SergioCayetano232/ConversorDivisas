@@ -1421,27 +1421,76 @@ const SIGLAS_ZONA = {
 };
 
 // Con dos puntos, am/pm o la h: "15 usd" es dinero, no las tres de la tarde.
-const HAY_HORA_ZONA = /^\s*(\d{1,2})(?:(?::|h)(\d{2})|(h))?\s*(am|pm)?\s+([a-z]{2,4})\s*$/i;
+const HORA_SUELTA = /^(\d{1,2})(?:(?::|h)(\d{2})|(h))?\s*(am|pm)?$/;
 
-function leerHoraZona(texto) {
-  const m = String(texto ?? "").match(HAY_HORA_ZONA);
-  if (!m || (m[2] === undefined && !m[3] && !m[4])) return null;
-  let h = Number(m[1]);
-  const min = Number(m[2] ?? 0);
-  const ampm = m[4]?.toLowerCase();
+// Como lo escriben las webs y los correos: "3 p.m. ET", "noon (EST)",
+// "Eastern Time", "3–4pm EST". Lo dejo en la forma corta de siempre.
+const ZONAS_LARGAS = [
+  [/central european (?:summer )?time/g, "cet"], [/eastern(?: standard| daylight)?(?: time)?/g, "et"],
+  [/pacific(?: standard| daylight)?(?: time)?/g, "pt"], [/central(?: standard| daylight)?(?: time)?/g, "ct"],
+  [/mountain(?: standard| daylight)?(?: time)?/g, "mt"],
+];
+
+function normalizarHora(texto) {
+  let t = String(texto ?? "").toLowerCase().replace(/[\u00a0\u202f]/g, " ").replace(/\s+/g, " ").trim();
+  t = t.replace(/\b([ap])\.\s?m\.?/g, "$1m").replace(/\b(?:noon|mediod[ií]a)\b/g, "12pm").replace(/\b(?:midnight|medianoche)\b/g, "12am");
+  for (const [re, corta] of ZONAS_LARGAS) t = t.replace(re, corta);
+  // Los paréntesis fuera, que la tarjeta ya se come el de cierre: "3pm (est".
+  return t.replace(/[()]/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function leerHoraSuelta(texto) {
+  const m = texto.match(HORA_SUELTA);
+  return m && { h: Number(m[1]), min: Number(m[2] ?? 0), marca: m[2] !== undefined || Boolean(m[3]), ampm: m[4] };
+}
+
+function aVeinticuatro(hora, ampm) {
+  let { h } = hora;
   if (ampm && (h < 1 || h > 12)) return null;
   if (ampm) h = (h % 12) + (ampm === "pm" ? 12 : 0);
-  if (h > 23 || min > 59) return null;
-  const sigla = m[5].toLowerCase();
+  return h > 23 || hora.min > 59 ? null : { h, min: hora.min };
+}
+
+// "utc+2", "gmt-5", "utc+5:30": un desfase fijo, sin horario de verano.
+function zonaDeSigla(sigla) {
+  const fijo = sigla.match(/^(?:utc|gmt) ?([+-−]) ?(\d{1,2})(?::?(\d{2}))?$/);
+  if (fijo) {
+    const min = (Number(fijo[2]) * 60 + Number(fijo[3] ?? 0)) * (fijo[1] === "+" ? 1 : -1);
+    if (Math.abs(min) > 14 * 60) return null;
+    return { fijo: min, nombre: sigla.replace(/\s/g, "").replace("−", "-").toUpperCase() };
+  }
   const code = sigla.toUpperCase();
-  if (SIGLAS_ZONA[sigla]) return { h, min, zona: SIGLAS_ZONA[sigla], nombre: code };
-  if (ZONAS[code]) return { h, min, zona: ZONAS[code][0], nombre: ZONAS[code][idiomaActual() === "en" ? 2 : 1] };
+  if (SIGLAS_ZONA[sigla]) return { zona: SIGLAS_ZONA[sigla], nombre: code };
+  if (ZONAS[code]) return { zona: ZONAS[code][0], nombre: ZONAS[code][idiomaActual() === "en" ? 2 : 1] };
   return null;
 }
 
+function leerHoraZona(texto) {
+  let t = normalizarHora(texto);
+  // "10am et (pt)" o "et (est)": dos zonas seguidas, manda la primera.
+  const pareja = t.match(/^(.*) ([a-z]{2,4}) ([a-z]{2,4})$/);
+  if (pareja && zonaDeSigla(pareja[2]) && zonaDeSigla(pareja[3])) t = `${pareja[1]} ${pareja[2]}`;
+  const m = t.match(/^(.+?) ?((?:utc|gmt) ?[+-−] ?\d{1,2}(?::?\d{2})?|[a-z]{2,4})$/);
+  if (!m) return null;
+  const donde = zonaDeSigla(m[2]);
+  if (!donde) return null;
+  // "3–4pm" o "15:00-16:00": el am/pm del final vale para las dos.
+  const [uno, dos, ...sobra] = m[1].trim().split(/ ?[-–—] ?| to | a /);
+  if (sobra.length) return null;
+  const desde = leerHoraSuelta(uno);
+  const hasta = dos === undefined ? null : leerHoraSuelta(dos);
+  if (!desde || (dos !== undefined && !hasta)) return null;
+  if (!desde.marca && !desde.ampm && !hasta?.marca && !hasta?.ampm) return null;
+  const inicio = aVeinticuatro(desde, desde.ampm ?? hasta?.ampm);
+  const fin = hasta && aVeinticuatro(hasta, hasta.ampm ?? desde.ampm);
+  if (!inicio || (hasta && !fin)) return null;
+  const zona = "fijo" in donde ? { fijo: donde.fijo } : { zona: donde.zona };
+  return { ...inicio, ...zona, nombre: donde.nombre, ...(fin ? { hasta: fin } : {}) };
+}
+
 // Con el horario de verano de hoy allí; si justo cambia esa noche, puede bailar una hora.
-function convertirHoraZona({ h, min, zona }, ahora = new Date(), local = -new Date(ahora).getTimezoneOffset()) {
-  const total = h * 60 + min - desfase(zona, ahora) + local;
+function convertirHoraZona({ h, min, zona, fijo }, ahora = new Date(), local = -new Date(ahora).getTimezoneOffset()) {
+  const total = h * 60 + min - (fijo ?? desfase(zona, ahora)) + local;
   const dia = Math.floor(total / 1440);
   const resto = total - dia * 1440;
   return { h: Math.floor(resto / 60), min: resto % 60, dia };
@@ -1452,6 +1501,10 @@ function textoHoraZona(leido, ahora = new Date(), local = -new Date(ahora).getTi
   const hhmm = (h, m) => `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
   const aqui = convertirHoraZona(leido, ahora, local);
   const dia = aqui.dia === 0 ? "" : ` (${tr(aqui.dia > 0 ? "horaZona.manana" : "horaZona.ayer")})`;
+  if (leido.hasta) {
+    const fin = convertirHoraZona({ ...leido, ...leido.hasta }, ahora, local);
+    return `${hhmm(leido.h, leido.min)}–${hhmm(leido.hasta.h, leido.hasta.min)} ${leido.nombre} = 🕐 ${hhmm(aqui.h, aqui.min)}–${hhmm(fin.h, fin.min)} ${tr("horaZona.tuya")}${dia}`;
+  }
   return `${hhmm(leido.h, leido.min)} ${leido.nombre} = 🕐 ${hhmm(aqui.h, aqui.min)} ${tr("horaZona.tuya")}${dia}`;
 }
 
