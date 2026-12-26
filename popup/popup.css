@@ -19796,6 +19796,49 @@ button.suscripcion__nombre:is(:hover, :focus-visible) {
   color: var(--mist);
 }
 
+/* Las del viaje llevan su avioncito al lado del cobro; la vuelta, al pasar. */
+.suscripcion__viaje {
+  flex: none;
+  font-size: 10px;
+  cursor: help;
+}
+
+.suscripciones__viaje {
+  width: 30px;
+  cursor: pointer;
+  filter: grayscale(1);
+  opacity: 0.6;
+  transition: filter var(--fast) var(--ease), opacity var(--fast) var(--ease), border-color var(--fast) var(--ease);
+}
+
+.suscripciones__viaje[hidden] {
+  display: none;
+}
+
+.suscripciones__viaje:hover {
+  opacity: 0.9;
+}
+
+.suscripciones__viaje[aria-pressed="true"] {
+  filter: none;
+  opacity: 1;
+  border-color: var(--brass);
+}
+
+.suscripciones__viaje.is-despega {
+  animation: despega 520ms var(--ease-spring);
+}
+
+@keyframes despega {
+  40% { transform: translate(3px, -3px) rotate(-8deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .suscripciones__viaje.is-despega {
+    animation: none;
+  }
+}
+
 .suscripcion__precio {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -19982,10 +20025,11 @@ button.suscripcion__nombre:is(:hover, :focus-visible) {
   animation: pop var(--mid) var(--ease-spring);
 }
 
+/* Con el avión ya no cabe todo en una fila: antes de aplastarse, baja. */
 .suscripciones__alta {
   flex: 1;
   width: auto;
-  min-width: 0;
+  min-width: 112px;
 }
 
 .suscripciones__entre {

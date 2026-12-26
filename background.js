@@ -3174,7 +3174,11 @@ async function deshacerPospuesto(viajeId) {
 async function avisarCobros() {
   try {
     await idiomaListo;
-    const { suscripciones, cobrosAvisados, rateCache } = await chrome.storage.local.get(["suscripciones", "cobrosAvisados", "rateCache"]);
+    const guardadas = await chrome.storage.local.get(["suscripciones", "cobrosAvisados", "rateCache"]);
+    const { cobrosAvisados, rateCache } = guardadas;
+    // Las del viaje, ya de vuelta, a pausa antes de mirar nada.
+    const { lista: suscripciones } = pausarAcabadas(guardadas.suscripciones);
+    if (JSON.stringify(suscripciones) !== JSON.stringify(leerSuscripciones(guardadas.suscripciones))) await chrome.storage.local.set({ suscripciones });
     const cobros = tocaCobrar(suscripciones, cobrosAvisados);
     if (!cobros) return;
     await chrome.storage.local.set({ cobrosAvisados: avisadosCobros(cobrosAvisados, suscripciones, cobros) });

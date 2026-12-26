@@ -321,7 +321,7 @@ const tuParte = (s) => 1 / (s.entre ?? 1);
 
 const limpiarNombreSuscripcion = (nombre) => String(nombre ?? "").replace(/\s+/g, " ").trim().slice(0, NOMBRE_SUSCRIPCION_MAX);
 
-function crearSuscripcion({ id, nombre, importe, divisa, to, periodo, alta, tasa, prueba, pausada, entre }) {
+function crearSuscripcion({ id, nombre, importe, divisa, to, periodo, alta, tasa, prueba, pausada, entre, hasta }) {
   const limpio = limpiarNombreSuscripcion(nombre);
   if (typeof id !== "string" || !id || !limpio) return null;
   if (!(importe > 0) || !Number.isFinite(importe) || !isValidCode(divisa) || !isValidCode(to) || divisa === to) return null;
@@ -330,6 +330,8 @@ function crearSuscripcion({ id, nombre, importe, divisa, to, periodo, alta, tasa
   const buena = {
     id, nombre: limpio, importe: Math.round(importe * 100) / 100, divisa, to, periodo, alta, tasa,
     ...(pausada === true ? { pausada } : {}), ...(compartida ? { entre } : {}),
+    // La eSIM o el seguro del viaje: solo hasta la vuelta.
+    ...(esIso(hasta) && hasta >= alta ? { hasta } : {}),
   };
   // El día que acaba la prueba gratis es el del primer cobro. Una fecha rota o
   // de antes del alta no vale, y la suscripción se queda como una normal.
@@ -392,6 +394,18 @@ const quitarSuscripcion = (lista, id) => leerSuscripciones(lista).filter((s) => 
 const pausarSuscripcion = (lista, id) => leerSuscripciones(lista)
   .map((s) => (s.id === id ? crearSuscripcion({ ...s, pausada: !s.pausada }) : s));
 const enMarcha = (lista) => leerSuscripciones(lista).filter((s) => !s.pausada);
+
+// Las del viaje, pasada la vuelta, se pausan solas. En pausa no hace falta el
+// día: si la vuelves a poner en marcha es que ya no es solo del viaje.
+function pausarAcabadas(lista, hoyIso = hoy()) {
+  const actuales = leerSuscripciones(lista);
+  const acabadas = actuales.filter((s) => s.hasta && s.hasta < hoyIso);
+  if (!acabadas.length) return { lista: actuales, pausadas: [] };
+  return {
+    lista: actuales.map((s) => (s.hasta && s.hasta < hoyIso ? crearSuscripcion({ ...s, pausada: true, hasta: undefined }) : s)),
+    pausadas: acabadas.filter((s) => !s.pausada).map((s) => s.nombre),
+  };
+}
 
 // Tu divisa, la de casa: la de tus gastos de viaje, que es en la que cuentas. Sin
 // viajes, la de tu idioma ("es-ES" → EUR), y si no, la de abajo del par.
@@ -776,6 +790,8 @@ const claveAntesDePrueba = (s) => `${s.id}:${s.prueba}:antes`;
 // mes antes, que es lo que suelen pedir para cancelar sin pagar el siguiente.
 const RENUEVA_AVISO_DIAS = 30;
 const claveRenueva = (s) => `${s.id}:${s.cobro}:renueva`;
+// La víspera de volver, para cancelar la eSIM antes de que se renueve.
+const claveFin = (s) => `${s.id}:${s.hasta}:fin`;
 
 function tocaCobrar(lista, avisados, ahora = new Date()) {
   if (ahora.getHours() < SUSCRIPCION_HORA) return null;
@@ -789,6 +805,9 @@ function tocaCobrar(lista, avisados, ahora = new Date()) {
     && !ya.has(claveAntesDePrueba(s)));
   const juntos = [...cobros, ...antes.map((s) => ({ ...s, clave: claveAntesDePrueba(s) }))];
   if (juntos.length) return juntos;
+  const acaban = todas.filter((s) => (s.hasta === manana || s.hasta === hoyIso) && !ya.has(claveFin(s)))
+    .map((s) => ({ ...s, fin: true, clave: claveFin(s) }));
+  if (acaban.length) return acaban;
   // Las renovaciones van aparte, en su propio aviso: mezcladas con "mañana te
   // cobran" no se entenderían. Si coinciden, salen a la siguiente vuelta.
   const renuevan = todas.filter((s) => s.periodo === "anio" && s.prueba !== s.cobro && s.cobro > manana && s.cobro <= dia(RENUEVA_AVISO_DIAS)
@@ -823,6 +842,27 @@ function mensajeRenuevan(renuevan, enTuya, hoyIso) {
   };
 }
 
+// "Vuelves mañana: cancela Airalo". Si sé cuándo cobra la siguiente, lo digo, que
+// es lo que te vas a ahorrar.
+function mensajeFin(acaban, enTuya, hoyIso) {
+  const dinero = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const cuando = acaban.every((s) => s.hasta === hoyIso) ? "hoy" : "manana";
+  if (acaban.length > 1) {
+    return { titulo: tr(`suscripciones.fin.${cuando}Varias`, { nombres: acaban.map((s) => s.nombre).join(", ") }), cuerpo: tr("suscripciones.fin.cuerpoVarias") };
+  }
+  const [s] = acaban;
+  const tuyo = enTuya(s);
+  const importe = `${dinero.format(s.importe)} ${s.divisa}`;
+  const siguiente = proximoCobro(s, sumarDiasIso(s.hasta, 1));
+  return {
+    titulo: tr(`suscripciones.fin.${cuando}`, { nombre: s.nombre }),
+    cuerpo: tr("suscripciones.fin.cuerpo", {
+      fecha: fechas({ day: "numeric", month: "long" }).format(new Date(`${siguiente}T12:00`)),
+      importe: tuyo === null ? importe : tr("suscripciones.cobro.cuanto", { importe, tuyo: `${dinero.format(tuyo)} ${s.to}` }),
+    }),
+  };
+}
+
 // "Mañana te cobra Netflix: 15,49 USD ≈ 14,20 EUR". Con lo de hoy si lo tengo; sin
 // tasa, solo lo de allí, que es lo que te van a cobrar seguro.
 function mensajeCobros(cobros, tasas = {}, hoyIso = hoy()) {
@@ -833,6 +873,7 @@ function mensajeCobros(cobros, tasas = {}, hoyIso = hoy()) {
     return tasa > 0 ? s.importe * tasa : null;
   };
   if (cobros.every((s) => s.renueva)) return mensajeRenuevan(cobros, enTuya, hoyIso);
+  if (cobros.every((s) => s.fin)) return mensajeFin(cobros, enTuya, hoyIso);
   if (cobros.length === 1) {
     const [s] = cobros;
     const tuyo = enTuya(s);

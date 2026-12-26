@@ -60,6 +60,7 @@ const el = {
   suscripcionesEntre: document.getElementById("suscripciones-entre"),
   suscripcionesAlta: document.getElementById("suscripciones-alta"),
   suscripcionesRegalo: document.getElementById("suscripciones-regalo"),
+  suscripcionesViaje: document.getElementById("suscripciones-viaje"),
   suscripcionesPruebaFila: document.getElementById("suscripciones-prueba-fila"),
   suscripcionesPrueba: document.getElementById("suscripciones-prueba"),
   suscripcionesBalanza: document.getElementById("suscripciones-balanza"),
@@ -3717,6 +3718,8 @@ let suscripciones = [];
 let tasasSuscripciones = {};
 let periodoNuevo = "mes";
 let conPrueba = false;
+// Hasta cuándo, si es solo para el viaje: el día de vuelta del que tienes abierto.
+let hastaViaje = null;
 // Entre cuántos la pagáis: 1 es solo tuya.
 let entreNuevo = 1;
 let suscripcionNueva = null;
@@ -3740,7 +3743,10 @@ const miDivisa = () => tuDivisa({ viajes: todosLosViajes(viajes), idiomas: navig
 
 async function abrirSuscripciones() {
   try {
-    suscripciones = leerSuscripciones((await chrome.storage.local.get(SUSCRIPCIONES_KEY))[SUSCRIPCIONES_KEY]);
+    const leidas = leerSuscripciones((await chrome.storage.local.get(SUSCRIPCIONES_KEY))[SUSCRIPCIONES_KEY]);
+    // Si volviste y el service worker aún no ha pasado, la del viaje se pausa ya.
+    suscripciones = pausarAcabadas(leidas).lista;
+    if (JSON.stringify(suscripciones) !== JSON.stringify(leidas)) guardarSuscripciones();
   } catch (error) {
     console.warn("No se pudieron leer las suscripciones", error);
   }
@@ -3779,6 +3785,8 @@ function prepararFormSuscripcion() {
   pintarPeriodo();
   conPrueba = false;
   pintarRegalo();
+  hastaViaje = null;
+  pintarViajeSuscripcion();
   conAnual = false;
   el.suscripcionesAnualPrecio.value = "";
   pintarAnualSuscripcion();
@@ -3806,6 +3814,21 @@ function pintarRegalo() {
   if (!el.suscripcionesPrueba.value || el.suscripcionesPrueba.value < el.suscripcionesPrueba.min) {
     el.suscripcionesPrueba.value = isoLocal(new Date(a, m, d));
   }
+}
+
+// Solo sale con un viaje que aún no ha acabado, o si la que cambias ya era de uno.
+const vueltaDelViaje = () => {
+  const hasta = viajeActivo(viajes).presupuesto?.hasta;
+  return hasta && hasta >= hoy() ? hasta : null;
+};
+
+function pintarViajeSuscripcion() {
+  const boton = el.suscripcionesViaje;
+  boton.hidden = !hastaViaje && !vueltaDelViaje();
+  boton.setAttribute("aria-pressed", String(Boolean(hastaViaje)));
+  boton.title = hastaViaje ? tr("suscripciones.viaje.puesto", { fecha: diaDeAlta(hastaViaje) })
+    : tr("suscripciones.viaje.boton", { viaje: nombreViaje(viajeActivo(viajes)) });
+  boton.setAttribute("aria-label", boton.title);
 }
 
 // La balanza: con el precio del otro plan, si compensa pagarla al año. Solo
@@ -4057,6 +4080,13 @@ function pintarSuscripciones() {
       nombre.title += ` · ${tr("suscripciones.entreFila", { n: f.entre, importe: `${nf.format(f.importe)} ${f.divisa}` })}`;
     }
     cabeza.append(ficha, nombre, proxima);
+    if (f.hasta && !f.pausada) {
+      const viaje = document.createElement("span");
+      viaje.className = "suscripcion__viaje";
+      viaje.textContent = "✈️";
+      viaje.title = tr("suscripciones.viaje.filaTitulo", { fecha: diaDeAlta(f.hasta) });
+      cabeza.append(viaje);
+    }
     que.append(cabeza, precio);
     const cifras = document.createElement("span");
     cifras.className = "suscripcion__cifras";
@@ -4149,8 +4179,10 @@ function editarSuscripcion(id) {
   el.suscripcionesDivisa.value = era.divisa;
   el.suscripcionesAlta.value = era.alta;
   if (conPrueba) el.suscripcionesPrueba.value = era.prueba;
+  hastaViaje = era.hasta ?? null;
   pintarPeriodo();
   pintarRegalo();
+  pintarViajeSuscripcion();
   el.suscripcionesAnadir.textContent = "✓";
   el.suscripcionesAnadir.setAttribute("aria-label", tr("suscripciones.guardar"));
   pintarSuscripciones();
@@ -4219,7 +4251,7 @@ async function onAnadirSuscripcion(event) {
   // La prueba que ya acabó se queda: de ella sale qué día te cobran.
   const acabada = era?.prueba && era.prueba <= hoy() && era.alta === alta ? era.prueba : undefined;
   const prueba = conPrueba && el.suscripcionesPrueba.value > hoy() ? el.suscripcionesPrueba.value : acabada;
-  const datos = { nombre, importe, divisa, to, periodo: periodoNuevo, alta, tasa, prueba, entre: entreNuevo > 1 ? entreNuevo : undefined };
+  const datos = { nombre, importe, divisa, to, periodo: periodoNuevo, alta, tasa, prueba, entre: entreNuevo > 1 ? entreNuevo : undefined, hasta: hastaViaje ?? undefined };
   suscripciones = era ? cambiarSuscripcion(suscripciones, era.id, datos) : ponerSuscripcion(suscripciones, { id, ...datos });
   suscripcionNueva = era?.id ?? suscripciones.find((s) => normalizar(s.nombre) === normalizar(nombre))?.id ?? null;
   await guardarSuscripciones();
@@ -20157,6 +20189,11 @@ function bindEvents() {
   // Enter en el otro precio no apunta: ese no es el que pagas.
   el.suscripcionesAnualPrecio.addEventListener("keydown", (event) => {
     if (event.key === "Enter") event.preventDefault();
+  });
+  el.suscripcionesViaje.addEventListener("click", () => {
+    hastaViaje = hastaViaje ? null : vueltaDelViaje();
+    pintarViajeSuscripcion();
+    restartAnimation(el.suscripcionesViaje, "is-despega");
   });
   el.suscripcionesRegalo.addEventListener("click", () => {
     conPrueba = !conPrueba;
