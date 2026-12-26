@@ -3143,6 +3143,81 @@ body::after {
 
 /* Los farolillos del Año Nuevo chino: cuelgan de arriba, se balancean como un
    péndulo y brillan por dentro. Papel rojo con costillas, tapas doradas y borla. */
+/* Carnaval: serpentinas colgando de arriba y confeti de los colores de los viajes. */
+.carnaval {
+  position: fixed;
+  inset: 0;
+  z-index: 61;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.carnaval.is-va {
+  animation: carnaval-va 800ms var(--ease-out) forwards;
+}
+
+.serpentina {
+  position: absolute;
+  top: -2px;
+  overflow: visible;
+  transform-origin: 50% 0;
+  animation: serpentina-vaiven var(--periodo) ease-in-out calc(var(--baja) + 1400ms) infinite alternate;
+}
+
+.serpentina path {
+  fill: none;
+  stroke: var(--tono);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.18));
+  animation: serpentina-desenrolla 1400ms cubic-bezier(0.3, 0.6, 0.4, 1) var(--baja) forwards;
+}
+
+.carnaval__confeti {
+  position: absolute;
+  top: -12px;
+  width: var(--tam);
+  height: var(--tam);
+  border-radius: 1px;
+  background: var(--tono);
+  opacity: 0;
+  animation: carnaval-confeti var(--cae) linear var(--espera) 2;
+}
+
+.carnaval__confeti:nth-child(4n) {
+  border-radius: 50%;
+}
+
+.carnaval__confeti.is-tira {
+  width: calc(var(--tam) * 0.45);
+  height: calc(var(--tam) * 1.6);
+}
+
+@keyframes serpentina-desenrolla {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes serpentina-vaiven {
+  from { transform: rotate(-4deg); }
+  to { transform: rotate(4deg); }
+}
+
+@keyframes carnaval-confeti {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  25% { transform: translate(var(--vaiven), 25vh) rotate(calc(var(--giro) * 0.25)); }
+  50% { transform: translate(calc(var(--vaiven) * -0.6), 50vh) rotate(calc(var(--giro) * 0.5)); }
+  75% { transform: translate(var(--vaiven), 75vh) rotate(calc(var(--giro) * 0.75)); }
+  92% { opacity: 1; }
+  100% { opacity: 0; transform: translate(0, calc(100vh + 12px)) rotate(var(--giro)); }
+}
+
+@keyframes carnaval-va {
+  to { opacity: 0; transform: translateY(-12px); }
+}
+
 .farolillos {
   position: fixed;
   inset: 0;

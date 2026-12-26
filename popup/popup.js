@@ -16208,12 +16208,13 @@ async function nevar() {
     const farolillos = tocaFarolillos(hoy(), vista);
     const corazones = tocaCorazones(hoy(), vista);
     const halloween = tocaHalloween(hoy(), vista);
+    const carnaval = tocaCarnaval(hoy(), vista);
     const escarcha = tocaEscarcha(hoy(), vista);
     const lluvia = tocaLluvia(hoy(), vista);
     // La guirnalda va con la nieve, no en su lugar.
     if (tocaGuirnalda(hoy(), vista)) colgarGuirnalda();
     if (tocaReyes(hoy(), vista)) cruzarReyes();
-    if (!fuegos && !halloween && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !carnaval && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (fuegos) return lanzarFuegos();
     if (halloween) return soltarMurcielagos();
@@ -16223,6 +16224,7 @@ async function nevar() {
     // Caen en plena escarcha: esos días, los farolillos en su lugar.
     if (farolillos) return colgarFarolillos();
     if (corazones) return soltarCorazones();
+    if (carnaval) return celebrarCarnaval();
     if (escarcha) return helarEsquinas();
     if (lluvia) return llover();
   } catch (error) {
@@ -16803,6 +16805,53 @@ function soltarCorazones() {
 
 const FAROLILLOS = 6;
 const FAROLILLOS_MS = 12000;
+
+// Las serpentinas son SVG: así se desenrollan, con el trazo dibujándose de
+// arriba abajo. El confeti cae por todo el popup mientras tanto.
+const SERPENTINAS = 7;
+const CONFETI_CARNAVAL = 56;
+const CARNAVAL_MS = 10000;
+
+function celebrarCarnaval() {
+  const caja = document.createElement("div");
+  caja.className = "carnaval";
+  caja.setAttribute("aria-hidden", "true");
+  const svgNs = "http://www.w3.org/2000/svg";
+  for (const s of crearSerpentinas(SERPENTINAS, innerWidth)) {
+    const svg = document.createElementNS(svgNs, "svg");
+    svg.setAttribute("class", "serpentina");
+    const holgura = s.radio * 2 + 4;
+    svg.setAttribute("viewBox", `${-holgura} -2 ${holgura * 2} ${s.largo + holgura * 2}`);
+    svg.style.left = `${(s.x - holgura).toFixed(1)}px`;
+    svg.style.width = `${holgura * 2}px`;
+    svg.style.height = `${(s.largo + holgura * 2).toFixed(0)}px`;
+    svg.style.setProperty("--tono", `var(--viaje-${s.tono})`);
+    svg.style.setProperty("--baja", `${s.baja.toFixed(0)}ms`);
+    svg.style.setProperty("--periodo", `${s.periodo.toFixed(2)}s`);
+    const camino = document.createElementNS(svgNs, "path");
+    camino.setAttribute("d", rizoSerpentina(s.largo, { vueltas: s.vueltas, radio: s.radio }));
+    camino.setAttribute("pathLength", "1");
+    svg.append(camino);
+    caja.append(svg);
+  }
+  for (const c of crearConfetiCarnaval(CONFETI_CARNAVAL, innerWidth)) {
+    const trozo = document.createElement("span");
+    trozo.className = c.tira ? "carnaval__confeti is-tira" : "carnaval__confeti";
+    trozo.style.left = `${c.x.toFixed(1)}px`;
+    trozo.style.setProperty("--tam", `${c.tam.toFixed(1)}px`);
+    trozo.style.setProperty("--tono", `var(--viaje-${c.tono})`);
+    trozo.style.setProperty("--cae", `${c.cae.toFixed(2)}s`);
+    trozo.style.setProperty("--espera", `${c.espera.toFixed(2)}s`);
+    trozo.style.setProperty("--vaiven", `${c.vaiven.toFixed(0)}px`);
+    trozo.style.setProperty("--giro", `${c.giro.toFixed(0)}deg`);
+    caja.append(trozo);
+  }
+  document.body.append(caja);
+  setTimeout(() => {
+    caja.classList.add("is-va");
+    setTimeout(() => caja.remove(), 900);
+  }, CARNAVAL_MS);
+}
 
 function colgarFarolillos() {
   const caja = document.createElement("div");

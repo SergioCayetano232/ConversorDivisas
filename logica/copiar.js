@@ -1292,6 +1292,55 @@ function estallidoCorazon(n, azar = Math.random) {
   });
 }
 
+// Carnaval: del sábado al martes antes de Ceniza, que va a 46 días de Pascua.
+// Serpentinas que se desenrollan desde arriba y confeti cayendo.
+const CARNAVAL_TONOS = ["oro", "coral", "jade", "azul", "lila", "rosa"];
+
+function tocaCarnaval(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  const pascua = isoLocal(domingoDePascua(Number(hoyIso.slice(0, 4))));
+  return hoyIso >= sumarDiasIso(pascua, -50) && hoyIso <= sumarDiasIso(pascua, -47);
+}
+
+// Una serpentina cae rizándose: como un muelle visto de lado. Si el radio es
+// mayor que lo que baja cada vuelta, se cierran bucles, que es lo que hace el papel.
+function rizoSerpentina(largo, { vueltas = 5, radio = 7, pasos = 90 } = {}) {
+  const puntos = [];
+  for (let i = 0; i <= pasos; i += 1) {
+    const t = i / pasos;
+    const angulo = t * vueltas * Math.PI * 2;
+    // Al principio está tirante; los rizos se abren según baja.
+    const r = radio * Math.min(1, t * 3);
+    puntos.push([r * Math.sin(angulo), t * largo - r * 0.8 * Math.cos(angulo) + r * 0.8]);
+  }
+  return puntos.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
+}
+
+function crearSerpentinas(n, ancho, azar = Math.random) {
+  return Array.from({ length: n }, (_, i) => ({
+    x: ancho * ((i + 0.5 + (azar() - 0.5) * 0.6) / n),
+    largo: 70 + azar() * 130,
+    vueltas: 3 + Math.round(azar() * 4),
+    radio: 4 + azar() * 5,
+    tono: CARNAVAL_TONOS[i % CARNAVAL_TONOS.length],
+    baja: i * 140 + azar() * 220,
+    periodo: 2.4 + azar() * 1.4,
+  }));
+}
+
+function crearConfetiCarnaval(n, ancho, azar = Math.random) {
+  return Array.from({ length: n }, (_, i) => ({
+    x: azar() * ancho,
+    tam: 4 + azar() * 4,
+    tira: i % 3 === 0,
+    tono: CARNAVAL_TONOS[Math.floor(azar() * CARNAVAL_TONOS.length)],
+    cae: 3.2 + azar() * 2.6,
+    espera: azar() * 4.5,
+    vaiven: 8 + azar() * 22,
+    giro: (azar() < 0.5 ? -1 : 1) * (360 + azar() * 540),
+  }));
+}
+
 // El Año Nuevo chino y los dos días de después, farolillos rojos en vez de la
 // escarcha. Las fechas son las de "cd festivos", que van con la luna.
 const FAROLILLOS_DIAS = 3;
