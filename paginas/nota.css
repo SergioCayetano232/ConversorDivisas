@@ -180,7 +180,7 @@
    ahí es una hoja normal. Tiene que acabar antes de los 700 ms en los que se
    abre sola la ventana de imprimir. */
 @media screen {
-  .pagina > .nota.tarjeta {
+  .taco > .nota.tarjeta {
     --diente: 20px;
     /* Un poco más de papel que el cristal de siempre: si no, en oscuro los
        dientes se perdían contra el fondo. */
@@ -205,6 +205,109 @@
     to {
       clip-path: inset(0);
       translate: 0 0;
+    }
+  }
+
+  /* Papel autocopiativo: debajo de la nota asoman la copia rosa y la amarilla,
+     un poco corridas, y una grapa las coge a todas por la esquina. Las copias
+     solo son la tira que asoma (en L): la nota es de cristal y, enteras, se
+     transparentarían por detrás. */
+  .taco {
+    --rosa: #F2C4CF;
+    --amarilla: #F4E3A0;
+    position: relative;
+    isolation: isolate;
+  }
+
+  .taco:has(> .nota[hidden]) {
+    display: none;
+  }
+
+  .taco::before,
+  .taco::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: var(--radio) var(--radio) 0 0;
+    --diente: 20px;
+    -webkit-mask:
+      linear-gradient(#000 0 0) top / 100% calc(100% - var(--diente) / 2) no-repeat,
+      conic-gradient(from -45deg at 50% 100%, #000 90deg, transparent 0) bottom / var(--diente) calc(var(--diente) / 2) repeat-x;
+    mask:
+      linear-gradient(#000 0 0) top / 100% calc(100% - var(--diente) / 2) no-repeat,
+      conic-gradient(from -45deg at 50% 100%, #000 90deg, transparent 0) bottom / var(--diente) calc(var(--diente) / 2) repeat-x;
+    animation: copia-asoma 500ms var(--suave) 600ms backwards;
+  }
+
+  .taco::before {
+    --x: 7px;
+    --y: 9px;
+    translate: var(--x) var(--y);
+    background: var(--rosa);
+    clip-path: polygon(calc(100% - var(--x)) 0, 100% 0, 100% 100%, 0 100%, 0 calc(100% - var(--y)), calc(100% - var(--x)) calc(100% - var(--y)));
+  }
+
+  .taco::after {
+    --x: 14px;
+    --y: 18px;
+    z-index: -2;
+    translate: var(--x) var(--y);
+    background: var(--amarilla);
+    clip-path: polygon(calc(100% - var(--x)) 0, 100% 0, 100% 100%, 0 100%, 0 calc(100% - var(--y)), calc(100% - var(--x)) calc(100% - var(--y)));
+    animation-delay: 700ms;
+  }
+
+  @keyframes copia-asoma {
+    from { translate: 0 0; opacity: 0; }
+  }
+
+  /* La grapa: plateada, torcida, atravesando la esquina de las tres hojas. */
+  .taco__grapa {
+    position: absolute;
+    top: 10px;
+    left: 18px;
+    z-index: 2;
+    width: 26px;
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, #F4F6F8, #A9B0B8 55%, #7C838B);
+    box-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.35), 0 0 0 0.5px rgba(0, 0, 0, 0.2);
+    rotate: -32deg;
+    animation: grapar 260ms cubic-bezier(0.2, 0.9, 0.3, 1.4) 1100ms backwards;
+  }
+
+  /* Los dos agujeros por donde entran las patas. */
+  .taco__grapa::before,
+  .taco__grapa::after {
+    content: "";
+    position: absolute;
+    top: 0.5px;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.35);
+  }
+
+  .taco__grapa::before { left: -1px; }
+  .taco__grapa::after { right: -1px; }
+
+  @keyframes grapar {
+    from { opacity: 0; scale: 1.6; translate: 0 -6px; }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .taco {
+      --rosa: #7A4A57;
+      --amarilla: #6E6337;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .taco::before,
+    .taco::after,
+    .taco__grapa {
+      animation: none;
     }
   }
 
@@ -238,6 +341,7 @@
   }
 
   .pagina > *,
+  .taco > .nota,
   .nota__tabla tr,
   .nota__tabla tfoot .nota__cifra {
     animation: none !important;
