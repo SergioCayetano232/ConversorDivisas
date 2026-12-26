@@ -156,6 +156,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
 - La notificación de un aviso de tasa trae la curva del último mes del par, con la raya del aviso (las dos si es de porcentaje) y un punto donde está ahora. Si no se puede dibujar, llega sin imagen, como antes. En Mac Chrome no enseña imágenes en las notificaciones
 - Un gráfico de cómo ha ido la tasa, a 7 días, 1 mes, 3 meses, 1 año o 5 años (con una raya en cada cambio de año). Pasando
   el ratón ves la tasa de cada día, y marca el máximo y el mínimo del periodo.
+  Al cambiar de periodo la curva se transforma en la nueva, y el punto de hoy, el máximo, el mínimo y la media van con ella a su sitio en vez de apagarse y volver a salir.
   Pulsando un día (o con Enter) te lleva a la pestaña del día con esa fecha.
   Arrastrando de un día a otro (o con Shift y las flechas) mides ese tramo: "6 nov → 24 nov (18 días):
   ▲ 1,84 %", y con tu cantidad, lo que es en dinero ("tus 1.000,00 USD, +16,50 EUR"), con la franja en

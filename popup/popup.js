@@ -2552,6 +2552,7 @@ function pintarExtremos(values) {
   el.pieMin.setAttribute("aria-label", tr("grafico.minimo", { valor: el.pieMin.textContent }));
   el.pieMax.setAttribute("aria-label", tr("grafico.maximo", { valor: el.pieMax.textContent }));
 
+  if (deslizandoGrafico) return;
   restartAnimation(el.marcaMax);
   restartAnimation(el.marcaMin);
   restartAnimation(el.pie);
@@ -2602,6 +2603,7 @@ function renderTrend(puntos) {
   // borrarse y dibujarse otra vez desde la izquierda.
   const vieja = coords.length > 1 && !el.trend.hidden && !sinMovimiento.matches
     && parDeLaSerie === `${el.from.value}-${el.to.value}` ? coords : null;
+  deslizarMarcas(Boolean(vieja));
   serie = puntos;
   const values = puntos.map((p) => p.valor);
   const otra = otraEnSerie();
@@ -2844,6 +2846,18 @@ function pararTransformar() {
   transformando = null;
 }
 
+// Mientras la curva se transforma, los puntos de hoy, el máximo, el mínimo y la
+// media van a su sitio nuevo con ella, en vez de apagarse y volver a salir.
+let deslizandoGrafico = false;
+let finDeslizar = 0;
+
+function deslizarMarcas(si) {
+  clearTimeout(finDeslizar);
+  deslizandoGrafico = si;
+  el.trend.classList.toggle("is-deslizando", si);
+  if (si) finDeslizar = setTimeout(() => deslizarMarcas(false), 700);
+}
+
 function transformarCurva(desde, hasta, final) {
   const a = remuestrear(desde);
   const b = remuestrear(hasta);
@@ -2902,10 +2916,13 @@ function pintarMomento(values) {
   if (cambia) restartAnimation(el.momento, "is-nuevo");
   if (latirMomento) pintarLatido();
 
+  // Con transform y no con y1/y2, que los atributos no se pueden deslizar.
   const y = alturaEn(escalaGrafico ?? values)(m.media);
-  el.lineaMedia.setAttribute("y1", y);
-  el.lineaMedia.setAttribute("y2", y);
+  el.lineaMedia.setAttribute("y1", 0);
+  el.lineaMedia.setAttribute("y2", 0);
+  el.lineaMedia.style.transform = `translateY(${y}px)`;
   el.textoMedia.style.top = `${(y / 28) * 100}%`;
+  if (deslizandoGrafico) return;
   restartAnimation(el.lineaMedia);
   restartAnimation(el.textoMedia);
 }
@@ -3196,7 +3213,7 @@ function dibujarLinea(seTransforma = false) {
     encenderPunta(width, height);
   }
   colocar(el.trendHoy, coords[coords.length - 1]);
-  restartAnimation(el.trendHoy);
+  if (!deslizandoGrafico) restartAnimation(el.trendHoy);
   pintarExtremos(serie.map((p) => p.valor));
   pintarRetiradasGrafico();
   pintarNotasGrafico();
