@@ -2689,6 +2689,76 @@ function cajonDeDivisas(viajes, tasas, to, hoyIso = hoy()) {
   return { filas, total, to, sinValor: filas.length - conValor.length };
 }
 
+// Lo que os debéis entre todos los viajes, persona a persona. Se juntan por el
+// nombre, que es lo único que una persona tiene igual en dos viajes: a "Persona 3"
+// no sé reconocerla, así que esa se queda en su viaje. Si en uno te debe Ana y en
+// otro le debes tú, se compensa, que es lo que haríais en la mesa.
+function deudasDeTodos(viajes) {
+  const porPersona = new Map();
+  for (const v of todosLosViajes(viajes)) {
+    const cuentas = cuentasViaje(v.gastos, v.personas, v.saldados, v.bote, v.estancias, v.parejas);
+    for (const pago of cuentas?.pagos ?? []) {
+      if (pago.de === BOTE || pago.a === BOTE || (pago.de !== 0 && pago.a !== 0)) continue;
+      const teDebe = pago.a === 0;
+      // Si tú vas en pareja con alguien, eso ya no es solo tuyo: lo dejo en su viaje.
+      if ((teDebe ? pago.aJuntos : pago.deJuntos)) continue;
+      const juntos = teDebe ? pago.deJuntos : pago.aJuntos;
+      const quien = teDebe ? pago.de : pago.a;
+      const nombre = juntos ? nombresJuntos(v.gente, juntos) : v.gente?.[quien];
+      if (!nombre) continue;
+      const clave = `${normalizar(nombre)}|${cuentas.to}`;
+      const fila = porPersona.get(clave) ?? { nombre, to: cuentas.to, centimos: 0, viajes: [] };
+      const centimos = Math.round(pago.importe * 100) * (teDebe ? 1 : -1);
+      fila.centimos += centimos;
+      fila.viajes.push({ id: v.id, nombre: v.nombre, color: v.color, importe: centimos / 100, pago });
+      porPersona.set(clave, fila);
+    }
+  }
+  const personas = [...porPersona.values()]
+    .filter((f) => f.centimos !== 0)
+    .map(({ centimos, ...f }) => ({ ...f, neto: centimos / 100 }))
+    .sort((a, b) => Math.abs(b.neto) - Math.abs(a.neto));
+  // Si todo es del viaje abierto, eso ya lo ves en sus cuentas.
+  if (!personas.some((p) => p.viajes.some((d) => d.id !== viajes.activo))) return null;
+  const divisas = new Set(personas.map((p) => p.to));
+  const suma = (que) => personas.filter(que).reduce((s, p) => s + Math.round(Math.abs(p.neto) * 100), 0) / 100;
+  return {
+    personas,
+    // Con varias divisas no hay un total que sumar.
+    to: divisas.size === 1 ? personas[0].to : null,
+    teDeben: suma((p) => p.neto > 0),
+    debes: suma((p) => p.neto < 0),
+  };
+}
+
+// El mensaje para cobrarle todo de una vez, viaje por viaje para que lo pueda repasar.
+function mensajeDeudasTodas(persona, comoPagar = "") {
+  if (!(persona?.neto > 0)) return "";
+  const nf = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const dinero = (v) => `${nf.format(Math.abs(v))} ${persona.to}`;
+  const lineas = [`*💸 ${tr("deudas.mensaje", { nombre: persona.nombre })}*`];
+  for (const d of persona.viajes) {
+    const nombre = d.nombre || tr("gastos");
+    lineas.push(`🧳 ${d.importe > 0 ? tr("deudas.linea", { viaje: nombre, valor: dinero(d.importe) }) : tr("deudas.lineaYo", { viaje: nombre, valor: dinero(d.importe) })}`);
+  }
+  lineas.push(`*${tr("cobro.meDebes", { valor: dinero(persona.neto) })}*`);
+  const como = lineaDePago(comoPagar, persona.neto, persona.to);
+  if (como) lineas.push(`👉 ${como}`);
+  return lineas.join("\n");
+}
+
+// Pagado todo: cada viaje apunta lo suyo, así que en cada uno se puede quitar
+// con su ✕ como cualquier otro pago.
+function saldarDeudasTodas(viajes, persona, { id, cuando = Date.now() }) {
+  const deViaje = new Map(persona.viajes.map((d) => [d.id, d]));
+  const cambio = (v) => {
+    const d = deViaje.get(v.id);
+    if (!d) return v;
+    return { ...v, saldados: saldarPago(v.saldados, d.pago, persona.to, { id: `${id}-${[...deViaje.keys()].indexOf(v.id)}`, cuando }) };
+  };
+  return { ...viajes, lista: viajes.lista.map(cambio), ...(viajes.archivados ? { archivados: viajes.archivados.map(cambio) } : {}) };
+}
+
 const cambiarCajeroDe = (viajes, id, cambiar) => {
   const cambio = (v) => (v.id === id ? { ...v, cajero: cambiar(v.cajero) } : v);
   return { ...viajes, lista: viajes.lista.map(cambio), ...(viajes.archivados ? { archivados: viajes.archivados.map(cambio) } : {}) };

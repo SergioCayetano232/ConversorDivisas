@@ -1223,6 +1223,13 @@
             <p class="cajon__pie" id="viajes-cajon-pie"></p>
           </div>
         </div>
+        <div class="viajes__archivo viajes__deudas" id="viajes-deudas" hidden>
+          <button class="viajes__abrirArchivo" type="button" id="viajes-abrir-deudas" aria-expanded="false" aria-controls="viajes-deudas-cuerpo"></button>
+          <div class="deudas" id="viajes-deudas-cuerpo" hidden>
+            <ul class="deudas__lista" id="viajes-deudas-lista"></ul>
+            <p class="cajon__pie" data-t="deudas.pie">Se juntan por el nombre que les pusiste en cada viaje. Al marcarlo pagado se apunta en cada uno, y ahí se puede quitar.</p>
+          </div>
+        </div>
         <div class="anual" id="viajes-anual" hidden>
           <button class="anual__linea" type="button" id="anual-linea"><span class="anual__texto" id="anual-texto"></span><span class="anual__queda" id="anual-queda"></span></button>
           <input class="gente__nombre anual__campo" id="anual-campo" type="text" inputmode="decimal" autocomplete="off" hidden>

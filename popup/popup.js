@@ -383,6 +383,10 @@ const el = {
   viajesCajonCuerpo: document.getElementById("viajes-cajon-cuerpo"),
   viajesCajonLista: document.getElementById("viajes-cajon-lista"),
   viajesCajonPie: document.getElementById("viajes-cajon-pie"),
+  viajesDeudas: document.getElementById("viajes-deudas"),
+  viajesAbrirDeudas: document.getElementById("viajes-abrir-deudas"),
+  viajesDeudasCuerpo: document.getElementById("viajes-deudas-cuerpo"),
+  viajesDeudasLista: document.getElementById("viajes-deudas-lista"),
   viajesPie: document.getElementById("viajes-pie"),
   viajesCsv: document.getElementById("viajes-csv"),
   viajesAnio: document.getElementById("viajes-anio"),
@@ -12958,6 +12962,109 @@ function pintarCajon() {
     : tr("cajon.pie");
 }
 
+// Lo que os debéis entre todos los viajes. El abierto va con sus gastos de ahora,
+// que los de la lista se guardan al cerrar.
+let deudasAbierto = false;
+let deudaPorConfirmar = null;
+
+const viajesConLosDeAhora = () => ({ ...viajes, lista: viajes.lista.map((v) => (v.id === viajes.activo ? { ...v, gastos } : v)) });
+
+function crearFilaDeuda(p, i) {
+  const fila = document.createElement("li");
+  fila.className = `deudas__fila ${p.neto > 0 ? "is-cobras" : "is-pagas"}`;
+  fila.style.setProperty("--i", i);
+  const cara = document.createElement("span");
+  cara.className = "deudas__cara";
+  cara.setAttribute("aria-hidden", "true");
+  cara.textContent = [...p.nombre][0].toLocaleUpperCase(localeActual());
+  const valor = `${nf.format(Math.abs(p.neto))} ${p.to}`;
+  const frase = document.createElement("span");
+  frase.className = "deudas__frase";
+  // La cifra en su color: parto la frase por donde va, que en inglés va en otro sitio.
+  const [antes, despues] = tr(p.neto > 0 ? "deudas.teDebe" : "deudas.leDebes", { nombre: p.nombre, valor: "\u0000" }).split("\u0000");
+  const cifra = document.createElement("b");
+  cifra.className = "deudas__cifra";
+  cifra.textContent = valor;
+  frase.append(antes, cifra, despues);
+  const de = document.createElement("span");
+  de.className = "cajon__de deudas__de";
+  for (const d of p.viajes) {
+    const punto = document.createElement("span");
+    punto.className = "cajon__viaje";
+    punto.style.setProperty("--acento-fila", `var(--viaje-${d.color})`);
+    punto.textContent = tr("deudas.de", { viaje: d.nombre || tr("gastos"), valor: `${d.importe > 0 ? "+" : "−"}${nf.format(Math.abs(d.importe))}` });
+    de.append(punto);
+  }
+  const acciones = document.createElement("span");
+  acciones.className = "deudas__acciones";
+  if (p.neto > 0) {
+    const cobrar = document.createElement("button");
+    cobrar.type = "button";
+    cobrar.className = "deudas__cobrar";
+    cobrar.textContent = "💬";
+    cobrar.title = tr("deudas.cobrar");
+    cobrar.setAttribute("aria-label", `${tr("deudas.cobrar")}: ${p.nombre}`);
+    cobrar.addEventListener("click", () => onCobrarTodo(p, cobrar));
+    acciones.append(cobrar);
+  }
+  const pagado = document.createElement("button");
+  pagado.type = "button";
+  const clave = `${normalizar(p.nombre)}|${p.to}`;
+  const seguro = deudaPorConfirmar === clave;
+  pagado.className = `deudas__pagado${seguro ? " is-seguro" : ""}`;
+  pagado.textContent = tr(seguro ? "deudas.seguro" : "deudas.pagado");
+  pagado.title = tr("deudas.pagadoTitulo");
+  pagado.addEventListener("click", () => onPagadoTodo(p, clave));
+  acciones.append(pagado);
+  fila.append(cara, frase, acciones, de);
+  return fila;
+}
+
+async function onCobrarTodo(p, boton) {
+  const bien = await copiar(mensajeDeudasTodas(p, comoPagar));
+  boton.classList.toggle("is-fallo", !bien);
+  restartAnimation(boton, "is-hecho");
+  mostrarFlash([bien ? tr("gente.cobrado", { nombre: p.nombre }) : tr("compartir.fallo")], 2200);
+}
+
+// Dos veces, como al borrar un viaje: toca varios viajes de golpe.
+function onPagadoTodo(p, clave) {
+  if (deudaPorConfirmar !== clave) {
+    deudaPorConfirmar = clave;
+    clearTimeout(onPagadoTodo.espera);
+    onPagadoTodo.espera = setTimeout(() => {
+      deudaPorConfirmar = null;
+      pintarDeudasTodas();
+    }, 3000);
+    pintarDeudasTodas();
+    el.viajesDeudasLista.querySelector(".deudas__pagado.is-seguro")?.focus();
+    return;
+  }
+  deudaPorConfirmar = null;
+  clearTimeout(onPagadoTodo.espera);
+  const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  viajes = saldarDeudasTodas(viajes, p, { id });
+  guardarViajes();
+  mostrarFlash([tr("deudas.saldado", { nombre: p.nombre, n: p.viajes.length })], 2200);
+  pintarCuentasGente();
+  pintarDeudasTodas();
+}
+
+function pintarDeudasTodas() {
+  const deudas = deudasDeTodos(viajesConLosDeAhora());
+  el.viajesDeudas.hidden = !deudas;
+  if (!deudas) deudasAbierto = false;
+  const total = (v) => `${nf.format(v)} ${deudas.to}`;
+  el.viajesAbrirDeudas.textContent = !deudas ? ""
+    : deudas.to && deudas.teDeben > 0 ? tr("deudas.abrir", { total: total(deudas.teDeben) })
+      : deudas.to && deudas.debes > 0 ? tr("deudas.abrirDebes", { total: total(deudas.debes) })
+        : tr("deudas.abrirN", { n: deudas.personas.length });
+  el.viajesAbrirDeudas.setAttribute("aria-expanded", String(deudasAbierto));
+  el.viajesDeudasCuerpo.hidden = !deudasAbierto;
+  el.viajes.classList.toggle("is-deudas", deudasAbierto);
+  el.viajesDeudasLista.replaceChildren(...(deudasAbierto ? deudas.personas.map(crearFilaDeuda) : []));
+}
+
 function pintarViajes() {
   // Con los archivados dentro: el más caro y el más barato, de todos tus viajes.
   comparacion = new Map(compararViajes(todosLosViajes(viajes)).map((f) => [f.id, f]));
@@ -12966,6 +13073,7 @@ function pintarViajes() {
   pintarIndice();
   pintarFrente();
   pintarCajon();
+  pintarDeudasTodas();
   const lleno = viajes.lista.length >= VIAJES_MAX;
   el.viajesNuevo.hidden = lleno;
   el.viajesLleno.hidden = !lleno;
@@ -13105,6 +13213,7 @@ function cerrarViajes() {
   archivoAbierto = false;
   indiceAbierto = false;
   cajonAbierto = false;
+  deudasAbierto = false;
   frenteAbierto = false;
   frenteIds = [null, null];
   el.viajes.hidden = true;
@@ -19711,33 +19820,39 @@ function bindEvents() {
     indiceAbierto = false;
     cajonAbierto = false;
     frenteAbierto = false;
+    deudasAbierto = false;
     noBorrarViaje();
     pintarArchivo();
     pintarIndice();
     pintarFrente();
     pintarCajon();
+    pintarDeudasTodas();
   });
   el.viajesAbrirIndice.addEventListener("click", () => {
     indiceAbierto = !indiceAbierto;
     archivoAbierto = false;
     cajonAbierto = false;
     frenteAbierto = false;
+    deudasAbierto = false;
     noBorrarViaje();
     pintarArchivo();
     pintarIndice();
     pintarFrente();
     pintarCajon();
+    pintarDeudasTodas();
   });
   el.viajesAbrirFrente.addEventListener("click", () => {
     frenteAbierto = !frenteAbierto;
     archivoAbierto = false;
     indiceAbierto = false;
     cajonAbierto = false;
+    deudasAbierto = false;
     noBorrarViaje();
     pintarArchivo();
     pintarIndice();
     pintarFrente();
     pintarCajon();
+    pintarDeudasTodas();
   });
   el.frenteA.addEventListener("change", () => onElegirFrente(0, el.frenteA.value));
   el.frenteB.addEventListener("change", () => onElegirFrente(1, el.frenteB.value));
@@ -19746,11 +19861,26 @@ function bindEvents() {
     archivoAbierto = false;
     indiceAbierto = false;
     frenteAbierto = false;
+    deudasAbierto = false;
     noBorrarViaje();
     pintarArchivo();
     pintarIndice();
     pintarFrente();
     pintarCajon();
+    pintarDeudasTodas();
+  });
+  el.viajesAbrirDeudas.addEventListener("click", () => {
+    deudasAbierto = !deudasAbierto;
+    archivoAbierto = false;
+    indiceAbierto = false;
+    frenteAbierto = false;
+    cajonAbierto = false;
+    noBorrarViaje();
+    pintarArchivo();
+    pintarIndice();
+    pintarFrente();
+    pintarCajon();
+    pintarDeudasTodas();
   });
   el.viajesAbrirArchivo.addEventListener("animationend", () => el.viajesAbrirArchivo.classList.remove("is-nuevo"));
   el.abrirGastos.addEventListener("click", () => viajeBandeja(el.abrirGastos, el.gastos, () => (el.gastos.hidden ? abrirGastos() : cerrarGastos())));

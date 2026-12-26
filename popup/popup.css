@@ -7278,7 +7278,8 @@ body::after {
 .viajes.is-cajon .viajes__lleno,
 .viajes.is-cajon #viajes-archivo,
 .viajes.is-cajon #viajes-frente,
-.viajes.is-cajon #viajes-indice {
+.viajes.is-cajon #viajes-indice,
+.viajes.is-cajon #viajes-deudas {
   display: none;
 }
 
@@ -7421,6 +7422,144 @@ body::after {
   font-size: 9.5px;
   line-height: 1.4;
   color: var(--muted);
+}
+
+/* Lo que os debéis entre viajes: como el cajón, abierto ocupa el sitio de la lista. */
+.viajes.is-deudas #viajes-lista,
+.viajes.is-deudas .viajes__nuevo,
+.viajes.is-deudas .viajes__lleno,
+.viajes.is-deudas #viajes-archivo,
+.viajes.is-deudas #viajes-frente,
+.viajes.is-deudas #viajes-indice,
+.viajes.is-deudas #viajes-cajon {
+  display: none;
+}
+
+.viajes.is-deudas .viajes__deudas {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.deudas[hidden] {
+  display: none;
+}
+
+.deudas__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 210px;
+  margin-top: 6px;
+  padding: 0 2px 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  list-style: none;
+}
+
+.deudas__fila {
+  --tono: var(--jade);
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: "cara frase acciones" "cara de de";
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 2px;
+  padding: 6px 6px 6px 5px;
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--tono) 6%, transparent);
+  animation: deudas-entra var(--slow) var(--ease-spring) backwards;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+.deudas__fila.is-pagas {
+  --tono: var(--cinnabar);
+}
+
+.deudas__cara {
+  grid-area: cara;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--tono);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tono) 16%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tono) 55%, transparent);
+}
+
+.deudas__frase {
+  grid-area: frase;
+  min-width: 0;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--mist);
+  overflow-wrap: anywhere;
+}
+
+.deudas__cifra {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--tono);
+  white-space: nowrap;
+}
+
+.deudas__de {
+  font-variant-numeric: tabular-nums;
+}
+
+.deudas__acciones {
+  grid-area: acciones;
+  display: flex;
+  gap: 3px;
+}
+
+.deudas__cobrar,
+.deudas__pagado {
+  padding: 2px 7px;
+  font: inherit;
+  font-size: 10px;
+  color: var(--muted);
+  background: none;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color var(--fast) var(--ease), border-color var(--fast) var(--ease), background var(--fast) var(--ease), transform var(--mid) var(--ease-spring);
+}
+
+.deudas__cobrar:hover,
+.deudas__pagado:hover,
+.deudas__cobrar:focus-visible,
+.deudas__pagado:focus-visible {
+  color: var(--tono);
+  border-color: color-mix(in srgb, var(--tono) 55%, transparent);
+  outline: none;
+  transform: translateY(-1px);
+}
+
+.deudas__cobrar.is-hecho {
+  animation: pop var(--mid) var(--ease-spring);
+}
+
+.deudas__pagado.is-seguro {
+  color: var(--tono);
+  border-color: var(--tono);
+  background: color-mix(in srgb, var(--tono) 12%, transparent);
+  animation: deudas-duda 400ms var(--ease-out);
+}
+
+@keyframes deudas-entra {
+  from { opacity: 0; transform: translateX(-10px) scale(0.97); }
+}
+
+@keyframes deudas-duda {
+  25% { transform: translateX(-2px); }
+  75% { transform: translateX(2px); }
 }
 
 @keyframes cajon-cae {
