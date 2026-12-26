@@ -917,6 +917,70 @@ function comprarPlaneada(planeada, { id, cuando, tasa, comision = 0 }) {
   return repetirGasto({ ...planeada, valor: 0, categoria: "compras" }, { id, cuando, tasa, comision });
 }
 
+// Los regalos: a quién le llevas algo y, si quieres, hasta cuánto. Lo que
+// costó cada uno no se guarda aquí: es un gasto más, y el regalo apunta a él.
+// Si quitas el gasto, el regalo vuelve a faltar.
+const REGALOS_MAX = 20;
+const PARA_MAX = 20;
+const limpiarPara = (para) => String(para ?? "").replace(/\s+/g, " ").trim().slice(0, PARA_MAX);
+
+function crearRegalo({ id, para, tope, to, gastos }) {
+  const limpio = limpiarPara(para);
+  if (typeof id !== "string" || !id || !limpio) return null;
+  const conTope = tope > 0 && Number.isFinite(tope) && isValidCode(to);
+  const suyos = Array.isArray(gastos) ? [...new Set(gastos.filter((g) => typeof g === "string" && g))] : [];
+  return {
+    id, para: limpio,
+    ...(conTope ? { tope: Math.round(tope * 100) / 100, to } : {}),
+    ...(suyos.length ? { gastos: suyos } : {}),
+  };
+}
+
+function leerRegalos(guardado) {
+  if (!Array.isArray(guardado)) return [];
+  const vistos = new Set();
+  return guardado.map((r) => (r && typeof r === "object" ? crearRegalo(r) : null))
+    .filter((r) => r && !vistos.has(normalizar(r.para)) && vistos.add(normalizar(r.para)))
+    .slice(0, REGALOS_MAX);
+}
+
+// Dos veces la misma persona no: sería el mismo regalo.
+function apuntarRegalo(lista, nuevo) {
+  const buenos = leerRegalos(lista);
+  const regalo = crearRegalo(nuevo ?? {});
+  if (!regalo || buenos.length >= REGALOS_MAX || buenos.some((r) => normalizar(r.para) === normalizar(regalo.para))) return null;
+  return [...buenos, regalo];
+}
+
+const quitarRegalo = (lista, id) => leerRegalos(lista).filter((r) => r.id !== id);
+
+const regaloComprado = (lista, id, gastoId) => leerRegalos(lista)
+  .map((r) => (r.id === id ? crearRegalo({ ...r, gastos: [...(r.gastos ?? []), gastoId] }) : r));
+
+// Lo que llevas de cada uno y lo que te queda: de los que tienen tope, lo que
+// no has gastado todavía. Lo que pasas de un tope no te lo quito de los demás.
+function cuentaRegalos(lista, gastos) {
+  const regalos = leerRegalos(lista);
+  if (!regalos.length) return null;
+  const porId = new Map((gastos ?? []).map((g) => [g.id, g]));
+  const redondo = (n) => Math.round(n * 100) / 100;
+  const filas = regalos.map((r) => {
+    const suyos = (r.gastos ?? []).map((id) => porId.get(id)).filter(Boolean);
+    const to = r.to ?? suyos[0]?.to ?? null;
+    const gastado = redondo(suyos.filter((g) => g.to === to).reduce((suma, g) => suma + g.valor, 0));
+    return { ...r, comprado: suyos.length > 0, gastado, to, pasa: Boolean(r.tope && gastado > r.tope) };
+  });
+  const conTope = filas.filter((f) => f.tope);
+  const to = conTope[0]?.to ?? null;
+  const mismos = conTope.filter((f) => f.to === to);
+  return {
+    filas,
+    faltan: filas.filter((f) => !f.comprado).map((f) => f.para),
+    queda: mismos.length ? redondo(mismos.reduce((suma, f) => suma + Math.max(0, f.tope - f.gastado), 0)) : null,
+    to,
+  };
+}
+
 // Lo que te costaría todo hoy, en la divisa de cada una. Las que no tienen
 // tasa no suman, y se dice cuántas son para no dar un total que engañe.
 function valorPlaneadas(lista, tasaDe) {

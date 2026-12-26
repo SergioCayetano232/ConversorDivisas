@@ -782,6 +782,7 @@ const leerViaje = (v) => ({
   ...(leerRetenciones(v.retenciones).length ? { retenciones: leerRetenciones(v.retenciones) } : {}),
   ...(leerPorCobrar(v.porCobrar).length ? { porCobrar: leerPorCobrar(v.porCobrar) } : {}),
   ...(leerPlaneadas(v.planeadas).length ? { planeadas: leerPlaneadas(v.planeadas) } : {}),
+  ...(leerRegalos(v.regalos).length ? { regalos: leerRegalos(v.regalos) } : {}),
   ...(leerGastos(v.empresa).length ? { empresa: leerGastos(v.empresa) } : {}),
   ...(leerPapelera(v.papelera).length ? { papelera: leerPapelera(v.papelera) } : {}),
   ...(leerListo(v.listo).length ? { listo: leerListo(v.listo) } : {}),

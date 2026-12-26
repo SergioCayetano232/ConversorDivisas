@@ -10679,7 +10679,8 @@ button.gastos__taxfree.is-nada {
    ve lo de detrás: casi opaco, que si no se leen las letras de abajo. */
 .cajero.gente,
 .cajero.empresa,
-.cajero.tarjetas-viaje {
+.cajero.tarjetas-viaje,
+.cajero.planeadas {
   background: color-mix(in srgb, var(--graphite) 97%, transparent);
 }
 
@@ -13781,6 +13782,127 @@ button.gastos__taxfree.is-nada {
   to {
     opacity: 0;
     transform: translateY(-18px) scale(0.9);
+  }
+}
+
+/* Los regalos, debajo de las compras, con su lazo: a quién, hasta cuánto y,
+   hasta que lo compras, un hueco para lo que costó. */
+.regalos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed color-mix(in srgb, var(--viaje-lila) 45%, var(--hairline));
+}
+
+.regalos__titulo {
+  display: flex;
+  white-space: nowrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.regalos__resumen {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--viaje-lila);
+}
+
+.regalos__resumen.is-todos {
+  color: var(--jade);
+}
+
+.regalos .regalos__lista {
+  max-height: 132px;
+  overflow-y: auto;
+}
+
+.regalos__fila {
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-areas: "que precio comprar quitar" "cuanto precio comprar quitar";
+  background: color-mix(in srgb, var(--viaje-lila) 9%, transparent);
+}
+
+.regalos__fila.is-comprado {
+  background: color-mix(in srgb, var(--jade) 9%, transparent);
+}
+
+.regalos__fila.is-pasa .pendientes__cuanto {
+  color: var(--cinnabar);
+}
+
+.regalos__precio {
+  grid-area: precio;
+  width: 64px;
+  height: 24px;
+  padding: 0 6px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  text-align: right;
+}
+
+.regalos__precio.is-mal {
+  border-color: var(--cinnabar);
+  animation: shake 400ms var(--ease);
+}
+
+.pendientes__fila .regalos__comprar {
+  grid-area: comprar;
+}
+
+.regalos__hecho {
+  grid-area: comprar;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--jade);
+  color: var(--graphite);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+/* Al comprarlo, el lazo se cierra: la fila se aprieta y el ✓ cae dando vueltas. */
+.regalos__fila.is-envuelto {
+  animation: regalo-envuelto 520ms var(--ease-spring);
+}
+
+.regalos__fila.is-envuelto .regalos__hecho {
+  animation: regalo-check 520ms var(--ease-spring);
+}
+
+@keyframes regalo-envuelto {
+  35% { transform: scale(0.96, 1.06); }
+}
+
+@keyframes regalo-check {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) rotate(-180deg) scale(0.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .regalos__fila.is-envuelto,
+  .regalos__fila.is-envuelto .regalos__hecho,
+  .regalos__precio.is-mal {
+    animation: none;
   }
 }
 

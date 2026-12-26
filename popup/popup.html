@@ -1488,6 +1488,16 @@ Wifi: Sakura_Guest / sakura2026" data-t-placeholder="libreta.pista" aria-label="
           <span class="cajero__divisa" id="planeadas-divisa"></span>
           <button class="gastos__apuntar" type="submit" aria-label="Apuntarlo en la lista" data-t-aria-label="planeadas.anadir">+</button>
         </form>
+        <div class="regalos" id="regalos" role="group" aria-labelledby="regalos-titulo">
+          <p class="regalos__titulo"><span id="regalos-titulo" data-t="regalos.titulo">🎁 Regalos</span><span class="regalos__resumen" id="regalos-resumen" aria-live="polite"></span></p>
+          <ul class="pendientes__lista regalos__lista" id="regalos-lista"></ul>
+          <form class="cajero__nuevo pendientes__nuevo" id="regalos-form" novalidate>
+            <input class="gastos__concepto pendientes__concepto" type="text" id="regalos-para" maxlength="20" autocomplete="off" placeholder="Para quién" aria-label="Para quién es el regalo" data-t-placeholder="regalos.para" data-t-aria-label="regalos.paraAria">
+            <input class="gastos__concepto pendientes__cantidad" type="text" id="regalos-tope" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="Tope" aria-label="Hasta cuánto, si quieres ponerle tope" data-t-placeholder="regalos.tope" data-t-aria-label="regalos.topeAria">
+            <span class="cajero__divisa" id="regalos-divisa"></span>
+            <button class="gastos__apuntar" type="submit" aria-label="Apuntar a quién le llevas algo" data-t-aria-label="regalos.anadir">+</button>
+          </form>
+        </div>
       </div>
       <div class="cajero tramos" id="tramos" role="group" aria-labelledby="tramos-titulo" hidden>
         <p class="cajero__titulo" id="tramos-titulo" data-t="tramos.titulo">Tramos del viaje</p>

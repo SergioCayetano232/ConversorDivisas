@@ -268,6 +268,12 @@ const el = {
   libretaNota: document.getElementById("libreta-nota"),
   planeadas: document.getElementById("planeadas"),
   planeadasLista: document.getElementById("planeadas-lista"),
+  regalosResumen: document.getElementById("regalos-resumen"),
+  regalosLista: document.getElementById("regalos-lista"),
+  regalosForm: document.getElementById("regalos-form"),
+  regalosPara: document.getElementById("regalos-para"),
+  regalosTope: document.getElementById("regalos-tope"),
+  regalosDivisa: document.getElementById("regalos-divisa"),
   planeadasTotal: document.getElementById("planeadas-total"),
   planeadasForm: document.getElementById("planeadas-form"),
   planeadasConcepto: document.getElementById("planeadas-concepto"),
@@ -10232,11 +10238,19 @@ async function cargarTasasPlaneadas(lista) {
 
 function pintarBotonPlaneadas() {
   const lista = leerPlaneadas(viajeActivo(viajes).planeadas);
+  const regalos = cuentaRegalos(viajeActivo(viajes).regalos, gastos);
   const boton = el.gastosPlaneadas;
-  boton.hidden = lista.length === 0 && !presupuesto;
+  boton.hidden = lista.length === 0 && !presupuesto && !regalos;
   if (boton.hidden) return;
   if (lista.length) cargarTasasPlaneadas(lista);
-  boton.classList.toggle("is-vacio", lista.length === 0);
+  boton.classList.toggle("is-vacio", lista.length === 0 && !regalos?.faltan.length);
+  // Sin compras, lo que dice el botón son los regalos que faltan.
+  if (lista.length === 0 && regalos?.faltan.length) {
+    const n = regalos.faltan.length;
+    boton.textContent = n === 1 ? tr("regalos.botonUno") : tr("regalos.boton", { n });
+    boton.title = tr("regalos.botonTitulo", { resumen: resumenRegalos(regalos) });
+    return;
+  }
   if (lista.length === 0) {
     boton.textContent = tr("planeadas.invitar");
     boton.title = tr("planeadas.invitarTitulo");
@@ -10300,7 +10314,165 @@ function crearFilaPlaneada(c, i) {
   return fila;
 }
 
+// Los regalos, debajo de las compras: a quién, hasta cuánto y lo que costó.
+const listaY = (nombres) => new Intl.ListFormat(localeActual(), { type: "conjunction" }).format(nombres);
+
+function resumenRegalos(c) {
+  const partes = [c.faltan.length ? tr(c.faltan.length === 1 ? "regalos.faltaUno" : "regalos.faltan", { nombres: listaY(c.faltan) }) : tr("regalos.todos")];
+  if (c.queda !== null && c.faltan.length) partes.push(tr("regalos.queda", { valor: `${nf.format(c.queda)} ${c.to}` }));
+  return partes.join(" · ");
+}
+
+const divisaRegalos = () => presupuesto?.to ?? el.to.value;
+
+function pintarRegalos() {
+  const c = cuentaRegalos(viajeActivo(viajes).regalos, gastos);
+  el.regalosDivisa.textContent = divisaRegalos();
+  el.regalosResumen.textContent = c ? resumenRegalos(c) : "";
+  el.regalosResumen.title = el.regalosResumen.textContent;
+  el.regalosResumen.classList.toggle("is-todos", Boolean(c && !c.faltan.length));
+  el.regalosLista.replaceChildren(...(c?.filas ?? []).map((r, i) => {
+    const fila = document.createElement("li");
+    fila.className = "pendientes__fila regalos__fila";
+    fila.dataset.id = r.id;
+    fila.style.setProperty("--i", Math.min(i, 8));
+    fila.classList.toggle("is-comprado", r.comprado);
+    fila.classList.toggle("is-pasa", r.pasa);
+    if (r.id === regaloNuevo) fila.classList.add("is-nueva");
+    const que = document.createElement("span");
+    que.className = "pendientes__que";
+    que.textContent = `🎁 ${r.para}`;
+    const cuanto = document.createElement("span");
+    cuanto.className = "pendientes__cuanto";
+    const dinero = (n) => `${nf.format(n)} ${r.to}`;
+    cuanto.textContent = r.comprado ? (r.tope ? tr("regalos.de", { gastado: nf.format(r.gastado), tope: dinero(r.tope) }) : dinero(r.gastado))
+      : r.tope ? tr("regalos.hasta", { valor: dinero(r.tope) }) : tr("regalos.sinTope");
+    if (r.pasa) cuanto.title = tr("regalos.pasa", { valor: dinero(r.gastado - r.tope) });
+    fila.append(que, cuanto);
+    if (r.comprado) {
+      const hecho = document.createElement("span");
+      hecho.className = "regalos__hecho";
+      hecho.setAttribute("aria-hidden", "true");
+      hecho.textContent = "✓";
+      fila.append(hecho);
+    } else {
+      // Lo que costó, en la divisa de arriba, que es la de la tienda.
+      const precio = document.createElement("input");
+      precio.className = "gastos__concepto regalos__precio";
+      precio.type = "text";
+      precio.inputMode = "decimal";
+      precio.autocomplete = "off";
+      precio.spellcheck = false;
+      precio.placeholder = tr("regalos.precio", { divisa: el.from.value });
+      precio.setAttribute("aria-label", tr("regalos.precioAria", { para: r.para, divisa: el.from.value }));
+      const comprar = document.createElement("button");
+      comprar.type = "button";
+      comprar.className = "gente__saldar regalos__comprar";
+      comprar.textContent = "✓";
+      comprar.title = tr("regalos.comprar");
+      comprar.setAttribute("aria-label", `${tr("regalos.comprar")}: ${r.para}`);
+      comprar.addEventListener("click", () => onComprarRegalo(r.id, precio));
+      precio.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        onComprarRegalo(r.id, precio);
+      });
+      precio.addEventListener("animationend", () => precio.classList.remove("is-mal"));
+      fila.append(precio, comprar);
+    }
+    const quitar = document.createElement("button");
+    quitar.type = "button";
+    quitar.className = "gastos__quitar historial__quitar";
+    quitar.textContent = "✕";
+    quitar.setAttribute("aria-label", tr("regalos.quitar", { para: r.para }));
+    quitar.addEventListener("click", () => onQuitarRegalo(r.id));
+    fila.append(quitar);
+    return fila;
+  }));
+  regaloNuevo = null;
+}
+
+let regaloNuevo = null;
+
+function onApuntarRegalo(event) {
+  event.preventDefault();
+  const texto = el.regalosTope.value.trim();
+  const tope = texto === "" ? null : leerImporte(texto);
+  if (texto !== "" && !(tope > 0)) {
+    restartAnimation(el.regalosTope, "is-mal");
+    el.regalosTope.focus();
+    return;
+  }
+  const nuevo = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, para: el.regalosPara.value, tope, to: divisaRegalos() };
+  const lista = apuntarRegalo(viajeActivo(viajes).regalos, nuevo);
+  if (!lista) {
+    if (el.regalosPara.value.trim()) mostrarFlash([tr("regalos.repetido", { para: el.regalosPara.value.trim() })], 2000);
+    restartAnimation(el.regalosPara, "is-mal");
+    el.regalosPara.focus();
+    return;
+  }
+  viajes = cambiarViaje(viajes, viajes.activo, { regalos: lista });
+  regaloNuevo = nuevo.id;
+  el.regalosPara.value = "";
+  el.regalosTope.value = "";
+  guardarViajes();
+  pintarPlaneada();
+  el.regalosPara.focus();
+}
+
+// Con la tasa de hoy y tu comisión, como al comprar algo de la lista de arriba.
+function onComprarRegalo(id, campo) {
+  const regalo = leerRegalos(viajeActivo(viajes).regalos).find((r) => r.id === id);
+  const cantidad = leerImporte(campo.value);
+  if (!regalo) return;
+  if (!(cantidad > 0)) {
+    restartAnimation(campo, "is-mal");
+    campo.focus();
+    return;
+  }
+  const planeada = crearPlaneada({ id: "regalo", from: el.from.value, to: regalo.to ?? divisaRegalos(), cantidad, concepto: tr("regalos.concepto", { para: regalo.para }), cuando: Date.now() });
+  const gasto = planeada && comprarPlaneada(planeada, {
+    id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    cuando: Date.now(),
+    tasa: tasaPlaneada(planeada),
+    comision,
+  });
+  if (!gasto) {
+    mostrarFlash([tr("planeadas.sinTasa", { from: planeada?.from ?? el.from.value, to: planeada?.to ?? divisaRegalos() })], 2600);
+    return;
+  }
+  gastos = apuntarGasto(gastos, gasto);
+  viajes = cambiarViaje(viajes, viajes.activo, { regalos: regaloComprado(viajeActivo(viajes).regalos, id, gasto.id) });
+  sonar("moneda");
+  gastoNuevo = gasto.id;
+  gastoApuntado = gastoNuevo;
+  if (filtroCategoria && filtroCategoria !== gasto.categoria) filtroCategoria = null;
+  dejarVerGasto(gasto);
+  guardarViajes();
+  pintarGastos();
+  restartAnimation(el.abrirGastos, "is-apuntado");
+  el.gastosLista.scrollTop = 0;
+  mostrarFlash([tr("regalos.comprado", { para: regalo.para })], 2200);
+  const fila = el.regalosLista.querySelector(`[data-id="${CSS.escape(id)}"]`);
+  if (fila) restartAnimation(fila, "is-envuelto");
+  (el.regalosLista.querySelector(".regalos__precio") ?? el.regalosPara).focus();
+}
+
+function onQuitarRegalo(id) {
+  const regalos = leerRegalos(viajeActivo(viajes).regalos);
+  const era = regalos.find((r) => r.id === id);
+  viajes = cambiarViaje(viajes, viajes.activo, { regalos: quitarRegalo(regalos, id) });
+  guardarViajes();
+  pintarPlaneada();
+  if (era) {
+    ofrecerSuelto(era.para, el.regalosLista,
+      () => devolverAlViaje("regalos", leerRegalos, era, regalos.indexOf(era), { max: REGALOS_MAX }, el.regalosLista));
+  }
+  (el.regalosLista.querySelector(".regalos__precio") ?? el.regalosPara).focus();
+}
+
 function pintarPlaneadas() {
+  pintarRegalos();
   const lista = leerPlaneadas(viajeActivo(viajes).planeadas);
   el.planeadasDivisa.textContent = el.from.value;
   el.planeadasLista.replaceChildren(...lista.map(crearFilaPlaneada));
@@ -20584,6 +20756,8 @@ function bindEvents() {
     }
   });
   el.planeadasForm.addEventListener("submit", onApuntarPlaneada);
+  el.regalosForm.addEventListener("submit", onApuntarRegalo);
+  for (const campo of [el.regalosPara, el.regalosTope]) campo.addEventListener("animationend", () => campo.classList.remove("is-mal"));
   el.decir.addEventListener("click", onDecir);
   el.ensenarAbrir.addEventListener("click", abrirEnsenar);
   el.ensenar.addEventListener("click", cerrarEnsenar);
