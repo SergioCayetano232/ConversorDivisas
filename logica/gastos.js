@@ -295,19 +295,29 @@ const comisionDelPago = (pago, comision) => (pago === "efectivo" ? 0 : comision)
 const TARJETAS_MAX = 4;
 const NOMBRE_TARJETA_MAX = 14;
 
+// Lo que te devuelve la tarjeta de lo que pagas. Más de un 10 % no lo da nadie:
+// es que te has equivocado de campo.
+const CASHBACK_MAX = 10;
+
 // Dos al mismo porcentaje no: serían la misma cuenta y no sabría cuál llevas.
-function anadirTarjeta(lista, nombre, comision) {
+function anadirTarjeta(lista, nombre, comision, devuelve = 0) {
   const limpio = String(nombre ?? "").replace(/\s+/g, " ").trim().slice(0, NOMBRE_TARJETA_MAX);
   if (!limpio || typeof comision !== "number" || !(comision >= 0 && comision <= COMISION_MAX) || lista.length >= TARJETAS_MAX) return null;
+  const vuelta = devuelve ?? 0;
+  if (typeof vuelta !== "number" || !(vuelta >= 0 && vuelta <= CASHBACK_MAX)) return null;
   const pct = redondearComision(comision);
   if (lista.some((t) => t.comision === pct || normalizar(t.nombre) === normalizar(limpio))) return null;
-  return [...lista, { nombre: limpio, comision: pct }];
+  return [...lista, { nombre: limpio, comision: pct, ...(vuelta > 0 ? { devuelve: redondearComision(vuelta) } : {}) }];
 }
 
 function leerTarjetas(guardado) {
   if (!Array.isArray(guardado)) return [];
-  return guardado.reduce((lista, t) => anadirTarjeta(lista, t?.nombre, t?.comision) ?? lista, []);
+  return guardado.reduce((lista, t) => anadirTarjeta(lista, t?.nombre, t?.comision, t?.devuelve) ?? lista, []);
 }
+
+// Lo que te cuesta de verdad cada euro de allí: la comisión encima y lo que te
+// devuelven, quitado de todo lo que pagas, comisión incluida.
+const costeTarjeta = (comision, devuelve = 0) => (1 + comision / 100) * (1 - devuelve / 100);
 
 const quitarTarjeta = (lista, nombre) => lista.filter((t) => t.nombre !== nombre);
 
@@ -322,11 +332,14 @@ function siguientePago({ pago, comision }, tarjetas) {
   return i === tarjetas.length - 1 ? { pago: "efectivo", comision } : { pago: "tarjeta", comision: tarjetas[i + 1].comision };
 }
 
-// Por menos de un céntimo no merece la pena decir nada.
+// Por menos de un céntimo no merece la pena decir nada. Con cashback, la que
+// más cobra puede salir la mejor.
 function mejorTarjeta(tarjetas, comision, base) {
   if (tarjetas.length < 2 || !(base > 0)) return null;
-  const tarjeta = tarjetas.reduce((mejor, t) => (t.comision < mejor.comision ? t : mejor));
-  const ahorro = Math.round((conComision(base, comision) - conComision(base, tarjeta.comision)) * 100) / 100;
+  const coste = (t) => costeTarjeta(t.comision, t.devuelve);
+  const tarjeta = tarjetas.reduce((mejor, t) => (coste(t) < coste(mejor) ? t : mejor));
+  const ahora = tarjetaActual(tarjetas, comision);
+  const ahorro = Math.round(base * (costeTarjeta(comision, ahora?.devuelve) - coste(tarjeta)) * 100) / 100;
   return ahorro >= 0.01 ? { tarjeta, ahorro } : null;
 }
 

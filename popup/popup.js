@@ -443,6 +443,7 @@ const el = {
   tarjetasForm: document.getElementById("tarjetas-form"),
   tarjetasNombre: document.getElementById("tarjetas-nombre"),
   tarjetasPct: document.getElementById("tarjetas-pct"),
+  tarjetasDevuelve: document.getElementById("tarjetas-devuelve"),
   gastosPagador: document.getElementById("gastos-pagador"),
   presupuestoEsto: document.getElementById("presupuesto-esto"),
   presupuestoEstoTexto: document.getElementById("presupuesto-esto-texto"),
@@ -5711,7 +5712,10 @@ function ponerComision(pct) {
   }
 }
 
-const textoTarjeta = (t) => `${t.nombre} ${tr("pct", { n: nfComision.format(t.comision) })}`;
+const textoTarjeta = (t) => {
+  const tarjeta = `${t.nombre} ${tr("pct", { n: nfComision.format(t.comision) })}`;
+  return t.devuelve ? tr("tarjetas.conVuelta", { tarjeta, vuelta: tr("pct", { n: nfComision.format(t.devuelve) }) }) : tarjeta;
+};
 
 function pintarTarjetas() {
   const actual = tarjetaActual(tarjetas, comision);
@@ -5723,6 +5727,11 @@ function pintarTarjetas() {
     elegir.className = "burbuja__rapida";
     elegir.style.setProperty("--i", i);
     elegir.textContent = textoTarjeta(t);
+    if (t.devuelve) {
+      const pct = (n) => tr("pct", { n: nfComision.format(n) });
+      const neto = (costeTarjeta(t.comision, t.devuelve) - 1) * 100;
+      elegir.title = tr("tarjetas.conVueltaTitulo", { comision: pct(t.comision), vuelta: pct(t.devuelve), neto: `${neto < 0 ? "−" : "+"}${pct(Math.abs(Math.round(neto * 100) / 100))}` });
+    }
     elegir.setAttribute("aria-pressed", String(t === actual));
     elegir.addEventListener("click", () => {
       elegirTarjeta(t);
@@ -5771,7 +5780,13 @@ function onAnadirTarjeta(event) {
     el.tarjetasPct.focus();
     return;
   }
-  const lista = anadirTarjeta(tarjetas, el.tarjetasNombre.value, pct);
+  const vuelta = el.tarjetasDevuelve.value.trim() === "" ? 0 : leerPorcentaje(el.tarjetasDevuelve.value, CASHBACK_MAX);
+  if (vuelta === null) {
+    restartAnimation(el.tarjetasDevuelve, "is-mal");
+    el.tarjetasDevuelve.focus();
+    return;
+  }
+  const lista = anadirTarjeta(tarjetas, el.tarjetasNombre.value, pct, vuelta);
   if (!lista) {
     el.tarjetasNombre.title = tr("tarjetas.noCabe");
     restartAnimation(el.tarjetasNombre, "is-mal");
@@ -5780,6 +5795,7 @@ function onAnadirTarjeta(event) {
   }
   el.tarjetasNombre.value = "";
   el.tarjetasPct.value = "";
+  el.tarjetasDevuelve.value = "";
   el.tarjetasNombre.title = "";
   guardarTarjetas(lista);
   (lista.length < TARJETAS_MAX ? el.tarjetasNombre : el.tarjetasLista.querySelector("button")).focus();
@@ -9062,6 +9078,12 @@ function pintarTarjetasViaje() {
     banco.textContent = !hay ? tr("porTarjeta.nada")
       : tr(f.efectivo ? "porTarjeta.cajero" : "porTarjeta.banco", { importe: nf.format(f.comision) });
     cifras.append(cuanto, banco);
+    if (f.devuelto) {
+      const vuelta = document.createElement("span");
+      vuelta.className = "tarjetas-viaje__vuelta";
+      vuelta.textContent = tr("porTarjeta.vuelta", { importe: nf.format(f.devuelto) });
+      cifras.append(vuelta);
+    }
     fila.append(marca, que, cifras);
     return fila;
   }));

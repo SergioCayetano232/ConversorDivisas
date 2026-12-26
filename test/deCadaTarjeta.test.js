@@ -50,3 +50,15 @@ test("solo la divisa que más pesa, y sin gastos nada", () => {
   assert.equal(r.filas[0].n, 1);
   assert.equal(deCadaTarjeta([], tarjetas), null);
 });
+
+test("con cashback, cada tarjeta dice lo que te devuelve y la barata lo tiene en cuenta", () => {
+  // Revolut: un 1 % de comisión pero te devuelve el 2 %. BBVA: 0 % y nada.
+  const mias = [{ nombre: "Revolut", comision: 1, devuelve: 2 }, { nombre: "BBVA", comision: 0 }];
+  const r = deCadaTarjeta([gasto(100, 0), gasto(100, 1)], mias);
+  const revolut = r.filas.find((f) => f.nombre === "Revolut");
+  assert.ok(cerca(revolut.devuelto, 2.02));
+  assert.equal(r.filas.find((f) => f.nombre === "BBVA").devuelto, undefined);
+  // Con Revolut en todo: lo de BBVA habría costado 100 × (1,01 × 0,98 − 1) = −1,02.
+  assert.equal(r.barata.nombre, "Revolut");
+  assert.ok(cerca(r.barata.ahorro, 1.02));
+});

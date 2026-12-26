@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
 const {
-  TARJETAS_MAX, anadirTarjeta, leerTarjetas, quitarTarjeta, tarjetaActual, siguientePago, mejorTarjeta,
+  TARJETAS_MAX, anadirTarjeta, leerTarjetas, quitarTarjeta, tarjetaActual, siguientePago, mejorTarjeta, costeTarjeta,
   limpiarCopia, limpiarSync, CLAVES_COPIA,
 } = require("../logica.js");
 
@@ -93,4 +93,23 @@ test("van en la copia y en la sincronización, ya limpias", () => {
   assert.deepEqual(limpiarSync({ tarjetasBanco: sucio }), { tarjetasBanco: dos });
   assert.ok(CLAVES_COPIA.includes("tarjetasBanco"));
   assert.equal("tarjetasBanco" in limpiarCopia({}), false, "quien no las tiene no estrena una lista vacía");
+});
+
+test("el cashback: se guarda si es de 0 a 10 %, y sin él la tarjeta queda como antes", () => {
+  assert.deepEqual(anadirTarjeta([], "Revolut", 1, 2), [{ nombre: "Revolut", comision: 1, devuelve: 2 }]);
+  assert.deepEqual(anadirTarjeta([], "BBVA", 3, 0), [{ nombre: "BBVA", comision: 3 }]);
+  assert.equal(anadirTarjeta([], "Rara", 1, 25), null);
+  assert.equal(anadirTarjeta([], "Rara", 1, -1), null);
+  assert.deepEqual(leerTarjetas([{ nombre: "Revolut", comision: 1, devuelve: 2 }, { nombre: "BBVA", comision: 3 }]),
+    [{ nombre: "Revolut", comision: 1, devuelve: 2 }, { nombre: "BBVA", comision: 3 }]);
+});
+
+test("la mejor tarjeta cuenta lo que te devuelven, no solo la comisión", () => {
+  const mias = [{ nombre: "BBVA", comision: 0 }, { nombre: "Amex", comision: 1, devuelve: 3 }];
+  const r = mejorTarjeta(mias, 0, 100);
+  assert.equal(r.tarjeta.nombre, "Amex");
+  // 100 con BBVA contra 101 × 0,97 = 97,97 con Amex.
+  assert.equal(r.ahorro, 2.03);
+  assert.equal(mejorTarjeta(mias, 1, 100), null, "ya llevas la mejor");
+  assert.equal(costeTarjeta(1, 3), 1.01 * 0.97);
 });

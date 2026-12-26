@@ -10678,7 +10678,8 @@ button.gastos__taxfree.is-nada {
 /* Con el bote, las cuentas pasan del borde de los gastos, y ahí el blur ya no
    ve lo de detrás: casi opaco, que si no se leen las letras de abajo. */
 .cajero.gente,
-.cajero.empresa {
+.cajero.empresa,
+.cajero.tarjetas-viaje {
   background: color-mix(in srgb, var(--graphite) 97%, transparent);
 }
 
@@ -10804,6 +10805,14 @@ button.gastos__taxfree.is-nada {
 }
 
 .tarjetas-viaje__banco.is-nada {
+  color: var(--jade);
+}
+
+/* Lo que vuelve, en verde y debajo de lo que se quedó el banco. */
+.tarjetas-viaje__vuelta {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-variant-numeric: tabular-nums;
   color: var(--jade);
 }
 
@@ -18769,6 +18778,14 @@ button.otros__gasto:is(:hover, :focus-visible) {
 
 .burbuja__nueva-pct {
   flex: 0 0 46px;
+}
+
+.burbuja__nueva-vuelta {
+  flex-basis: 56px;
+}
+
+.burbuja__nueva-vuelta > span:first-child {
+  color: var(--jade);
 }
 
 .burbuja__nombre {

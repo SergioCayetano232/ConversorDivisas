@@ -2148,17 +2148,25 @@ function deCadaTarjeta(gastos, tarjetas = []) {
     grupo.n++;
     grupos.set(clave, grupo);
   }
-  const filas = [...grupos.values()].map(({ clave, ...resto }) => ({
-    ...resto,
-    efectivo: clave === "efectivo",
-    pct: clave === "efectivo" ? null : clave,
-    nombre: clave === "efectivo" ? null : tarjetaActual(tarjetas, clave)?.nombre ?? null,
-  })).sort((a, b) => b.total - a.total);
+  const filas = [...grupos.values()].map(({ clave, ...resto }) => {
+    const tarjeta = clave === "efectivo" ? null : tarjetaActual(tarjetas, clave);
+    // El cashback lo pongo como es hoy en tu tarjeta: el gasto no lo guarda.
+    const devuelto = tarjeta?.devuelve ? resto.total * tarjeta.devuelve / 100 : 0;
+    return {
+      ...resto,
+      efectivo: clave === "efectivo",
+      pct: clave === "efectivo" ? null : clave,
+      nombre: tarjeta?.nombre ?? null,
+      ...(devuelto >= 0.005 ? { devuelto } : {}),
+    };
+  }).sort((a, b) => b.total - a.total);
   const conTarjeta = filas.filter((f) => !f.efectivo);
-  // Con la más barata de las tuyas en todo lo de tarjeta, cuánto se habría quedado el banco.
-  const barata = tarjetas.length ? tarjetas.reduce((x, t) => (t.comision < x.comision ? t : x)) : null;
-  const conLaBarata = barata ? conTarjeta.reduce((s, f) => s + f.base * barata.comision / 100, 0) : null;
-  const pagado = conTarjeta.reduce((s, f) => s + f.comision, 0);
+  // Con la más barata de las tuyas en todo lo de tarjeta, lo que te habría costado
+  // de más sobre el cambio: la comisión menos lo que te devuelve.
+  const coste = (t) => costeTarjeta(t.comision, t.devuelve);
+  const barata = tarjetas.length ? tarjetas.reduce((x, t) => (coste(t) < coste(x) ? t : x)) : null;
+  const conLaBarata = barata ? conTarjeta.reduce((s, f) => s + f.base * (coste(barata) - 1), 0) : null;
+  const pagado = conTarjeta.reduce((s, f) => s + f.comision - (f.devuelto ?? 0), 0);
   const ahorro = conLaBarata === null ? 0 : pagado - conLaBarata;
   return {
     to: principal.to,

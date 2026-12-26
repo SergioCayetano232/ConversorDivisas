@@ -765,6 +765,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   te lo dice antes de apuntar ("💳 Con Revolut te ahorras 1,70 EUR"), y pulsándolo
   se pone
 - Lo de cada tarjeta: pulsando la línea roja de las comisiones, lo que has pagado con cada una en el viaje y lo que se ha quedado el banco ("BBVA · 154,50 EUR · 4,50 al banco"), con el efectivo y su cajero aparte y una barra partida por colores. Si tienes una más barata, cuánto te habrías ahorrado con ella en todo, y pulsándolo la pones
+- El cashback de cada tarjeta: al apuntarla, en el ↩ pones lo que te devuelve ("Amex 1 % ↩4 %"). Al elegir con qué pagar cuenta lo que te cuesta de verdad, la comisión menos lo devuelto, así que una que cobra un poco puede salir la mejor ("💳 Con Amex te ahorras 5,58 EUR"). En lo de cada tarjeta, debajo de lo que se quedó el banco, "↩ 2,42 de vuelta". Va con lo que la tarjeta devuelve hoy, que el gasto no lo guarda
 - El impuesto de venta, en la misma burbuja que la comisión: en Estados Unidos
   y Canadá la etiqueta va sin él, así que pones el tuyo (5, 8, 10 % o el 8,875
   de Nueva York) y la pastilla te da lo que pasa por caja, con la comisión
