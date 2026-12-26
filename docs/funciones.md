@@ -751,6 +751,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   tope). En las pastillas de las categorías sale una rayita con lo que llevas
   de él, verde, dorada pasado el 80 % y roja si te pasas, y pasando el ratón,
   cuánto te queda ("85,00 de 100,00: te quedan 15,00 EUR")
+- La racha con cada tope: tu tope repartido entre los días del viaje es lo que te toca al día, y en la pastilla sale cuántos días seguidos llevas sin pasarte ("🔥6"), con un halo dorado si es tu mejor racha y un salto cuando sube. Pasando el ratón, "6 días seguidos sin pasar de 30 EUR al día en comida". Desde dos días, y no en alojamiento, que el hotel se paga de golpe
 - Aviso al pasarte de un tope: el gasto que te pasa del de comida (u otro) te salta en una notificación ("Japón · Te has pasado en 🍽️ Comida · 110,00 EUR de los 100,00 EUR que te diste"). Una vez por tope, y si lo subes y te vuelves a pasar, otra. Pulsándola se abren los gastos de esa categoría
 - Y si no sabes qué tope poner, en cada campo sale de pista lo que te tocaría repartiendo el presupuesto como en tus otros viajes ("≈ 420"), y con **💡 Topes como sueles repartir** se ponen en los que tengas vacíos
 - La comisión de tu banco: pones el % que te cobra la tarjeta (0, 1, 2, 3 o el

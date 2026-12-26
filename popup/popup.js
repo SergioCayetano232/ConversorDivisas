@@ -6831,6 +6831,7 @@ function pintarDesglose() {
       : tr("cat.filtrar", datos);
     const tope = to === presupuesto?.to ? topes.get(categoria) : null;
     if (tope) pintarTope(boton, tope);
+    if (tope) pintarRachaTope(boton, categoria);
     boton.setAttribute("aria-label", boton.title);
     boton.setAttribute("aria-pressed", String(categoria === filtroCategoria));
     boton.addEventListener("click", () => {
@@ -6964,6 +6965,25 @@ function pintarTope(boton, { categoria, tope, gastado, queda, fraccion, tono, to
   const antes = tonosTope.get(clave);
   tonosTope.set(clave, tono);
   if (antes && antes !== "pasado" && tono === "pasado") restartAnimation(boton, "is-alarma");
+}
+
+// Los días seguidos sin pasarte de tu parte del tope. Salta cuando sube.
+const rachasTope = new Map();
+
+function pintarRachaTope(boton, categoria) {
+  const r = rachaTope(presupuesto, gastos, categoria);
+  const texto = textoRachaTope(r, categoria);
+  if (!texto) return;
+  const marca = document.createElement("span");
+  marca.className = "desglose__racha";
+  marca.textContent = `🔥${r.racha}`;
+  marca.classList.toggle("is-record", r.esRecord);
+  boton.append(marca);
+  boton.title += `\n${texto}`;
+  const clave = `${viajes.activo}:${categoria}`;
+  const antes = rachasTope.get(clave);
+  rachasTope.set(clave, r.racha);
+  if (antes !== undefined && r.racha > antes) restartAnimation(marca, "is-sube");
 }
 
 const porCientoEntero = (fraccion) => tr("pct", { n: Math.round(fraccion * 100) });

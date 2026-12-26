@@ -125,6 +125,45 @@ function estadoTopes(presupuesto, gastos) {
   }));
 }
 
+// La racha de días seguidos sin pasarte de tu parte del tope: el tope de la
+// categoría entre los días del viaje. Cuenta hacia atrás desde hoy, que vale
+// mientras no te pases. El alojamiento no: el hotel se paga de golpe.
+const RACHA_MIN = 2;
+
+function rachaTope(presupuesto, gastos, categoria, hoyIso = hoy()) {
+  const tope = presupuesto?.categorias?.[categoria];
+  const { desde, hasta, to } = presupuesto ?? {};
+  if (!tope || !esIso(desde) || !esIso(hasta) || categoria === "alojamiento" || hoyIso < desde) return null;
+  const dias = diasHasta(hasta, desde);
+  if (dias < RACHA_MIN) return null;
+  const parte = tope / dias;
+  const porDia = new Map();
+  for (const g of gastos) {
+    if (g.to !== to || g.categoria !== categoria) continue;
+    const dia = isoLocal(new Date(g.cuando));
+    porDia.set(dia, (porDia.get(dia) ?? 0) + g.valor);
+  }
+  const dentro = (dia) => (porDia.get(dia) ?? 0) <= parte + 1e-9;
+  const ultimo = hoyIso < hasta ? hoyIso : hasta;
+  let racha = 0;
+  for (let dia = ultimo; dia >= desde && dentro(dia); dia = sumarDiasIso(dia, -1)) racha++;
+  let mejor = 0;
+  let seguidos = 0;
+  for (let dia = desde; dia <= ultimo; dia = sumarDiasIso(dia, 1)) {
+    seguidos = dentro(dia) ? seguidos + 1 : 0;
+    mejor = Math.max(mejor, seguidos);
+  }
+  return { racha, mejor, parte, to, esRecord: racha >= RACHA_MIN && racha === mejor };
+}
+
+function textoRachaTope(r, categoria) {
+  if (!r || r.racha < RACHA_MIN) return "";
+  const base = tr("racha.tope", { n: r.racha, parte: nfEnteroLocal(r.parte), to: r.to, cat: nombreCategoria(categoria).toLocaleLowerCase() });
+  return r.esRecord ? `${base} · ${tr("racha.record")}` : `${base} · ${tr("racha.mejor", { n: r.mejor })}`;
+}
+
+const nfEnteroLocal = (n) => numeros({ maximumFractionDigits: n < 10 ? 2 : 0 }).format(n);
+
 // Lo de al día en la divisa de allí, que es la de los precios que ves. A dos
 // cifras y hacia abajo: "≈ 4.700 JPY" se lee de un vistazo y así no te pasas.
 function alDiaAlli(porDia, tasa) {

@@ -25623,3 +25623,28 @@ select.is-cristal {
     display: none;
   }
 }
+
+/* La racha de días sin pasarte del tope, pegada al porcentaje. En récord, la
+   llama late una vez despacio; al subir, salta. */
+.desglose__racha {
+  margin-left: 1px;
+  padding: 0 3px 0 2px;
+  border-radius: 999px;
+  font-size: 9px;
+  color: var(--brass);
+  background: var(--brass-ghost);
+}
+
+.desglose__racha.is-record {
+  box-shadow: 0 0 0 1px var(--brass-dim), 0 0 8px var(--brass-glow);
+}
+
+.desglose__racha.is-sube {
+  animation: racha-sube 620ms var(--ease-spring);
+}
+
+@keyframes racha-sube {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.5) translateY(-2px); filter: drop-shadow(0 0 4px var(--brass-glow)); }
+  100% { transform: scale(1); }
+}
