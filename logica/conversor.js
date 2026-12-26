@@ -301,9 +301,10 @@ function extrasParaCompartir(cantidad, from, filas, comision = 0) {
 
 // La chuleta para imprimir va por la URL de su pestaña: así no depende de que el
 // popup siga abierto, que se cierra en cuanto sale el diálogo de imprimir.
-function urlImpresion({ from, to, rate, comision = 0, fecha = null }) {
+function urlImpresion({ from, to, rate, comision = 0, fecha = null, fondo = false }) {
   const p = new URLSearchParams({ from, to, rate: String(rate), comision: String(comision) });
   if (fecha) p.set("fecha", fecha);
+  if (fondo) p.set("fondo", "1");
   return `/paginas/imprimir.html?${p}`;
 }
 
@@ -314,13 +315,45 @@ function leerImpresion(busqueda) {
   const rate = Number(p.get("rate"));
   if (!isValidCode(from) || !isValidCode(to) || from === to || !(rate > 0) || !Number.isFinite(rate)) return null;
   const fecha = p.get("fecha");
-  return { from, to, rate, comision: leerComision(Number(p.get("comision"))), fecha: esIso(fecha) ? fecha : null };
+  return { from, to, rate, comision: leerComision(Number(p.get("comision"))), fecha: esIso(fecha) ? fecha : null, fondo: p.get("fondo") === "1" };
 }
 
 // Por las dos caras: la de los precios de allí y la de cuánto te dan por lo tuyo.
 // La vuelta va sin comisión, que es lo que recibes y no lo que pagas.
 function chuletaParaImprimir({ rate, comision }) {
   return { ida: chuleta(rate, comision), vuelta: chuleta(1 / rate) };
+}
+
+// Si la tabla llega a los miles, toda sin céntimos: 17.730 yenes, no 17.730,50,
+// y sin mezclar filas con y sin.
+function filasEscritas(filas) {
+  const entero = numeros({ maximumFractionDigits: 0 });
+  const dinero = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const formato = Math.max(...filas.map((f) => f.valor)) >= 1000 ? entero : dinero;
+  return filas.map(({ cantidad, valor }) => ({ izq: entero.format(cantidad), der: formato.format(valor) }));
+}
+
+// La de un iPhone; Android la recorta por los lados, así que nada va pegado al borde.
+// Arriba queda libre para la hora y abajo para la linterna y la cámara.
+const FONDO_MOVIL = { ancho: 1170, alto: 2532, arriba: 0.38, abajo: 0.1 };
+
+// La chuleta como fondo de la pantalla de bloqueo: se mira sin desbloquear y sin
+// conexión. El truco va con la comisión, como en el popup.
+function fondoChuleta({ from, to, rate, comision = 0, fecha = null }) {
+  if (!isValidCode(from) || !isValidCode(to) || !(rate > 0)) return null;
+  const { ida, vuelta } = chuletaParaImprimir({ rate, comision });
+  const pct = tr("pct", { n: numeros({ maximumFractionDigits: 2 }).format(comision) });
+  const fechaTexto = fecha ? tr(parDeMercado(from, to) ? "mercado.fecha" : "imprimir.fecha", { fecha: fechaCorta(fecha) }) : "";
+  return {
+    from,
+    to,
+    ida: filasEscritas(ida),
+    // La vuelta, de la mitad para arriba: con poco sitio, los billetes que sacas.
+    vuelta: filasEscritas(vuelta).slice(3),
+    truco: textoTruco(trucoDeCabeza(conComision(rate, comision))),
+    nota: [comision > 0 ? tr("imprimir.comision", { pct }) : tr("imprimir.sinComision"), fechaTexto].filter(Boolean).join(" · "),
+    archivo: `${tr("fondo.archivo")}-${from}-${to}.png`.toLowerCase(),
+  };
 }
 
 // Las tarjetas normales cobran entre un 1 y un 3 %. Más de un 10 % seguro que

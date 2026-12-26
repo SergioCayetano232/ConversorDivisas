@@ -15,12 +15,12 @@
       <img class="cabeza__logo" src="../icons/icon128.png" alt="" width="44" height="44">
       <div>
         <p class="cabeza__app">ConversorDivisas</p>
-        <h1 class="cabeza__titulo" data-t="imprimir.titulo">Chuleta para la cartera</h1>
+        <h1 class="cabeza__titulo" id="titulo" data-t="imprimir.titulo">Chuleta para la cartera</h1>
       </div>
     </header>
-    <p class="intro" data-t="imprimir.intro">Imprímela, recórtala por fuera y dóblala por la mitad: por un lado los precios de allí y por el otro lo que te dan por lo tuyo. Cabe donde las tarjetas.</p>
+    <p class="intro" id="intro" data-t="imprimir.intro">Imprímela, recórtala por fuera y dóblala por la mitad: por un lado los precios de allí y por el otro lo que te dan por lo tuyo. Cabe donde las tarjetas.</p>
 
-    <section class="hoja" aria-labelledby="hoja-titulo">
+    <section class="hoja" id="hoja" aria-labelledby="hoja-titulo">
       <h2 class="tarjeta__titulo" id="hoja-titulo" data-t="imprimir.vista">Así sale</h2>
       <div class="cartera" id="cartera"></div>
       <p class="error" id="error" role="alert" hidden></p>
@@ -30,9 +30,27 @@
       </button>
     </section>
 
+    <section class="movil" id="movil" aria-labelledby="movil-titulo" hidden>
+      <h2 class="tarjeta__titulo" id="movil-titulo" data-t="imprimir.vista">Así sale</h2>
+      <div class="movil__marco">
+        <canvas class="movil__fondo" id="fondo" role="img"></canvas>
+        <span class="movil__hora" id="movil-hora" aria-hidden="true"></span>
+      </div>
+      <div class="movil__botones">
+        <button class="boton boton--dorado" type="button" id="descargar">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7l3.5 3.5L11.5 7M3 13.5h10"/></svg>
+          <span id="descargar-texto" data-t="fondo.descargar">Descargar</span>
+        </button>
+        <button class="boton" type="button" id="copiar">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg>
+          <span id="copiar-texto" data-t="fondo.copiar">Copiar</span>
+        </button>
+      </div>
+    </section>
+
     <footer class="pie">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5.5h12M2 10.5h12" stroke-dasharray="2 2"/></svg>
-      <span data-t="imprimir.pie">Mide lo que una tarjeta de crédito. Imprime al 100 %, sin ajustar a la página.</span>
+      <span id="pie-texto" data-t="imprimir.pie">Mide lo que una tarjeta de crédito. Imprime al 100 %, sin ajustar a la página.</span>
     </footer>
   </main>
 

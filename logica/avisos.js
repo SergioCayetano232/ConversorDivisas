@@ -1651,6 +1651,7 @@ const FUNCIONES = [
   { accion: "vista:chuleta", claves: "chuleta tabla viaje precios cheat sheet table" },
   { accion: "chuleta", claves: "chuleta whatsapp cheat sheet" },
   { accion: "imprimirChuleta", claves: "imprimir cartera print wallet" },
+  { accion: "fondoChuleta", claves: "fondo pantalla movil bloqueo wallpaper phone lock screen" },
   { accion: "vista:fecha", claves: "historico dia fecha pasado date past" },
   { accion: "vista:timo", claves: "casa de cambio timo comision exchange office fair" },
   { accion: "vista:suscripciones", claves: "netflix spotify icloud suscripcion mensual subscription monthly" },

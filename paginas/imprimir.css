@@ -183,6 +183,88 @@
   }
 }
 
+/* El fondo del móvil: la imagen dentro de un teléfono, con una hora de mentira
+   encima para ver dónde caerá la de verdad. */
+.movil {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.movil[hidden] {
+  display: none;
+}
+
+.movil .tarjeta__titulo {
+  align-self: flex-start;
+}
+
+.movil__marco {
+  position: relative;
+  width: min(300px, 78vw);
+  aspect-ratio: 1170 / 2532;
+  padding: 9px;
+  border-radius: 46px;
+  background: linear-gradient(160deg, #2A2F38, #0E1014 60%);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.14), var(--sombra), 0 30px 60px -20px rgba(0, 0, 0, 0.55);
+  animation: entrar var(--lento) var(--muelle) backwards, movil-flota 6s var(--suave) 900ms infinite alternate;
+}
+
+.movil__fondo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 38px;
+}
+
+/* La isla de arriba y la hora, en blanco como la pone el teléfono. */
+.movil__marco::before {
+  content: "";
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  width: 28%;
+  height: 22px;
+  border-radius: 11px;
+  background: #000;
+  transform: translateX(-50%);
+}
+
+.movil__hora {
+  position: absolute;
+  top: 13%;
+  left: 0;
+  right: 0;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 64px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  text-align: center;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+.movil__botones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+@keyframes movil-flota {
+  from { transform: translateY(0) rotate(-0.6deg); }
+  to { transform: translateY(-6px) rotate(0.6deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .movil__marco {
+    animation: none;
+  }
+}
+
 /* En papel solo la tarjeta, en tinta negra y a tamaño real. */
 @page {
   margin: 15mm;

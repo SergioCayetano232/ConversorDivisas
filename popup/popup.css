@@ -20252,6 +20252,31 @@ button.suscripcion__nombre:is(:hover, :focus-visible) {
   transform: translateY(1.2px);
 }
 
+/* El móvil: al pasar por encima las filas suben, como al deslizar la pantalla. */
+.fondo__icono {
+  grid-area: 1 / 1;
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
+.fondo__filas {
+  transition: transform var(--mid) var(--ease-spring);
+}
+
+.chuleta__fondo:hover:not(:disabled) .fondo__filas {
+  transform: translateY(-1px);
+}
+
+/* Solo el icono: con un nombre más, el truco de cabeza se quedaba en "Súma…". */
+.chuleta__compartir.chuleta__fondo {
+  grid-template-columns: 11px;
+  padding: 1px 5px;
+}
+
 /* El bocadillo de compartir de los gastos, con su nombre al lado. */
 .chuleta__compartir {
   grid-template-columns: 11px auto;

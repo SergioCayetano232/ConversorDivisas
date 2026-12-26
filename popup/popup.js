@@ -561,6 +561,7 @@ const el = {
   chuletaTruco: document.getElementById("chuleta-truco"),
   extrasCompartir: document.getElementById("extras-compartir"),
   chuletaImprimir: document.getElementById("chuleta-imprimir"),
+  chuletaFondo: document.getElementById("chuleta-fondo"),
   ojo: document.getElementById("ojo"),
   ojoPregunta: document.getElementById("ojo-pregunta"),
   ojoRacha: document.getElementById("ojo-racha"),
@@ -4745,6 +4746,7 @@ function pintarChuleta() {
   const filas = chuleta(rate, comision);
   el.chuletaCompartir.disabled = filas[0].valor === null;
   el.chuletaImprimir.disabled = filas[0].valor === null;
+  el.chuletaFondo.disabled = filas[0].valor === null;
   // Con la comisión dentro, que si no el truco y la tabla no dirían lo mismo.
   const truco = trucoDeCabeza(conComision(rate, comision));
   el.chuletaTruco.textContent = textoTruco(truco);
@@ -4931,6 +4933,11 @@ function onOjo(event) {
 function onImprimirChuleta() {
   if (rate === null) return;
   chrome.tabs.create({ url: urlImpresion({ from: el.from.value, to: el.to.value, rate, comision, fecha: rateDate }) });
+}
+
+function onFondoChuleta() {
+  if (rate === null) return;
+  chrome.tabs.create({ url: urlImpresion({ from: el.from.value, to: el.to.value, rate, comision, fecha: rateDate, fondo: true }) });
 }
 
 function onElegirChuleta(cantidad) {
@@ -17544,6 +17551,7 @@ function hacerAtajo(accion) {
   else if (accion === "copiarMasCaro") copiarMasCaroDesdeAtajo();
   else if (accion === "chuleta") chuletaDesdeAtajo();
   else if (accion === "imprimirChuleta") onImprimirChuleta();
+  else if (accion === "fondoChuleta") onFondoChuleta();
   else if (accion === "extras") extrasDesdeAtajo();
   else if (accion === "fijar") fijarDice = fijarActual();
   else if (accion === "cantidadUno") cantidadAUno();
@@ -17620,7 +17628,7 @@ function funcionPosible(accion) {
   if (accion === "csvGrafico") return serieAlDia();
   if (accion === "frente") return compararViajes(todosLosViajes(viajes)).filter((f) => (f.peso ?? null) !== null).length > 1;
   if (accion === "cajon") return Boolean(cajonDeDivisas(viajes, null, miDivisa()));
-  if (["copiarTasa", "chuleta", "imprimirChuleta", "copiarSimbolo", "copiar"].includes(accion)) return rate !== null;
+  if (["copiarTasa", "chuleta", "imprimirChuleta", "fondoChuleta", "copiarSimbolo", "copiar"].includes(accion)) return rate !== null;
   if (accion === "copiarLetra") return rate !== null && Boolean(letraAhora());
   return true;
 }
@@ -19665,6 +19673,7 @@ function bindEvents() {
   el.chuletaCompartir.addEventListener("click", onCompartirChuleta);
   el.extrasCompartir.addEventListener("click", onCompartirExtras);
   el.chuletaImprimir.addEventListener("click", onImprimirChuleta);
+  el.chuletaFondo.addEventListener("click", onFondoChuleta);
   el.chuletaTruco.addEventListener("click", () => entrenarOjo(el.ojo.hidden));
   el.ojo.addEventListener("submit", onOjo);
   el.ojoCampo.addEventListener("keydown", (event) => {

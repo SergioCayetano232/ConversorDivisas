@@ -80,6 +80,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   llevas en papel: sale del tamaño de una tarjeta de crédito, por un lado los
   precios de allí y por el otro lo que te dan por lo tuyo, para recortarla,
   doblarla y meterla en la cartera
+- La chuleta como fondo del móvil: con el móvil de al lado de **Imprimir** (o Ctrl+K "fondo") sale en una imagen para la pantalla de bloqueo, con la tabla en grande, el truco de cabeza y lo que te dan por 20, 50 y 100 de los tuyos. Arriba deja sitio para la hora. Se descarga o se copia para mandártela al móvil, y allí se mira sin desbloquear ni tener conexión
 - Lo que sueles pagar allí: debajo de la chuleta, lo que más has comprado en esa divisa en tus viajes, con lo normal que pagaste ("🍽️ Café 480 JPY", al pasar el ratón lo que es en la tuya). Lo que compraste al menos dos veces, sin el hotel. Pulsando uno, lo pone de cantidad
 - La tasa de un día concreto: eliges la fecha (o "hace 1 mes, 6 meses, 1 año")
   y te dice cuánto era tu cantidad entonces y cuánto ha cambiado hasta hoy. Si
