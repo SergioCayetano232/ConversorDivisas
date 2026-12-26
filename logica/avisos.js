@@ -1658,6 +1658,7 @@ const FUNCIONES = [
   { accion: "recibo", claves: "tique ticket recibo hoy dia papel impresora receipt day today paper printer" },
   { accion: "diario", claves: "diario cuaderno recuerdo imprimir pdf notas dias journal diary print notebook" },
   { accion: "anio", claves: "año resumen anual wrapped year annual" },
+  { accion: "saldo", claves: "saldo tarjeta multidivisa revolut wise cargar recargar balance top up card" },
   { accion: "vacaciones", claves: "vacaciones dias libres festivos trabajo holidays days off leave pto" },
   { accion: "calendario", claves: "calendario ics google agenda fechas recordatorio calendar dates reminder" },
   { accion: "compartir", claves: "whatsapp resumen mandar enviar share summary send" },

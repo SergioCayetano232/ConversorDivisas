@@ -172,6 +172,14 @@ const el = {
   tarjetasViajeBarra: document.getElementById("tarjetas-viaje-barra"),
   tarjetasViajeLista: document.getElementById("tarjetas-viaje-lista"),
   tarjetasViajeBarata: document.getElementById("tarjetas-viaje-barata"),
+  saldo: document.getElementById("saldo"),
+  saldoLinea: document.getElementById("saldo-linea"),
+  saldoQuitar: document.getElementById("saldo-quitar"),
+  saldoBarra: document.getElementById("saldo-barra"),
+  saldoForm: document.getElementById("saldo-form"),
+  saldoCantidad: document.getElementById("saldo-cantidad"),
+  saldoDivisa: document.getElementById("saldo-divisa"),
+  saldoCargar: document.getElementById("saldo-cargar"),
   recuerdo: document.getElementById("recuerdo"),
   recuerdoAbrir: document.getElementById("recuerdo-abrir"),
   recuerdoBandera: document.getElementById("recuerdo-bandera"),
@@ -7652,8 +7660,8 @@ function pintarComisiones() {
     : "";
   if (habia && texto && habia !== texto) restartAnimation(el.gastosComisiones, "is-tic");
   el.gastosComisiones.setAttribute("aria-label", `${el.gastosComisiones.title}. ${tr("porTarjeta.abrir")}`);
-  if (!pagadas) cerrarTarjetasViaje();
-  else if (!el.tarjetasViaje.hidden) pintarTarjetasViaje();
+  // Sin comisiones puede quedar el saldo de la multidivisa: se cierra solo si no hay nada.
+  if (!el.tarjetasViaje.hidden) pintarTarjetasViaje();
   pintarAhorro();
   pintarCambioViaje();
 }
@@ -9016,13 +9024,15 @@ function onNombrePersona(i, nombre) {
 
 // Lo de cada tarjeta, debajo de la línea roja: una barra partida con lo que
 // pagaste con cada una y, por fila, lo que se quedó el banco.
+// Sin gastos aún se abre igual si tienes tarjetas: el saldo se carga antes de salir.
 function abrirTarjetasViaje() {
-  if (!deCadaTarjeta(gastos, tarjetas)) return;
+  if (!deCadaTarjeta(gastos, tarjetas) && !tarjetas.length) return;
   cerrarViajes();
   cerrarCajero();
   cerrarGente();
   cerrarCategorias();
-  const arriba = el.gastosComisiones.getBoundingClientRect().bottom - el.gastos.getBoundingClientRect().top;
+  const desde = el.gastosComisiones.offsetParent ? el.gastosComisiones : el.gastosSuma;
+  const arriba = desde.getBoundingClientRect().bottom - el.gastos.getBoundingClientRect().top;
   el.tarjetasViaje.style.setProperty("--cajero-arriba", `${Math.round(arriba) + 4}px`);
   el.tarjetasViajeLista.replaceChildren();
   el.tarjetasViajeBarra.replaceChildren();
@@ -9038,9 +9048,77 @@ function cerrarTarjetasViaje() {
   return true;
 }
 
+// El saldo va con la tarjeta que cargaste; sin él, con la que tienes puesta o
+// la más barata, y en la divisa de arriba, que es la de allí.
+function tarjetaDelSaldo() {
+  const saldo = leerSaldo(viajeActivo(viajes).saldo);
+  const suya = saldo && tarjetas.find((t) => t.nombre === saldo.tarjeta);
+  if (suya) return { tarjeta: suya, divisa: saldo.divisa };
+  const puesta = pagoNuevo === "tarjeta" ? tarjetaActual(tarjetas, comision) : null;
+  const barata = tarjetas.length ? tarjetas.reduce((x, t) => (costeTarjeta(t.comision, t.devuelve) < costeTarjeta(x.comision, x.devuelve) ? t : x)) : null;
+  const tarjeta = puesta ?? barata;
+  return tarjeta ? { tarjeta, divisa: el.from.value } : null;
+}
+
+function pintarSaldo() {
+  const elegida = tarjetaDelSaldo();
+  el.saldo.hidden = !elegida;
+  if (!elegida) return;
+  const { tarjeta, divisa } = elegida;
+  const c = cuentaSaldo(viajeActivo(viajes).saldo, gastos, tarjetas);
+  const dinero = (n) => `${nf.format(n)} ${divisa}`;
+  let texto = tr("saldo.invitar", { divisa });
+  if (c && c.queda < 0) texto = tr("saldo.rojo", { tarjeta: c.tarjeta, falta: dinero(-c.queda) });
+  else if (c) {
+    texto = tr("saldo.linea", { tarjeta: c.tarjeta, queda: dinero(c.queda), cargado: nfEntero.format(c.cargado) });
+    if (c.dias != null) texto += ` · ${c.dias === 0 ? tr("saldo.hoy") : c.dias === 1 ? tr("saldo.diaUno") : tr("saldo.dias", { n: c.dias })}`;
+  }
+  el.saldoLinea.textContent = texto;
+  el.saldoLinea.title = c ? tr("saldo.titulo", { n: c.recargas, tarjeta: c.tarjeta, pct: tr("pct", { n: nfComision.format(tarjeta.comision) }), divisa }) : "";
+  el.saldo.classList.toggle("is-rojo", Boolean(c && c.queda < 0));
+  el.saldo.classList.toggle("is-poco", Boolean(c && c.queda >= 0 && (c.dias ?? Infinity) <= 1));
+  el.saldoQuitar.hidden = !c;
+  el.saldoQuitar.setAttribute("aria-label", tr("saldo.quitar", { tarjeta: tarjeta.nombre }));
+  el.saldoBarra.hidden = !c;
+  if (c) el.saldoBarra.style.setProperty("--lleno", `${Math.max(0, Math.min(1, c.queda / c.cargado)) * 100}%`);
+  el.saldoDivisa.textContent = divisa;
+  el.saldoCantidad.placeholder = tr(c ? "saldo.recargar" : "saldo.cargar", { tarjeta: tarjeta.nombre });
+  el.saldoCantidad.setAttribute("aria-label", tr("saldo.cargarAria", { tarjeta: tarjeta.nombre, divisa }));
+  el.saldoCargar.setAttribute("aria-label", el.saldoCantidad.placeholder);
+}
+
+function onCargarSaldo(event) {
+  event.preventDefault();
+  const elegida = tarjetaDelSaldo();
+  const cantidad = leerImporte(el.saldoCantidad.value);
+  const saldo = elegida && recargarSaldo(viajeActivo(viajes).saldo, { tarjeta: elegida.tarjeta.nombre, divisa: elegida.divisa, cantidad });
+  if (!saldo) {
+    restartAnimation(el.saldoCantidad, "is-mal");
+    el.saldoCantidad.focus();
+    return;
+  }
+  viajes = cambiarViaje(viajes, viajes.activo, { saldo });
+  guardarViajes();
+  el.saldoCantidad.value = "";
+  pintarSaldo();
+  restartAnimation(el.saldo, "is-cargado");
+  mostrarFlash([tr("saldo.cargado", { cantidad: `${nfEntero.format(cantidad)} ${elegida.divisa}`, tarjeta: elegida.tarjeta.nombre })], 2000);
+  el.saldoCantidad.focus();
+}
+
+function onQuitarSaldo() {
+  viajes = cambiarViaje(viajes, viajes.activo, { saldo: undefined });
+  guardarViajes();
+  pintarSaldo();
+  el.saldoCantidad.focus();
+}
+
 function pintarTarjetasViaje() {
+  pintarSaldo();
   const r = deCadaTarjeta(gastos, tarjetas);
-  if (!r) return cerrarTarjetasViaje();
+  for (const n of [el.tarjetasViajeBarra, el.tarjetasViajeLista]) n.hidden = !r;
+  if (!r) el.tarjetasViajeBarata.hidden = true;
+  if (!r) return tarjetas.length ? undefined : cerrarTarjetasViaje();
   const total = r.filas.reduce((suma, f) => suma + Math.max(f.total, 0), 0);
   const nombreDe = (f) => (f.efectivo ? tr("porTarjeta.efectivo")
     : f.nombre ?? tr("porTarjeta.sinNombre", { pct: tr("pct", { n: nfComision.format(f.pct) }) }));
@@ -18758,7 +18836,10 @@ function hacerFuncion(accion, funcion = null) {
   else if (accion === "papelera") enGastos(abrirPapelera);
   else if (accion === "tiques") enGastos(abrirGaleria);
   else if (accion === "diario") abrirPestana(`/paginas/diario.html?viaje=${encodeURIComponent(viajes.activo)}`);
-  else if (accion === "vacaciones") {
+  else if (accion === "saldo") {
+    enGastos(abrirTarjetasViaje);
+    el.saldoCantidad.focus();
+  } else if (accion === "vacaciones") {
     enGastos(abrirViajes);
     editarVacas();
   } else if (accion === "anio") abrirPestana(`/paginas/resumen.html?anio=${aniosConGastos(todosLosViajes(viajes))[0]}`);
@@ -21136,6 +21217,9 @@ function bindEvents() {
   el.cambioDia.addEventListener("animationend", () => el.cambioDia.classList.remove("is-nuevo"));
   el.gastosComisiones.addEventListener("animationend", () => el.gastosComisiones.classList.remove("is-tic"));
   el.gastosComisiones.addEventListener("click", () => (el.tarjetasViaje.hidden ? abrirTarjetasViaje() : cerrarTarjetasViaje()));
+  el.saldoForm.addEventListener("submit", onCargarSaldo);
+  el.saldoQuitar.addEventListener("click", onQuitarSaldo);
+  el.saldoCantidad.addEventListener("animationend", () => el.saldoCantidad.classList.remove("is-mal"));
   // Letra a letra: si cierras el popup sin pulsar Intro, no se pierde.
   el.fechaNota.addEventListener("input", guardarNotaGrafico);
   el.fechaNota.addEventListener("change", () => notasGrafico[fecha] && restartAnimation(el.fechaNota, "is-guardada"));

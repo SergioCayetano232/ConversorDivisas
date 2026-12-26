@@ -10959,6 +10959,102 @@ button.gastos__taxfree.is-nada {
   color: var(--jade);
 }
 
+/* El saldo de la multidivisa: lo que queda en verde, que se vacía según
+   pagas; dorado si no llega a mañana y rojo si ya no llega. */
+.saldo {
+  display: grid;
+  gap: 5px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--hairline);
+  --tono: var(--jade);
+}
+
+.saldo[hidden] {
+  display: none;
+}
+
+.tarjetas-viaje__barra[hidden],
+.tarjetas-viaje__lista[hidden] {
+  display: none;
+}
+
+.saldo.is-poco {
+  --tono: var(--brass);
+}
+
+.saldo.is-rojo {
+  --tono: var(--cinnabar);
+}
+
+.saldo__linea {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  color: var(--mist);
+}
+
+.saldo.is-rojo .saldo__linea {
+  font-weight: 600;
+  color: var(--cinnabar);
+}
+
+.saldo__quitar[hidden] {
+  display: none;
+}
+
+.saldo__barra {
+  height: 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--mist) 8%, transparent);
+  overflow: hidden;
+}
+
+.saldo__barra[hidden] {
+  display: none;
+}
+
+.saldo__lleno {
+  display: block;
+  width: var(--lleno);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--tono);
+  transition: width var(--mid) var(--ease-out);
+}
+
+/* Al recargar, la barra se llena desde donde estaba con un brillo que la recorre. */
+.saldo.is-cargado .saldo__lleno {
+  animation: saldo-carga 700ms var(--ease-out);
+}
+
+@keyframes saldo-carga {
+  from { filter: brightness(1.6); }
+}
+
+.saldo__form .gastos__concepto {
+  flex: 1;
+  min-width: 0;
+}
+
+.saldo__form .gastos__concepto.is-mal {
+  border-color: var(--cinnabar);
+  animation: shake 400ms var(--ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .saldo.is-cargado .saldo__lleno,
+  .saldo__form .gastos__concepto.is-mal {
+    animation: none;
+  }
+}
+
 .tarjetas-viaje__barata {
   display: block;
   width: 100%;

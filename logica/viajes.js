@@ -793,6 +793,7 @@ const leerViaje = (v) => ({
   ...(leerTranquilos(v.tranquilos).length ? { tranquilos: leerTranquilos(v.tranquilos) } : {}),
   ...(leerPlanCambio(v.planCambio) ? { planCambio: leerPlanCambio(v.planCambio) } : {}),
   ...(leerDieta(v.dieta) ? { dieta: leerDieta(v.dieta) } : {}),
+  ...(leerSaldo(v.saldo) ? { saldo: leerSaldo(v.saldo) } : {}),
 });
 
 // Sin archivados no lo guardo: así lo de antes sale igual que siempre.
@@ -3329,6 +3330,46 @@ function estadoReembolso(empresa) {
     pagado: sumarPorDivisa(pagados),
     todo: lista.length > 0 && pagados.length === lista.length,
     cuando: pagados.length ? Math.max(...pagados.map((g) => g.reembolsado)) : null,
+  };
+}
+
+// El saldo de la tarjeta multidivisa: lo que cargaste en la divisa de allí
+// (Revolut, Wise) y lo que te queda. Lo pagado con esa tarjeta en esa divisa
+// lo descuenta; una devolución vuelve al saldo. La tarjeta se reconoce por su
+// comisión, como en "Lo de cada tarjeta": el gasto no guarda el nombre.
+const RECARGAS_MAX = 30;
+
+function leerSaldo(guardado) {
+  if (!guardado || typeof guardado !== "object" || typeof guardado.tarjeta !== "string" || !guardado.tarjeta || !isValidCode(guardado.divisa)) return null;
+  const recargas = (Array.isArray(guardado.recargas) ? guardado.recargas : [])
+    .filter((n) => typeof n === "number" && n > 0 && Number.isFinite(n)).slice(-RECARGAS_MAX);
+  return recargas.length ? { tarjeta: guardado.tarjeta, divisa: guardado.divisa, recargas } : null;
+}
+
+// Otra tarjeta u otra divisa empieza de cero: el saldo es uno por viaje.
+function recargarSaldo(saldo, { tarjeta, divisa, cantidad }) {
+  if (!(cantidad > 0) || !Number.isFinite(cantidad)) return null;
+  const antes = leerSaldo(saldo);
+  const sigue = antes && antes.tarjeta === tarjeta && antes.divisa === divisa;
+  return leerSaldo({ tarjeta, divisa, recargas: [...(sigue ? antes.recargas : []), cantidad] });
+}
+
+function cuentaSaldo(saldo, gastos, tarjetas, hoyIso = hoy()) {
+  const s = leerSaldo(saldo);
+  const tarjeta = s && tarjetas.find((t) => t.nombre === s.tarjeta);
+  if (!tarjeta) return null;
+  const suyos = (gastos ?? []).filter((g) => g.pago !== "efectivo" && g.from === s.divisa && (g.comision ?? 0) === tarjeta.comision);
+  const redondo = (n) => Math.round(n * 100) / 100;
+  const cargado = redondo(s.recargas.reduce((a, n) => a + n, 0));
+  const gastado = redondo(suyos.reduce((a, g) => a + g.cantidad, 0));
+  const queda = redondo(cargado - gastado);
+  // Para cuántos días, al ritmo de los días que la has usado (hoy, si ya, cuenta).
+  const dias = new Set(suyos.filter((g) => g.cantidad > 0).map((g) => isoLocal(new Date(g.cuando))).filter((d) => d <= hoyIso));
+  const alDia = dias.size ? gastado / dias.size : null;
+  return {
+    tarjeta: s.tarjeta, divisa: s.divisa, cargado, gastado, queda,
+    recargas: s.recargas.length,
+    dias: alDia > 0 && queda > 0 ? Math.floor(queda / alDia) : null,
   };
 }
 

@@ -1531,6 +1531,15 @@ Wifi: Sakura_Guest / sakura2026" data-t-placeholder="libreta.pista" aria-label="
         <div class="tarjetas-viaje__barra" id="tarjetas-viaje-barra" aria-hidden="true"></div>
         <ul class="tarjetas-viaje__lista" id="tarjetas-viaje-lista"></ul>
         <button class="tarjetas-viaje__barata" type="button" id="tarjetas-viaje-barata" hidden></button>
+        <div class="saldo" id="saldo" hidden>
+          <p class="saldo__linea"><span id="saldo-linea"></span><button class="gastos__quitar historial__quitar saldo__quitar" type="button" id="saldo-quitar" hidden>✕</button></p>
+          <span class="saldo__barra" id="saldo-barra" aria-hidden="true" hidden><span class="saldo__lleno"></span></span>
+          <form class="cajero__nuevo saldo__form" id="saldo-form" novalidate>
+            <input class="gastos__concepto" type="text" id="saldo-cantidad" inputmode="decimal" autocomplete="off" spellcheck="false">
+            <span class="cajero__divisa" id="saldo-divisa"></span>
+            <button class="gastos__apuntar" type="submit" id="saldo-cargar">+</button>
+          </form>
+        </div>
       </div>
       <div class="cajero gente" id="gente" role="group" aria-labelledby="gente-titulo" hidden>
         <p class="cajero__titulo" id="gente-titulo" data-t="gente.titulo">Quién ha pagado</p>
