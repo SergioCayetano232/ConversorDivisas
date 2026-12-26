@@ -1289,6 +1289,20 @@
         </form>
         <button class="cajero__sugerencia" type="button" id="cajero-sugerencia" hidden></button>
         <button class="cajero__sugerencia cajero__traer" type="button" id="cajero-traer" hidden></button>
+        <div class="cajero__gratis antes" id="cajero-antes" hidden>
+          <button class="cajero__gratis-ver antes__ver" type="button" id="antes-ver"></button>
+          <form class="cajero__gratis-form" id="antes-form" novalidate hidden>
+            <label class="cajero__gratis-nombre" for="antes-campo" data-t="antes.campo">Quiero llevar</label>
+            <input class="gastos__concepto cajero__gratis-campo" type="text" id="antes-campo" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="200.000">
+            <span class="cajero__divisa" id="antes-divisa"></span>
+            <button class="gastos__apuntar" type="submit" data-t="cajero.gratisGuardar">Vale</button>
+          </form>
+          <div class="antes__plan" id="antes-plan" hidden>
+            <span class="antes__barra" aria-hidden="true"><span class="antes__lleno"></span></span>
+            <p class="antes__media" id="antes-media" hidden></p>
+            <button class="cajero__sugerencia antes__proximo" type="button" id="antes-proximo"></button>
+          </div>
+        </div>
         <div class="cajero__gratis" id="cajero-gratis">
           <button class="cajero__gratis-ver" type="button" id="cajero-gratis-ver"></button>
           <form class="cajero__gratis-form" id="cajero-gratis-form" novalidate hidden>

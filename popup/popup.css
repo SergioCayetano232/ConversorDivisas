@@ -11187,6 +11187,92 @@ button.gastos__taxfree.is-nada {
   animation: none;
 }
 
+/* Cambiar en varias veces antes de salir: una hucha que se va llenando, con una
+   raya por semana, y el próximo cambio debajo. */
+.antes__plan {
+  margin-top: 5px;
+}
+
+.antes__plan[hidden] {
+  display: none;
+}
+
+.antes__barra {
+  position: relative;
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--hairline);
+  overflow: hidden;
+}
+
+.antes__lleno {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--brass) 60%, transparent), var(--brass));
+  transform: scaleX(var(--lleno, 0));
+  transform-origin: left;
+  transition: transform var(--slow) var(--ease-spring);
+  animation: antes-llena 900ms var(--ease-out) backwards;
+}
+
+/* Un brillo que cruza lo cambiado, como el de una moneda nueva. */
+.antes__lleno::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+  background-size: 250% 100%;
+  animation: antes-brillo 2.6s var(--ease) 900ms infinite;
+}
+
+.antes__plan.is-completo .antes__lleno {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--jade) 60%, transparent), var(--jade));
+}
+
+.antes__media {
+  margin-top: 4px;
+  font-size: 9.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.antes__media[hidden] {
+  display: none;
+}
+
+.antes__media[data-tono="bien"] {
+  color: var(--jade);
+}
+
+.antes__media[data-tono="mal"] {
+  color: var(--cinnabar);
+}
+
+.cajero__sugerencia.antes__proximo::before {
+  content: "💱";
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.cajero__sugerencia.antes__proximo:hover:not(:disabled)::before {
+  animation: antes-gira 900ms var(--ease-spring) infinite alternate;
+}
+
+@keyframes antes-llena {
+  from { transform: scaleX(0); }
+}
+
+@keyframes antes-brillo {
+  from { background-position: 150% 0; }
+  to { background-position: -100% 0; }
+}
+
+@keyframes antes-gira {
+  to { transform: rotateY(180deg); }
+}
+
 .cajero__sugerencia:disabled {
   --tono: var(--jade);
   border-style: solid;

@@ -219,6 +219,14 @@ const el = {
   cajeroEn: document.getElementById("cajero-en"),
   cajeroDivisa: document.getElementById("cajero-divisa"),
   cajeroSugerencia: document.getElementById("cajero-sugerencia"),
+  cajeroAntes: document.getElementById("cajero-antes"),
+  antesVer: document.getElementById("antes-ver"),
+  antesForm: document.getElementById("antes-form"),
+  antesCampo: document.getElementById("antes-campo"),
+  antesDivisa: document.getElementById("antes-divisa"),
+  antesPlan: document.getElementById("antes-plan"),
+  antesMedia: document.getElementById("antes-media"),
+  antesProximo: document.getElementById("antes-proximo"),
   cajeroTraer: document.getElementById("cajero-traer"),
   cajeroGratisVer: document.getElementById("cajero-gratis-ver"),
   cajeroGratisForm: document.getElementById("cajero-gratis-form"),
@@ -7771,6 +7779,11 @@ function pintarEfectivo() {
     texto = tr("cajero.traes", { importe: cifraEfectivo(traer.queda, traer.divisa), viaje: traer.desde.nombre });
     el.gastosEfectivo.dataset.tono = "bien";
     el.gastosEfectivo.title = tr("cajero.traesTitulo", { viaje: traer.desde.nombre });
+  } else if (!pagado && puedeCambiarAntes()) {
+    // Antes de salir aún no hay efectivo que contar, pero sí que cambiar.
+    texto = tr("antes.boton");
+    delete el.gastosEfectivo.dataset.tono;
+    el.gastosEfectivo.title = tr("antes.ponerTitulo");
   } else {
     texto = pagado ? tr("gastos.efectivo", { importe: nf.format(pagado.total) })
       : pagoNuevo === "efectivo" ? tr("cajero.anadir") : "";
@@ -8067,6 +8080,7 @@ function pintarCajero() {
   }));
   retiradaNueva = null;
   pintarSugerenciaCajero();
+  pintarCambioAntes();
   pintarTraer();
   pintarGratis();
   pintarDiario();
@@ -9010,6 +9024,11 @@ function cerrarGente() {
 // La tasa de arriba solo vale si va a la divisa del presupuesto.
 function pintarSugerenciaCajero() {
   const boton = el.cajeroSugerencia;
+  // Con el plan de cambiar antes de salir, el que manda es ese: dos cifras distintas para lo mismo liaban.
+  if (puedeCambiarAntes() && cambioDeAhora()) {
+    boton.hidden = true;
+    return;
+  }
   const tasa = presupuesto && el.to.value === presupuesto.to ? rate : null;
   const s = presupuesto ? cuantoSacar(presupuesto, gastos, cajero, el.from.value, tasa, hoy(), deEmpresa()) : null;
   const habia = boton.textContent;
@@ -9022,6 +9041,87 @@ function pintarSugerenciaCajero() {
   const pct = numeros({ style: "percent", maximumFractionDigits: 0 }).format(s.parte);
   boton.title = s.sacar === 0 ? "" : s.parte < 1 ? tr("cajero.sacaParte", { pct }) : tr("cajero.sacaTodo");
   if (habia !== boton.textContent) restartAnimation(boton, "is-nueva");
+}
+
+// Cambiar en varias veces antes de salir. Solo antes del viaje y con la divisa
+// de allí arriba: lo cambiado es lo que apuntas aquí, con lo que te costó.
+const cambioDeAhora = () => {
+  const guardado = viajeActivo(viajes).planCambio;
+  return guardado?.divisa === el.from.value ? guardado : null;
+};
+
+const puedeCambiarAntes = () => Boolean(presupuesto?.desde) && hoy() < presupuesto.desde
+  && el.from.value !== el.to.value && el.from.value !== presupuesto.to;
+
+function pintarCambioAntes() {
+  const puede = puedeCambiarAntes();
+  el.cajeroAntes.hidden = !puede;
+  if (!puede) return;
+  const plan = planDeCambio(cambioDeAhora(), cajero, presupuesto, tasaDeHoy(el.from.value, el.to.value), el.to.value);
+  const boton = el.antesVer;
+  boton.classList.toggle("is-vacio", !plan);
+  el.antesPlan.hidden = !plan;
+  if (!plan) {
+    boton.textContent = tr("antes.poner");
+    boton.title = tr("antes.ponerTitulo");
+    return;
+  }
+  const t = textoPlanCambio(plan, el.to.value);
+  boton.textContent = t.linea;
+  boton.title = tr("antes.campo");
+  el.antesPlan.style.setProperty("--lleno", plan.fraccion.toFixed(3));
+  el.antesPlan.classList.toggle("is-completo", plan.falta === 0);
+  el.antesMedia.hidden = !t.media;
+  el.antesMedia.textContent = t.media;
+  el.antesMedia.title = tr("antes.mejorTitulo");
+  el.antesMedia.dataset.tono = plan.mejor === null ? "" : plan.mejor >= 0 ? "bien" : "mal";
+  const habia = el.antesProximo.textContent;
+  el.antesProximo.textContent = t.proximo;
+  el.antesProximo.disabled = plan.falta === 0;
+  el.antesProximo.dataset.cantidad = plan.proximo;
+  el.antesProximo.title = plan.falta === 0 ? "" : tr("antes.proximoTitulo");
+  if (habia && habia !== t.proximo) restartAnimation(el.antesProximo, "is-nueva");
+}
+
+function abrirCambioAntes() {
+  const guardado = cambioDeAhora();
+  el.antesDivisa.textContent = el.from.value;
+  el.antesCampo.value = guardado ? nfEntero.format(guardado.objetivo) : "";
+  el.antesVer.hidden = true;
+  el.antesForm.hidden = false;
+  el.antesCampo.focus();
+  el.antesCampo.select();
+}
+
+function cerrarCambioAntes() {
+  if (el.antesForm.hidden) return false;
+  el.antesForm.hidden = true;
+  el.antesVer.hidden = false;
+  el.antesVer.focus();
+  return true;
+}
+
+// Vacío lo quita, como los límites del cajero.
+function onGuardarCambioAntes(event) {
+  event.preventDefault();
+  const texto = el.antesCampo.value.trim();
+  const objetivo = texto === "" ? 0 : leerImporte(texto);
+  if (texto !== "" && !(objetivo > 0)) {
+    restartAnimation(el.antesCampo, "is-mal");
+    return;
+  }
+  viajes = cambiarViaje(viajes, viajes.activo, { planCambio: objetivo > 0 ? { objetivo, divisa: el.from.value } : undefined });
+  guardarViajes();
+  cerrarCambioAntes();
+  pintarCambioAntes();
+  restartAnimation(el.antesVer, "is-tic");
+}
+
+// Lo pone en lo que sacas y te deja en "Te costó", que es lo que da la media.
+function onProximoCambio() {
+  el.cajeroCantidad.value = nfEntero.format(Number(el.antesProximo.dataset.cantidad));
+  restartAnimation(el.cajeroCantidad, "is-cambiado");
+  el.cajeroCoste.focus();
 }
 
 function onSugerencia() {
@@ -10982,6 +11082,8 @@ function abrirCajero() {
   // Si lo cerraste a medio poner el límite, se abre como estaba antes.
   el.cajeroGratisForm.hidden = true;
   el.cajeroGratisVer.hidden = false;
+  el.antesForm.hidden = true;
+  el.antesVer.hidden = false;
   el.cajeroDiarioForm.hidden = true;
   el.cajeroDiarioVer.hidden = false;
   cerrarViajes();
@@ -20107,6 +20209,16 @@ function bindEvents() {
   // Sin robar el foco: al salir del campo se pliegan los frecuentes de arriba,
   // el botón sube y el clic caía en otro sitio.
   el.gemelos.addEventListener("mousedown", (event) => event.target.closest("button") && event.preventDefault());
+  el.antesVer.addEventListener("click", abrirCambioAntes);
+  el.antesForm.addEventListener("submit", onGuardarCambioAntes);
+  el.antesProximo.addEventListener("click", onProximoCambio);
+  el.antesCampo.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    cerrarCambioAntes();
+  });
+  el.antesCampo.addEventListener("animationend", () => el.antesCampo.classList.remove("is-mal"));
   el.cajeroDiarioVer.addEventListener("click", abrirDiario);
   el.cajeroDiarioForm.addEventListener("submit", onGuardarDiario);
   el.cajeroDiarioCampo.addEventListener("keydown", (event) => {

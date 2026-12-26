@@ -789,6 +789,7 @@ const leerViaje = (v) => ({
   ...(Object.keys(leerNotasDia(v.notasDia)).length ? { notasDia: leerNotasDia(v.notasDia) } : {}),
   ...(Object.keys(leerAnimosDia(v.animosDia)).length ? { animosDia: leerAnimosDia(v.animosDia) } : {}),
   ...(leerTranquilos(v.tranquilos).length ? { tranquilos: leerTranquilos(v.tranquilos) } : {}),
+  ...(leerPlanCambio(v.planCambio) ? { planCambio: leerPlanCambio(v.planCambio) } : {}),
 });
 
 // Sin archivados no lo guardo: así lo de antes sale igual que siempre.
@@ -2616,6 +2617,83 @@ function cuantoSacar(presupuesto, gastos, retiradas, divisa, tasa, hoyIso = hoy(
   const tienes = Math.max(cuenta?.queda ?? 0, 0);
   const falta = hace - tienes;
   return { sacar: falta > 0 ? redondoDeCajero(falta) : 0, divisa, dias: estado.dias, parte, tienes };
+}
+
+// Cambiar en varias veces antes de salir: lo que quieres llevar, en la divisa
+// de allí. Así no te lo juegas todo a la tasa de un solo día.
+function leerPlanCambio(guardado) {
+  if (!guardado || !(Number.isFinite(guardado.objetivo) && guardado.objetivo > 0) || !isValidCode(guardado.divisa)) return null;
+  return { objetivo: Math.round(guardado.objetivo * 100) / 100, divisa: guardado.divisa };
+}
+
+// Una vez a la semana, y como mucho cuatro: más veces ya no reparte mejor, solo
+// te hace ir más a la casa de cambio.
+const CAMBIO_TANDAS_MAX = 4;
+const CAMBIO_CADA = 7;
+
+// Lo que llevas cambiado sale del efectivo, que es donde lo apuntas: lo que
+// sacas antes de salir. La tasa es de la divisa de allí a la tuya (en).
+function planDeCambio(guardado, retiradas, presupuesto, tasa, en, hoyIso = hoy()) {
+  const c = leerPlanCambio(guardado);
+  if (!c || !presupuesto?.desde || hoyIso >= presupuesto.desde || c.divisa === en) return null;
+  const tuyas = leerRetiradas(retiradas).filter((r) => r.divisa === c.divisa && !r.a);
+  const cambiado = Math.round(tuyas.reduce((suma, r) => suma + r.cantidad, 0) * 100) / 100;
+  const conCoste = tuyas.filter((r) => r.en === en && r.coste > 0);
+  const pagado = conCoste.reduce((suma, r) => suma + r.coste, 0);
+  // Las dos como "1 EUR = 161,3 JPY", que es como lo pone la casa de cambio.
+  const media = pagado > 0 ? conCoste.reduce((suma, r) => suma + r.cantidad, 0) / pagado : null;
+  const deHoy = tasa > 0 ? 1 / tasa : null;
+  const falta = Math.max(Math.round((c.objetivo - cambiado) * 100) / 100, 0);
+  // Si ya cambiaste esta semana, la siguiente toca a los siete días de esa; si
+  // eso cae ya en el viaje, hoy.
+  const ultima = tuyas.length ? Math.max(...tuyas.map((r) => r.cuando)) : null;
+  let cuando = hoyIso;
+  if (ultima !== null) {
+    const u = new Date(ultima);
+    const siguiente = isoLocal(new Date(u.getFullYear(), u.getMonth(), u.getDate() + CAMBIO_CADA));
+    if (siguiente > hoyIso && siguiente < presupuesto.desde) cuando = siguiente;
+  }
+  const quedan = diasHasta(presupuesto.desde, cuando) - 1;
+  const tandas = Math.min(Math.max(Math.ceil(quedan / CAMBIO_CADA), 1), CAMBIO_TANDAS_MAX);
+  const proximo = falta > 0 ? Math.min(redondoDeCajero(falta / tandas), redondoDeCajero(falta)) : 0;
+  return {
+    ...c,
+    cambiado,
+    falta,
+    fraccion: Math.min(cambiado / c.objetivo, 1),
+    media,
+    deHoy,
+    // En positivo, te dieron más por cada uno de los tuyos que hoy.
+    mejor: media && deHoy ? media / deHoy - 1 : null,
+    proximo,
+    cuando,
+    esHoy: cuando === hoyIso,
+    tandas,
+    faltaEn: tasa > 0 ? Math.round(falta * tasa * 100) / 100 : null,
+  };
+}
+
+function textoPlanCambio(plan, en) {
+  const cifra = (n) => numeros({ maximumFractionDigits: n >= 100 ? 0 : 2 }).format(n);
+  const tasaTexto = (n) => numeros({ maximumFractionDigits: n >= 100 ? 1 : 4 }).format(n);
+  const linea = tr("antes.linea", { cambiado: cifra(plan.cambiado), objetivo: cifra(plan.objetivo), divisa: plan.divisa });
+  let media = "";
+  if (plan.media) {
+    media = tr("antes.media", { en, media: tasaTexto(plan.media), divisa: plan.divisa });
+    if (plan.deHoy) {
+      const pct = tr("pct", { n: numeros({ maximumFractionDigits: 1, signDisplay: "exceptZero" }).format(plan.mejor * 100) });
+      media += ` · ${tr("antes.hoy", { hoy: tasaTexto(plan.deHoy), pct })}`;
+    }
+  }
+  let proximo;
+  if (plan.falta === 0) proximo = tr("antes.todo");
+  else {
+    const datos = { importe: `${cifra(plan.proximo)} ${plan.divisa}`, fecha: fechaCorta(plan.cuando), n: plan.tandas };
+    const vale = plan.faltaEn !== null && plan.falta > 0 ? ` (≈ ${cifra(plan.proximo * (plan.faltaEn / plan.falta))} ${en})` : "";
+    proximo = `${tr(plan.esHoy ? "antes.hoyToca" : "antes.proximo", datos)}${vale}`;
+    if (plan.tandas > 1) proximo += ` · ${tr("antes.tandas", datos)}`;
+  }
+  return { linea, media, proximo };
 }
 
 // El último día y a la vuelta, lo que queda en la cartera ya no es para el

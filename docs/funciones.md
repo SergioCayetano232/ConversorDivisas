@@ -694,6 +694,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   dice "Tienes 3.000 JPY de 🇯🇵 Japón", y con **🧳 Ponerme los 3.000 JPY**
   pasan a este, con lo que te costaron, y en el otro dejan de contar. Si los
   quitas de cualquiera de los dos, vuelven a donde estaban
+- Cambiar en varias veces antes de salir: antes del viaje, en el efectivo (o en **💱 Cambiar antes de salir**, debajo del total) dices cuánto quieres llevar ("200k") y te lo reparte en una vez por semana hasta que sales, como mucho cuatro ("Cambia hoy 50.000 JPY (≈ 289 EUR) · quedan 4 veces"). Lo que cambias lo apuntas como siempre, con lo que te costó, y te dice tu media contra la de hoy ("Tu media: 1 EUR = 166,7 JPY · hoy 173,2 (−3,8 %)") y cuándo toca el siguiente. Pulsando el próximo se pone en lo que sacas. Así no te lo juegas todo a la tasa de un día
 - Contar la cartera: en el efectivo, con **🧮 Contar**, pulsas cada billete que llevas (con el − o el botón derecho lo quitas) y pones lo suelto en monedas. Te dice si cuadra con lo apuntado, si faltan ("Faltan 1.000 JPY: algo pagaste sin apuntarlo", y con **+ Apuntarlo** va como gasto en efectivo) o si sobran
 - Lo que puedes sacar gratis este mes: en el mismo panel del efectivo le dices
   cuánto deja sacar sin comisión la tarjeta que tienes elegida (Revolut, 200
