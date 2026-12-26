@@ -1488,6 +1488,14 @@ Wifi: Sakura_Guest / sakura2026" data-t-placeholder="libreta.pista" aria-label="
           <span class="cajero__divisa" id="planeadas-divisa"></span>
           <button class="gastos__apuntar" type="submit" aria-label="Apuntarlo en la lista" data-t-aria-label="planeadas.anadir">+</button>
         </form>
+        <div class="peso" id="peso">
+          <button class="peso__linea" type="button" id="peso-linea" aria-controls="peso-form"></button>
+          <span class="peso__barra" id="peso-barra" aria-hidden="true" hidden><span class="peso__ida"></span><span class="peso__compras"></span></span>
+          <form class="cajero__nuevo peso__form" id="peso-form" novalidate hidden>
+            <input class="gastos__concepto" type="text" id="peso-campo" maxlength="30" autocomplete="off" spellcheck="false" placeholder="Ryanair 14" aria-label="Aerolínea de vuelta y kilos de tu maleta al salir" data-t-aria-label="peso.campoAria">
+            <button class="gastos__apuntar" type="submit" aria-label="Guardar" data-t-aria-label="peso.guardar">✓</button>
+          </form>
+        </div>
         <div class="regalos" id="regalos" role="group" aria-labelledby="regalos-titulo">
           <p class="regalos__titulo"><span id="regalos-titulo" data-t="regalos.titulo">🎁 Regalos</span><span class="regalos__resumen" id="regalos-resumen" aria-live="polite"></span></p>
           <ul class="pendientes__lista regalos__lista" id="regalos-lista"></ul>

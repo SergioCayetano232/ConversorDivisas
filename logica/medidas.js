@@ -1611,6 +1611,64 @@ function textoFacturada(leido) {
   return `🧳 ${CABINAS[leido.aerolinea][0]} · ${partes.join(" · ")}`;
 }
 
+// Lo que pesa lo que compras, a ojo, para ver si vuelve en la maleta facturada.
+// Por la palabra del concepto; lo que no conozco cuenta medio kilo. Es una
+// cuenta para no llevarte el susto en el mostrador, no una báscula.
+const PESO_SIN_SABER = 0.5;
+const PESOS_COMPRA = [
+  [/\b(vino|wine|sake|whisky|ron|rum|ginebra|gin|licor|liquor|aceite|olive oil|botella|bottle)/, 1.3],
+  [/\b(zapat|zapatillas|botas|boots|shoes|sneakers|sandalias|sandals)/, 1],
+  [/\b(abrigo|coat|chaqueta|jacket|plumas|kimono|manta|blanket)/, 1],
+  [/\b(ceramica|ceramic|plato|plate|taza|mug|cuenco|bowl|jarron|vase|tetera|teapot|cuchillo|knife)/, 0.6],
+  [/\b(libro|book|manga|comic)/, 0.4],
+  [/\b(perfume|colonia|cologne|crema|cream|cosmetic|maquillaje|makeup)/, 0.3],
+  [/\b(jamon|ham|queso|cheese|embutido|sausage)/, 1],
+  [/\b(camiseta|t-?shirt|camisa|shirt|pantalon|trousers|jeans|vaquero|falda|skirt|vestido|dress|jersey|sweater|ropa|clothes)/, 0.4],
+  [/\b(te|tea|cafe|coffee|chocolate|dulces|sweets|galletas|biscuits|cookies|caramelos|candy)/, 0.3],
+  [/\b(gafas|glasses|reloj|watch|joya|jewel|pendientes|earrings|collar|necklace|pulsera|bracelet|anillo|ring|iman|magnet|postal|postcard|llavero|keyring)/, 0.1],
+];
+
+function pesoDeCompra(concepto) {
+  const texto = normalizar(concepto ?? "");
+  const fila = PESOS_COMPRA.find(([patron]) => patron.test(texto));
+  return fila ? { kg: fila[1], sabido: true } : { kg: PESO_SIN_SABER, sabido: false };
+}
+
+// La de este viaje: con qué aerolínea vuelves y lo que pesaba la maleta al salir.
+function leerEquipaje(guardado) {
+  if (!guardado || typeof guardado !== "object" || !FACTURADAS[guardado.aerolinea]) return null;
+  const kg = Number(guardado.kg);
+  return { aerolinea: guardado.aerolinea, ...(kg > 0 && kg <= FACTURADA_TOPE ? { kg: Math.round(kg * 10) / 10 } : {}) };
+}
+
+// "ryanair 14" o "vueling 15,5 kg": lo de escribirlo en el campo.
+function leerEquipajeEscrito(texto) {
+  const m = String(texto ?? "").trim().match(/^([a-z][a-z\s.-]*?)(?:\s+(\d+(?:[.,]\d+)?)\s*(?:kg|kgs|kilos?)?)?$/i);
+  if (!m) return null;
+  const nombre = m[1].toLowerCase().replace(/[\s.-]/g, "");
+  const clave = FACTURADAS[nombre] ? nombre : ALIAS_CABINA[nombre];
+  if (!FACTURADAS[clave]) return null;
+  return leerEquipaje({ aerolinea: clave, kg: m[2] ? Number(m[2].replace(",", ".")) : null });
+}
+
+// Las compras del viaje (las devoluciones no, que eso ya no lo traes).
+function pesoMaleta(equipaje, gastos) {
+  const e = leerEquipaje(equipaje);
+  const compras = (gastos ?? []).filter((g) => g.categoria === "compras" && g.cantidad > 0);
+  const pesos = compras.map((g) => pesoDeCompra(g.concepto));
+  const redondo = (n) => Math.round(n * 10) / 10;
+  const enCompras = redondo(pesos.reduce((suma, p) => suma + p.kg, 0));
+  const sinSaber = pesos.filter((p) => !p.sabido).length;
+  if (!e) return compras.length ? { compras: enCompras, n: compras.length, sinSaber, limite: null } : null;
+  const limite = FACTURADAS[e.aerolinea][0];
+  const total = e.kg != null ? redondo(e.kg + enCompras) : null;
+  return {
+    aerolinea: e.aerolinea, nombre: CABINAS[e.aerolinea][0], limite, ida: e.kg ?? null,
+    compras: enCompras, n: compras.length, sinSaber, total,
+    queda: total != null ? redondo(limite - total) : null,
+  };
+}
+
 const HAY_CAMA = /^\s*(?:camas?|colch[oó]n(?:es)?|beds?|mattress(?:es)?)\s+(?:(us|uk|eu)\s+)?(super\s*king|california\s+king|cal\s+king|small\s+double|twin\s*xl|twin|full|queen|king|double|single|\d{2,3})(?:\s+(us|uk|eu))?\s*$/i;
 
 function leerCama(texto) {

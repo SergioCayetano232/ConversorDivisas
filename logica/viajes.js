@@ -783,6 +783,7 @@ const leerViaje = (v) => ({
   ...(leerPorCobrar(v.porCobrar).length ? { porCobrar: leerPorCobrar(v.porCobrar) } : {}),
   ...(leerPlaneadas(v.planeadas).length ? { planeadas: leerPlaneadas(v.planeadas) } : {}),
   ...(leerRegalos(v.regalos).length ? { regalos: leerRegalos(v.regalos) } : {}),
+  ...(leerEquipaje(v.equipaje) ? { equipaje: leerEquipaje(v.equipaje) } : {}),
   ...(leerGastos(v.empresa).length ? { empresa: leerGastos(v.empresa) } : {}),
   ...(leerPapelera(v.papelera).length ? { papelera: leerPapelera(v.papelera) } : {}),
   ...(leerListo(v.listo).length ? { listo: leerListo(v.listo) } : {}),

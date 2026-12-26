@@ -13785,6 +13785,111 @@ button.gastos__taxfree.is-nada {
   }
 }
 
+/* El peso: la maleta de ida en gris, las compras encima en latón y una raya
+   donde está el límite. Si te pasas, lo de más asoma en rojo al otro lado. */
+.peso {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--hairline);
+}
+
+.peso__linea {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  color: var(--muted);
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--fast) var(--ease);
+}
+
+.peso__linea:hover,
+.peso__linea[aria-expanded="true"] {
+  color: var(--mist);
+}
+
+.peso__linea.is-justo {
+  color: var(--brass);
+}
+
+.peso__linea.is-pasa {
+  font-weight: 600;
+  color: var(--cinnabar);
+}
+
+.peso__linea.is-tic {
+  animation: pop var(--mid) var(--ease-spring);
+}
+
+.peso__barra {
+  position: relative;
+  display: flex;
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--mist) 8%, transparent);
+  overflow: hidden;
+}
+
+.peso__barra[hidden] {
+  display: none;
+}
+
+.peso__ida {
+  width: var(--ida);
+  background: color-mix(in srgb, var(--muted) 55%, transparent);
+  transition: width var(--mid) var(--ease-out);
+}
+
+.peso__compras {
+  width: var(--compras);
+  background: var(--brass);
+  transition: width var(--mid) var(--ease-out);
+}
+
+/* La raya del límite, por encima de lo que pese. */
+.peso__barra::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--limite);
+  width: 2px;
+  background: var(--mist);
+}
+
+.peso__barra.is-pasa .peso__compras {
+  background: linear-gradient(90deg, var(--brass) 0 var(--hasta-limite), var(--cinnabar) 0);
+}
+
+.peso__form[hidden] {
+  display: none;
+}
+
+.peso__form .gastos__concepto {
+  flex: 1;
+  min-width: 0;
+}
+
+.peso__form .gastos__concepto.is-mal {
+  border-color: var(--cinnabar);
+  animation: shake 400ms var(--ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .peso__linea.is-tic,
+  .peso__form .gastos__concepto.is-mal {
+    animation: none;
+  }
+}
+
 /* Los regalos, debajo de las compras, con su lazo: a quién, hasta cuánto y,
    hasta que lo compras, un hueco para lo que costó. */
 .regalos {

@@ -268,6 +268,10 @@ const el = {
   libretaNota: document.getElementById("libreta-nota"),
   planeadas: document.getElementById("planeadas"),
   planeadasLista: document.getElementById("planeadas-lista"),
+  pesoLinea: document.getElementById("peso-linea"),
+  pesoBarra: document.getElementById("peso-barra"),
+  pesoForm: document.getElementById("peso-form"),
+  pesoCampo: document.getElementById("peso-campo"),
   regalosResumen: document.getElementById("regalos-resumen"),
   regalosLista: document.getElementById("regalos-lista"),
   regalosForm: document.getElementById("regalos-form"),
@@ -10471,7 +10475,66 @@ function onQuitarRegalo(id) {
   (el.regalosLista.querySelector(".regalos__precio") ?? el.regalosPara).focus();
 }
 
+// Lo que pesan las compras contra la maleta facturada de vuelta.
+const nfKg = formatoNumero({ maximumFractionDigits: 1 });
+
+function pintarPeso() {
+  const equipaje = viajeActivo(viajes).equipaje;
+  const p = pesoMaleta(equipaje, gastos);
+  const kg = (n) => nfKg.format(n);
+  let texto = tr("peso.invitar");
+  if (p && !p.limite) texto = tr("peso.solo", { compras: kg(p.compras) });
+  else if (p && p.total == null) texto = tr("peso.sinIda", { nombre: p.nombre, limite: p.limite, compras: kg(p.compras) });
+  else if (p) texto = `${tr("peso.linea", { nombre: p.nombre, limite: p.limite, ida: kg(p.ida), compras: kg(p.compras), total: kg(p.total) })} · ${tr(p.queda < 0 ? "peso.pasa" : "peso.queda", { kg: kg(Math.abs(p.queda)) })}`;
+  el.pesoLinea.textContent = texto;
+  el.pesoLinea.title = p?.n ? tr("peso.titulo", { n: p.n, sinSaber: p.sinSaber }) : tr("peso.tituloSin");
+  el.pesoLinea.classList.toggle("is-pasa", p?.queda < 0);
+  el.pesoLinea.classList.toggle("is-justo", p?.queda >= 0 && p.queda < 1);
+  el.pesoLinea.setAttribute("aria-expanded", String(!el.pesoForm.hidden));
+  el.pesoBarra.hidden = p?.total == null;
+  if (p?.total != null) {
+    // La escala llega al tope de lo que se factura, que es donde dejan de dejarte.
+    const fondo = Math.max(p.limite, p.total) * 1.1;
+    el.pesoBarra.style.setProperty("--ida", `${(p.ida / fondo) * 100}%`);
+    el.pesoBarra.style.setProperty("--compras", `${(p.compras / fondo) * 100}%`);
+    el.pesoBarra.style.setProperty("--limite", `${(p.limite / fondo) * 100}%`);
+    // Lo de las compras que ya no cabe, en rojo: dónde empieza, sobre su propio ancho.
+    el.pesoBarra.style.setProperty("--hasta-limite", `${p.compras ? (Math.max(0, p.limite - p.ida) / p.compras) * 100 : 0}%`);
+    el.pesoBarra.classList.toggle("is-pasa", p.queda < 0);
+  }
+}
+
+function onEditarPeso() {
+  const abrir = el.pesoForm.hidden;
+  el.pesoForm.hidden = !abrir;
+  if (abrir) {
+    const e = leerEquipaje(viajeActivo(viajes).equipaje);
+    el.pesoCampo.value = e ? `${CABINAS[e.aerolinea][0]}${e.kg != null ? ` ${nfKg.format(e.kg)}` : ""}` : "";
+    el.pesoCampo.focus();
+  }
+  pintarPeso();
+}
+
+function onGuardarPeso(event) {
+  event.preventDefault();
+  const texto = el.pesoCampo.value.trim();
+  const equipaje = texto ? leerEquipajeEscrito(texto) : null;
+  if (texto && !equipaje) {
+    restartAnimation(el.pesoCampo, "is-mal");
+    mostrarFlash([tr("peso.noSe", { lista: Object.keys(FACTURADAS).map((c) => CABINAS[c][0]).join(", ") })], 3200);
+    el.pesoCampo.focus();
+    return;
+  }
+  viajes = cambiarViaje(viajes, viajes.activo, { equipaje: equipaje ?? undefined });
+  guardarViajes();
+  el.pesoForm.hidden = true;
+  pintarPeso();
+  restartAnimation(el.pesoLinea, "is-tic");
+  el.pesoLinea.focus();
+}
+
 function pintarPlaneadas() {
+  pintarPeso();
   pintarRegalos();
   const lista = leerPlaneadas(viajeActivo(viajes).planeadas);
   el.planeadasDivisa.textContent = el.from.value;
@@ -20757,6 +20820,9 @@ function bindEvents() {
   });
   el.planeadasForm.addEventListener("submit", onApuntarPlaneada);
   el.regalosForm.addEventListener("submit", onApuntarRegalo);
+  el.pesoLinea.addEventListener("click", onEditarPeso);
+  el.pesoForm.addEventListener("submit", onGuardarPeso);
+  el.pesoCampo.addEventListener("animationend", () => el.pesoCampo.classList.remove("is-mal"));
   for (const campo of [el.regalosPara, el.regalosTope]) campo.addEventListener("animationend", () => campo.classList.remove("is-mal"));
   el.decir.addEventListener("click", onDecir);
   el.ensenarAbrir.addEventListener("click", abrirEnsenar);
