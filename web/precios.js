@@ -34,7 +34,7 @@
       box-shadow: inset 0 1px 0 var(--sheen), 0 2px 8px rgba(0, 0, 0, 0.18);
       cursor: help;
       animation: entrar 420ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
-      animation-delay: calc(var(--i, 0) * 14ms);
+      animation-delay: calc(var(--i, 0) * 45ms);
       transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
       perspective: 240px;
     }
@@ -49,7 +49,7 @@
       gap: 0.3em;
       backface-visibility: hidden;
       animation: 480ms cubic-bezier(0.34, 1.3, 0.64, 1) forwards;
-      animation-delay: calc(320ms + var(--i, 0) * 14ms);
+      animation-delay: calc(320ms + var(--i, 0) * 45ms);
     }
 
     .cara {
@@ -141,6 +141,10 @@
     @keyframes globo-entra {
       from { opacity: 0; transform: translateY(4px) scale(0.9); filter: blur(3px); }
     }
+
+    .pastilla.is-esperando,
+    .is-esperando .cara,
+    .is-esperando .cruz { animation-play-state: paused; }
 
     .pastilla.is-saliendo { animation: salir 200ms ease-in forwards; }
 
@@ -363,6 +367,9 @@
   let observador = null;
   let porMirar = [];
   let esperaId = null;
+  // Cada pastilla espera quieta, sin verse, a que llegues a ella: las de abajo
+  // salen al bajar, una detrás de otra, y no mientras estaban fuera de la vista.
+  let asomando = null;
 
   // Lo que no se ve no lo convierto. Amazon, por ejemplo, repite cada precio en
   // un span de 1x1 px para los lectores de pantalla.
@@ -420,9 +427,12 @@
     hallados = [];
     hechos = new WeakSet();
     totalPrecios = 0;
+    asomando?.disconnect();
+    asomando = null;
     for (const host of fuera) {
       const pastilla = host.shadowRoot.querySelector(".pastilla");
-      if (sinMovimiento.matches || !host.isConnected) host.remove();
+      // La que aún no habías visto no tiene nada que despedir.
+      if (sinMovimiento.matches || !host.isConnected || pastilla.classList.contains("is-esperando")) host.remove();
       else {
         pastilla.classList.add("is-saliendo");
         pastilla.addEventListener("animationend", () => host.remove(), { once: true });
@@ -490,12 +500,37 @@
     globo.style.top = `${abajo ? r.bottom + 8 : r.top - height - 8}px`;
   }
 
+  // Las que asoman a la vez, de arriba abajo y de izquierda a derecha.
+  function soltarPastillas(vistas) {
+    vistas.sort((a, b) => a.rect.top - b.rect.top || a.rect.left - b.rect.left).forEach(({ host }, n) => {
+      const pastilla = host.shadowRoot?.querySelector(".pastilla");
+      pastilla?.style.setProperty("--i", Math.min(n, 12));
+      pastilla?.classList.remove("is-esperando");
+    });
+  }
+
+  // Las que ya están a la vista salen ya, con una sola lectura de posiciones:
+  // esperar al primer aviso del observador las retrasaba. Las demás, al llegar.
+  function asomar(hosts) {
+    asomando ??= new IntersectionObserver((entradas) => {
+      const vistas = entradas.filter((e) => e.isIntersecting);
+      for (const e of vistas) asomando.unobserve(e.target);
+      soltarPastillas(vistas.map((e) => ({ host: e.target, rect: e.boundingClientRect })));
+    }, { rootMargin: "0px 0px -6% 0px" });
+    const alto = innerHeight * 0.94;
+    const conSitio = hosts.map((host) => ({ host, rect: host.getBoundingClientRect() }));
+    const ya = conSitio.filter(({ rect }) => rect.bottom > 0 && rect.top < alto && rect.right > 0 && rect.left < innerWidth && rect.width > 0);
+    soltarPastillas(ya);
+    const vistas = new Set(ya.map((v) => v.host));
+    for (const { host } of conSitio) if (!vistas.has(host)) asomando.observe(host);
+  }
+
   function ponerPastillas(lista, { tasas, locale }) {
     // Siempre con los miles: en español Intl deja "1467,61" sin punto.
     const formato = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" });
     const formatoTasa = new Intl.NumberFormat(locale, { minimumFractionDigits: 4, maximumFractionDigits: 4 });
     const destinos = new Set();
-    let i = 0;
+    const nuevas = [];
     let total = 0;
 
     for (const { despues, precios } of lista) {
@@ -509,8 +544,7 @@
       host.style.cssText = "all: initial; display: inline-block; font-size: 0.78em; margin: 0 0.35em; vertical-align: 0.1em; line-height: 1;";
       const raiz = host.attachShadow({ mode: "open" });
       const pastilla = document.createElement("span");
-      pastilla.className = "pastilla";
-      pastilla.style.setProperty("--i", Math.min(i, 40));
+      pastilla.className = "pastilla is-esperando";
       const cara = document.createElement("span");
       cara.className = "cara";
       cara.setAttribute("aria-hidden", "true");
@@ -535,12 +569,13 @@
       estilo.textContent = CSS_PASTILLA;
       raiz.append(estilo, pastilla, globo);
       despues.after(host);
+      nuevas.push(host);
       pastillas.push(host);
       hechos.add(despues);
       for (const p of convertidos) destinos.add(p.to);
       total += convertidos.length;
-      i++;
     }
+    if (nuevas.length) asomar(nuevas);
     return { total, destinos };
   }
 

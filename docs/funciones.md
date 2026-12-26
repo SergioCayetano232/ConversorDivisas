@@ -280,7 +280,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   **Quitar**, la página se queda como estaba. Lo que la web va cargando
   después (el scroll infinito de las tiendas, el "ver más") también sale
   convertido, mientras las tengas puestas. Los precios con los céntimos en
-  pequeño (`$49⁹⁹`) se los salta, que los leería mal
+  pequeño (`$49⁹⁹`) se los salta, que los leería mal. Las que ves salen ya, una detrás de otra; las de más abajo esperan a que bajes y van saliendo según llegas a ellas
 
 ## Desde la barra de direcciones
 
