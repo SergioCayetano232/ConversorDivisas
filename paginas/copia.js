@@ -258,6 +258,16 @@ function claveMal(campo, texto) {
   campo.focus();
 }
 
+// La caja fuerte de arriba: al bajar la copia se abre y sale el fajo; al
+// restaurar, entra y se cierra con los pestillos.
+const caja = document.getElementById("caja");
+
+function moverCaja(clase) {
+  caja.classList.remove("is-saca", "is-guarda");
+  void caja.offsetWidth;
+  caja.classList.add(clase);
+}
+
 async function onDescargar(event) {
   event.preventDefault();
   if (el.descargar.disabled) return;
@@ -285,6 +295,7 @@ async function onDescargar(event) {
 
   el.descargarTexto.textContent = tr("copia.descargada");
   reiniciar(el.descargar, "is-hecho");
+  moverCaja("is-saca");
   clearTimeout(el.descargar.vuelta);
   el.descargar.vuelta = setTimeout(() => {
     el.descargar.classList.remove("is-hecho");
@@ -408,6 +419,7 @@ async function onRestaurar() {
   el.previa.hidden = true;
   el.hecho.hidden = false;
   reiniciar(el.hecho, "is-nueva");
+  moverCaja("is-guarda");
   await ponerIdiomaGuardado();
   await pintarAhora();
 }

@@ -20,7 +20,18 @@
     <p class="intro" data-t="copia.intro">La extensión está cargada a mano: si borras la carpeta o cambias de ordenador, se pierde lo que has apuntado. Con una copia lo recuperas.</p>
 
     <section class="tarjeta" aria-labelledby="ahora-titulo">
-      <h2 class="tarjeta__titulo" id="ahora-titulo" data-t="copia.ahora">Lo que tienes ahora</h2>
+      <div class="ahora__cabeza">
+        <h2 class="tarjeta__titulo" id="ahora-titulo" data-t="copia.ahora">Lo que tienes ahora</h2>
+        <div class="caja" id="caja" aria-hidden="true">
+          <div class="caja__hueco"><span class="caja__fajo"></span></div>
+          <div class="caja__puerta">
+            <span class="caja__pestillo caja__pestillo--arriba"></span>
+            <span class="caja__pestillo caja__pestillo--abajo"></span>
+            <span class="caja__rueda"></span>
+          </div>
+          <span class="caja__bisagra"></span>
+        </div>
+      </div>
       <ul class="cifras" id="cifras" aria-live="polite"></ul>
       <p class="copia__tiques" id="ahora-tiques" hidden></p>
       <p class="copia__estado" id="ahora-estado" hidden></p>
