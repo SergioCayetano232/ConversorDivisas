@@ -20,6 +20,32 @@
     </header>
     <p class="intro" data-t="bienvenida.intro">Ya está instalada. Dos cosas que conviene dejar puestas y tres maneras de convertir sin abrir una pestaña.</p>
 
+    <div class="ruta" id="ruta" aria-hidden="true">
+      <div class="ruta__punto">
+        <span class="ruta__bandera" id="ruta-casa-bandera"></span>
+        <span class="ruta__code" id="ruta-casa"></span>
+        <span class="ruta__nombre" data-t="bienvenida.casa">Casa</span>
+      </div>
+      <svg class="ruta__cielo" id="ruta-cielo" viewBox="0 0 320 76">
+        <path class="ruta__arco" id="ruta-arco" d="M 14 62 Q 160 -18 306 62"/>
+        <path class="ruta__estela" d="M 14 62 Q 160 -18 306 62" pathLength="1">
+          <animate id="ruta-estela" attributeName="stroke-dashoffset" from="1" to="0" dur="2.4s" begin="indefinite" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines="0.45 0 0.25 1"/>
+        </path>
+        <g class="ruta__avion">
+          <path d="M -9 -1.6 L 3 -1.6 L 9 0 L 3 1.6 L -9 1.6 Z M -1 -1.4 L -5 -8 L -2.5 -8 L 3 -1.4 Z M -1 1.4 L -5 8 L -2.5 8 L 3 1.4 Z M -8 -1.2 L -10 -4.5 L -8.4 -4.5 L -6 -1.2 Z M -8 1.2 L -10 4.5 L -8.4 4.5 L -6 1.2 Z"/>
+          <animateMotion id="ruta-vuelo" dur="2.4s" begin="indefinite" fill="freeze" rotate="auto" calcMode="spline" keyPoints="0;1" keyTimes="0;1" keySplines="0.45 0 0.25 1">
+            <mpath href="#ruta-arco"/>
+          </animateMotion>
+        </g>
+      </svg>
+      <div class="ruta__punto">
+        <span class="ruta__bandera" id="ruta-destino-bandera"></span>
+        <span class="ruta__code" id="ruta-destino"></span>
+        <span class="ruta__nombre" data-t="bienvenida.destino">Tu próximo viaje</span>
+      </div>
+      <p class="ruta__tasa" id="ruta-tasa"></p>
+    </div>
+
     <section class="tarjeta" aria-labelledby="tuyo-titulo">
       <div class="tuyo__cabeza">
         <h2 class="tarjeta__titulo" id="tuyo-titulo" data-t="bienvenida.tuyo">Lo tuyo</h2>

@@ -259,3 +259,148 @@
     color: CanvasText;
   }
 }
+
+/* Entrar a escalones, más despacio que en las otras páginas: es la primera vez
+   que la ves. Dentro de los atajos, uno detrás de otro también. */
+.pagina > * {
+  animation-duration: 700ms;
+}
+
+.pagina > :nth-child(2) { animation-delay: 110ms; }
+.pagina > :nth-child(3) { animation-delay: 220ms; }
+.pagina > :nth-child(4) { animation-delay: 330ms; }
+.pagina > :nth-child(5) { animation-delay: 440ms; }
+.pagina > :nth-child(6) { animation-delay: 550ms; }
+
+.atajo {
+  animation: entrar var(--lento) var(--suave) backwards;
+}
+
+.atajo:nth-child(1) { animation-delay: 560ms; }
+.atajo:nth-child(2) { animation-delay: 640ms; }
+.atajo:nth-child(3) { animation-delay: 720ms; }
+.atajo:nth-child(4) { animation-delay: 800ms; }
+
+/* De tu casa a la divisa del ejemplo: un arco de puntos, y el avión lo cruza
+   dejando la estela. Debajo, lo que vale allí lo tuyo. */
+.ruta {
+  display: grid;
+  grid-template-columns: 92px 1fr 92px;
+  align-items: end;
+  gap: 4px 8px;
+  padding: 18px 16px 14px;
+  background:
+    radial-gradient(120% 90% at 50% 120%, var(--dorado-fantasma), transparent 70%),
+    var(--losa);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  overflow: hidden;
+}
+
+.ruta__punto {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.ruta__bandera {
+  font-size: 30px;
+  line-height: 1;
+}
+
+.ruta__bandera.is-nueva {
+  animation: bandera-salta var(--lento) var(--muelle);
+}
+
+.ruta__punto:last-of-type .ruta__bandera.is-nueva {
+  animation-delay: 2.1s;
+  animation-fill-mode: backwards;
+}
+
+.ruta__code {
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.ruta__nombre {
+  font-size: 11px;
+  color: var(--tenue);
+  white-space: nowrap;
+}
+
+.ruta__cielo {
+  width: 100%;
+  height: auto;
+  max-height: 90px;
+  overflow: visible;
+  align-self: center;
+}
+
+.ruta__arco {
+  fill: none;
+  stroke: var(--borde-fuerte);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 6;
+  stroke-linecap: round;
+}
+
+.ruta__estela {
+  fill: none;
+  stroke: var(--dorado);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0.75;
+  filter: drop-shadow(0 0 4px var(--dorado-halo));
+}
+
+.ruta__avion {
+  opacity: 0;
+  fill: var(--dorado);
+  filter: drop-shadow(0 2px 3px var(--sombra-color));
+}
+
+.ruta.is-despegada .ruta__avion {
+  opacity: 1;
+}
+
+.ruta__tasa {
+  grid-column: 1 / -1;
+  min-height: 1.4em;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--tenue);
+}
+
+.ruta__tasa:not(:empty) {
+  animation: entrar var(--lento) var(--suave);
+}
+
+@media (max-width: 480px) {
+  .ruta {
+    grid-template-columns: 84px 1fr 84px;
+    padding: 14px 10px 12px;
+  }
+
+  .ruta__bandera {
+    font-size: 24px;
+  }
+
+  .ruta__nombre {
+    font-size: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atajo,
+  .ruta__tasa:not(:empty),
+  .ruta__bandera.is-nueva {
+    animation: none !important;
+  }
+}

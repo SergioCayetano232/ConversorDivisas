@@ -881,6 +881,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
 
 ## Cómo se usa y cómo se ve
 
+- La bienvenida al instalarla entra a escalones, y arriba un avión vuela de tu divisa a la del ejemplo dejando la estela, con lo que vale allí lo tuyo debajo ("1 USD = 0,9350 EUR"). Al cambiar tu divisa vuelve a despegar
 - Las pistas de los botones, en un rótulo de cristal a juego en vez del recuadro gris de Chrome: sale encima (o debajo, si arriba no cabe) con una flecha al botón, y pasando de uno a otro ya no hay que esperar. Con `Tab` también salen
 - Los desplegables pequeños (comparar con, la divisa del tramo y de la suscripción, mover un gasto a otro viaje) con su lista de cristal en vez de la gris de Chrome. En las de divisas puedes escribir para filtrar, también por el nombre ("yen"), y van con flechas, `Enter` y `Esc`
 - Las fechas, con un calendario de cristal en vez del gris de Chrome: de lunes a domingo, con hoy marcado y los días que no valen tachados. En el presupuesto eliges la ida y luego la vuelta sin cerrarlo, y el viaje se estira hasta donde pasas el ratón. Con las flechas, `RePág`/`AvPág` para cambiar de mes y `Esc`

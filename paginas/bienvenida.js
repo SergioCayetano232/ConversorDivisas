@@ -13,6 +13,13 @@ const el = {
   demo: document.getElementById("demo"),
   demoPrecio: document.getElementById("demo-precio"),
   demoConvertido: document.getElementById("demo-convertido"),
+  ruta: document.getElementById("ruta"),
+  rutaCielo: document.getElementById("ruta-cielo"),
+  rutaCasa: document.getElementById("ruta-casa"),
+  rutaCasaBandera: document.getElementById("ruta-casa-bandera"),
+  rutaDestino: document.getElementById("ruta-destino"),
+  rutaDestinoBandera: document.getElementById("ruta-destino-bandera"),
+  rutaTasa: document.getElementById("ruta-tasa"),
   teclas: document.getElementById("teclas"),
 };
 
@@ -68,8 +75,39 @@ async function tasaDeLaDemo(from, to) {
 // La tasa de verdad, para que el ejemplo no mienta. Si no llega, la demo no sale.
 let tasaDemo = null;
 
+// De tu divisa a la del ejemplo, en avión. Sin tasa el vuelo sale igual, sin la línea de debajo.
+function pintarRuta(volar) {
+  const casa = el.divisa.value;
+  const destino = divisaDeEjemplo(casa);
+  el.rutaCasa.textContent = casa;
+  el.rutaCasaBandera.textContent = banderaDivisa(casa);
+  el.rutaDestino.textContent = destino;
+  el.rutaDestinoBandera.textContent = banderaDivisa(destino);
+  const rate = tasaDemo?.casa === casa ? tasaDemo.rate : null;
+  // "161,95" y no "161,9500": los cuatro decimales solo hacen falta por debajo de diez.
+  el.rutaTasa.textContent = rate ? `1 ${destino} = ${rate >= 10 ? cifraConversion(rate) : tasaLegible(rate)} ${casa}` : "";
+  if (!volar) return;
+  el.ruta.classList.add("is-despegada");
+  for (const nodo of [el.rutaCasaBandera, el.rutaDestinoBandera]) {
+    nodo.classList.remove("is-nueva");
+    void nodo.offsetWidth;
+    nodo.classList.add("is-nueva");
+  }
+  // Sin movimiento, el avión ya está en su sitio y la estela pintada.
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    el.rutaCielo.pauseAnimations();
+    document.getElementById("ruta-vuelo").beginElement();
+    document.getElementById("ruta-estela").beginElement();
+    el.rutaCielo.setCurrentTime(el.rutaCielo.getCurrentTime() + 3);
+    return;
+  }
+  document.getElementById("ruta-vuelo").beginElement();
+  document.getElementById("ruta-estela").beginElement();
+}
+
 function pintarDemo() {
   const demo = tasaDemo?.casa === el.divisa.value ? demoDeBienvenida(tasaDemo.casa, tasaDemo.rate) : null;
+  pintarRuta(false);
   el.demo.hidden = !demo;
   if (!demo) return;
   el.demoPrecio.textContent = demo.precio;
@@ -136,6 +174,7 @@ async function guardarDivisa() {
   await chrome.storage.local.set(cambios);
   pintarAtajos();
   pintarBandera();
+  pintarRuta(true);
   cargarDemo();
   avisarGuardado();
 }
@@ -165,6 +204,9 @@ async function init() {
   teclas = atajosDeBienvenida(await chrome.commands.getAll());
   pintarTextos();
   pintarBandera();
+  // Despega cuando la ruta ha terminado de entrar.
+  pintarRuta(false);
+  setTimeout(() => pintarRuta(true), 850);
   cargarDemo();
 
   el.divisa.addEventListener("change", guardarDivisa);
