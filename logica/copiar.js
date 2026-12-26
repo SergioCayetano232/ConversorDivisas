@@ -722,10 +722,28 @@ function sentidoAnio(desde, hasta) {
 // tarjeta es más estrecha.
 const MICROTEXTO_TARJETA = 150;
 
+// Y el billete de allí, el de la divisa del precio: su color y, en una
+// ventana, la marca de agua con su valor, que se ve al trasluz (al pasar el
+// ratón). El billete que más se ve de cada una; de las que no tengo, un color
+// sacado del código, siempre el mismo, y la marca solo con el símbolo.
+const BILLETES_DE_ALLI = {
+  EUR: ["#3B6DB3", "20"], USD: ["#5E7F4E", "1"], GBP: ["#7B4F9D", "20"], JPY: ["#3F6FA7", "1000"],
+  CHF: ["#C2384F", "20"], CAD: ["#4E8A5A", "20"], AUD: ["#D9A425", "50"], CNY: ["#C8394A", "100"],
+  MXN: ["#3E6EB0", "500"], INR: ["#8C8A78", "500"], KRW: ["#5E8E5A", "10000"], THB: ["#8B6B4A", "1000"],
+  TRY: ["#C25D84", "200"], HKD: ["#C0392B", "100"], PLN: ["#6B8A4B", "100"], NZD: ["#4E9A62", "20"],
+};
+
+function billeteDeAlli(code) {
+  if (typeof code !== "string" || !/^[A-Z]{3}$/.test(code)) return null;
+  const [color, valor] = BILLETES_DE_ALLI[code] ?? [`hsl(${semillaDivisa(code) % 360} 42% 50%)`, null];
+  return { color, ...(valor ? { valor } : {}), simbolo: simboloDe(code) };
+}
+
 function billeteTarjeta(from, to) {
   const roseta = rosetaBillete(to);
   if (!roseta || !from) return null;
-  return { trazos: roseta.trazos, simbolo: simboloDe(to), micro: microtexto(from, to, MICROTEXTO_TARJETA) };
+  const alli = billeteDeAlli(from);
+  return { trazos: roseta.trazos, simbolo: simboloDe(to), micro: microtexto(from, to, MICROTEXTO_TARJETA), ...(alli ? { alli } : {}) };
 }
 
 // Los sonidos, hechos con osciladores y no con archivos: dos notas cortas

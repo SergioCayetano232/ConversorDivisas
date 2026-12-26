@@ -1003,7 +1003,55 @@
       opacity: 0.6;
     }
 
-    .billete[hidden], .hilo[hidden], .micro[hidden] { display: none; }
+    .billete[hidden], .hilo[hidden], .micro[hidden], .trasluz[hidden] { display: none; }
+
+    /* El billete de allí: un lavado de su color desde abajo a la izquierda y, en
+       su ventana ovalada, la marca de agua con el valor. Casi no se ve; al pasar
+       el ratón por encima es como mirarlo a contraluz. */
+    .tarjeta.con-alli .fondo {
+      background:
+        linear-gradient(28deg, color-mix(in srgb, var(--alli) 22%, transparent), transparent 58%),
+        repeating-linear-gradient(118deg, color-mix(in srgb, var(--alli) 7%, transparent) 0 1px, transparent 1px 5px);
+    }
+
+    .trasluz {
+      position: absolute;
+      top: 92px;
+      right: 14px;
+      width: 62px;
+      height: 76px;
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      border-radius: 50%;
+      background: radial-gradient(closest-side, color-mix(in srgb, #fff 9%, transparent), transparent);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--alli) 18%, transparent);
+      color: var(--alli);
+      opacity: 0.35;
+      filter: blur(0.6px);
+      transition: opacity 420ms var(--suave), filter 420ms var(--suave);
+    }
+
+    .tarjeta:hover .trasluz {
+      opacity: 0.9;
+      filter: none;
+    }
+
+    .trasluz__valor {
+      font: 800 22px/1 system-ui, -apple-system, "Segoe UI", Inter, sans-serif;
+      letter-spacing: -0.03em;
+      opacity: 0.55;
+    }
+
+    .trasluz__simbolo {
+      margin-top: 2px;
+      font: 700 13px/1 system-ui, -apple-system, "Segoe UI", Inter, sans-serif;
+      opacity: 0.45;
+    }
+
+    .trasluz.is-solo .trasluz__simbolo {
+      font-size: 28px;
+    }
 
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -1064,6 +1112,7 @@
       <div class="fondo">
         <div class="billete" hidden><svg viewBox="-64 -64 128 128"><g class="roseta"><path></path><path></path><path></path></g></svg><span class="simbolo"></span></div>
         <span class="hilo" hidden></span>
+        <span class="trasluz" hidden><span class="trasluz__valor"></span><span class="trasluz__simbolo"></span></span>
       </div>
       <span class="flecha"></span>
       <div class="cabeza">
@@ -1658,12 +1707,26 @@
   // Cerrado cada vez: lo que abriste para otro precio no tiene por qué seguir abierto.
   function pintarBillete(b) {
     for (const clase of [".billete", ".hilo", ".micro"]) $(clase).hidden = !b;
-    if (!b) return;
+    if (!b) {
+      $(".tarjeta").classList.remove("con-alli");
+      $(".trasluz").hidden = true;
+      return;
+    }
     $(".billete").querySelectorAll("path").forEach((trazo, i) => trazo.setAttribute("d", b.trazos[i]));
     $(".simbolo").textContent = b.simbolo;
     // "CHF" o "MX$" a 40 px se salían de la roseta, como en el popup.
     $(".simbolo").style.fontSize = `${[40, 40, 30, 22][Math.min(b.simbolo.length, 3)]}px`;
     $(".micro").textContent = b.micro;
+    const alli = b.alli;
+    $(".tarjeta").classList.toggle("con-alli", Boolean(alli));
+    $(".trasluz").hidden = !alli;
+    if (!alli) return;
+    $(".tarjeta").style.setProperty("--alli", alli.color);
+    $(".trasluz__valor").textContent = alli.valor ?? "";
+    $(".trasluz__simbolo").textContent = alli.simbolo;
+    $(".trasluz").classList.toggle("is-solo", !alli.valor);
+    // Los de 10 000 wones no caben a 22 px en la ventana.
+    $(".trasluz__valor").style.fontSize = alli.valor?.length > 4 ? "15px" : "";
   }
 
   // El tono del hilo según dónde está el ratón, como tonoHolograma de luz.js,
