@@ -24222,6 +24222,21 @@ kbd {
   font-size: 11px;
 }
 
+/* La conversión, en cifras de máquina como el resultado del popup, y entra con
+   el mismo rebote que la cifra cuando cambia. */
+.funciones__conversion .funciones__nombre {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.funciones__conversion .funciones__icono {
+  animation: paleta-moneda 520ms var(--ease-spring);
+}
+
+@keyframes paleta-moneda {
+  from { transform: rotate(-90deg) scale(0.4); opacity: 0; }
+}
+
 .funciones__ver {
   flex-shrink: 0;
   font-size: 10px;

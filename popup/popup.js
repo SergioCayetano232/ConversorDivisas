@@ -17770,11 +17770,47 @@ function preguntaDeFunciones(consulta, halladas) {
   return { accion: "pregunta", nombre: textoPregunta(r), pregunta: r };
 }
 
+// "20 usd a jpy" escrito en Ctrl+K: la conversión, la primera. Con la misma tasa
+// que pondrá el popup al darle a Enter, y guardada igual, que así no la pide dos
+// veces. La de la tabla de todas sale con más decimales y no cuadraba al céntimo.
+const tasasPaleta = new Map();
+
+async function pedirTasaPaleta(from, to) {
+  const clave = `${from}${to}`;
+  tasasPaleta.set(clave, null);
+  try {
+    const cache = await loadCache();
+    if (isFresh(cache[clave])) {
+      tasasPaleta.set(clave, cache[clave].rate);
+    } else {
+      const data = await fetchRate(from, to);
+      tasasPaleta.set(clave, data.rate);
+      saveCache({ [clave]: { rate: data.rate, date: data.date, day: hoy(), saved: Date.now() } });
+    }
+  } catch (error) {
+    console.warn("No se pudo pedir la tasa para Ctrl+K", error);
+    return;
+  }
+  if (!el.funciones.hidden) pintarFunciones();
+}
+
+function conversionDeFunciones(consulta) {
+  const leido = conversionDePaleta(consulta, { from: el.from.value, to: el.to.value }, miDivisa());
+  if (!leido) return null;
+  const clave = `${leido.from}${leido.to}`;
+  const puesto = leido.from === el.from.value && leido.to === el.to.value;
+  if (!puesto && !tasasPaleta.has(clave)) pedirTasaPaleta(leido.from, leido.to);
+  const tasa = puesto ? rate : tasasPaleta.get(clave);
+  return { accion: "convertir", nombre: textoConversionPaleta(leido, tasa), conversion: leido };
+}
+
 function pintarFunciones() {
   const todas = FUNCIONES.filter((f) => funcionPosible(f.accion)).map((f) => ({ ...f, nombre: nombreFuncion(f.accion) }));
   funcionesHalladas = buscarFunciones(el.funcionesBuscar.value, todas);
   const pregunta = preguntaDeFunciones(el.funcionesBuscar.value, funcionesHalladas);
   if (pregunta) funcionesHalladas = [pregunta, ...funcionesHalladas].slice(0, FUNCIONES_MAX);
+  const conversion = conversionDeFunciones(el.funcionesBuscar.value);
+  if (conversion) funcionesHalladas = [conversion, ...funcionesHalladas].slice(0, FUNCIONES_MAX);
   funcionElegida = 0;
   el.funcionesLista.replaceChildren(...funcionesHalladas.map((f, i) => {
     const fila = document.createElement("li");
@@ -17791,6 +17827,11 @@ function pintarFunciones() {
       fila.classList.toggle("is-nada", f.pregunta.n === 0);
       fila.prepend(Object.assign(document.createElement("span"), { className: "funciones__icono", textContent: "🔎", ariaHidden: "true" }));
       if (f.pregunta.n > 0) fila.append(Object.assign(document.createElement("span"), { className: "funciones__ver", textContent: tr("pregunta.ver") }));
+    }
+    if (f.conversion) {
+      fila.classList.add("funciones__respuesta", "funciones__conversion");
+      fila.prepend(Object.assign(document.createElement("span"), { className: "funciones__icono", textContent: "💱", ariaHidden: "true" }));
+      fila.append(Object.assign(document.createElement("span"), { className: "funciones__ver", textContent: tr("paleta.poner") }));
     }
     const tecla = teclaDeFuncion(f.accion);
     if (tecla) {
@@ -17850,6 +17891,10 @@ function hacerFuncion(accion, funcion = null) {
     if (el.gastos.hidden) abrirGastos();
     abrir();
   };
+  if (accion === "convertir") {
+    cerrarFunciones(false);
+    return onUsarHistorial(funcion.conversion);
+  }
   if (accion === "pregunta") {
     if (funcion.pregunta.n === 0) return restartAnimation(el.funcionesBuscar, "is-mal");
     cerrarFunciones(false);

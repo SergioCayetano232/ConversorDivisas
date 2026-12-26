@@ -312,6 +312,24 @@ function leerOmnibox(texto, par, casa = null) {
   return leido;
 }
 
+// Ctrl+K también convierte, con lo mismo que entiende la barra. Pero solo si
+// nombras alguna divisa: un número suelto ahí es buscar en los gastos (">50").
+function conversionDePaleta(texto, par, casa = null) {
+  if (typeof texto !== "string") return null;
+  const palabras = texto.replace(/([€$£¥₹₩₪฿₱₺])/g, " $1 ").trim().split(/\s+/).filter((p) => p && !ENLACES.has(p.toLowerCase()));
+  const nombra = palabras.some((p) => isValidCode(p.toUpperCase()) || (/[a-z€$£¥₹₩₪฿₱₺]/i.test(p) && divisaDe(p)));
+  if (!nombra && !divisaDePais(texto.replace(/^.*\s(?:a|to|en|in)\s+/, ""))) return null;
+  const leido = leerOmnibox(texto.trim(), par, casa);
+  // "3,99 usd/lb" es otra cosa: eso, en la barra.
+  return leido && !leido.unidad ? leido : null;
+}
+
+// Mientras llega la tasa, sin el resultado.
+function textoConversionPaleta({ cantidad, from, to }, tasa) {
+  const de = `${cifraConversion(cantidad)} ${from}`;
+  return tasa > 0 ? `${de} = ${cifraConversion(cantidad * tasa)} ${to}` : tr("paleta.esperando", { de, to });
+}
+
 // "cd 20 usd + 15 gbp": lo que llevas en la cartera de varios viajes, todo en
 // la tuya (la de abajo) o en la que digas al final ("… a eur"). Cada trozo, con
 // su divisa; si a alguno le falta, no sé de qué es y mejor no inventar.
