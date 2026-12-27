@@ -3797,6 +3797,195 @@ body::after {
   }
 }
 
+/* El fin del Ramadán: un poco de noche por arriba, la media luna en la esquina
+   y faroles fanous de cristal de colores colgando, con su llama dentro. */
+.eid {
+  --eid-oro: #E8B75C;
+  --eid-noche: rgba(28, 32, 84, 0.28);
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  pointer-events: none;
+  transition: opacity 900ms var(--ease-out);
+}
+
+.eid.is-se-va {
+  opacity: 0;
+}
+
+.eid__cielo {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 46%;
+  background: linear-gradient(to bottom, var(--eid-noche), transparent);
+  animation: eid-anochece 1600ms var(--ease-out) backwards;
+}
+
+/* La media luna es un círculo vacío con la sombra de dentro corrida: lo que
+   asoma de la sombra es el creciente. */
+.eid__luna {
+  position: absolute;
+  top: 10px;
+  right: 22px;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  box-shadow: inset 12px -6px 0 0 var(--eid-oro);
+  filter: drop-shadow(0 0 10px rgba(232, 183, 92, 0.75));
+  rotate: -18deg;
+  animation: eid-luna 1800ms var(--ease-spring) 200ms backwards, eid-luna-mece 6s ease-in-out 2s infinite alternate;
+}
+
+.eid__estrella {
+  position: absolute;
+  width: var(--tam);
+  height: var(--tam);
+  background: var(--eid-oro);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  filter: drop-shadow(0 0 3px rgba(255, 220, 140, 0.9));
+  animation: eid-estrella var(--ritmo) ease-in-out var(--espera) infinite alternate backwards;
+}
+
+.fanous {
+  --cristal: #1FA6A0;
+  position: absolute;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: var(--tam);
+  padding-top: var(--cuerda);
+  translate: -50% 0;
+  transform-origin: 50% 0;
+  animation:
+    fanous-baja 1400ms var(--ease-spring) var(--baja) backwards,
+    fanous-vaiven var(--periodo) ease-in-out var(--baja) infinite alternate;
+}
+
+.fanous[data-tono="1"] { --cristal: #D2335A; }
+.fanous[data-tono="2"] { --cristal: #E8892F; }
+
+.fanous::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: var(--cuerda);
+  background: linear-gradient(var(--eid-oro), color-mix(in srgb, var(--eid-oro) 50%, transparent));
+}
+
+.fanous__cupula {
+  width: 70%;
+  height: calc(var(--tam) * 0.55);
+  background: linear-gradient(160deg, #F6DA96, var(--eid-oro) 55%, #A87A2A);
+  clip-path: polygon(50% 0, 62% 30%, 100% 100%, 0 100%, 38% 30%);
+}
+
+/* El cristal con su celosía de latón: tres barras de arriba abajo y una cinta. */
+.fanous__cuerpo {
+  position: relative;
+  width: 100%;
+  height: calc(var(--tam) * 1.25);
+  background:
+    linear-gradient(transparent 46%, var(--eid-oro) 46% 54%, transparent 54%),
+    repeating-linear-gradient(90deg, var(--eid-oro) 0 1.5px, transparent 1.5px calc(var(--tam) / 3)),
+    radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--cristal) 45%, #FFE9A8), var(--cristal) 75%);
+  border: 1.5px solid var(--eid-oro);
+  clip-path: polygon(10% 0, 90% 0, 100% 100%, 0 100%);
+  box-shadow: 0 0 18px 2px color-mix(in srgb, var(--cristal) 55%, transparent);
+}
+
+.fanous__llama {
+  position: absolute;
+  left: 50%;
+  bottom: 22%;
+  width: 26%;
+  height: 34%;
+  translate: -50% 0;
+  border-radius: 50% 50% 45% 45% / 65% 65% 35% 35%;
+  background: radial-gradient(circle at 50% 70%, #FFF6C8, #FFC23D 55%, rgba(255, 120, 30, 0));
+  transform-origin: 50% 100%;
+  animation: fanous-llama 700ms ease-in-out infinite alternate;
+}
+
+.fanous__base {
+  width: 80%;
+  height: calc(var(--tam) * 0.22);
+  background: linear-gradient(#D9A84E, #A87A2A);
+  clip-path: polygon(0 0, 100% 0, 82% 100%, 18% 100%);
+}
+
+.eid__saludo {
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  width: max-content;
+  max-width: 86%;
+  padding: 8px 18px;
+  translate: -50% 0;
+  text-align: center;
+  background: var(--glass);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(232, 183, 92, 0.55);
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 var(--sheen), var(--shadow-md), 0 0 24px -6px rgba(232, 183, 92, 0.7);
+  font-size: 17px;
+  font-weight: 700;
+  color: #9C6B14;
+  animation: farolillos-saludo 1600ms var(--ease-out) 1500ms backwards;
+}
+
+@keyframes eid-anochece {
+  from { opacity: 0; }
+}
+
+@keyframes eid-luna {
+  from { opacity: 0; translate: 30px 40px; scale: 0.6; }
+}
+
+@keyframes eid-luna-mece {
+  to { rotate: -8deg; }
+}
+
+@keyframes eid-estrella {
+  from { opacity: 0.15; scale: 0.5; }
+  to { opacity: 1; scale: 1; }
+}
+
+@keyframes fanous-baja {
+  from { transform: translateY(calc(-1 * var(--cuerda) - 80px)); }
+}
+
+@keyframes fanous-vaiven {
+  from { rotate: calc(-1 * var(--amplitud)); }
+  to { rotate: var(--amplitud); }
+}
+
+@keyframes fanous-llama {
+  from { scale: 0.9 1.05; opacity: 0.85; }
+  to { scale: 1.08 0.92; opacity: 1; }
+}
+
+@media (prefers-color-scheme: dark) {
+  .eid {
+    --eid-noche: rgba(6, 8, 36, 0.55);
+    --eid-oro: #F2C46D;
+  }
+
+  .eid__saludo {
+    color: #F6D48A;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6), 0 0 16px rgba(232, 183, 92, 0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eid {
+    display: none;
+  }
+}
+
 .pair {
   display: grid;
   grid-template-columns: 1fr auto 1fr;

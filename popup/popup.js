@@ -16282,6 +16282,7 @@ async function nevar() {
     const corazones = tocaCorazones(hoy(), vista);
     const treboles = tocaTreboles(hoy(), vista);
     const pascua = tocaPascua(hoy(), vista);
+    const eid = tocaEid(hoy(), vista);
     const halloween = tocaHalloween(hoy(), vista);
     const carnaval = tocaCarnaval(hoy(), vista);
     const muertos = tocaMuertos(hoy(), vista);
@@ -16291,7 +16292,7 @@ async function nevar() {
     // La guirnalda va con la nieve, no en su lugar.
     if (tocaGuirnalda(hoy(), vista)) colgarGuirnalda();
     if (tocaReyes(hoy(), vista)) cruzarReyes();
-    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (fuegos) return lanzarFuegos();
     if (halloween) return soltarMurcielagos();
@@ -16305,6 +16306,7 @@ async function nevar() {
     if (corazones) return soltarCorazones();
     if (treboles) return soltarTreboles();
     if (pascua) return esconderHuevos();
+    if (eid) return celebrarEid();
     if (carnaval) return celebrarCarnaval();
     if (escarcha) return helarEsquinas();
     if (lluvia) return llover();
@@ -17055,6 +17057,64 @@ function esconderHuevos() {
     caja.classList.add("is-se-va");
     setTimeout(() => caja.remove(), 900);
   }, PASCUA_MS);
+}
+
+// El fin del Ramadán: el cielo se oscurece un poco por arriba, sale la media
+// luna por la esquina, se encienden estrellas y bajan los faroles con su llama.
+const FANOUS = 3;
+const ESTRELLAS_EID = 9;
+const EID_MS = 12000;
+
+function celebrarEid() {
+  const caja = document.createElement("div");
+  caja.className = "eid";
+  caja.setAttribute("aria-hidden", "true");
+  const cielo = document.createElement("span");
+  cielo.className = "eid__cielo";
+  const luna = document.createElement("span");
+  luna.className = "eid__luna";
+  caja.append(cielo, luna);
+  for (const e of crearEstrellasEid(ESTRELLAS_EID, innerWidth, innerHeight)) {
+    const estrella = document.createElement("span");
+    estrella.className = "eid__estrella";
+    estrella.style.left = `${e.x.toFixed(1)}px`;
+    estrella.style.top = `${e.y.toFixed(1)}px`;
+    estrella.style.setProperty("--tam", `${e.tam.toFixed(1)}px`);
+    estrella.style.setProperty("--ritmo", `${e.ritmo.toFixed(2)}s`);
+    estrella.style.setProperty("--espera", `${e.espera.toFixed(0)}ms`);
+    caja.append(estrella);
+  }
+  for (const f of crearFanous(FANOUS, innerWidth)) {
+    const farol = document.createElement("span");
+    farol.className = "fanous";
+    farol.dataset.tono = f.tono;
+    farol.style.left = `${f.x.toFixed(1)}px`;
+    farol.style.setProperty("--cuerda", `${f.cuerda.toFixed(0)}px`);
+    farol.style.setProperty("--tam", `${f.tam.toFixed(1)}px`);
+    farol.style.setProperty("--periodo", `${f.periodo.toFixed(2)}s`);
+    farol.style.setProperty("--amplitud", `${f.amplitud.toFixed(1)}deg`);
+    farol.style.setProperty("--baja", `${f.baja.toFixed(0)}ms`);
+    for (const parte of ["cupula", "cuerpo", "base"]) {
+      const trozo = document.createElement("span");
+      trozo.className = `fanous__${parte}`;
+      farol.append(trozo);
+    }
+    farol.querySelector(".fanous__cuerpo").append(Object.assign(document.createElement("span"), { className: "fanous__llama" }));
+    caja.append(farol);
+  }
+  const saludo = document.createElement("span");
+  saludo.className = "eid__saludo";
+  // El árabe aparte, en su <bdi>: si no, el "¡…!" de detrás se da la vuelta.
+  const arabe = document.createElement("bdi");
+  arabe.lang = "ar";
+  arabe.textContent = "عيد مبارك";
+  saludo.append(arabe, ` · ${tr("eid.saludo")}`);
+  caja.append(saludo);
+  document.body.append(caja);
+  setTimeout(() => {
+    caja.classList.add("is-se-va");
+    setTimeout(() => caja.remove(), 1000);
+  }, EID_MS);
 }
 
 const FAROLILLOS = 6;

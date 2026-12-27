@@ -1537,6 +1537,40 @@ function crearFarolillos(n, ancho, azar = Math.random) {
   });
 }
 
+// El fin del Ramadán y los dos días de fiesta de después: la media luna, que es
+// la que lo marca, y faroles fanous. La fecha puede moverse un día con la luna.
+const EID_DIAS = 3;
+const FANOUS_TONOS = 3;
+
+function tocaEid(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  return FESTIVOS_LUNA.fitr.some((dia) => hoyIso >= dia && hoyIso < sumarDiasIso(dia, EID_DIAS));
+}
+
+// Los faroles en los dos tercios de la izquierda: la esquina de la derecha es de la luna.
+function crearFanous(n, ancho, azar = Math.random) {
+  return Array.from({ length: n }, (_, i) => ({
+    x: ancho * 0.66 * ((i + 0.5 + (azar() - 0.5) * 0.4) / n),
+    cuerda: 10 + azar() * 46,
+    tam: 15 + azar() * 7,
+    periodo: 2.6 + azar() * 1.2,
+    amplitud: 3 + azar() * 4,
+    tono: i % FANOUS_TONOS,
+    baja: 300 + i * 260 + azar() * 160,
+  }));
+}
+
+// Por arriba, que abajo están los números. Cada una parpadea a su ritmo.
+function crearEstrellasEid(n, ancho, alto, azar = Math.random) {
+  return Array.from({ length: n }, () => ({
+    x: ancho * (0.04 + azar() * 0.92),
+    y: alto * (0.03 + azar() * 0.3),
+    tam: 4 + azar() * 6,
+    ritmo: 1.4 + azar() * 1.8,
+    espera: 400 + azar() * 1800,
+  }));
+}
+
 // Mayo y junio no tenían nada: entre los pétalos y las luciérnagas, mariposas.
 function tocaMariposas(hoyIso, vista) {
   if (!esIso(hoyIso) || hoyIso === vista) return false;
