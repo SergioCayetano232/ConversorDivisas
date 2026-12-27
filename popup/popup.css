@@ -3986,9 +3986,10 @@ body::after {
   }
 }
 
-/* Holi y el Orgullo: el saludo con los colores de la fiesta en el borde. */
+/* Holi, el Orgullo y Chuseok: el saludo con los colores de la fiesta en el borde. */
 .holi__saludo,
-.orgullo__saludo {
+.orgullo__saludo,
+.chuseok__saludo {
   position: fixed;
   top: 44%;
   left: 50%;
@@ -4015,6 +4016,11 @@ body::after {
   color: #750787;
 }
 
+.chuseok__saludo {
+  --borde-colores: linear-gradient(90deg, #F0CC6A, #FFFBE6, #F0CC6A);
+  color: var(--brass);
+}
+
 @media (prefers-color-scheme: dark) {
   .holi__saludo {
     --borde-colores: linear-gradient(90deg, #FF5FA8, #FFCB2E, #3DDC8C, #5B9DFF, #FF8A3D);
@@ -4028,7 +4034,8 @@ body::after {
 
 @media (prefers-reduced-motion: reduce) {
   .holi__saludo,
-  .orgullo__saludo {
+  .orgullo__saludo,
+  .chuseok__saludo {
     display: none;
   }
 }

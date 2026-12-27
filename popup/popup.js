@@ -16285,6 +16285,7 @@ async function nevar() {
     const eid = tocaEid(hoy(), vista);
     const holi = tocaHoli(hoy(), vista);
     const orgullo = tocaOrgullo(hoy(), vista);
+    const chuseok = tocaChuseok(hoy(), vista);
     const halloween = tocaHalloween(hoy(), vista);
     const carnaval = tocaCarnaval(hoy(), vista);
     const muertos = tocaMuertos(hoy(), vista);
@@ -16294,7 +16295,7 @@ async function nevar() {
     // La guirnalda va con la nieve, no en su lugar.
     if (tocaGuirnalda(hoy(), vista)) colgarGuirnalda();
     if (tocaReyes(hoy(), vista)) cruzarReyes();
-    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !orgullo && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !orgullo && !chuseok && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (fuegos) return lanzarFuegos();
     if (halloween) return soltarMurcielagos();
@@ -16303,6 +16304,8 @@ async function nevar() {
     // Esas noches hay luciérnagas: la cinta, en su lugar.
     if (orgullo) return ondearCinta();
     if (luciernagas) return soltarLuciernagas();
+    // Cae con los vilanos o las hojas de otoño: la luna, en su lugar.
+    if (chuseok) return salirLunaLlena();
     if (vilanos) return soltarVilanos();
     if (mariposas) return soltarMariposas();
     // Caen en plena escarcha: esos días, los farolillos en su lugar.
@@ -17295,6 +17298,123 @@ function ondearCinta() {
     if (t < ORGULLO_MS && !document.hidden) requestAnimationFrame(paso);
     else {
       document.removeEventListener("pointermove", mover);
+      lienzo.remove();
+      saludo.remove();
+    }
+  };
+  requestAnimationFrame(paso);
+}
+
+// Chuseok: la luna llena sube por la derecha y, dentro, el conejo de la leyenda
+// machaca arroz en su mortero. En cada golpe saltan unas migas.
+const CHUSEOK_MS = 12000;
+const LUNA_RADIO = 46;
+const LUNA_SUBE = 1800;
+
+function salirLunaLlena() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const { tema } = document.documentElement.dataset;
+  const oscuro = tema === "oscuro" || (tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  // En claro la silueta tiene que ser más oscura, que la luna se pierde en el crema.
+  const sombra = oscuro ? "rgba(150, 112, 50, 0.5)" : "rgba(120, 84, 24, 0.55)";
+  const cx = ancho * 0.74;
+  const destino = LUNA_RADIO + 70;
+  const craters = [[-18, -14, 9], [14, 18, 7], [20, -20, 5], [-8, 22, 6]];
+  const migas = [];
+  let antesMazo = 0;
+  const saludo = document.createElement("span");
+  saludo.className = "chuseok__saludo";
+  saludo.setAttribute("aria-hidden", "true");
+  saludo.textContent = tr("chuseok.saludo");
+  document.body.append(saludo);
+  const empieza = performance.now();
+  let antes = empieza;
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const s = t / 1000;
+    const dt = Math.min((ahora - antes) / 1000, 0.05);
+    antes = ahora;
+    ctx.clearRect(0, 0, ancho, alto);
+    ctx.globalAlpha = Math.max(0, Math.min(1, (CHUSEOK_MS - t) / 1200));
+    const sube = 1 - (1 - Math.min(1, t / LUNA_SUBE)) ** 3;
+    const cy = -LUNA_RADIO + (destino + LUNA_RADIO) * sube;
+    ctx.save();
+    ctx.translate(cx, cy);
+    const luz = ctx.createRadialGradient(-10, -12, 4, 0, 0, LUNA_RADIO);
+    luz.addColorStop(0, "#FFFBE6");
+    luz.addColorStop(0.7, "#FBE7A6");
+    luz.addColorStop(1, "#F0CC6A");
+    ctx.shadowColor = "rgba(255, 214, 110, 0.85)";
+    ctx.shadowBlur = oscuro ? 40 : 24;
+    ctx.fillStyle = luz;
+    ctx.beginPath();
+    ctx.arc(0, 0, LUNA_RADIO, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "rgba(180, 140, 60, 0.12)";
+    for (const [x, y, r] of craters) {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // El conejo, de perfil mirando al mortero: cuerpo, cabeza, dos orejas largas.
+    ctx.fillStyle = sombra;
+    ctx.beginPath();
+    ctx.ellipse(-14, 12, 11, 14, -0.2, 0, Math.PI * 2);
+    ctx.ellipse(-8, -6, 8, 7, 0, 0, Math.PI * 2);
+    ctx.ellipse(-12, -20, 3, 10, -0.35, 0, Math.PI * 2);
+    ctx.ellipse(-5, -21, 3, 10, 0.1, 0, Math.PI * 2);
+    ctx.fill();
+    // El mortero.
+    ctx.beginPath();
+    ctx.moveTo(8, 18);
+    ctx.lineTo(28, 18);
+    ctx.lineTo(25, 32);
+    ctx.lineTo(11, 32);
+    ctx.closePath();
+    ctx.fill();
+    // El mazo, que gira desde las patas del conejo.
+    const angulo = mazoConejo(s);
+    ctx.save();
+    ctx.translate(-2, 6);
+    ctx.rotate((-angulo * Math.PI) / 180);
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    ctx.strokeStyle = sombra;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(18, 6);
+    ctx.stroke();
+    ctx.fillRect(15, 1, 9, 9);
+    ctx.restore();
+    if (angulo === 0 && antesMazo > 0) {
+      for (let i = 0; i < 6; i += 1) migas.push({ x: 18, y: 17, vx: (Math.random() - 0.5) * 50, vy: -30 - Math.random() * 30, vida: 0 });
+    }
+    antesMazo = angulo;
+    ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+    for (const m of migas) {
+      m.vida += dt;
+      if (m.vida > 0.6) continue;
+      m.vy += 160 * dt;
+      m.x += m.vx * dt;
+      m.y += m.vy * dt;
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    if (t < CHUSEOK_MS && !document.hidden) requestAnimationFrame(paso);
+    else {
       lienzo.remove();
       saludo.remove();
     }

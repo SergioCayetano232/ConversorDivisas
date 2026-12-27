@@ -1625,6 +1625,24 @@ function ondaCinta(x, s, ancho, { amplitud = 7, longitud = 140, velocidad = 1.6,
   return y;
 }
 
+// Chuseok son tres días: el de la luna llena de la tabla, el de antes y el de
+// después. Sale la luna con el conejo que machaca los pasteles de arroz.
+function tocaChuseok(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  return FESTIVOS_LUNA.chuseok.some((dia) => hoyIso >= sumarDiasIso(dia, -1) && hoyIso <= sumarDiasIso(dia, 1));
+}
+
+// El mazo del conejo, en grados: sube despacio, baja de golpe y se queda un
+// momento en el mortero. 0 es abajo, golpeando.
+const MAZO_ARRIBA = 70;
+
+function mazoConejo(s, periodo = 1.1) {
+  const t = ((s % periodo) + periodo) % periodo / periodo;
+  if (t < 0.55) return MAZO_ARRIBA * (1 - (1 - t / 0.55) ** 2);
+  if (t < 0.7) return MAZO_ARRIBA * (1 - ((t - 0.55) / 0.15) ** 2);
+  return 0;
+}
+
 // Mayo y junio no tenían nada: entre los pétalos y las luciérnagas, mariposas.
 function tocaMariposas(hoyIso, vista) {
   if (!esIso(hoyIso) || hoyIso === vista) return false;
