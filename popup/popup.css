@@ -3549,6 +3549,61 @@ body::after {
   }
 }
 
+/* San Patricio: el aviso sale de golpe, con muelle, cuando pillas el trébol de
+   cuatro hojas. Encima del lienzo, que si no los tréboles le pasan por delante. */
+.treboles__suerte {
+  position: fixed;
+  top: 42%;
+  left: 50%;
+  z-index: 61;
+  width: max-content;
+  max-width: 86%;
+  padding: 8px 18px;
+  translate: -50% 0;
+  text-align: center;
+  background: var(--glass);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(46, 158, 79, 0.5);
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 var(--sheen), var(--shadow-md), 0 0 26px -6px rgba(255, 196, 60, 0.8);
+  font-size: 18px;
+  font-weight: 700;
+  color: #1F7A45;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+  pointer-events: none;
+  animation:
+    treboles-suerte 600ms var(--ease-spring) backwards,
+    treboles-adios 900ms var(--ease-out) 3200ms forwards;
+}
+
+@keyframes treboles-suerte {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes treboles-adios {
+  to {
+    opacity: 0;
+    transform: translateY(-40px);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .treboles__suerte {
+    color: #6EDC8C;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6), 0 0 16px rgba(76, 197, 111, 0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .treboles__suerte {
+    display: none;
+  }
+}
+
 .pair {
   display: grid;
   grid-template-columns: 1fr auto 1fr;

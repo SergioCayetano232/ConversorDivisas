@@ -225,6 +225,24 @@ function textoCobro(r) {
   return tr("dcc.mejorAlli", datos);
 }
 
+// "cd dcc 6000 jpy 38,90 eur": lo mismo que al seleccionar la pantalla de pago,
+// pero para el datáfono de una tienda, que ahí no hay nada que seleccionar.
+// Lo paso a mayúsculas porque en la barra nadie escribe "JPY".
+const HAY_DCC = /^\s*(?:dcc|dat[aá]fono|terminal)(?:\s+(.*))?$/i;
+
+function leerDccBarra(texto, par) {
+  const m = String(texto ?? "").match(HAY_DCC);
+  if (!m) return null;
+  return { cobro: m[1] ? leerCobro(m[1].toUpperCase(), par) : null };
+}
+
+function textoDccBarra(cobro, r) {
+  if (!cobro) return tr("dcc.ayuda");
+  const dinero = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const inicio = `${banderaDivisa(cobro.from)} 💳 ${dinero.format(cobro.cantidad)} ${cobro.from} → ${dinero.format(cobro.cobrado)} ${cobro.to}`;
+  return `${inicio} · ${r ? textoCobro(r) : tr("dcc.raro")}`;
+}
+
 // Para la página entera no vale cualquier número como en la selección: aquí
 // solo cuenta si lleva la divisa pegada, delante o detrás. Los símbolos largos
 // primero, que si no "US$" se quedaba en "$".

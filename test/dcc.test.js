@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { leerCobro, analizarCobro, textoCobro } = require("../logica.js");
+const { leerCobro, analizarCobro, textoCobro, leerDccBarra, textoDccBarra } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 const par = { from: "USD", to: "EUR" };
@@ -53,5 +53,29 @@ test("los textos según el caso", () => {
   assert.equal(textoCobro(null), "");
   ponerIdioma("en");
   assert.equal(textoCobro(analizarCobro(cobro(95), 0.9)), "Charging you in EUR costs 5.00 EUR more (+5.6%). Better in USD");
+  ponerIdioma("es");
+});
+
+test("en la barra, el datáfono de una tienda", () => {
+  assert.deepEqual(leerDccBarra("dcc 6000 jpy 38,90 eur", par).cobro, { cantidad: 6000, from: "JPY", cobrado: 38.9, to: "EUR" });
+  assert.deepEqual(leerDccBarra("datáfono 38,90 eur 6000 jpy", par).cobro, { cantidad: 6000, from: "JPY", cobrado: 38.9, to: "EUR" });
+  assert.deepEqual(leerDccBarra("dcc", par), { cobro: null });
+  assert.deepEqual(leerDccBarra("dcc 6000 jpy", par), { cobro: null });
+  assert.equal(leerDccBarra("6000 jpy 38,90 eur", par), null);
+  assert.equal(leerDccBarra("dccc 6000 jpy 38,90 eur", par), null);
+});
+
+test("lo que sale en la barra", () => {
+  ponerIdioma("es");
+  const cobro = { cantidad: 6000, from: "JPY", cobrado: 38.9, to: "EUR" };
+  // 6000 a 0,006 son 36 EUR; te cobran 38,90.
+  assert.equal(
+    textoDccBarra(cobro, analizarCobro(cobro, 0.006)),
+    "🇯🇵 💳 6.000,00 JPY → 38,90 EUR · Cobrándote en EUR pagas 2,90 EUR de más (+8,1 %). Mejor en JPY",
+  );
+  assert.match(textoDccBarra(null, null), /cd dcc 6000 jpy/);
+  assert.match(textoDccBarra(cobro, null), /25 %/);
+  ponerIdioma("en");
+  assert.match(textoDccBarra(null, null), /cd dcc 6000 jpy 38\.90 eur/);
   ponerIdioma("es");
 });

@@ -572,6 +572,81 @@ function textoOferta(leido, code = null, tuya = null, tasa = null) {
   return `🏷️ ${partes.join(" · ")}`;
 }
 
+// "cd rebajas 120 usd -30% -10%": el 10 % va sobre lo ya rebajado, así que no
+// es un 40 %. Sin el menos también vale, que en la barra nadie lo pone.
+const HAY_REBAJAS = /^\s*(?:rebajas?|descuentos?|sales?|discounts?)\s+(\d+(?:[.,]\d+)*)(?:\s*([a-z]{3}))?((?:\s*-?\s*\d{1,2}(?:[.,]\d+)?\s*%)*)\s*$/i;
+const REBAJAS_MAX = 5;
+
+function leerRebajas(texto) {
+  const m = String(texto ?? "").match(HAY_REBAJAS);
+  if (!m) return null;
+  const code = m[2]?.toUpperCase() ?? null;
+  if (code && !isValidCode(code)) return null;
+  const precio = leerNumero(m[1]);
+  if (!(precio > 0)) return null;
+  const descuentos = [...m[3].matchAll(/(\d{1,2}(?:[.,]\d+)?)\s*%/g)].map((d) => leerNumero(d[1]));
+  if (descuentos.length > REBAJAS_MAX || descuentos.some((d) => !(d > 0))) return null;
+  return { precio, code, descuentos };
+}
+
+function textoRebajas({ precio, descuentos }, code, tuya = null, tasa = null) {
+  const dinero = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const pct = (n) => tr("pct", { n: numeros({ maximumFractionDigits: 1 }).format(n) });
+  const inicio = `${banderaDivisa(code)} 🏷️ ${dinero.format(precio)} ${code}`;
+  if (!descuentos.length) return `${inicio} · ${tr("rebajas.cuales")}`;
+  const queda = descuentos.reduce((p, d) => p * (1 - d / 100), precio);
+  const enLaTuya = tuya && tuya !== code && tasa > 0 ? ` ≈ ${dinero.format(queda * tasa)} ${tuya}` : "";
+  const partes = [`${descuentos.map((d) => `−${pct(d)}`).join(" ")} → ${dinero.format(queda)} ${code}${enLaTuya}`];
+  // El real solo tiene gracia si hay más de uno: con uno es el mismo.
+  if (descuentos.length > 1) {
+    partes.push(tr("rebajas.real", { real: pct((1 - queda / precio) * 100), suma: pct(descuentos.reduce((a, b) => a + b, 0)) }));
+  }
+  partes.push(tr("rebajas.ahorras", { ahorro: `${dinero.format(precio - queda)} ${code}` }));
+  return `${inicio} ${partes.join(" · ")}`;
+}
+
+// "cd plazos 1200 usd 12": cada cuota se cobra con la tasa de su mes, así que lo
+// de hoy es solo por dónde empieza. Lo que baila sale del abanico del gráfico.
+const HAY_PLAZOS = /^\s*(?:plazos?|cuotas?|installments?)\s+(\d+(?:[.,]\d+)*)(?:\s*([a-z]{3}))?(?:\s+(?:en\s+|in\s+)?(\d{1,2})(?:\s*(?:meses|mes|cuotas|plazos|months?|m))?)?\s*$/i;
+const PLAZOS_MAX = 60;
+
+function leerPlazos(texto) {
+  const m = String(texto ?? "").match(HAY_PLAZOS);
+  if (!m) return null;
+  const code = m[2]?.toUpperCase() ?? null;
+  if (code && !isValidCode(code)) return null;
+  const total = leerNumero(m[1]);
+  if (!(total > 0)) return null;
+  const n = m[3] ? Number(m[3]) : null;
+  if (n !== null && !(n >= 2 && n <= PLAZOS_MAX)) return null;
+  return { total, code, n };
+}
+
+// abanico es lo de abanicoTasa: pct es lo que sube en un mes 8 de cada 10 veces.
+// Lo que se mueve crece con la raíz del tiempo, así que la cuota k va con √k. Sumo
+// los extremos de todas, que van casi a la par: el cambio de un mes arrastra al siguiente.
+function textoPlazos({ total, n }, code, tuya = null, tasa = null, abanico = null) {
+  const dinero = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const inicio = `${banderaDivisa(code)} 🗓️ ${dinero.format(total)} ${code}`;
+  if (!n) return `${inicio} · ${tr("plazos.cuantos")}`;
+  const cuota = total / n;
+  const partes = [tr("plazos.cuota", { n, cuota: `${dinero.format(cuota)} ${code}` })];
+  if (tuya && tuya !== code && tasa > 0) {
+    partes.push(tr("plazos.hoy", { cuota: `${dinero.format(cuota * tasa)} ${tuya}`, total: `${dinero.format(total * tasa)} ${tuya}` }));
+    if (abanico?.pct > 0) {
+      const a = Math.log(1 + abanico.pct);
+      let bajo = 0;
+      let alto = 0;
+      for (let k = 0; k < n; k += 1) {
+        bajo += cuota * tasa * Math.exp(-a * Math.sqrt(k));
+        alto += cuota * tasa * Math.exp(a * Math.sqrt(k));
+      }
+      partes.push(tr("plazos.baila", { from: code, bajo: dinero.format(bajo), alto: `${dinero.format(alto)} ${tuya}` }));
+    }
+  }
+  return `${inicio} · ${partes.join(" · ")}`;
+}
+
 // "500 g", "1,5 l", "6 x 330 ml" o "12": sin unidad son unidades, los huevos o
 // las latas. El "6 x" va con la cuenta de siempre.
 function leerTamano(texto) {

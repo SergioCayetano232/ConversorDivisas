@@ -1447,6 +1447,34 @@ function crearCalendulas(n, ancho, azar = Math.random) {
   }));
 }
 
+// San Patricio, el 17 de marzo: tréboles en vez de la escarcha. Entre todos va
+// uno de cuatro hojas, y si lo pillas con el ratón, suerte.
+function tocaTreboles(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  return hoyIso.endsWith("-03-17");
+}
+
+const TREBOL_TONOS = 3;
+
+// Caen como las hojas, de lado a lado y girando. El de cuatro nunca es el primero
+// ni el último: el primero sale antes de que mires y el último ya no da tiempo.
+function crearTreboles(n, ancho, alto, azar = Math.random) {
+  const suerte = n > 2 ? 1 + Math.floor(azar() * (n - 2)) : 0;
+  return Array.from({ length: n }, (_, i) => ({
+    x: ancho * (0.06 + azar() * 0.88),
+    y0: -24 - azar() * 30,
+    tam: 8 + azar() * 6,
+    baja: Math.max(alto, 300) / (9 + azar() * 4),
+    vaiven: 10 + azar() * 18,
+    ritmo: 0.7 + azar() * 0.8,
+    fase: azar() * Math.PI * 2,
+    giro: (azar() < 0.5 ? -1 : 1) * (0.6 + azar() * 1.2),
+    tono: Math.floor(azar() * TREBOL_TONOS),
+    hojas: i === suerte ? 4 : 3,
+    sale: i * 420 + azar() * 300,
+  }));
+}
+
 // El Año Nuevo chino y los dos días de después, farolillos rojos en vez de la
 // escarcha. Las fechas son las de "cd festivos", que van con la luna.
 const FAROLILLOS_DIAS = 3;

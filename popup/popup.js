@@ -16280,6 +16280,7 @@ async function nevar() {
     const mariposas = tocaMariposas(hoy(), vista);
     const farolillos = tocaFarolillos(hoy(), vista);
     const corazones = tocaCorazones(hoy(), vista);
+    const treboles = tocaTreboles(hoy(), vista);
     const halloween = tocaHalloween(hoy(), vista);
     const carnaval = tocaCarnaval(hoy(), vista);
     const muertos = tocaMuertos(hoy(), vista);
@@ -16289,7 +16290,7 @@ async function nevar() {
     // La guirnalda va con la nieve, no en su lugar.
     if (tocaGuirnalda(hoy(), vista)) colgarGuirnalda();
     if (tocaReyes(hoy(), vista)) cruzarReyes();
-    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (fuegos) return lanzarFuegos();
     if (halloween) return soltarMurcielagos();
@@ -16301,6 +16302,7 @@ async function nevar() {
     // Caen en plena escarcha: esos días, los farolillos en su lugar.
     if (farolillos) return colgarFarolillos();
     if (corazones) return soltarCorazones();
+    if (treboles) return soltarTreboles();
     if (carnaval) return celebrarCarnaval();
     if (escarcha) return helarEsquinas();
     if (lluvia) return llover();
@@ -16878,6 +16880,128 @@ function soltarCorazones() {
     }
   };
   requestAnimationFrame(paso);
+}
+
+// [claro, oscuro]: el verde de siempre, uno más hierba y uno más botella.
+const TREBOL_COLORES = [
+  ["#2E9E4F", "#4CC56F"],
+  ["#6BB536", "#8ED657"],
+  ["#1F7A45", "#3DA868"],
+];
+const TREBOLES = 12;
+const TREBOLES_MS = 15000;
+const TREBOL_ROCE = 14;
+const SUERTE_MS = 700;
+
+// Cada hoja es un corazón con la punta en el centro; tres o cuatro alrededor y
+// el tallo torcido hacia abajo.
+function trazarTrebol(ctx, t, hojas, color, oscuro) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(1.2, t * 0.16);
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(0, t * 0.2);
+  ctx.quadraticCurveTo(t * 0.15, t * 1.1, t * 0.55, t * 1.55);
+  ctx.stroke();
+  for (let i = 0; i < hojas; i += 1) {
+    ctx.save();
+    ctx.rotate((i / hojas) * Math.PI * 2 + (hojas === 3 ? 0 : Math.PI / 4));
+    ctx.translate(0, -t * 0.62);
+    ctx.scale(0.62, 0.62);
+    trazarCorazon(ctx, t);
+    const relleno = ctx.createLinearGradient(0, -t, 0, t);
+    relleno.addColorStop(0, `rgb(${[1, 3, 5].map((j) => Math.round(parseInt(color.slice(j, j + 2), 16) * 0.75 + 255 * 0.25)).join(", ")})`);
+    relleno.addColorStop(1, color);
+    ctx.fillStyle = relleno;
+    ctx.fill();
+    // La vena del medio, apenas.
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(0, t * 0.75);
+    ctx.lineTo(0, -t * 0.2);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function soltarTreboles() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const { tema } = document.documentElement.dataset;
+  const oscuro = tema === "oscuro" || (tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const caen = crearTreboles(TREBOLES, ancho, alto).map((c) => ({ ...c, dx: 0, vx: 0 }));
+  let raton = null;
+  let suerte = null;
+  const mover = (event) => {
+    raton = { x: event.clientX, y: event.clientY };
+  };
+  document.addEventListener("pointermove", mover, { passive: true });
+  const empieza = performance.now();
+  let antes = empieza;
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const dt = Math.min((ahora - antes) / 1000, 0.05);
+    antes = ahora;
+    ctx.clearRect(0, 0, ancho, alto);
+    ctx.globalAlpha = Math.max(0, Math.min(1, (TREBOLES_MS - t) / 1200));
+    for (const c of caen) {
+      const s = (t - c.sale) / 1000;
+      if (s < 0) continue;
+      // El de la suerte, una vez pillado, se queda donde estaba y crece brillando.
+      const quieto = c === suerte?.trebol;
+      const sQ = quieto ? suerte.s : s;
+      const x = c.x + c.dx + Math.sin(sQ * c.ritmo + c.fase) * c.vaiven;
+      const y = c.y0 + c.baja * sQ;
+      if (y > alto + 30) continue;
+      if (!quieto) {
+        // Los de tres se apartan del ratón, como las hojas.
+        if (c.hojas === 3) {
+          const { fx } = soplido(x, y, raton, SOPLIDO_ALCANCE * 0.7);
+          c.vx = (c.vx + fx * dt) * (1 - Math.min(1, 2.5 * dt));
+          c.dx += c.vx * dt;
+        } else if (!suerte && raton && Math.hypot(raton.x - x, raton.y - y) < c.tam + TREBOL_ROCE) {
+          suerte = { trebol: c, s, desde: t };
+          darSuerte();
+        }
+      }
+      const color = TREBOL_COLORES[c.tono][oscuro ? 1 : 0];
+      const crece = quieto ? 1 + Math.min(1, (t - suerte.desde) / SUERTE_MS) * 0.9 : 1;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(quieto ? 0 : Math.sin(sQ * c.giro) * 1.2);
+      if (quieto) {
+        ctx.shadowColor = "rgba(255, 196, 60, 0.95)";
+        ctx.shadowBlur = 18 * (crece - 1);
+      }
+      trazarTrebol(ctx, c.tam * crece, c.hojas, color, oscuro);
+      ctx.restore();
+    }
+    if (t < TREBOLES_MS && !document.hidden) requestAnimationFrame(paso);
+    else {
+      document.removeEventListener("pointermove", mover);
+      lienzo.remove();
+      document.querySelector(".treboles__suerte")?.remove();
+    }
+  };
+  requestAnimationFrame(paso);
+}
+
+function darSuerte() {
+  const aviso = document.createElement("span");
+  aviso.className = "treboles__suerte";
+  aviso.setAttribute("role", "status");
+  aviso.textContent = tr("treboles.suerte");
+  document.body.append(aviso);
 }
 
 const FAROLILLOS = 6;
