@@ -647,6 +647,45 @@ function textoPlazos({ total, n }, code, tuya = null, tasa = null, abanico = nul
   return `${inicio} · ${partes.join(" · ")}`;
 }
 
+// "cd 1000 pesetas": las de antes del euro se cambian a uno fijo, para siempre.
+// [cuántas por euro, desde qué año, cómo se escriben]. Los "francos" a secas y
+// las "liras" ya son el suizo y la turca: aquí van con apellido o con el código.
+const ANTIGUAS = {
+  ESP: [166.386, 1999, /^(?:pesetas?|ptas?|pts|esp)$/],
+  DEM: [1.95583, 1999, /^(?:marcos?(?: alemanes?)?|deutsche ?marks?|dm|dem)$/],
+  FRF: [6.55957, 1999, /^(?:francos? franceses?|french francs?|frf)$/],
+  ITL: [1936.27, 1999, /^(?:liras? italianas?|lire|italian liras?|itl)$/],
+  PTE: [200.482, 1999, /^(?:escudos?(?: portugueses?)?|pte)$/],
+  NLG: [2.20371, 1999, /^(?:flor[ií]n(?:es)?(?: neerlandeses?)?|guilders?|gulden|nlg)$/],
+  BEF: [40.3399, 1999, /^(?:francos? belgas?|belgian francs?|bef)$/],
+  ATS: [13.7603, 1999, /^(?:chel[ií]n(?:es)?(?: austriacos?)?|schillings?|ats)$/],
+  IEP: [0.787564, 1999, /^(?:libras? irlandesas?|irish pounds?|punts?|iep)$/],
+  FIM: [5.94573, 1999, /^(?:marcos? finlandeses?|markkas?|fim)$/],
+  GRD: [340.75, 2001, /^(?:dracmas?|drachmas?|drachmae|grd)$/],
+  HRK: [7.5345, 2023, /^(?:kunas?|hrk)$/],
+};
+const HAY_ANTIGUA = /^\s*(\d+(?:[.,]\d+)*)\s*([a-zñí][a-zñí\s]*?)\s*$/i;
+
+function leerAntigua(texto) {
+  const m = String(texto ?? "").match(HAY_ANTIGUA);
+  if (!m) return null;
+  const nombre = m[2].toLowerCase().replace(/\s+/g, " ");
+  const code = Object.keys(ANTIGUAS).find((c) => ANTIGUAS[c][2].test(nombre));
+  const cantidad = leerNumero(m[1]);
+  return code && cantidad > 0 ? { cantidad, code } : null;
+}
+
+// tasa es lo que vale un euro en la tuya, si no es el euro.
+function textoAntigua({ cantidad, code }, tuya = "EUR", tasa = null) {
+  const [porEuro, desde] = ANTIGUAS[code];
+  const euros = cantidad / porEuro;
+  const dinero = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const cifra = numeros({ maximumFractionDigits: 6 });
+  const bandera = banderaDe(`x-${code.slice(0, 2)}`);
+  const enLaTuya = tuya !== "EUR" && tasa > 0 ? ` ≈ ${dinero.format(euros * tasa)} ${tuya}` : "";
+  return `${bandera} 🪙 ${numeros({ maximumFractionDigits: 2 }).format(cantidad)} ${tr(`antigua.${code}`)} = ${dinero.format(euros)} EUR${enLaTuya} · ${tr("antigua.fijo", { n: cifra.format(porEuro), desde })}`;
+}
+
 // "500 g", "1,5 l", "6 x 330 ml" o "12": sin unidad son unidades, los huevos o
 // las latas. El "6 x" va con la cuenta de siempre.
 function leerTamano(texto) {
