@@ -3986,8 +3986,9 @@ body::after {
   }
 }
 
-/* Holi: el saludo con los cinco colores del polvo en el borde. */
-.holi__saludo {
+/* Holi y el Orgullo: el saludo con los colores de la fiesta en el borde. */
+.holi__saludo,
+.orgullo__saludo {
   position: fixed;
   top: 44%;
   left: 50%;
@@ -3997,8 +3998,8 @@ body::after {
   translate: -50% 0;
   border: 2px solid transparent;
   border-radius: 999px;
-  --holi-borde: linear-gradient(90deg, #E83E8C, #F2B705, #2BB673, #2D7FF9, #F2711C);
-  background: linear-gradient(var(--graphite), var(--graphite)) padding-box, var(--holi-borde) border-box;
+  --borde-colores: linear-gradient(90deg, #E83E8C, #F2B705, #2BB673, #2D7FF9, #F2711C);
+  background: linear-gradient(var(--graphite), var(--graphite)) padding-box, var(--borde-colores) border-box;
   box-shadow: var(--shadow-md);
   font-size: 18px;
   font-weight: 700;
@@ -4009,15 +4010,25 @@ body::after {
     treboles-adios 900ms var(--ease-out) 5000ms forwards;
 }
 
+.orgullo__saludo {
+  --borde-colores: linear-gradient(90deg, #E40303, #FF8C00, #FFED00, #008026, #004DFF, #750787);
+  color: #750787;
+}
+
 @media (prefers-color-scheme: dark) {
   .holi__saludo {
-    --holi-borde: linear-gradient(90deg, #FF5FA8, #FFCB2E, #3DDC8C, #5B9DFF, #FF8A3D);
+    --borde-colores: linear-gradient(90deg, #FF5FA8, #FFCB2E, #3DDC8C, #5B9DFF, #FF8A3D);
     color: #FF8CC0;
+  }
+
+  .orgullo__saludo {
+    color: #C77DFF;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .holi__saludo {
+  .holi__saludo,
+  .orgullo__saludo {
     display: none;
   }
 }

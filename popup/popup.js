@@ -16284,6 +16284,7 @@ async function nevar() {
     const pascua = tocaPascua(hoy(), vista);
     const eid = tocaEid(hoy(), vista);
     const holi = tocaHoli(hoy(), vista);
+    const orgullo = tocaOrgullo(hoy(), vista);
     const halloween = tocaHalloween(hoy(), vista);
     const carnaval = tocaCarnaval(hoy(), vista);
     const muertos = tocaMuertos(hoy(), vista);
@@ -16293,12 +16294,14 @@ async function nevar() {
     // La guirnalda va con la nieve, no en su lugar.
     if (tocaGuirnalda(hoy(), vista)) colgarGuirnalda();
     if (tocaReyes(hoy(), vista)) cruzarReyes();
-    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !orgullo && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (fuegos) return lanzarFuegos();
     if (halloween) return soltarMurcielagos();
     if (muertos) return colgarPapelPicado();
     if (diwali) return encenderDiyas();
+    // Esas noches hay luciérnagas: la cinta, en su lugar.
+    if (orgullo) return ondearCinta();
     if (luciernagas) return soltarLuciernagas();
     if (vilanos) return soltarVilanos();
     if (mariposas) return soltarMariposas();
@@ -17213,6 +17216,85 @@ function tirarColores() {
     if (t < HOLI_MS && !document.hidden) requestAnimationFrame(paso);
     else {
       document.removeEventListener("pointerdown", pulsar);
+      lienzo.remove();
+      saludo.remove();
+    }
+  };
+  requestAnimationFrame(paso);
+}
+
+// La bandera de seis franjas, de arriba abajo. Son sus colores de siempre, en claro y en oscuro.
+const ORGULLO_COLORES = ["#E40303", "#FF8C00", "#FFED00", "#008026", "#004DFF", "#750787"];
+const ORGULLO_MS = 12000;
+const CINTA_FRANJA = 4;
+const CINTA_DESPLIEGA = 1400;
+const CINTA_COLA = 14;
+
+function ondearCinta() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  // En la raya entre la cabecera y la cantidad, que es donde no tapa nada que leer.
+  const raya = document.querySelector(".header")?.getBoundingClientRect().bottom ?? 60;
+  const base = Math.max(30, raya) - (CINTA_FRANJAS * CINTA_FRANJA) / 2;
+  let raton = null;
+  const mover = (event) => {
+    raton = { x: event.clientX, y: event.clientY - base };
+  };
+  document.addEventListener("pointermove", mover, { passive: true });
+  const saludo = document.createElement("span");
+  saludo.className = "orgullo__saludo";
+  saludo.setAttribute("aria-hidden", "true");
+  saludo.textContent = tr("orgullo.saludo");
+  document.body.append(saludo);
+  const empieza = performance.now();
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const s = t / 1000;
+    ctx.clearRect(0, 0, ancho, alto);
+    ctx.globalAlpha = Math.max(0, Math.min(1, (ORGULLO_MS - t) / 1200));
+    // Se despliega desde la izquierda, frenando al final, y la punta acaba dentro.
+    const largo = (ancho - 6) * (1 - (1 - Math.min(1, t / CINTA_DESPLIEGA)) ** 3);
+    const xs = [];
+    for (let x = 0; x < largo; x += 3) xs.push(x);
+    xs.push(largo);
+    const onda = (x) => ondaCinta(x, s, ancho, { raton });
+    const cinta = new Path2D();
+    ORGULLO_COLORES.forEach((color, i) => {
+      const arriba = i * CINTA_FRANJA;
+      const franja = new Path2D();
+      xs.forEach((x, k) => franja[k ? "lineTo" : "moveTo"](x, base + arriba + onda(x)));
+      // La punta en cola de golondrina: las franjas del medio se cortan antes.
+      const hueco = CINTA_COLA * (1 - Math.abs(i + 0.5 - CINTA_FRANJAS / 2) / (CINTA_FRANJAS / 2));
+      const punta = Math.max(0, largo - hueco);
+      franja.lineTo(punta, base + arriba + CINTA_FRANJA + onda(punta));
+      for (let k = xs.length - 1; k >= 0; k -= 1) if (xs[k] <= punta) franja.lineTo(xs[k], base + arriba + CINTA_FRANJA + onda(xs[k]));
+      franja.closePath();
+      ctx.fillStyle = color;
+      ctx.fill(franja);
+      cinta.addPath(franja);
+    });
+    // Los pliegues: más claro donde sube y más oscuro donde baja. Recortado a la
+    // cinta, que si no las columnas asoman en escalones por los bordes.
+    ctx.save();
+    ctx.clip(cinta);
+    for (let k = 1; k < xs.length; k += 1) {
+      const pendiente = (onda(xs[k]) - onda(xs[k - 1])) / Math.max(1, xs[k] - xs[k - 1]);
+      ctx.fillStyle = pendiente < 0 ? `rgba(255, 255, 255, ${Math.min(0.35, -pendiente * 0.9)})` : `rgba(0, 0, 0, ${Math.min(0.3, pendiente * 0.9)})`;
+      ctx.fillRect(xs[k - 1], base - 20, xs[k] - xs[k - 1] + 0.5, CINTA_FRANJAS * CINTA_FRANJA + 40);
+    }
+    ctx.restore();
+    if (t < ORGULLO_MS && !document.hidden) requestAnimationFrame(paso);
+    else {
+      document.removeEventListener("pointermove", mover);
       lienzo.remove();
       saludo.remove();
     }

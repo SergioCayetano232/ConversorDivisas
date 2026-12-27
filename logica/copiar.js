@@ -1602,6 +1602,29 @@ function crearPolvo(n, azar = Math.random) {
   });
 }
 
+// El Orgullo, el 28 de junio: una cinta arcoíris que ondea por arriba, en vez
+// de las luciérnagas de esas noches.
+function tocaOrgullo(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  return hoyIso.endsWith("-06-28");
+}
+
+const CINTA_FRANJAS = 6;
+
+// Cuánto sube o baja la cinta en x a los s segundos. La onda viaja hacia la
+// derecha, y la punta suelta se mueve más que la que va sujeta a la izquierda.
+// "roce" es lo que la agita el ratón: más cerca, más.
+function ondaCinta(x, s, ancho, { amplitud = 7, longitud = 140, velocidad = 1.6, raton = null } = {}) {
+  const suelta = 0.35 + 0.65 * Math.min(1, Math.max(0, x / ancho));
+  let y = Math.sin((x / longitud - s * velocidad) * Math.PI * 2) * amplitud * suelta;
+  if (raton) {
+    const d = Math.abs(x - raton.x);
+    const roce = Math.max(0, 1 - d / 90) * Math.max(0, 1 - Math.abs(raton.y) / 120);
+    y += Math.sin(s * 8 + x / 30) * 7 * roce;
+  }
+  return y;
+}
+
 // Mayo y junio no tenían nada: entre los pétalos y las luciérnagas, mariposas.
 function tocaMariposas(hoyIso, vista) {
   if (!esIso(hoyIso) || hoyIso === vista) return false;
