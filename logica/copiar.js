@@ -1475,6 +1475,32 @@ function crearTreboles(n, ancho, alto, azar = Math.random) {
   }));
 }
 
+// Semana Santa, del Domingo de Ramos al Lunes de Pascua: tres huevos pintados
+// asomando por los bordes. Cae siempre con los pétalos o la escarcha, y gana.
+function tocaPascua(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  const pascua = isoLocal(domingoDePascua(Number(hoyIso.slice(0, 4))));
+  return hoyIso >= sumarDiasIso(pascua, -7) && hoyIso <= sumarDiasIso(pascua, 1);
+}
+
+const HUEVO_TONOS = 4;
+const HUEVO_DIBUJOS = ["rayas", "puntos", "zigzag"];
+const HUEVO_LADOS = ["abajo", "izquierda", "derecha"];
+
+// Uno por borde, para que haya que buscarlos, y nunca en las esquinas, que ahí
+// están los botones. pos es dónde, a lo largo de su borde (de 0 a 1).
+function crearHuevos(azar = Math.random) {
+  const tonos = Array.from({ length: HUEVO_TONOS }, (_, i) => i).sort(() => azar() - 0.5);
+  return HUEVO_LADOS.map((lado, i) => ({
+    lado,
+    pos: 0.25 + azar() * 0.5,
+    giro: (azar() - 0.5) * 30,
+    tono: tonos[i],
+    dibujo: HUEVO_DIBUJOS[i],
+    asoma: 0.45 + azar() * 0.15,
+  }));
+}
+
 // El Año Nuevo chino y los dos días de después, farolillos rojos en vez de la
 // escarcha. Las fechas son las de "cd festivos", que van con la luna.
 const FAROLILLOS_DIAS = 3;

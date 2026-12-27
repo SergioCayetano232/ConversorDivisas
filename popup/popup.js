@@ -16281,6 +16281,7 @@ async function nevar() {
     const farolillos = tocaFarolillos(hoy(), vista);
     const corazones = tocaCorazones(hoy(), vista);
     const treboles = tocaTreboles(hoy(), vista);
+    const pascua = tocaPascua(hoy(), vista);
     const halloween = tocaHalloween(hoy(), vista);
     const carnaval = tocaCarnaval(hoy(), vista);
     const muertos = tocaMuertos(hoy(), vista);
@@ -16290,7 +16291,7 @@ async function nevar() {
     // La guirnalda va con la nieve, no en su lugar.
     if (tocaGuirnalda(hoy(), vista)) colgarGuirnalda();
     if (tocaReyes(hoy(), vista)) cruzarReyes();
-    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (fuegos) return lanzarFuegos();
     if (halloween) return soltarMurcielagos();
@@ -16303,6 +16304,7 @@ async function nevar() {
     if (farolillos) return colgarFarolillos();
     if (corazones) return soltarCorazones();
     if (treboles) return soltarTreboles();
+    if (pascua) return esconderHuevos();
     if (carnaval) return celebrarCarnaval();
     if (escarcha) return helarEsquinas();
     if (lluvia) return llover();
@@ -17002,6 +17004,57 @@ function darSuerte() {
   aviso.setAttribute("role", "status");
   aviso.textContent = tr("treboles.suerte");
   document.body.append(aviso);
+}
+
+// Semana Santa: tres huevos asomando, uno por borde. Al pasarles el ratón (o
+// tocarlos) se cascan y sale el pollito; a los veinte segundos se esconden.
+const PASCUA_MS = 20000;
+
+function esconderHuevos() {
+  const caja = document.createElement("div");
+  caja.className = "pascua";
+  caja.setAttribute("aria-hidden", "true");
+  const huevos = crearHuevos();
+  const cuenta = document.createElement("span");
+  cuenta.className = "pascua__cuenta";
+  let cascados = 0;
+  huevos.forEach((h, i) => {
+    const huevo = document.createElement("span");
+    huevo.className = `huevo is-${h.lado}`;
+    huevo.dataset.tono = h.tono;
+    huevo.dataset.dibujo = h.dibujo;
+    huevo.style.setProperty("--pos", h.pos.toFixed(3));
+    huevo.style.setProperty("--giro", `${h.giro.toFixed(1)}deg`);
+    huevo.style.setProperty("--asoma", h.asoma.toFixed(2));
+    huevo.style.setProperty("--espera", `${600 + i * 350}ms`);
+    const pollito = document.createElement("span");
+    pollito.className = "huevo__pollito";
+    pollito.textContent = "🐥";
+    const abajo = document.createElement("span");
+    abajo.className = "huevo__abajo";
+    const arriba = document.createElement("span");
+    arriba.className = "huevo__arriba";
+    huevo.append(pollito, abajo, arriba);
+    const cascar = () => {
+      if (huevo.classList.contains("is-cascado")) return;
+      huevo.classList.add("is-cascado");
+      cascados += 1;
+      cuenta.textContent = cascados === huevos.length ? tr("pascua.todos") : tr("pascua.cuenta", { n: cascados, total: huevos.length });
+      // Para que vuelva a saltar con cada uno.
+      cuenta.classList.remove("is-sale");
+      void cuenta.offsetWidth;
+      cuenta.classList.add("is-sale");
+    };
+    huevo.addEventListener("pointerenter", cascar);
+    huevo.addEventListener("click", cascar);
+    caja.append(huevo);
+  });
+  caja.append(cuenta);
+  document.body.append(caja);
+  setTimeout(() => {
+    caja.classList.add("is-se-va");
+    setTimeout(() => caja.remove(), 900);
+  }, PASCUA_MS);
 }
 
 const FAROLILLOS = 6;
