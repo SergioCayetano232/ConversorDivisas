@@ -1571,6 +1571,37 @@ function crearEstrellasEid(n, ancho, alto, azar = Math.random) {
   }));
 }
 
+// Holi, la fiesta de los colores: el día de la tabla, un solo día.
+const HOLI_TONOS = 5;
+
+function tocaHoli(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  return FESTIVOS_LUNA.holi.includes(hoyIso);
+}
+
+// Dónde revienta cada puñado: repartidos por el popup, unos detrás de otros y
+// sin repetir color seguido.
+function crearRafagas(n, ancho, alto, azar = Math.random) {
+  let antes = -1;
+  return Array.from({ length: n }, (_, i) => {
+    let tono = Math.floor(azar() * HOLI_TONOS);
+    if (tono === antes) tono = (tono + 1) % HOLI_TONOS;
+    antes = tono;
+    return { x: ancho * (0.12 + azar() * 0.76), y: alto * (0.12 + azar() * 0.7), sale: i * 450 + azar() * 250, tono };
+  });
+}
+
+// El polvo de un puñado: sale en todas direcciones, el fino más lejos y más
+// despacio en caer, como el de verdad, que se queda flotando.
+function crearPolvo(n, azar = Math.random) {
+  return Array.from({ length: n }, () => {
+    const angulo = azar() * Math.PI * 2;
+    const fino = azar();
+    const v = 40 + fino * 160;
+    return { vx: Math.cos(angulo) * v, vy: Math.sin(angulo) * v - 30, tam: 2 + (1 - fino) * 5, vida: 1.6 + fino * 1.8 };
+  });
+}
+
 // Mayo y junio no tenían nada: entre los pétalos y las luciérnagas, mariposas.
 function tocaMariposas(hoyIso, vista) {
   if (!esIso(hoyIso) || hoyIso === vista) return false;

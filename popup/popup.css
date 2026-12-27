@@ -3986,6 +3986,42 @@ body::after {
   }
 }
 
+/* Holi: el saludo con los cinco colores del polvo en el borde. */
+.holi__saludo {
+  position: fixed;
+  top: 44%;
+  left: 50%;
+  z-index: 61;
+  width: max-content;
+  padding: 8px 18px;
+  translate: -50% 0;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  --holi-borde: linear-gradient(90deg, #E83E8C, #F2B705, #2BB673, #2D7FF9, #F2711C);
+  background: linear-gradient(var(--graphite), var(--graphite)) padding-box, var(--holi-borde) border-box;
+  box-shadow: var(--shadow-md);
+  font-size: 18px;
+  font-weight: 700;
+  color: #B02A68;
+  pointer-events: none;
+  animation:
+    treboles-suerte 700ms var(--ease-spring) 700ms backwards,
+    treboles-adios 900ms var(--ease-out) 5000ms forwards;
+}
+
+@media (prefers-color-scheme: dark) {
+  .holi__saludo {
+    --holi-borde: linear-gradient(90deg, #FF5FA8, #FFCB2E, #3DDC8C, #5B9DFF, #FF8A3D);
+    color: #FF8CC0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holi__saludo {
+    display: none;
+  }
+}
+
 .pair {
   display: grid;
   grid-template-columns: 1fr auto 1fr;

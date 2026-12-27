@@ -16283,6 +16283,7 @@ async function nevar() {
     const treboles = tocaTreboles(hoy(), vista);
     const pascua = tocaPascua(hoy(), vista);
     const eid = tocaEid(hoy(), vista);
+    const holi = tocaHoli(hoy(), vista);
     const halloween = tocaHalloween(hoy(), vista);
     const carnaval = tocaCarnaval(hoy(), vista);
     const muertos = tocaMuertos(hoy(), vista);
@@ -16292,7 +16293,7 @@ async function nevar() {
     // La guirnalda va con la nieve, no en su lugar.
     if (tocaGuirnalda(hoy(), vista)) colgarGuirnalda();
     if (tocaReyes(hoy(), vista)) cruzarReyes();
-    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (fuegos) return lanzarFuegos();
     if (halloween) return soltarMurcielagos();
@@ -16305,6 +16306,8 @@ async function nevar() {
     if (farolillos) return colgarFarolillos();
     if (corazones) return soltarCorazones();
     if (treboles) return soltarTreboles();
+    // Holi cae a veces en Semana Santa: gana el que dura un día, como el Carnaval.
+    if (holi) return tirarColores();
     if (pascua) return esconderHuevos();
     if (eid) return celebrarEid();
     if (carnaval) return celebrarCarnaval();
@@ -17115,6 +17118,106 @@ function celebrarEid() {
     caja.classList.add("is-se-va");
     setTimeout(() => caja.remove(), 1000);
   }, EID_MS);
+}
+
+// [claro, oscuro]: el gulal de siempre, rosa, amarillo, verde, azul y naranja.
+const HOLI_COLORES = [
+  ["#E83E8C", "#FF5FA8"],
+  ["#F2B705", "#FFCB2E"],
+  ["#2BB673", "#3DDC8C"],
+  ["#2D7FF9", "#5B9DFF"],
+  ["#F2711C", "#FF8A3D"],
+];
+const HOLI_RAFAGAS = 6;
+const HOLI_POLVO = 70;
+const HOLI_MS = 12000;
+// Los clics de después lanzan colores hasta un poco antes del final, para que se vean caer.
+const HOLI_CLICS_MS = 9500;
+
+function tirarColores() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const { tema } = document.documentElement.dataset;
+  const oscuro = tema === "oscuro" || (tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const pendientes = crearRafagas(HOLI_RAFAGAS, ancho, alto);
+  const nubes = [];
+  const motas = [];
+  let tono = pendientes.at(-1).tono;
+  const reventar = (x, y, t, cual) => {
+    const color = HOLI_COLORES[cual][oscuro ? 1 : 0];
+    nubes.push({ x, y, desde: t, color });
+    for (const p of crearPolvo(HOLI_POLVO)) motas.push({ ...p, x, y, edad: 0, color });
+  };
+  const empieza = performance.now();
+  // No corta el clic: solo mira dónde ha sido.
+  const pulsar = (event) => {
+    const t = performance.now() - empieza;
+    if (t > HOLI_CLICS_MS) return;
+    tono = (tono + 1) % HOLI_TONOS;
+    reventar(event.clientX, event.clientY, t, tono);
+  };
+  document.addEventListener("pointerdown", pulsar, { passive: true });
+  const saludo = document.createElement("span");
+  saludo.className = "holi__saludo";
+  saludo.setAttribute("aria-hidden", "true");
+  saludo.textContent = tr("holi.saludo");
+  document.body.append(saludo);
+  let antes = empieza;
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const dt = Math.min((ahora - antes) / 1000, 0.05);
+    antes = ahora;
+    while (pendientes.length && pendientes[0].sale <= t) {
+      const r = pendientes.shift();
+      reventar(r.x, r.y, t, r.tono);
+    }
+    ctx.clearRect(0, 0, ancho, alto);
+    ctx.globalAlpha = Math.max(0, Math.min(1, (HOLI_MS - t) / 1500));
+    const total = ctx.globalAlpha;
+    // La nube del puñado: se abre deprisa y se va deshaciendo.
+    for (const n of nubes) {
+      const s = (t - n.desde) / 1000;
+      if (s > 2.2) continue;
+      const radio = 22 + 70 * (1 - Math.exp(-s * 3));
+      const nube = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, radio);
+      nube.addColorStop(0, n.color);
+      nube.addColorStop(1, "transparent");
+      ctx.globalAlpha = total * 0.45 * Math.max(0, 1 - s / 2.2);
+      ctx.fillStyle = nube;
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, radio, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (const m of motas) {
+      m.edad += dt;
+      if (m.edad > m.vida) continue;
+      m.vx *= 1 - Math.min(1, 1.8 * dt);
+      m.vy = m.vy * (1 - Math.min(1, 1.8 * dt)) + 28 * dt;
+      m.x += m.vx * dt;
+      m.y += m.vy * dt;
+      ctx.globalAlpha = total * 0.8 * (1 - m.edad / m.vida);
+      ctx.fillStyle = m.color;
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, m.tam * (1 + m.edad * 0.4), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (t < HOLI_MS && !document.hidden) requestAnimationFrame(paso);
+    else {
+      document.removeEventListener("pointerdown", pulsar);
+      lienzo.remove();
+      saludo.remove();
+    }
+  };
+  requestAnimationFrame(paso);
 }
 
 const FAROLILLOS = 6;
