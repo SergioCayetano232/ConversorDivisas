@@ -3546,6 +3546,86 @@ function tramoDelDia(tramos, dia) {
   return leerTramos(tramos).filter((t) => t.desde <= dia).at(-1) ?? null;
 }
 
+// "cd schengen": los 90 días de cada 180 para quien viene de fuera. Por la
+// divisa del sitio, que el viaje no guarda el país: con el euro cuento también
+// Irlanda y Chipre, que no están, pero son los menos.
+const SCHENGEN = new Set(["EUR", "CHF", "NOK", "ISK", "DKK", "SEK", "CZK", "PLN", "HUF", "RON"]);
+const SCHENGEN_DIAS = 90;
+const SCHENGEN_VENTANA = 180;
+
+// Los días dentro: los del viaje (las fechas del presupuesto o, sin ellas, del
+// primer gasto al último) cuya divisa, la del tramo o la del destino, es de Schengen.
+function diasEnSchengen(viajes, casa, hoyIso = hoy()) {
+  const dias = new Set();
+  for (const v of viajes ?? []) {
+    const p = v.presupuesto ?? {};
+    let desde = esIso(p.desde) ? p.desde : null;
+    let hasta = esIso(p.hasta) ? p.hasta : null;
+    if (!desde || !hasta) {
+      const fechas = gastosPorDia(delDiaADia(v.gastos ?? [])).map((d) => d.dia).sort();
+      if (!fechas.length) continue;
+      [desde, hasta] = [fechas[0], fechas.at(-1)];
+    }
+    if (hasta > hoyIso) hasta = hoyIso;
+    if (desde > hasta) continue;
+    const destino = destinoDelViaje(v, { aqui: casa });
+    for (let dia = desde; dia <= hasta; dia = sumarDiasIso(dia, 1)) {
+      if (SCHENGEN.has(tramoDelDia(v.tramos, dia)?.divisa ?? destino)) dias.add(dia);
+    }
+  }
+  return dias;
+}
+
+const enVentana = (dias, fin) => {
+  const inicio = sumarDiasIso(fin, 1 - SCHENGEN_VENTANA);
+  let n = 0;
+  for (const d of dias) if (d >= inicio && d <= fin) n += 1;
+  return n;
+};
+
+function cuentaSchengen(viajes, casa, hoyIso = hoy()) {
+  if (SCHENGEN.has(casa)) return { vivesDentro: true };
+  const dias = diasEnSchengen(viajes, casa, hoyIso);
+  const usados = enVentana(dias, hoyIso);
+  const r = { usados, quedan: Math.max(0, SCHENGEN_DIAS - usados), dentro: dias.has(hoyIso), hasta: null, libre: null };
+  // Si sigues dentro, el último día que puedes quedarte sin salir.
+  if (r.dentro) {
+    const conLosQueVienen = new Set(dias);
+    for (let k = 1; k <= SCHENGEN_DIAS; k += 1) {
+      const dia = sumarDiasIso(hoyIso, k);
+      conLosQueVienen.add(dia);
+      if (enVentana(conLosQueVienen, dia) > SCHENGEN_DIAS) break;
+      r.hasta = dia;
+    }
+  }
+  // Sin días, el primero en que vuelves a poder entrar.
+  if (!r.quedan) {
+    for (let k = 1; k <= SCHENGEN_VENTANA; k += 1) {
+      const dia = sumarDiasIso(hoyIso, k);
+      if (enVentana(new Set([...dias, dia]), dia) <= SCHENGEN_DIAS) {
+        r.libre = dia;
+        break;
+      }
+    }
+  }
+  return r;
+}
+
+const HAY_SCHENGEN = /^\s*(?:schengen|90\s*\/\s*180)\s*$/i;
+const esSchengenBarra = (texto) => HAY_SCHENGEN.test(String(texto ?? ""));
+
+function textoSchengen(r, casa) {
+  if (!r) return "";
+  if (r.vivesDentro) return `🛂 ${tr("schengen.dentro", { casa })}`;
+  const fecha = (iso) => fechas({ day: "numeric", month: "short" }).format(new Date(`${iso}T12:00`));
+  const partes = [tr("schengen.usados", { n: r.usados, max: SCHENGEN_DIAS, ventana: SCHENGEN_VENTANA })];
+  if (r.quedan) partes.push(tr("schengen.quedan", { n: r.quedan }));
+  if (r.hasta) partes.push(tr("schengen.hasta", { fecha: fecha(r.hasta) }));
+  else if (r.dentro) partes.push(tr("schengen.salHoy"));
+  if (r.libre) partes.push(tr("schengen.libre", { fecha: fecha(r.libre) }));
+  return `🇪🇺 🛂 ${partes.join(" · ")}`;
+}
+
 // Al llegar a Budapest, los precios ya son en forintos. Solo una vez por tramo:
 // si luego cambias tú la divisa, es que querías esa, y no te la piso cada vez
 // que abres. Con la tuya abajo no la pongo, que no se puede convertir a sí misma.
