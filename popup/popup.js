@@ -16302,6 +16302,7 @@ async function nevar() {
     const holi = tocaHoli(hoy(), vista);
     const songkran = tocaSongkran(hoy(), vista);
     const santJordi = tocaSantJordi(hoy(), vista);
+    const nowruz = tocaNowruz(hoy(), vista);
     const sanJuan = tocaSanJuan(hoy(), vista);
     const tanabata = tocaTanabata(hoy(), vista);
     const orgullo = tocaOrgullo(hoy(), vista);
@@ -16317,7 +16318,7 @@ async function nevar() {
     if (tocaReyes(hoy(), vista)) cruzarReyes();
     const januca = tocaJanuca(hoy(), vista);
     if (januca) encenderMenora(nocheJanuca(hoy()));
-    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (fuegos) return lanzarFuegos();
     if (halloween) return soltarMurcielagos();
@@ -16341,6 +16342,7 @@ async function nevar() {
     // En 2028 cae en Semana Santa: gana el agua, que son tres días.
     if (songkran) return mojarSongkran();
     if (santJordi) return florecerSantJordi();
+    if (nowruz) return ponerHaftSin();
     if (pascua) return esconderHuevos();
     if (eid) return celebrarEid();
     if (carnaval) return celebrarCarnaval();
@@ -18075,6 +18077,180 @@ function florecerSantJordi() {
       ctx.restore();
     }
     if (t < SANT_JORDI_MS && !document.hidden) requestAnimationFrame(paso);
+    else {
+      document.removeEventListener("pointerdown", pulsar);
+      lienzo.remove();
+      saludo.remove();
+    }
+  };
+  requestAnimationFrame(paso);
+}
+
+const NOWRUZ_MS = 14000;
+const NOWRUZ_BROTES = 34;
+const JACINTO_CAMPANITAS = 9;
+const NOWRUZ_CLICS_MS = 11500;
+
+function ponerHaftSin() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const { tema } = document.documentElement.dataset;
+  const oscuro = tema === "oscuro" || (tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const suelo = alto - 12;
+  const xSabzeh = ancho * 0.22;
+  const xPecera = ancho * 0.52;
+  const xJacinto = ancho * 0.8;
+  const radioPecera = 28;
+  const brotes = crearBrotes(NOWRUZ_BROTES, 40);
+  const burbujas = [];
+  let vuelta = Math.random() * Math.PI * 2;
+  let susto = 0;
+  const empieza = performance.now();
+  // Cada clic asusta al pez: da un acelerón y suelta burbujas. No corta el clic.
+  const pulsar = () => {
+    if (performance.now() - empieza > NOWRUZ_CLICS_MS) return;
+    susto = 1;
+    for (let k = 0; k < 5; k++) burbujas.push({ x: 0, y: 0, edad: -k * 0.12, r: 1.2 + Math.random() * 1.8, deriva: (Math.random() - 0.5) * 6, sale: null });
+  };
+  document.addEventListener("pointerdown", pulsar, { passive: true });
+  const saludo = document.createElement("span");
+  saludo.className = "nowruz__saludo";
+  saludo.setAttribute("aria-hidden", "true");
+  const persa = document.createElement("span");
+  persa.className = "nowruz__persa";
+  persa.lang = "fa";
+  persa.dir = "rtl";
+  persa.textContent = "نوروز مبارک";
+  saludo.append(tr("nowruz.saludo"), persa);
+  document.body.append(saludo);
+  let antes = empieza;
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const s = t / 1000;
+    const dt = Math.min((ahora - antes) / 1000, 0.05);
+    antes = ahora;
+    susto = Math.max(0, susto - dt * 0.9);
+    vuelta += dt * (0.9 + susto * 4);
+    const total = Math.min(1, s / 0.6) * Math.max(0, Math.min(1, (NOWRUZ_MS - t) / 1500));
+    ctx.clearRect(0, 0, ancho, alto);
+    ctx.globalAlpha = total;
+    // El sabzeh: el plato, los brotes y la cinta roja atada alrededor.
+    ctx.lineCap = "round";
+    for (const b of brotes) {
+      const h = b.alto * crecerBrote(b, s);
+      if (h < 1) continue;
+      ctx.strokeStyle = b.dx > 0 ? (oscuro ? "#7BD16A" : "#5BAE45") : oscuro ? "#9BE27F" : "#74C255";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(xSabzeh + b.dx, suelo - 10);
+      ctx.quadraticCurveTo(xSabzeh + b.dx, suelo - 10 - h * 0.6, xSabzeh + b.dx + b.curva * (h / b.alto) + Math.sin(s * 1.5 + b.dx) * 0.8, suelo - 10 - h);
+      ctx.stroke();
+    }
+    ctx.fillStyle = oscuro ? "#D8CBB4" : "#F4EEE2";
+    ctx.strokeStyle = oscuro ? "rgba(0, 0, 0, 0.3)" : "rgba(120, 95, 60, 0.45)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.ellipse(xSabzeh, suelo - 6, 26, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#C8102E";
+    ctx.fillRect(xSabzeh - 24, suelo - 11, 48, 3);
+    ctx.beginPath();
+    ctx.moveTo(xSabzeh + 2, suelo - 10);
+    ctx.lineTo(xSabzeh + 9, suelo - 2);
+    ctx.lineTo(xSabzeh + 5, suelo - 1);
+    ctx.lineTo(xSabzeh, suelo - 8);
+    ctx.lineTo(xSabzeh - 5, suelo - 1);
+    ctx.lineTo(xSabzeh - 9, suelo - 2);
+    ctx.fill();
+    // La pecera: el agua, el pez y el cristal con su brillo.
+    const yPecera = suelo - radioPecera;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(xPecera, yPecera, radioPecera, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.fillStyle = oscuro ? "rgba(90, 160, 230, 0.28)" : "rgba(120, 180, 235, 0.3)";
+    ctx.fillRect(xPecera - radioPecera, yPecera - radioPecera * 0.45, radioPecera * 2, radioPecera * 2);
+    const pez = nadarPez(vuelta, radioPecera);
+    ctx.save();
+    ctx.translate(xPecera + pez.x, yPecera + 6 + pez.y);
+    ctx.scale(pez.mira, 1);
+    const cola = Math.sin(s * (8 + susto * 14)) * 3;
+    ctx.fillStyle = "#F26A1B";
+    ctx.beginPath();
+    ctx.moveTo(-6, 0);
+    ctx.lineTo(-13, -4 + cola);
+    ctx.lineTo(-13, 4 + cola);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#FF8A2A";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 8, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#222";
+    ctx.beginPath();
+    ctx.arc(4.5, -1, 0.9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    for (const b of burbujas) {
+      b.edad += dt;
+      if (b.edad < 0 || b.edad > 1.4) continue;
+      // Salen de donde está el pez en ese momento, no de donde estaba al pulsar.
+      b.sale ??= { x: xPecera + pez.x + pez.mira * 8, y: yPecera + 6 + pez.y };
+      ctx.strokeStyle = oscuro ? "rgba(220, 240, 255, 0.8)" : "rgba(60, 120, 190, 0.7)";
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.arc(b.sale.x + Math.sin(b.edad * 6) * 1.5 + b.deriva * b.edad, b.sale.y - b.edad * 24, b.r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.strokeStyle = oscuro ? "rgba(220, 235, 255, 0.55)" : "rgba(90, 130, 170, 0.5)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(xPecera, yPecera, radioPecera, -Math.PI * 0.38, Math.PI * 1.38);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.6)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(xPecera, yPecera, radioPecera - 5, Math.PI * 1.1, Math.PI * 1.35);
+    ctx.stroke();
+    // El jacinto: las hojas, el tallo y las campanitas moradas de abajo arriba.
+    ctx.fillStyle = oscuro ? "#4FA34A" : "#3D7F33";
+    for (const lado of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(xJacinto, suelo);
+      ctx.quadraticCurveTo(xJacinto + lado * 12, suelo - 18, xJacinto + lado * 6, suelo - 34);
+      ctx.quadraticCurveTo(xJacinto + lado * 4, suelo - 16, xJacinto, suelo);
+      ctx.fill();
+    }
+    const alzado = frenando(s / 1.2);
+    const altoTallo = 30 * alzado;
+    ctx.strokeStyle = oscuro ? "#4FA34A" : "#3D7F33";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(xJacinto, suelo);
+    ctx.lineTo(xJacinto, suelo - 14 - altoTallo);
+    ctx.stroke();
+    for (let i = 0; i < JACINTO_CAMPANITAS; i++) {
+      const a = abreCampanita(i, s);
+      if (a <= 0) continue;
+      const y = suelo - 14 - (altoTallo * i) / (JACINTO_CAMPANITAS - 1);
+      const lado = i % 2 ? 1 : -1;
+      ctx.fillStyle = oscuro ? (i % 3 ? "#B38CFF" : "#9F70F5") : i % 3 ? "#8A5CD6" : "#7444C2";
+      ctx.beginPath();
+      ctx.ellipse(xJacinto + lado * 4 * a, y, 3.8 * a, 3 * a, lado * 0.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (t < NOWRUZ_MS && !document.hidden) requestAnimationFrame(paso);
     else {
       document.removeEventListener("pointerdown", pulsar);
       lienzo.remove();

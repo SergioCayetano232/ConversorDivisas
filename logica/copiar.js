@@ -1079,6 +1079,36 @@ function vueltaPagina(s, desde) {
   return p >= 1 ? null : p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2;
 }
 
+// Nowruz, el año nuevo persa, entra con el equinoccio. Según la hora a la que
+// caiga en Teherán es el 20 o el 21, así que salgo los dos días.
+function tocaNowruz(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  return hoyIso.endsWith("-03-20") || hoyIso.endsWith("-03-21");
+}
+
+// Los brotes del sabzeh: muy juntos, cada uno con su alto, su curva y lo que
+// tarda en salir, que no brotan todos a la vez.
+function crearBrotes(n, ancho, azar = Math.random) {
+  return Array.from({ length: n }, () => ({ dx: (azar() - 0.5) * ancho, alto: 18 + azar() * 16, curva: (azar() - 0.5) * 8, retraso: azar() * 0.9 }));
+}
+
+function crecerBrote({ retraso }, s) {
+  return frenando((s - retraso) / 1.6);
+}
+
+// El pez da vueltas por la pecera en un óvalo, más deprisa si se asusta.
+// "mira" es hacia dónde va: 1 a la derecha, -1 a la izquierda.
+function nadarPez(vuelta, radio) {
+  const x = Math.cos(vuelta) * radio * 0.6;
+  const y = Math.sin(vuelta * 2) * radio * 0.18;
+  return { x, y, mira: Math.sin(vuelta) > 0 ? -1 : 1 };
+}
+
+// Las campanitas del jacinto se abren de abajo arriba, una detrás de otra.
+function abreCampanita(i, s, desde = 1) {
+  return frenando((s - desde - i * 0.18) / 0.5);
+}
+
 // En otoño, hojas: del 1 de octubre al 20 de noviembre, que es cuando se ponen
 // rojos los arces en Kioto y en Ordesa. Más grandes que los pétalos y cayendo
 // más deprisa, con más vaivén. Una vez al día, como los demás.
