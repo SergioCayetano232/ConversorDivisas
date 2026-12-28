@@ -230,6 +230,35 @@ function textoSueldo(sueldo, rate = null, idiomas = []) {
   return partes.join(" · ");
 }
 
+// "cd horas 120 usd": lo que es en trabajo, con lo que ganas a la hora puesto en
+// el popup. "hours" a secas ya es el horario de comer, por eso pide la cantidad.
+const HAY_HORAS = /^\s*(?:horas|hours|trabajo|work)\s+(.*\d.*)$/i;
+
+function leerHorasBarra(texto, par) {
+  const m = String(texto ?? "").match(HAY_HORAS);
+  if (!m) return null;
+  const conDivisa = leerConDivisa(m[1]);
+  const cantidad = conDivisa ? conDivisa.cantidad : leerImporte(m[1]);
+  const code = conDivisa ? conDivisa.divisa : par?.from;
+  if (!(cantidad > 0) || !isValidCode(code)) return null;
+  return { cantidad, code };
+}
+
+// rate: lo que vale 1 de code en la divisa del sueldo. Sin ella, si son
+// distintas, no hay cuenta que hacer.
+function textoHorasBarra({ cantidad, code }, hora, rate = null) {
+  const dinero = numeros({ minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  const precio = `${dinero.format(cantidad)} ${code}`;
+  if (!hora) return `⏳ ${tr("horasBarra.sinSueldo")}`;
+  const valor = code === hora.divisa ? cantidad : rate > 0 ? cantidad * rate : null;
+  if (valor === null) return `⏳ ${tr("horasBarra.sinTasa", { code, divisa: hora.divisa })}`;
+  const partes = [code === hora.divisa ? precio : `${precio} = ${numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(valor)} ${hora.divisa}`];
+  const min = enHoras(hora, [{ valor, divisa: hora.divisa }]);
+  partes.push(min === null ? tr("horasBarra.nada") : textoHoras(min));
+  partes.push(tr("horasBarra.cuenta", { precio: `${dinero.format(hora.precio)} ${hora.divisa}` }));
+  return `${banderaDivisa(code)} ⏳ ${partes.join(" · ")}`;
+}
+
 // El panel lateral abre el mismo popup.html con ?panel, y así sé dónde estoy.
 const esPanel = (busqueda) => new URLSearchParams(busqueda ?? "").has("panel");
 

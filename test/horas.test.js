@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { enHoras, textoHoras, limpiarCopia, CLAVES_COPIA } = require("../logica.js");
+const { enHoras, textoHoras, limpiarCopia, CLAVES_COPIA, leerHorasBarra, textoHorasBarra } = require("../logica.js");
 
 const hora = { precio: 12, divisa: "EUR" };
 
@@ -40,4 +40,34 @@ test("va en la copia de seguridad, y uno roto no pasa", () => {
   assert.ok(CLAVES_COPIA.includes("sueldoHora"));
   assert.deepEqual(limpiarCopia({ sueldoHora: hora }).sueldoHora, hora);
   assert.equal(limpiarCopia({ sueldoHora: { precio: 0, divisa: "EUR" } }).sueldoHora, undefined);
+});
+
+const par = { from: "USD", to: "EUR" };
+
+test("cd horas lee la cantidad, con su divisa o con la de arriba del par", () => {
+  assert.deepEqual(leerHorasBarra("horas 120 usd", par), { cantidad: 120, code: "USD" });
+  assert.deepEqual(leerHorasBarra("hours £45", par), { cantidad: 45, code: "GBP" });
+  assert.deepEqual(leerHorasBarra("trabajo 2k jpy", par), { cantidad: 2000, code: "JPY" });
+  assert.deepEqual(leerHorasBarra("horas 80", par), { cantidad: 80, code: "USD" });
+});
+
+test("hours a secas sigue siendo el horario, y sin cantidad no es nada", () => {
+  assert.equal(leerHorasBarra("hours", par), null);
+  assert.equal(leerHorasBarra("hours usd", par), null);
+  assert.equal(leerHorasBarra("horas 0 usd", par), null);
+  assert.equal(leerHorasBarra("120 usd", par), null);
+});
+
+test("cd horas pasa a la divisa del sueldo y lo cuenta en trabajo", () => {
+  assert.equal(textoHorasBarra({ cantidad: 120, code: "USD" }, hora, 0.9),
+    "🇺🇸 ⏳ 120 USD = 108,00 EUR · ≈ 9 h de trabajo · ganando 12 EUR a la hora");
+  assert.equal(textoHorasBarra({ cantidad: 30, code: "EUR" }, hora),
+    "🇪🇺 ⏳ 30 EUR · ≈ 2,5 h de trabajo · ganando 12 EUR a la hora");
+  assert.equal(textoHorasBarra({ cantidad: 0.5, code: "EUR" }, hora),
+    "🇪🇺 ⏳ 0,5 EUR · menos de 5 min de trabajo · ganando 12 EUR a la hora");
+});
+
+test("cd horas sin sueldo te dice dónde ponerlo, y sin tasa lo dice", () => {
+  assert.match(textoHorasBarra({ cantidad: 120, code: "USD" }, null, 0.9), /^⏳ Pon lo que ganas a la hora/);
+  assert.match(textoHorasBarra({ cantidad: 120, code: "USD" }, hora, null), /^⏳ Ahora no tengo la tasa para pasar USD a EUR/);
 });
