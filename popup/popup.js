@@ -16301,6 +16301,7 @@ async function nevar() {
     const eid = tocaEid(hoy(), vista);
     const holi = tocaHoli(hoy(), vista);
     const songkran = tocaSongkran(hoy(), vista);
+    const sanJuan = tocaSanJuan(hoy(), vista);
     const orgullo = tocaOrgullo(hoy(), vista);
     const chuseok = tocaChuseok(hoy(), vista);
     const halloween = tocaHalloween(hoy(), vista);
@@ -16312,7 +16313,7 @@ async function nevar() {
     // La guirnalda va con la nieve, no en su lugar.
     if (tocaGuirnalda(hoy(), vista)) colgarGuirnalda();
     if (tocaReyes(hoy(), vista)) cruzarReyes();
-    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !songkran && !orgullo && !chuseok && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !songkran && !sanJuan && !orgullo && !chuseok && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (fuegos) return lanzarFuegos();
     if (halloween) return soltarMurcielagos();
@@ -16320,6 +16321,7 @@ async function nevar() {
     if (diwali) return encenderDiyas();
     // Esas noches hay luciérnagas: la cinta, en su lugar.
     if (orgullo) return ondearCinta();
+    if (sanJuan) return encenderHoguera();
     if (luciernagas) return soltarLuciernagas();
     // Cae con los vilanos o las hojas de otoño: la luna, en su lugar.
     if (chuseok) return salirLunaLlena();
@@ -17552,6 +17554,130 @@ function mojarSongkran() {
       ctx.fill();
     }
     if (t < SONGKRAN_MS && !document.hidden) requestAnimationFrame(paso);
+    else {
+      document.removeEventListener("pointerdown", pulsar);
+      lienzo.remove();
+      saludo.remove();
+    }
+  };
+  requestAnimationFrame(paso);
+}
+
+const HOGUERA_LENGUAS = 7;
+const HOGUERA_MS = 13000;
+const HOGUERA_CLICS_MS = 10500;
+// Las que suelta sola cada segundo, y las que salen de golpe al echar leña.
+const PAVESAS_SEGUNDO = 14;
+const PAVESAS_LENA = 24;
+
+function encenderHoguera() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const { tema } = document.documentElement.dataset;
+  const oscuro = tema === "oscuro" || (tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const x0 = ancho / 2;
+  const y0 = alto - 16;
+  const lenguas = crearLenguas(HOGUERA_LENGUAS);
+  const pavesas = [];
+  // Cuánto aviva el fuego la leña: sube de golpe y se va calmando.
+  let avivar = 0;
+  const soltar = (n) => {
+    for (const p of crearPavesas(n)) pavesas.push({ ...p, x: x0 + (Math.random() - 0.5) * 40, y: y0 - 20, edad: 0 });
+  };
+  const empieza = performance.now();
+  // Cada clic echa leña: el fuego crece y salta un chorro de chispas. No corta el clic.
+  const pulsar = () => {
+    if (performance.now() - empieza > HOGUERA_CLICS_MS) return;
+    avivar = 1;
+    soltar(PAVESAS_LENA);
+  };
+  document.addEventListener("pointerdown", pulsar, { passive: true });
+  const saludo = document.createElement("span");
+  saludo.className = "sanjuan__saludo";
+  saludo.setAttribute("aria-hidden", "true");
+  saludo.textContent = tr("sanJuan.saludo");
+  document.body.append(saludo);
+  let antes = empieza;
+  let debe = 0;
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const s = t / 1000;
+    const dt = Math.min((ahora - antes) / 1000, 0.05);
+    antes = ahora;
+    avivar = Math.max(0, avivar - dt * 0.8);
+    // Prende en un segundo y se apaga en los dos últimos.
+    const fuerza = Math.min(1, s) * Math.max(0, Math.min(1, (HOGUERA_MS - t) / 2000));
+    debe += PAVESAS_SEGUNDO * dt * fuerza;
+    if (debe >= 1) {
+      soltar(Math.floor(debe));
+      debe %= 1;
+    }
+    ctx.clearRect(0, 0, ancho, alto);
+    const tamano = fuerza * (1 + avivar * 0.35);
+    // El resplandor: lo que se ve aunque no mires el fuego, tiembla con él.
+    const brillo = ctx.createRadialGradient(x0, y0, 0, x0, y0, 190 * (0.8 + tamano * 0.2));
+    brillo.addColorStop(0, oscuro ? "rgba(255, 140, 40, 0.38)" : "rgba(255, 140, 40, 0.24)");
+    brillo.addColorStop(1, "rgba(255, 140, 40, 0)");
+    ctx.globalAlpha = fuerza * (0.85 + Math.sin(s * 11) * 0.08 + Math.sin(s * 17) * 0.07);
+    ctx.fillStyle = brillo;
+    ctx.fillRect(0, 0, ancho, alto);
+    // Los troncos, cruzados.
+    ctx.globalAlpha = Math.max(0, Math.min(1, (HOGUERA_MS - t) / 2000));
+    ctx.fillStyle = oscuro ? "#5A3A22" : "#6E4527";
+    for (const giro of [-0.32, 0.32]) {
+      ctx.save();
+      ctx.translate(x0, y0);
+      ctx.rotate(giro);
+      ctx.beginPath();
+      ctx.roundRect(-34, -5, 68, 10, 5);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.globalCompositeOperation = oscuro ? "lighter" : "source-over";
+    for (const l of lenguas) {
+      const h = alturaLengua(l, s) * tamano;
+      if (h < 2) continue;
+      const base = x0 + l.dx;
+      // La punta se mece un poco, que el fuego no sube recto.
+      const punta = base + Math.sin(s * l.ritmo * 0.7 + l.fase) * 5;
+      const llama = ctx.createLinearGradient(0, y0, 0, y0 - h);
+      llama.addColorStop(0, "rgba(255, 236, 160, 0.95)");
+      llama.addColorStop(0.35, "rgba(255, 170, 40, 0.9)");
+      llama.addColorStop(0.75, "rgba(230, 70, 20, 0.7)");
+      llama.addColorStop(1, "rgba(200, 40, 10, 0)");
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = llama;
+      ctx.beginPath();
+      ctx.moveTo(base - l.ancho, y0 - 2);
+      ctx.quadraticCurveTo(base - l.ancho * 1.1, y0 - h * 0.45, punta, y0 - h);
+      ctx.quadraticCurveTo(base + l.ancho * 1.1, y0 - h * 0.45, base + l.ancho, y0 - 2);
+      ctx.closePath();
+      ctx.fill();
+    }
+    for (const p of pavesas) {
+      p.edad += dt;
+      if (p.edad > p.vida) continue;
+      p.vy *= 1 - Math.min(1, 0.6 * dt);
+      p.x += (p.vx + Math.sin(p.edad * 4 + p.fase) * 18) * dt;
+      p.y += p.vy * dt;
+      const vida = 1 - p.edad / p.vida;
+      ctx.globalAlpha = vida;
+      ctx.fillStyle = vida > 0.5 ? "#FFD27A" : "#FF7A2A";
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.tam, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalCompositeOperation = "source-over";
+    if (t < HOGUERA_MS && !document.hidden) requestAnimationFrame(paso);
     else {
       document.removeEventListener("pointerdown", pulsar);
       lienzo.remove();

@@ -4040,6 +4040,44 @@ body::after {
   }
 }
 
+/* San Juan: el saludo arriba, que abajo está la hoguera, con borde de brasa. */
+.sanjuan__saludo {
+  position: fixed;
+  top: 38%;
+  left: 50%;
+  z-index: 61;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 8px 18px;
+  translate: -50% 0;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  --sanjuan-borde: linear-gradient(90deg, #C2410C, #F59E0B, #C2410C);
+  background: linear-gradient(var(--graphite), var(--graphite)) padding-box, var(--sanjuan-borde) border-box;
+  box-shadow: var(--shadow-md), 0 0 18px rgba(245, 120, 30, 0.35);
+  font-size: 18px;
+  font-weight: 700;
+  text-align: center;
+  color: #B4400E;
+  pointer-events: none;
+  animation:
+    treboles-suerte 700ms var(--ease-spring) 1100ms backwards,
+    treboles-adios 900ms var(--ease-out) 5600ms forwards;
+}
+
+@media (prefers-color-scheme: dark) {
+  .sanjuan__saludo {
+    --sanjuan-borde: linear-gradient(90deg, #FB923C, #FCD34D, #FB923C);
+    color: #FDBA74;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sanjuan__saludo {
+    display: none;
+  }
+}
+
 /* Songkran: el saludo como una gota, con el borde de agua que corre. */
 .songkran__saludo {
   position: fixed;

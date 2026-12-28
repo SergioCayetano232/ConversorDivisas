@@ -1609,6 +1609,36 @@ function tocaOrgullo(hoyIso, vista) {
   return hoyIso.endsWith("-06-28");
 }
 
+// La noche de San Juan: la víspera y el día, 23 y 24 de junio.
+function tocaSanJuan(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  return hoyIso.endsWith("-06-23") || hoyIso.endsWith("-06-24");
+}
+
+// Las lenguas de la hoguera: las del centro, más altas. Cada una con su ritmo,
+// que si van a la vez parece un dibujo y no fuego.
+function crearLenguas(n, azar = Math.random) {
+  return Array.from({ length: n }, (_, i) => {
+    const centro = 1 - Math.abs(i - (n - 1) / 2) / ((n - 1) / 2 || 1);
+    return { dx: (i - (n - 1) / 2) * 9, alto: 26 + centro * 30 + azar() * 8, ancho: 9 + centro * 5, ritmo: 5 + azar() * 4, fase: azar() * Math.PI * 2 };
+  });
+}
+
+// Lo alta que está una lengua en el segundo s: entre el 75 % y el 110 %, con
+// dos ondas mezcladas para que no se vea el compás.
+function alturaLengua({ alto, ritmo, fase }, s) {
+  const baile = (Math.sin(s * ritmo + fase) + Math.sin(s * ritmo * 1.7 + fase * 2) * 0.5) / 1.5;
+  return alto * (0.925 + baile * 0.175);
+}
+
+// Las pavesas: suben deprisa, se frenan y se apagan. Las pequeñas suben más.
+function crearPavesas(n, azar = Math.random) {
+  return Array.from({ length: n }, () => {
+    const chica = azar();
+    return { vx: (azar() - 0.5) * 40, vy: -(50 + chica * 90), tam: 0.8 + (1 - chica) * 1.8, vida: 1.4 + chica * 1.8, fase: azar() * Math.PI * 2 };
+  });
+}
+
 const CINTA_FRANJAS = 6;
 
 // Cuánto sube o baja la cinta en x a los s segundos. La onda viaja hacia la
