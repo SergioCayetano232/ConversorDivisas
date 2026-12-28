@@ -1270,6 +1270,35 @@ function tocaReyes(hoyIso, vista) {
   return hoyIso.endsWith("-01-05") || hoyIso.endsWith("-01-06");
 }
 
+// Janucá: ocho noches, y la primera vela se enciende al anochecer de estos días.
+// Va por la luna, como los de FESTIVOS_LUNA; acabada la tabla, deja de salir.
+const JANUCA_EMPIEZA = ["2026-12-04", "2027-12-24", "2028-12-12"];
+const JANUCA_NOCHES = 8;
+
+// Qué noche es hoy, de 1 a 8, o null si no es Janucá.
+function nocheJanuca(hoyIso) {
+  if (!esIso(hoyIso)) return null;
+  for (const desde of JANUCA_EMPIEZA) {
+    const noche = Math.round((new Date(`${hoyIso}T12:00`) - new Date(`${desde}T12:00`)) / 86400000) + 1;
+    if (noche >= 1 && noche <= JANUCA_NOCHES) return noche;
+  }
+  return null;
+}
+
+// Va encima de la nieve, como los Reyes.
+function tocaJanuca(hoyIso, vista) {
+  if (hoyIso === vista) return false;
+  return nocheJanuca(hoyIso) !== null;
+}
+
+// Las velas que tocan esa noche, de 0 (la de la izquierda) a 7, en el orden en
+// que se encienden: se colocan de derecha a izquierda y se enciende primero la
+// nueva, así que van de izquierda a derecha.
+function velasJanuca(noche) {
+  if (!(noche >= 1 && noche <= JANUCA_NOCHES)) return [];
+  return Array.from({ length: noche }, (_, i) => JANUCA_NOCHES - noche + i);
+}
+
 const CARAVANA_SEPARA = 64;
 const CARAVANA_PASOS = 1.1;
 

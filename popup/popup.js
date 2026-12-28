@@ -16315,7 +16315,9 @@ async function nevar() {
     // La guirnalda va con la nieve, no en su lugar.
     if (tocaGuirnalda(hoy(), vista)) colgarGuirnalda();
     if (tocaReyes(hoy(), vista)) cruzarReyes();
-    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !songkran && !santJordi && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
+    const januca = tocaJanuca(hoy(), vista);
+    if (januca) encenderMenora(nocheJanuca(hoy()));
+    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (fuegos) return lanzarFuegos();
     if (halloween) return soltarMurcielagos();
@@ -18077,6 +18079,148 @@ function florecerSantJordi() {
       document.removeEventListener("pointerdown", pulsar);
       lienzo.remove();
       saludo.remove();
+    }
+  };
+  requestAnimationFrame(paso);
+}
+
+const MENORA_MS = 15000;
+// Cuándo prende el shamash y lo que tarda en pasar de una vela a la siguiente.
+const SHAMASH_S = 0.9;
+const VELA_CADA_S = 0.55;
+const MENORA_CLICS_MS = 12500;
+
+function encenderMenora(noche) {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const { tema } = document.documentElement.dataset;
+  const oscuro = tema === "oscuro" || (tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const oro = oscuro ? "#E8B75C" : "#B8862B";
+  const x0 = ancho / 2;
+  const suelo = alto - 14;
+  const yBrazos = suelo - 46;
+  // Cuatro a cada lado y el shamash en medio, más alto.
+  const xVela = (k) => (k < 4 ? x0 - (4 - k) * 19 - 4 : x0 + (k - 3) * 19 + 4);
+  const velas = velasJanuca(noche);
+  let soplo = 0;
+  let saludo = null;
+  const empieza = performance.now();
+  // Cada clic es un soplo: las llamas se tumban y tiemblan, pero no se apagan.
+  const pulsar = () => {
+    if (performance.now() - empieza <= MENORA_CLICS_MS) soplo = 1;
+  };
+  document.addEventListener("pointerdown", pulsar, { passive: true });
+  const llama = (x, y, desde, s, k) => {
+    const p = Math.min(1, (s - desde) / 0.35);
+    if (p <= 0) return;
+    const tiembla = 1 + Math.sin(s * 13 + k * 1.7) * 0.08 + Math.sin(s * 21 + k) * 0.05;
+    const tumba = soplo * Math.sin(s * 9 + k) * 0.5 + soplo * 0.35;
+    const h = 11 * p * tiembla * (1 - soplo * 0.25);
+    const halo = ctx.createRadialGradient(x, y - h * 0.5, 0, x, y - h * 0.5, 16 * p);
+    halo.addColorStop(0, oscuro ? "rgba(255, 200, 90, 0.55)" : "rgba(255, 180, 60, 0.4)");
+    halo.addColorStop(1, "rgba(255, 180, 60, 0)");
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(x, y - h * 0.5, 16 * p, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(tumba);
+    const fuego = ctx.createLinearGradient(0, 0, 0, -h);
+    fuego.addColorStop(0, "#FFF4C2");
+    fuego.addColorStop(0.5, "#FFC23D");
+    fuego.addColorStop(1, "#FF7A1A");
+    ctx.fillStyle = fuego;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(-4, -h * 0.3, -2, -h * 0.75, 0, -h);
+    ctx.bezierCurveTo(2, -h * 0.75, 4, -h * 0.3, 0, 0);
+    ctx.fill();
+    ctx.restore();
+  };
+  const vela = (x, yTaza, altoVela, color) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x - 2.5, yTaza - altoVela, 5, altoVela);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+    ctx.fillRect(x - 2.5, yTaza - altoVela, 1.5, altoVela);
+    ctx.strokeStyle = "#333";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x, yTaza - altoVela);
+    ctx.lineTo(x, yTaza - altoVela - 2);
+    ctx.stroke();
+    return yTaza - altoVela - 2;
+  };
+  let antes = empieza;
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const s = t / 1000;
+    const dt = Math.min((ahora - antes) / 1000, 0.05);
+    antes = ahora;
+    soplo = Math.max(0, soplo - dt * 1.1);
+    const total = Math.min(1, s / 0.6) * Math.max(0, Math.min(1, (MENORA_MS - t) / 1500));
+    ctx.clearRect(0, 0, ancho, alto);
+    ctx.globalAlpha = total;
+    // La menorá: el pie, el tronco y los brazos en arco de cada pareja.
+    ctx.strokeStyle = oro;
+    ctx.fillStyle = oro;
+    ctx.lineCap = "round";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(x0, suelo, 22, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x0, suelo);
+    ctx.lineTo(x0, yBrazos - 14);
+    ctx.stroke();
+    // El de fuera baja hasta casi el pie y los de dentro, menos: la curva de
+    // Bézier llega a tres cuartos de su control.
+    const hondo = (suelo - 10 - yBrazos) / 0.75;
+    for (let k = 0; k < 4; k++) {
+      const izquierda = xVela(k);
+      const derecha = xVela(7 - k);
+      const baja = hondo * ((derecha - izquierda) / (xVela(7) - xVela(0)));
+      ctx.beginPath();
+      ctx.moveTo(izquierda, yBrazos);
+      ctx.bezierCurveTo(izquierda, yBrazos + baja, derecha, yBrazos + baja, derecha, yBrazos);
+      ctx.stroke();
+    }
+    // Las tazas, todas, aunque esa noche no lleven vela.
+    for (let k = 0; k < 8; k++) ctx.fillRect(xVela(k) - 4, yBrazos - 3, 8, 3);
+    ctx.fillRect(x0 - 4, yBrazos - 17, 8, 3);
+    // El shamash, que enciende a las demás, y las velas de esa noche, blancas y azules.
+    const mecha = vela(x0, yBrazos - 17, 18, oscuro ? "#F2F2F2" : "#FFFFFF");
+    llama(x0, mecha, SHAMASH_S, s, 9);
+    velas.forEach((k, i) => {
+      const y = vela(xVela(k), yBrazos - 3, 16, k % 2 ? "#3B6FD8" : oscuro ? "#E6ECFF" : "#F4F6FF");
+      llama(xVela(k), y, SHAMASH_S + 0.6 + i * VELA_CADA_S, s, k);
+    });
+    if (!saludo && s > SHAMASH_S + 0.6 + velas.length * VELA_CADA_S) {
+      saludo = document.createElement("span");
+      saludo.className = "januca__saludo";
+      saludo.setAttribute("aria-hidden", "true");
+      const hebreo = document.createElement("span");
+      hebreo.className = "januca__hebreo";
+      hebreo.lang = "he";
+      hebreo.dir = "rtl";
+      hebreo.textContent = "חג חנוכה שמח";
+      saludo.append(tr("januca.saludo", { noche, total: JANUCA_NOCHES }), hebreo);
+      document.body.append(saludo);
+    }
+    if (t < MENORA_MS && !document.hidden) requestAnimationFrame(paso);
+    else {
+      document.removeEventListener("pointerdown", pulsar);
+      lienzo.remove();
+      saludo?.remove();
     }
   };
   requestAnimationFrame(paso);
