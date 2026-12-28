@@ -10111,6 +10111,35 @@ button.gastos__taxfree.is-nada {
   45%, 100% { background-position: -50% 0; }
 }
 
+/* Debajo de lo que sobra, en qué se puede ir. Cortado no sirve: baja de línea. */
+.gastos__gastarlo {
+  display: block;
+  font-size: 10px;
+  line-height: 1.3;
+  text-wrap: balance;
+  color: color-mix(in srgb, var(--brass) 60%, var(--muted));
+  font-variant-numeric: tabular-nums;
+  cursor: help;
+}
+
+.gastos__gastarlo[hidden] {
+  display: none;
+}
+
+.gastos__gastarlo.is-entra {
+  animation: gastarlo-entra 420ms var(--ease-spring) backwards;
+}
+
+@keyframes gastarlo-entra {
+  from { transform: translateY(-4px); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gastos__gastarlo.is-entra {
+    animation: none;
+  }
+}
+
 /* Cuántos sois: solo, una invitación apagada; con gente, lo de cada uno en
    dorado como el total. El − no sale hasta que hay a quién quitar. */
 .gastos__personas {

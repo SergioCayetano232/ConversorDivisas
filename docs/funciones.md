@@ -705,7 +705,9 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   quedan"): lo que te toca al día, por la parte que sueles pagar en efectivo,
   menos lo que llevas, y redondeado a lo que da un cajero. Pulsándolo se pone.
   El último día y a la vuelta te dice lo que te sobra y lo que vale en tu
-  divisa ("Te sobran 3.000 JPY ≈ 16,92"), para gastarlo o cambiarlo. O
+  divisa ("Te sobran 3.000 JPY ≈ 16,92"), para gastarlo o cambiarlo. Debajo,
+  en qué se te puede ir con lo que sueles pagar allí ("🛍️ Da para Metro ×4,
+  Café ×3 y Ramen"), una de cada cosa por vuelta para que salga variado. O
   para el siguiente: en otro viaje con la misma divisa, la línea verde te
   dice "Tienes 3.000 JPY de 🇯🇵 Japón", y con **🧳 Ponerme los 3.000 JPY**
   pasan a este, con lo que te costaron, y en el otro dejan de contar. Si los

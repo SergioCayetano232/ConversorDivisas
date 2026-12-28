@@ -2724,6 +2724,32 @@ function loQueSobra(presupuesto, gastos, retiradas, tasa, hoyIso = hoy(), empres
   };
 }
 
+// En qué gastar lo que sobra, con lo que sueles pagar allí: uno de cada cosa por
+// vuelta, para que salga variado y no "Café ×12". Más de 20 vueltas ya no ayuda.
+const GASTARLO_VUELTAS = 20;
+
+function enQueGastarlo(queda, precios) {
+  if (!(queda > 0)) return null;
+  const cosas = (precios ?? []).filter((p) => p.precio > 0 && p.precio <= queda).map((p) => ({ ...p, n: 0 }));
+  let resto = queda;
+  for (let vuelta = 0, puso = true; puso && vuelta < GASTARLO_VUELTAS; vuelta++) {
+    puso = false;
+    for (const c of cosas) {
+      if (c.precio > resto) continue;
+      c.n++;
+      resto -= c.precio;
+      puso = true;
+    }
+  }
+  const lista = cosas.filter((c) => c.n > 0).map(({ concepto, categoria, precio, n }) => ({ concepto, categoria, precio, n }));
+  return lista.length ? { lista, resto: Math.round(resto * 100) / 100 } : null;
+}
+
+function textoGastarlo({ lista }) {
+  const cosas = lista.map((c) => (c.n > 1 ? `${c.concepto} ×${c.n}` : c.concepto));
+  return tr("cajero.gastarlo", { cosas: new Intl.ListFormat(localeActual(), { type: "conjunction" }).format(cosas) });
+}
+
 // Los billetes que te sobraron en otro viaje, para el que tienes abierto. Del
 // más reciente si hay varios, que son los que aún llevas en el cajón.
 function efectivoParaTraer(viajes, divisa, to) {

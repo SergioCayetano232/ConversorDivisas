@@ -453,6 +453,7 @@ const el = {
   gastosTrabajo: document.getElementById("gastos-trabajo"),
   gastosVacaciones: document.getElementById("gastos-vacaciones"),
   gastosEfectivo: document.getElementById("gastos-efectivo"),
+  gastosGastarlo: document.getElementById("gastos-gastarlo"),
   gastosForm: document.getElementById("gastos-form"),
   gastosConcepto: document.getElementById("gastos-concepto"),
   gastosVoz: document.getElementById("gastos-voz"),
@@ -7860,6 +7861,19 @@ function pintarTaxFree() {
 // Los yenes sin decimales, que "18.000,00 JPY" no lo dice nadie.
 const cifraEfectivo = (n, divisa) => `${Number.isInteger(n) ? nfEntero.format(n) : nf.format(n)} ${divisa}`;
 
+// Con los precios de todos los viajes, que en el último día de uno corto aún no
+// has repetido casi nada.
+function pintarGastarlo(sobra) {
+  const lista = sobra ? preciosDeAlli(todosLosViajes(viajes).map((v) => (v.id === viajes.activo ? { ...v, gastos } : v)), sobra.divisa) : [];
+  const r = sobra ? enQueGastarlo(sobra.queda, lista) : null;
+  const texto = r ? textoGastarlo(r) : "";
+  el.gastosGastarlo.hidden = !r;
+  if (el.gastosGastarlo.textContent === texto) return;
+  el.gastosGastarlo.textContent = texto;
+  el.gastosGastarlo.title = r ? tr("cajero.gastarloTitulo", { resto: cifraEfectivo(r.resto, sobra.divisa) }) : "";
+  if (r) restartAnimation(el.gastosGastarlo, "is-entra");
+}
+
 // Con algo sacado, lo que te queda; si no, lo pagado en efectivo como antes.
 // Y si vas a pagar en efectivo y no hay nada, la invitación a apuntarlo.
 function pintarEfectivo() {
@@ -7871,6 +7885,7 @@ function pintarEfectivo() {
   const sobra = cuenta && presupuesto
     ? loQueSobra(presupuesto, gastos, cajero, tasaDeHoy(cuenta.divisa, presupuesto.to), hoy(), deEmpresa())
     : null;
+  if (!sobra) pintarGastarlo(null);
   if (sobra) {
     const dice = tr(sobra.cuando === "ultimo" ? "cajero.sobraUltimo" : "cajero.sobra", { importe: cifraEfectivo(sobra.queda, sobra.divisa) });
     // Sin la divisa, como lo de cada uno: al lado del número de gastos no cabe.
@@ -7878,6 +7893,7 @@ function pintarEfectivo() {
     el.gastosEfectivo.dataset.tono = "sobra";
     el.gastosEfectivo.title = (sobra.valor === null ? "" : tr("cajero.sobraCambio", { valor: `${nf.format(sobra.valor)} ${sobra.to}` }))
       + tr(sobra.cuando === "ultimo" ? "cajero.sobraUltimoTitulo" : "cajero.sobraTitulo");
+    pintarGastarlo(sobra);
   } else if (cuenta) {
     texto = cuenta.queda < 0
       ? tr("cajero.faltan", { importe: cifraEfectivo(-cuenta.queda, cuenta.divisa) })
