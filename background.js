@@ -452,6 +452,7 @@ async function calcular(texto, url = null) {
       ...(await conLoGuardado({ cantidad: leido.cantidad, from, web: url }, resultado, to)),
       ...paraAvisar(resultado, from, to),
       ...(await otrasDivisas({ cantidad: leido.cantidad, from, to })),
+      ...(await enTrabajo({ cantidad: leido.cantidad, from, to }, resultado)),
       ...(comoAlliEnTarjeta({ cantidad: leido.cantidad, from, to }) ? { alli: comoAlliEnTarjeta({ cantidad: leido.cantidad, from, to }) } : {}),
       estado: "ok",
       original: `${cifraConversion(leido.cantidad)} ${from}`,
@@ -480,6 +481,22 @@ async function otrasDivisas(precio) {
     return filas.length ? { otras: { filas, boton: tr("tarjeta.otras", { n: filas.length }), copiar: tr("tarjeta.otraCopiar") } } : {};
   } catch (error) {
     console.warn("No se pudieron mirar tus otras divisas", error);
+    return {};
+  }
+}
+
+// Lo que es en trabajo, si tienes puesto lo que ganas a la hora.
+async function enTrabajo(precio, resultado) {
+  try {
+    const { sueldoHora } = await chrome.storage.local.get("sueldoHora");
+    const hora = leerCafe(sueldoHora);
+    if (!hora) return {};
+    const cantidades = [{ valor: precio.cantidad, divisa: precio.from }, { valor: resultado, divisa: precio.to }];
+    const rate = cantidades.some((c) => c.divisa === hora.divisa) ? null : (await tasasDe(precio.from))[hora.divisa];
+    const trabajo = trabajoEnTarjeta(hora, cantidades, rate);
+    return trabajo ? { trabajo } : {};
+  } catch (error) {
+    console.warn("No se pudo mirar lo que es en trabajo", error);
     return {};
   }
 }

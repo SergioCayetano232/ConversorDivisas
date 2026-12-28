@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { enHoras, textoHoras, limpiarCopia, CLAVES_COPIA, leerHorasBarra, textoHorasBarra } = require("../logica.js");
+const { enHoras, textoHoras, limpiarCopia, CLAVES_COPIA, leerHorasBarra, textoHorasBarra, trabajoEnTarjeta } = require("../logica.js");
 
 const hora = { precio: 12, divisa: "EUR" };
 
@@ -70,4 +70,21 @@ test("cd horas pasa a la divisa del sueldo y lo cuenta en trabajo", () => {
 test("cd horas sin sueldo te dice dónde ponerlo, y sin tasa lo dice", () => {
   assert.match(textoHorasBarra({ cantidad: 120, code: "USD" }, null, 0.9), /^⏳ Pon lo que ganas a la hora/);
   assert.match(textoHorasBarra({ cantidad: 120, code: "USD" }, hora, null), /^⏳ Ahora no tengo la tasa para pasar USD a EUR/);
+});
+
+test("en la tarjeta, con el lado que va en la divisa del sueldo", () => {
+  const r = trabajoEnTarjeta(hora, [{ valor: 120, divisa: "USD" }, { valor: 108, divisa: "EUR" }]);
+  assert.equal(r.texto, "≈ 9 h de trabajo");
+  assert.equal(r.titulo, "Ganando 12 EUR a la hora, jornadas de 8 h");
+});
+
+test("en la tarjeta, si ninguno va en su divisa tira de la tasa", () => {
+  const precio = [{ valor: 2000, divisa: "JPY" }, { valor: 13, divisa: "USD" }];
+  assert.equal(trabajoEnTarjeta(hora, precio), null);
+  assert.equal(trabajoEnTarjeta(hora, precio, 0.006).texto, "≈ 1 h de trabajo");
+});
+
+test("en la tarjeta, sin sueldo o por poca cosa no sale", () => {
+  assert.equal(trabajoEnTarjeta(null, [{ valor: 120, divisa: "EUR" }]), null);
+  assert.equal(trabajoEnTarjeta(hora, [{ valor: 0.5, divisa: "EUR" }]), null);
 });

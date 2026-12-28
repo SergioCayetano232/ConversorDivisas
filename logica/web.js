@@ -259,6 +259,18 @@ function textoHorasBarra({ cantidad, code }, hora, rate = null) {
   return `${banderaDivisa(code)} ⏳ ${partes.join(" · ")}`;
 }
 
+// Lo mismo en la tarjeta del clic derecho. Con el precio o el resultado en la
+// divisa del sueldo vale; si no, rate pasa el precio a ella.
+function trabajoEnTarjeta(hora, cantidades, rate = null) {
+  if (!hora || !cantidades?.length) return null;
+  const [precio] = cantidades;
+  const todas = rate > 0 ? [...cantidades, { valor: precio.valor * rate, divisa: hora.divisa }] : cantidades;
+  const min = enHoras(hora, todas);
+  if (min === null) return null;
+  const dinero = numeros({ minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  return { texto: textoHoras(min), titulo: tr("horas.cuenta", { precio: `${dinero.format(hora.precio)} ${hora.divisa}` }) };
+}
+
 // El panel lateral abre el mismo popup.html con ?panel, y así sé dónde estoy.
 const esPanel = (busqueda) => new URLSearchParams(busqueda ?? "").has("panel");
 

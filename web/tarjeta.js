@@ -360,6 +360,33 @@
     .nota { color: var(--dorado); opacity: 0.85; }
     .nota:empty { display: none; }
 
+    /* Lo que es en trabajo: el reloj de arena se da la vuelta al salir. */
+    .trabajo[hidden] { display: none; }
+    .trabajo {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin: 3px 0 0;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--dorado);
+      font-variant-numeric: tabular-nums;
+      cursor: help;
+    }
+    .reloj {
+      display: inline-block;
+      animation: reloj-gira 700ms var(--muelle) 200ms both;
+    }
+    @keyframes reloj-gira {
+      from { transform: rotate(-180deg) scale(0.6); opacity: 0; }
+    }
+    .is-medida .trabajo,
+    .is-error .trabajo,
+    .is-cargando .trabajo { display: none; }
+    @media (prefers-reduced-motion: reduce) {
+      .reloj { animation: none; }
+    }
+
     /* Plegado de entrada: con el hotel o la cena del viaje no pinta nada, y
        solo quien compra algo para que se lo manden lo abre. */
     .fuera[hidden] { display: none; }
@@ -1131,6 +1158,7 @@
       <div class="cifra" aria-live="polite"><span class="valor"></span><span class="codigo"></span></div>
       <span class="micro" aria-hidden="true" hidden></span>
       <p class="meta"></p>
+      <p class="trabajo" hidden><span class="reloj" aria-hidden="true">⏳</span><span class="trabajo-texto"></span></p>
       <p class="nota"></p>
       <p class="dcc" hidden></p>
       <p class="guardado" hidden></p>
@@ -1583,6 +1611,7 @@
       pintarAlerta(d.aviso);
       pintarFuera(d.fuera);
       pintarOtras(d.otras);
+      pintarTrabajo(d.trabajo);
       pintarAlli(d.alli);
       pintarPresupuesto(d.presupuesto);
       pintarBillete(d.billete);
@@ -1912,6 +1941,18 @@
     caja.style.animation = "none";
     void caja.offsetWidth;
     caja.style.animation = "";
+  }
+
+  function pintarTrabajo(t) {
+    const caja = $(".trabajo");
+    caja.hidden = !t;
+    if (!t) return;
+    $(".trabajo-texto").textContent = t.texto;
+    caja.title = t.titulo;
+    const reloj = $(".reloj");
+    reloj.style.animation = "none";
+    void reloj.offsetWidth;
+    reloj.style.animation = "";
   }
 
   // Va con la tarjeta del viaje abierto; sin presupuesto o en otra divisa no sale.

@@ -277,6 +277,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
 - El precio como allí en la tarjeta del clic derecho: al lado del precio de la web sale escrito como lo escriben allí ("🔊 ฿300", "￥84,000"), y pulsándolo te lo dice con la voz de allí, que es como lo vas a oír en la tienda. Solo con precios de fuera; el euro no tiene idioma propio
 - Tus otras divisas en la tarjeta del clic derecho: **En tus otras divisas (4)** despliega las mismas que tienes en el popup y en la barra ("🇯🇵 3.239,00 JPY"), y pulsando una se copia la cifra
 - La tarjeta del clic derecho lleva el billete de allí, el de la divisa del precio: un lavado de su color (el azul de los 1000 yenes, el morado de las 20 libras, el verde de los 10 000 wones) y, en una ventana ovalada, su marca de agua con el valor, que casi no se ve y aparece al pasar el ratón, como mirándolo a contraluz. De las que no tengo, un color fijo para cada una y solo el símbolo
+- Lo que es en trabajo, en la misma tarjeta: con lo que ganas a la hora puesto en el popup, debajo de la tasa sale "⏳ ≈ 9,5 h de trabajo", y el reloj de arena se da la vuelta al salir. Si ni el precio ni el resultado van en la divisa de tu sueldo, lo pasa con la tasa del día
 - Todos los precios de una web a la vez: clic derecho en la página, **Convertir
   los precios de la página**, y al lado de cada precio sale lo que vale en tu
   divisa. Solo cuenta los que llevan la divisa pegada (`49,99 €`, `$1,049.99`,
