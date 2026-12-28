@@ -1639,6 +1639,52 @@ function crearPavesas(n, azar = Math.random) {
   });
 }
 
+// Tanabata, el 7 de julio: las dos estrellas que el río del cielo separa todo
+// el año se encuentran esa noche, y se cuelgan deseos en tiras de papel.
+function tocaTanabata(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  return hoyIso.endsWith("-07-07");
+}
+
+// Los cinco colores de siempre, sin repetir uno al lado de otro.
+const TANZAKU_TONOS = 5;
+
+function crearTanzaku(n, ancho, azar = Math.random) {
+  let antes = -1;
+  return Array.from({ length: n }, (_, i) => {
+    let tono = Math.floor(azar() * TANZAKU_TONOS);
+    if (tono === antes) tono = (tono + 1) % TANZAKU_TONOS;
+    antes = tono;
+    return { x: ancho * (0.08 + (0.84 * (i + 0.5)) / n), cuerda: 10 + azar() * 34, largo: 30 + azar() * 10, tono, fase: azar() * Math.PI * 2 };
+  });
+}
+
+// Lo que se inclina una tira, en radianes: un vaivén suave, y el viento las
+// empuja a todas hacia el mismo lado, que si no se cruzan como tijeras.
+function anguloTanzaku({ fase }, s, viento = 0) {
+  return Math.sin(s * 1.6 + fase) * (0.08 + viento * 0.1) + viento * 0.32;
+}
+
+// Las estrellas del río: a lo largo de una franja en diagonal, más juntas en el
+// centro, que es como se ve la Vía Láctea.
+function crearViaLactea(n, ancho, alto, azar = Math.random) {
+  const y0 = alto * 0.34;
+  const y1 = alto * 0.12;
+  return Array.from({ length: n }, () => {
+    const t = azar();
+    const desvio = (azar() + azar() + azar() - 1.5) * alto * 0.05;
+    return { x: t * ancho, y: y0 + (y1 - y0) * t + desvio, r: 0.5 + azar() * 1.2, fase: azar() * Math.PI * 2 };
+  });
+}
+
+// Dónde va cada una a los s segundos: salen de cada orilla y a los "dura" se
+// juntan en medio, frenando al final como quien llega.
+function encuentroEstrellas(s, ancho, dura) {
+  const p = Math.min(1, Math.max(0, s / dura));
+  const llega = 1 - (1 - p) ** 3;
+  return { orihime: ancho * (0.14 + 0.32 * llega), hikoboshi: ancho * (0.86 - 0.32 * llega), llega, juntas: p >= 1 };
+}
+
 const CINTA_FRANJAS = 6;
 
 // Cuánto sube o baja la cinta en x a los s segundos. La onda viaja hacia la

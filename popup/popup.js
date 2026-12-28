@@ -16302,6 +16302,7 @@ async function nevar() {
     const holi = tocaHoli(hoy(), vista);
     const songkran = tocaSongkran(hoy(), vista);
     const sanJuan = tocaSanJuan(hoy(), vista);
+    const tanabata = tocaTanabata(hoy(), vista);
     const orgullo = tocaOrgullo(hoy(), vista);
     const chuseok = tocaChuseok(hoy(), vista);
     const halloween = tocaHalloween(hoy(), vista);
@@ -16313,7 +16314,7 @@ async function nevar() {
     // La guirnalda va con la nieve, no en su lugar.
     if (tocaGuirnalda(hoy(), vista)) colgarGuirnalda();
     if (tocaReyes(hoy(), vista)) cruzarReyes();
-    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !songkran && !sanJuan && !orgullo && !chuseok && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !songkran && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (fuegos) return lanzarFuegos();
     if (halloween) return soltarMurcielagos();
@@ -16322,6 +16323,7 @@ async function nevar() {
     // Esas noches hay luciérnagas: la cinta, en su lugar.
     if (orgullo) return ondearCinta();
     if (sanJuan) return encenderHoguera();
+    if (tanabata) return colgarDeseos();
     if (luciernagas) return soltarLuciernagas();
     // Cae con los vilanos o las hojas de otoño: la luna, en su lugar.
     if (chuseok) return salirLunaLlena();
@@ -17682,6 +17684,172 @@ function encenderHoguera() {
       document.removeEventListener("pointerdown", pulsar);
       lienzo.remove();
       saludo.remove();
+    }
+  };
+  requestAnimationFrame(paso);
+}
+
+// [claro, oscuro]: los cinco colores de las tiras, azul, rojo, amarillo, blanco y morado.
+const TANZAKU_COLORES = [
+  ["#3B6FD8", "#6B9BFF"],
+  ["#D64545", "#FF7070"],
+  ["#E3B22B", "#FFD24D"],
+  ["#F6F2E6", "#F2EEE2"],
+  ["#7B4FB8", "#A97DFF"],
+];
+const TANZAKU = 9;
+const RIO_ESTRELLAS = 140;
+const TANABATA_MS = 13000;
+// Lo que tardan las dos estrellas en cruzar hasta encontrarse.
+const ENCUENTRO_S = 6.5;
+const TANABATA_CLICS_MS = 10500;
+
+function colgarDeseos() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const { tema } = document.documentElement.dataset;
+  const oscuro = tema === "oscuro" || (tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const tiras = crearTanzaku(TANZAKU, ancho);
+  const rio = crearViaLactea(RIO_ESTRELLAS, ancho, alto);
+  const yRio = (x) => alto * 0.34 + (alto * 0.12 - alto * 0.34) * (x / ancho);
+  // La rama de bambú, un poco caída por el peso de los deseos.
+  const yRama = (x) => 30 + Math.sin((x / ancho) * Math.PI) * 10;
+  let viento = 0;
+  let saludo = null;
+  const empieza = performance.now();
+  // Cada clic es una ráfaga que agita las tiras. No corta el clic.
+  const pulsar = () => {
+    if (performance.now() - empieza <= TANABATA_CLICS_MS) viento = 1;
+  };
+  document.addEventListener("pointerdown", pulsar, { passive: true });
+  const estrella = (x, y, r, color, brillo) => {
+    const halo = ctx.createRadialGradient(x, y, 0, x, y, r * 5);
+    halo.addColorStop(0, color);
+    halo.addColorStop(1, "transparent");
+    ctx.globalAlpha = brillo * 0.55;
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = brillo;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  let antes = empieza;
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const s = t / 1000;
+    const dt = Math.min((ahora - antes) / 1000, 0.05);
+    antes = ahora;
+    viento = Math.max(0, viento - dt * 0.7);
+    const total = Math.min(1, s / 1.2) * Math.max(0, Math.min(1, (TANABATA_MS - t) / 1500));
+    ctx.clearRect(0, 0, ancho, alto);
+    // El río: una franja borrosa y sus estrellas, que titilan cada una a su aire.
+    ctx.save();
+    ctx.globalAlpha = total * (oscuro ? 0.22 : 0.14);
+    ctx.strokeStyle = oscuro ? "#C9D4FF" : "#8C9EE0";
+    ctx.lineWidth = alto * 0.09;
+    ctx.lineCap = "round";
+    ctx.filter = "blur(14px)";
+    ctx.beginPath();
+    ctx.moveTo(-20, yRio(-20));
+    ctx.lineTo(ancho + 20, yRio(ancho + 20));
+    ctx.stroke();
+    ctx.restore();
+    const tonoRio = oscuro ? "#E6ECFF" : "#5A6FC4";
+    for (const e of rio) {
+      ctx.globalAlpha = total * (0.35 + 0.45 * (0.5 + 0.5 * Math.sin(s * 2.2 + e.fase)));
+      ctx.fillStyle = tonoRio;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Orihime (Vega), blanca azulada, y Hikoboshi (Altair), dorada, cada una en
+    // su orilla del río hasta que se juntan.
+    const { orihime, hikoboshi, llega, juntas } = encuentroEstrellas(s - 0.8, ancho, ENCUENTRO_S);
+    const late = 1 + Math.sin(s * 3) * 0.12;
+    // Cada una a un lado del río, y al juntarse en medio, encima de él.
+    const orilla = 22 * (1 - llega);
+    if (juntas) estrella((orihime + hikoboshi) / 2, yRio((orihime + hikoboshi) / 2), 7 * late, oscuro ? "#FFF6D8" : "#E9B949", total * 0.6);
+    estrella(orihime, yRio(orihime) + orilla, 3.2 * late, oscuro ? "#DDEBFF" : "#3F6FE6", total);
+    estrella(hikoboshi, yRio(hikoboshi) - orilla, 3.2 * late, oscuro ? "#FFE2A0" : "#C98A0E", total);
+    if (juntas && !saludo) {
+      saludo = document.createElement("span");
+      saludo.className = "tanabata__saludo";
+      saludo.setAttribute("aria-hidden", "true");
+      const kanji = document.createElement("span");
+      kanji.className = "tanabata__kanji";
+      kanji.lang = "ja";
+      kanji.textContent = "七夕";
+      saludo.append(tr("tanabata.saludo"), kanji);
+      document.body.append(saludo);
+    }
+    // La rama, con sus nudos, y las hojas en las puntas.
+    ctx.globalAlpha = total;
+    ctx.strokeStyle = oscuro ? "#5FA35A" : "#4E8A3E";
+    ctx.lineWidth = 4;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    for (let x = -10; x <= ancho + 10; x += 10) {
+      if (x === -10) ctx.moveTo(x, yRama(x));
+      else ctx.lineTo(x, yRama(x));
+    }
+    ctx.stroke();
+    ctx.fillStyle = oscuro ? "#3E7A3A" : "#3B6E2F";
+    for (let x = ancho / 6; x < ancho; x += ancho / 6) {
+      ctx.fillRect(x - 1.5, yRama(x) - 3, 3, 6);
+    }
+    ctx.fillStyle = oscuro ? "#6FBF66" : "#5C9E48";
+    for (const [x, giro] of [[ancho * 0.03, 0.9], [ancho * 0.05, 1.6], [ancho * 0.96, 2.3], [ancho * 0.94, 1.4]]) {
+      ctx.save();
+      ctx.translate(x, yRama(x));
+      ctx.rotate(giro + Math.sin(s * 1.3 + giro) * (0.05 + viento * 0.2));
+      ctx.beginPath();
+      ctx.ellipse(0, 12, 3.5, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    // Las tiras: cuelgan de su hilo y se mecen desde el nudo de la rama.
+    for (const tira of tiras) {
+      const ang = anguloTanzaku(tira, s, viento);
+      ctx.save();
+      ctx.translate(tira.x, yRama(tira.x));
+      ctx.rotate(ang);
+      ctx.strokeStyle = oscuro ? "rgba(255, 255, 255, 0.5)" : "rgba(60, 60, 60, 0.45)";
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, tira.cuerda);
+      ctx.stroke();
+      ctx.translate(0, tira.cuerda);
+      // La tira se dobla un poco más que el hilo, que pesa menos.
+      ctx.rotate(ang * 0.5);
+      ctx.fillStyle = TANZAKU_COLORES[tira.tono][oscuro ? 1 : 0];
+      ctx.shadowColor = "rgba(0, 0, 0, 0.18)";
+      ctx.shadowBlur = 3;
+      ctx.fillRect(-5, 0, 10, tira.largo);
+      ctx.shadowBlur = 0;
+      // Lo escrito: unas rayitas, que el deseo no se lee.
+      ctx.fillStyle = tira.tono === 3 ? "rgba(60, 60, 60, 0.35)" : "rgba(255, 255, 255, 0.45)";
+      for (let k = 0; k < 4; k++) ctx.fillRect(-1, 5 + k * 6, 2, 4);
+      ctx.restore();
+    }
+    if (t < TANABATA_MS && !document.hidden) requestAnimationFrame(paso);
+    else {
+      document.removeEventListener("pointerdown", pulsar);
+      lienzo.remove();
+      saludo?.remove();
     }
   };
   requestAnimationFrame(paso);
