@@ -1182,6 +1182,33 @@ function tocaLluvia(hoyIso, vista) {
   return m === 11 && d >= 21;
 }
 
+// Loy Krathong, la luna llena del duodécimo mes tailandés: se echan al río
+// flores de hoja de plátano con una vela. Va por la luna, como FESTIVOS_LUNA.
+const LOY_KRATHONG = ["2026-11-24", "2027-11-13", "2028-11-01"];
+
+function tocaLoyKrathong(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  return LOY_KRATHONG.includes(hoyIso);
+}
+
+// Los que bajan por el río: entran por la izquierda unos detrás de otros, cada
+// uno a su paso, que la corriente no los lleva a todos igual.
+function crearKrathongs(n, azar = Math.random) {
+  return Array.from({ length: n }, (_, i) => ({ x0: -30 - i * 70 - azar() * 40, v: 16 + azar() * 10, fase: azar() * Math.PI * 2, tam: 0.85 + azar() * 0.3 }));
+}
+
+// Dónde va a los s segundos, cabeceando con el agua. null si ya ha salido.
+function flotarKrathong({ x0, v, fase }, s, ancho) {
+  const x = x0 + v * s;
+  if (x > ancho + 30) return null;
+  return { x, y: Math.sin(s * 1.3 + fase) * 2, giro: Math.sin(s * 0.9 + fase) * 0.06 };
+}
+
+// Los farolillos que suben al cielo, despacio y meciéndose.
+function crearFarolesCielo(n, ancho, azar = Math.random) {
+  return Array.from({ length: n }, (_, i) => ({ x: ancho * (0.15 + azar() * 0.7), v: 14 + azar() * 10, deriva: 6 + azar() * 8, fase: azar() * Math.PI * 2, sale: 0.8 + i * 1.6 + azar() }));
+}
+
 // Cada gota aparece en su momento ("nace", en ms), espera pegada y luego cae
 // a tirones: "v" es lo rápido que baja y "zigzag" lo que se tuerce. Las
 // pequeñas no llegan a resbalar: "espera" infinita.

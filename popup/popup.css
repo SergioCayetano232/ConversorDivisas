@@ -4086,6 +4086,51 @@ body::after {
   }
 }
 
+/* Loy Krathong: el saludo en el oro de las velas, con el tailandés debajo. */
+.loy__saludo {
+  position: fixed;
+  top: 40%;
+  left: 50%;
+  z-index: 61;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 8px 18px;
+  translate: -50% 0;
+  border: 2px solid transparent;
+  border-radius: 22px;
+  --loy-borde: linear-gradient(90deg, #2F7A2C, #F59E0B, #EC4899);
+  background: linear-gradient(var(--graphite), var(--graphite)) padding-box, var(--loy-borde) border-box;
+  box-shadow: var(--shadow-md), 0 0 16px rgba(255, 190, 80, 0.3);
+  font-size: 18px;
+  font-weight: 700;
+  text-align: center;
+  color: #B45309;
+  pointer-events: none;
+  animation:
+    treboles-suerte 700ms var(--ease-spring) 1500ms backwards,
+    treboles-adios 900ms var(--ease-out) 6300ms forwards;
+}
+
+.loy__thai {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+@media (prefers-color-scheme: dark) {
+  .loy__saludo {
+    --loy-borde: linear-gradient(90deg, #5FB352, #FFC23D, #F472B6);
+    color: #FCD34D;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loy__saludo {
+    display: none;
+  }
+}
+
 /* Nowruz: el saludo en verde de brote, con el persa debajo. */
 .nowruz__saludo {
   position: fixed;

@@ -16311,6 +16311,7 @@ async function nevar() {
     const carnaval = tocaCarnaval(hoy(), vista);
     const muertos = tocaMuertos(hoy(), vista);
     const diwali = tocaDiwali(hoy(), vista);
+    const loyKrathong = tocaLoyKrathong(hoy(), vista);
     const escarcha = tocaEscarcha(hoy(), vista);
     const lluvia = tocaLluvia(hoy(), vista);
     // La guirnalda va con la nieve, no en su lugar.
@@ -16318,10 +16319,12 @@ async function nevar() {
     if (tocaReyes(hoy(), vista)) cruzarReyes();
     const januca = tocaJanuca(hoy(), vista);
     if (januca) encenderMenora(nocheJanuca(hoy()));
-    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (fuegos) return lanzarFuegos();
     if (halloween) return soltarMurcielagos();
+    // En 2028 cae en el Día de Muertos: gana el río, que es una noche.
+    if (loyKrathong) return echarKrathongs();
     if (muertos) return colgarPapelPicado();
     if (diwali) return encenderDiyas();
     // Esas noches hay luciérnagas: la cinta, en su lugar.
@@ -18251,6 +18254,206 @@ function ponerHaftSin() {
       ctx.fill();
     }
     if (t < NOWRUZ_MS && !document.hidden) requestAnimationFrame(paso);
+    else {
+      document.removeEventListener("pointerdown", pulsar);
+      lienzo.remove();
+      saludo.remove();
+    }
+  };
+  requestAnimationFrame(paso);
+}
+
+const KRATHONGS = 4;
+const FAROLES_CIELO = 4;
+const LOY_MS = 15000;
+const LOY_CLICS_MS = 12000;
+// Lo alto del río, abajo del todo.
+const RIO_ALTO = 64;
+
+function echarKrathongs() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const { tema } = document.documentElement.dataset;
+  const oscuro = tema === "oscuro" || (tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const yRio = alto - RIO_ALTO;
+  const yFlota = alto - RIO_ALTO * 0.45;
+  // En la esquina de la cabecera, que es lo único que no tapa ningún botón.
+  const xLuna = ancho - 36;
+  const yLuna = 30;
+  const krathongs = crearKrathongs(KRATHONGS);
+  const faroles = crearFarolesCielo(FAROLES_CIELO, ancho);
+  const empieza = performance.now();
+  // Cada clic echa uno al agua donde pulsas. No corta el clic.
+  const pulsar = (event) => {
+    const s = (performance.now() - empieza) / 1000;
+    if (s * 1000 > LOY_CLICS_MS) return;
+    krathongs.push({ x0: event.clientX - 18 * s, v: 18, fase: Math.random() * Math.PI * 2, tam: 1, cae: s });
+  };
+  document.addEventListener("pointerdown", pulsar, { passive: true });
+  const saludo = document.createElement("span");
+  saludo.className = "loy__saludo";
+  saludo.setAttribute("aria-hidden", "true");
+  const thai = document.createElement("span");
+  thai.className = "loy__thai";
+  thai.lang = "th";
+  thai.textContent = "สุขสันต์วันลอยกระทง";
+  saludo.append(tr("loyKrathong.saludo"), thai);
+  document.body.append(saludo);
+  const llama = (x, y, s, k, brillo) => {
+    const tiembla = 1 + Math.sin(s * 12 + k) * 0.1;
+    const halo = ctx.createRadialGradient(x, y - 3, 0, x, y - 3, 14);
+    halo.addColorStop(0, `rgba(255, 190, 80, ${0.5 * brillo})`);
+    halo.addColorStop(1, "rgba(255, 190, 80, 0)");
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(x, y - 3, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#FFC23D";
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.bezierCurveTo(x - 2.5, y - 2, x - 1, y - 6 * tiembla, x, y - 7 * tiembla);
+    ctx.bezierCurveTo(x + 1, y - 6 * tiembla, x + 2.5, y - 2, x, y);
+    ctx.fill();
+  };
+  // Un krathong: la base de hoja de plátano con sus picos, las flores y la vela.
+  const krathong = (x, y, giro, tam, s, k) => {
+    // El reflejo de la vela en el agua, debajo, que se rompe con las ondas.
+    ctx.globalAlpha *= 0.6;
+    for (let j = 0; j < 4; j++) {
+      ctx.fillStyle = "rgba(255, 190, 80, 0.35)";
+      ctx.fillRect(x - 4 + Math.sin(s * 3 + j + k) * 2, y + 6 + j * 5, 8 - j * 1.5, 2);
+    }
+    ctx.globalAlpha /= 0.6;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(giro);
+    ctx.scale(tam, tam);
+    ctx.fillStyle = oscuro ? "#3F8F3A" : "#2F7A2C";
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 16, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = oscuro ? "#5FB352" : "#4C9A3F";
+    ctx.beginPath();
+    ctx.moveTo(-15, 1);
+    for (let p = 0; p <= 6; p++) ctx.lineTo(-15 + p * 5, p % 2 ? -7 : 0);
+    ctx.lineTo(15, 2);
+    ctx.closePath();
+    ctx.fill();
+    for (const [dx, color] of [[-7, "#F59E0B"], [-2, "#EC4899"], [5, "#F59E0B"], [9, "#FBCFE8"]]) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(dx, -4, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = "#FFF6DD";
+    ctx.fillRect(-1.2, -14, 2.4, 9);
+    // Las varitas de incienso, al lado de la vela.
+    ctx.strokeStyle = "#9A3412";
+    ctx.lineWidth = 0.7;
+    ctx.beginPath();
+    ctx.moveTo(3, -4);
+    ctx.lineTo(5, -16);
+    ctx.moveTo(4.5, -4);
+    ctx.lineTo(7.5, -15);
+    ctx.stroke();
+    llama(0, -14, s, k, 1);
+    ctx.restore();
+  };
+  let antes = empieza;
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const s = t / 1000;
+    antes = ahora;
+    const total = Math.min(1, s / 1) * Math.max(0, Math.min(1, (LOY_MS - t) / 1800));
+    ctx.clearRect(0, 0, ancho, alto);
+    // La luna llena, arriba, con su halo.
+    ctx.globalAlpha = total;
+    const halo = ctx.createRadialGradient(xLuna, yLuna, 0, xLuna, yLuna, 44);
+    halo.addColorStop(0, oscuro ? "rgba(255, 244, 214, 0.35)" : "rgba(255, 236, 190, 0.45)");
+    halo.addColorStop(1, "rgba(255, 236, 190, 0)");
+    ctx.fillStyle = halo;
+    ctx.fillRect(xLuna - 44, yLuna - 44, 88, 88);
+    ctx.fillStyle = oscuro ? "#FFF4D6" : "#F7E3A8";
+    ctx.beginPath();
+    ctx.arc(xLuna, yLuna, 13, 0, Math.PI * 2);
+    ctx.fill();
+    // Los farolillos que suben.
+    for (const [i, f] of faroles.entries()) {
+      const vive = s - f.sale;
+      if (vive < 0) continue;
+      const y = yRio - 10 - vive * f.v;
+      if (y < -30) continue;
+      const x = f.x + Math.sin(vive * 0.8 + f.fase) * f.deriva;
+      const lejos = Math.max(0.45, 1 - vive * 0.05);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(lejos, lejos);
+      const brillo = ctx.createRadialGradient(0, 4, 0, 0, 4, 22);
+      brillo.addColorStop(0, "rgba(255, 170, 60, 0.45)");
+      brillo.addColorStop(1, "rgba(255, 170, 60, 0)");
+      ctx.fillStyle = brillo;
+      ctx.beginPath();
+      ctx.arc(0, 4, 22, 0, Math.PI * 2);
+      ctx.fill();
+      const papel = ctx.createLinearGradient(0, -10, 0, 12);
+      papel.addColorStop(0, "#FFB547");
+      papel.addColorStop(1, "#FFE6A8");
+      ctx.fillStyle = papel;
+      ctx.beginPath();
+      ctx.moveTo(-7, -10);
+      ctx.lineTo(7, -10);
+      ctx.lineTo(9, 12);
+      ctx.lineTo(-9, 12);
+      ctx.closePath();
+      ctx.fill();
+      llama(0, 12, s, i, 0.6);
+      ctx.restore();
+    }
+    // El río: el agua, el reflejo de la luna partido por las ondas, y las ondas.
+    const agua = ctx.createLinearGradient(0, yRio, 0, alto);
+    agua.addColorStop(0, oscuro ? "rgba(30, 58, 110, 0.85)" : "rgba(70, 120, 180, 0.55)");
+    agua.addColorStop(1, oscuro ? "rgba(12, 26, 60, 0.95)" : "rgba(40, 80, 140, 0.7)");
+    ctx.fillStyle = agua;
+    ctx.beginPath();
+    ctx.moveTo(0, yRio);
+    for (let x = 0; x <= ancho; x += 8) ctx.lineTo(x, yRio + Math.sin(x * 0.05 + s * 1.4) * 1.5);
+    ctx.lineTo(ancho, alto);
+    ctx.lineTo(0, alto);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "rgba(255, 240, 200, 0.55)";
+    for (let j = 0; j < 6; j++) {
+      const w = 22 - j * 3;
+      ctx.fillRect(xLuna - w / 2 + Math.sin(s * 2 + j) * 3, yRio + 6 + j * 8, w, 1.6);
+    }
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
+    ctx.lineWidth = 1;
+    for (let j = 0; j < 3; j++) {
+      ctx.beginPath();
+      for (let x = 0; x <= ancho; x += 6) {
+        const y = yRio + 14 + j * 16 + Math.sin(x * 0.04 + s * (1 + j * 0.3) + j) * 2;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    for (const [k, kr] of krathongs.entries()) {
+      const p = flotarKrathong(kr, s, ancho);
+      if (!p) continue;
+      // Los que echas tú caen al agua desde un poco más arriba.
+      const cae = kr.cae === undefined ? 0 : Math.max(0, 1 - (s - kr.cae) / 0.4) * 16;
+      krathong(p.x, yFlota + p.y - cae, p.giro, kr.tam, s, k);
+    }
+    if (t < LOY_MS && !document.hidden) requestAnimationFrame(paso);
     else {
       document.removeEventListener("pointerdown", pulsar);
       lienzo.remove();
