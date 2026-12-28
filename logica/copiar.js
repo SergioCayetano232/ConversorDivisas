@@ -1182,6 +1182,25 @@ function tocaLluvia(hoyIso, vista) {
   return m === 11 && d >= 21;
 }
 
+// Acción de Gracias de Estados Unidos: el cuarto jueves de noviembre, que cae
+// siempre entre el 22 y el 28, en plena lluvia de final de mes.
+function tocaAccionGracias(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  const [anio, m, d] = hoyIso.split("-").map(Number);
+  return m === 11 && d >= 22 && d <= 28 && new Date(anio, 10, d).getDay() === 4;
+}
+
+// La tarta en ocho porciones. Con cada clic se va una, empezando por arriba y
+// siguiendo el reloj. Lo que queda, como [desde, hasta] en radianes.
+const TARTA_PORCIONES = 8;
+
+function porcionesTarta(cortadas) {
+  const n = Math.max(0, TARTA_PORCIONES - cortadas);
+  const cada = (Math.PI * 2) / TARTA_PORCIONES;
+  const desde = -Math.PI / 2 + (TARTA_PORCIONES - n) * cada;
+  return Array.from({ length: n }, (_, i) => [desde + i * cada, desde + (i + 1) * cada]);
+}
+
 // Loy Krathong, la luna llena del duodécimo mes tailandés: se echan al río
 // flores de hoja de plátano con una vela. Va por la luna, como FESTIVOS_LUNA.
 const LOY_KRATHONG = ["2026-11-24", "2027-11-13", "2028-11-01"];

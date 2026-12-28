@@ -4086,6 +4086,44 @@ body::after {
   }
 }
 
+/* Acción de Gracias: el saludo en los colores de las hojas de arce. */
+.gracias__saludo {
+  position: fixed;
+  top: 40%;
+  left: 50%;
+  z-index: 61;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 8px 18px;
+  translate: -50% 0;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  --gracias-borde: linear-gradient(90deg, #D9572B, #E8B75C, #A8642A);
+  background: linear-gradient(var(--graphite), var(--graphite)) padding-box, var(--gracias-borde) border-box;
+  box-shadow: var(--shadow-md);
+  font-size: 18px;
+  font-weight: 700;
+  text-align: center;
+  color: #B0471E;
+  pointer-events: none;
+  animation:
+    treboles-suerte 700ms var(--ease-spring) 1200ms backwards,
+    treboles-adios 900ms var(--ease-out) 6000ms forwards;
+}
+
+@media (prefers-color-scheme: dark) {
+  .gracias__saludo {
+    --gracias-borde: linear-gradient(90deg, #F07A4A, #FFD27A, #D08A4A);
+    color: #FFB37A;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gracias__saludo {
+    display: none;
+  }
+}
+
 /* Loy Krathong: el saludo en el oro de las velas, con el tailandés debajo. */
 .loy__saludo {
   position: fixed;

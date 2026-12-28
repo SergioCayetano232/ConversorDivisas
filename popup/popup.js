@@ -16314,12 +16314,13 @@ async function nevar() {
     const loyKrathong = tocaLoyKrathong(hoy(), vista);
     const escarcha = tocaEscarcha(hoy(), vista);
     const lluvia = tocaLluvia(hoy(), vista);
+    const accionGracias = tocaAccionGracias(hoy(), vista);
     // La guirnalda va con la nieve, no en su lugar.
     if (tocaGuirnalda(hoy(), vista)) colgarGuirnalda();
     if (tocaReyes(hoy(), vista)) cruzarReyes();
     const januca = tocaJanuca(hoy(), vista);
     if (januca) encenderMenora(nocheJanuca(hoy()));
-    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (fuegos) return lanzarFuegos();
     if (halloween) return soltarMurcielagos();
@@ -16350,6 +16351,8 @@ async function nevar() {
     if (eid) return celebrarEid();
     if (carnaval) return celebrarCarnaval();
     if (escarcha) return helarEsquinas();
+    // Cae siempre en los días de la lluvia: ese jueves, la tarta en su lugar.
+    if (accionGracias) return servirTarta();
     if (lluvia) return llover();
   } catch (error) {
     console.warn("No se pudo mirar la nieve", error);
@@ -18254,6 +18257,163 @@ function ponerHaftSin() {
       ctx.fill();
     }
     if (t < NOWRUZ_MS && !document.hidden) requestAnimationFrame(paso);
+    else {
+      document.removeEventListener("pointerdown", pulsar);
+      lienzo.remove();
+      saludo.remove();
+    }
+  };
+  requestAnimationFrame(paso);
+}
+
+const TARTA_MS = 14000;
+const TARTA_HOJAS = 12;
+const TARTA_CLICS_MS = 11500;
+
+function servirTarta() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const { tema } = document.documentElement.dataset;
+  const oscuro = tema === "oscuro" || (tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const x0 = ancho / 2;
+  const y0 = alto - 34;
+  const radio = 42;
+  // Vista un poco desde arriba: el círculo, aplastado.
+  const aplasta = 0.5;
+  const hojas = crearHojas(TARTA_HOJAS, ancho);
+  let cortadas = 0;
+  const volando = [];
+  const migas = [];
+  const empieza = performance.now();
+  // Cada clic corta una porción, que se va con sus migas. No corta el clic.
+  const pulsar = () => {
+    const s = (performance.now() - empieza) / 1000;
+    if (s * 1000 > TARTA_CLICS_MS || cortadas >= TARTA_PORCIONES) return;
+    const [porcion] = porcionesTarta(cortadas);
+    cortadas++;
+    volando.push({ porcion, desde: s });
+    const medio = (porcion[0] + porcion[1]) / 2;
+    for (let k = 0; k < 10; k++) {
+      migas.push({ x: x0 + Math.cos(medio) * radio * 0.7, y: y0 + Math.sin(medio) * radio * 0.7 * aplasta, vx: (Math.random() - 0.5) * 70, vy: -40 - Math.random() * 60, edad: 0 });
+    }
+  };
+  document.addEventListener("pointerdown", pulsar, { passive: true });
+  const saludo = document.createElement("span");
+  saludo.className = "gracias__saludo";
+  saludo.setAttribute("aria-hidden", "true");
+  saludo.textContent = tr("accionGracias.saludo");
+  document.body.append(saludo);
+  const relleno = oscuro ? "#E58A3A" : "#D9772B";
+  const masa = oscuro ? "#E9C27D" : "#D9A85E";
+  // El canto, que es lo que da el grosor. Va antes que todas las de encima: si
+  // no, el de cada porción tapa la de al lado.
+  const canto = ([a, b], dx, dy) => {
+    ctx.fillStyle = oscuro ? "#B8803F" : "#B8853F";
+    ctx.beginPath();
+    ctx.moveTo(x0 + dx, y0 + dy + 7);
+    ctx.ellipse(x0 + dx, y0 + dy + 7, radio, radio * aplasta, 0, a, b);
+    ctx.closePath();
+    ctx.fill();
+  };
+  const porcion = ([a, b], dx, dy) => {
+    ctx.fillStyle = masa;
+    ctx.beginPath();
+    ctx.moveTo(x0 + dx, y0 + dy);
+    ctx.ellipse(x0 + dx, y0 + dy, radio, radio * aplasta, 0, a, b);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = relleno;
+    ctx.beginPath();
+    ctx.moveTo(x0 + dx, y0 + dy);
+    ctx.ellipse(x0 + dx, y0 + dy, radio - 6, (radio - 6) * aplasta, 0, a, b);
+    ctx.closePath();
+    ctx.fill();
+    // El repulgo del borde: bolitas de masa una detrás de otra.
+    ctx.fillStyle = masa;
+    for (let ang = a + 0.12; ang < b; ang += 0.26) {
+      ctx.beginPath();
+      ctx.arc(x0 + dx + Math.cos(ang) * (radio - 3), y0 + dy + Math.sin(ang) * (radio - 3) * aplasta, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  };
+  let antes = empieza;
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const s = t / 1000;
+    const dt = Math.min((ahora - antes) / 1000, 0.05);
+    antes = ahora;
+    const total = Math.min(1, s / 0.6) * Math.max(0, Math.min(1, (TARTA_MS - t) / 1500));
+    ctx.clearRect(0, 0, ancho, alto);
+    ctx.globalAlpha = total;
+    // El plato.
+    ctx.fillStyle = oscuro ? "#E6E2DA" : "#FFFFFF";
+    ctx.strokeStyle = oscuro ? "rgba(0, 0, 0, 0.35)" : "rgba(120, 100, 70, 0.35)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.ellipse(x0, y0 + 9, radio + 12, (radio + 12) * aplasta, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    const quedan = porcionesTarta(cortadas);
+    for (const p of quedan) canto(p, 0, 0);
+    for (const p of quedan) porcion(p, 0, 0);
+    // El vapor: tres hilos que suben ondulando mientras queda tarta.
+    if (cortadas < TARTA_PORCIONES) {
+      ctx.strokeStyle = oscuro ? "rgba(255, 255, 255, 0.35)" : "rgba(255, 255, 255, 0.8)";
+      ctx.lineWidth = 2;
+      ctx.lineCap = "round";
+      for (let k = -1; k <= 1; k++) {
+        const fase = (s * 0.6 + k * 0.33) % 1;
+        ctx.globalAlpha = total * Math.sin(fase * Math.PI) * 0.9;
+        ctx.beginPath();
+        for (let j = 0; j <= 12; j++) {
+          const y = y0 - 8 - fase * 22 - j * 3;
+          const x = x0 + k * 14 + Math.sin(j * 0.6 + s * 2 + k) * 4;
+          if (j === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      ctx.globalAlpha = total;
+    }
+    // La porción cortada sube y se va hacia su lado.
+    for (const v of volando) {
+      const p = (s - v.desde) / 0.9;
+      if (p > 1) continue;
+      const medio = (v.porcion[0] + v.porcion[1]) / 2;
+      ctx.globalAlpha = total * (1 - p);
+      const dx = Math.cos(medio) * 40 * p;
+      const dy = -30 * p - Math.sin(p * Math.PI) * 10;
+      canto(v.porcion, dx, dy);
+      porcion(v.porcion, dx, dy);
+    }
+    ctx.globalAlpha = total;
+    ctx.fillStyle = masa;
+    for (const m of migas) {
+      m.edad += dt;
+      if (m.edad > 1) continue;
+      m.vy += 260 * dt;
+      m.x += m.vx * dt;
+      m.y += m.vy * dt;
+      ctx.globalAlpha = total * (1 - m.edad);
+      ctx.fillRect(m.x, m.y, 2, 2);
+    }
+    ctx.globalAlpha = total;
+    for (const h of hojas) {
+      h.y += h.v * 0.6 * dt;
+      h.giro += h.vgiro * dt;
+      if (h.y > alto + 10) continue;
+      pintarHoja(ctx, h.x + Math.sin(s * 1.1 + h.fase) * h.deriva, h.y, h, t);
+    }
+    if (t < TARTA_MS && !document.hidden) requestAnimationFrame(paso);
     else {
       document.removeEventListener("pointerdown", pulsar);
       lienzo.remove();
