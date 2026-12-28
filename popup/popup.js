@@ -16301,6 +16301,7 @@ async function nevar() {
     const eid = tocaEid(hoy(), vista);
     const holi = tocaHoli(hoy(), vista);
     const songkran = tocaSongkran(hoy(), vista);
+    const santJordi = tocaSantJordi(hoy(), vista);
     const sanJuan = tocaSanJuan(hoy(), vista);
     const tanabata = tocaTanabata(hoy(), vista);
     const orgullo = tocaOrgullo(hoy(), vista);
@@ -16314,7 +16315,7 @@ async function nevar() {
     // La guirnalda va con la nieve, no en su lugar.
     if (tocaGuirnalda(hoy(), vista)) colgarGuirnalda();
     if (tocaReyes(hoy(), vista)) cruzarReyes();
-    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !songkran && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !songkran && !santJordi && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (fuegos) return lanzarFuegos();
     if (halloween) return soltarMurcielagos();
@@ -16337,6 +16338,7 @@ async function nevar() {
     if (holi) return tirarColores();
     // En 2028 cae en Semana Santa: gana el agua, que son tres días.
     if (songkran) return mojarSongkran();
+    if (santJordi) return florecerSantJordi();
     if (pascua) return esconderHuevos();
     if (eid) return celebrarEid();
     if (carnaval) return celebrarCarnaval();
@@ -17850,6 +17852,231 @@ function colgarDeseos() {
       document.removeEventListener("pointerdown", pulsar);
       lienzo.remove();
       saludo?.remove();
+    }
+  };
+  requestAnimationFrame(paso);
+}
+
+// [claro, oscuro]: los rojos de la rosa, del de fuera al del corazón.
+const ROSA_ROJOS = [["#C8102E", "#E8384F"], ["#A50D25", "#C92A40"], ["#7E0A1C", "#A11E33"]];
+const SANT_JORDI_MS = 13000;
+const SANT_JORDI_PETALOS = 14;
+const SANT_JORDI_CLICS_MS = 11000;
+
+function florecerSantJordi() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const { tema } = document.documentElement.dataset;
+  const oscuro = tema === "oscuro" || (tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const rojo = (i) => ROSA_ROJOS[i][oscuro ? 1 : 0];
+  const suelo = alto - 12;
+  const xRosa = ancho * 0.7;
+  const largoTallo = Math.min(150, alto * 0.26);
+  const xLibro = ancho * 0.36;
+  // Los pétalos que caen: los de cerezo, pero en rojo y empezando más tarde.
+  const petalos = crearPetalos(SANT_JORDI_PETALOS, ancho).map((p) => ({ ...p, y: p.y - 120 }));
+  let pasando = null;
+  let paginas = 0;
+  const empieza = performance.now();
+  // Cada clic pasa una página. No corta el clic.
+  const pulsar = () => {
+    const s = (performance.now() - empieza) / 1000;
+    if (s * 1000 > SANT_JORDI_CLICS_MS || vueltaPagina(s, pasando) !== null) return;
+    pasando = s;
+  };
+  document.addEventListener("pointerdown", pulsar, { passive: true });
+  const saludo = document.createElement("span");
+  saludo.className = "santjordi__saludo";
+  saludo.setAttribute("aria-hidden", "true");
+  saludo.textContent = tr("santJordi.saludo");
+  document.body.append(saludo);
+  const hoja = (x, y, giro, tam) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(giro);
+    ctx.scale(tam, tam);
+    ctx.fillStyle = oscuro ? "#4FA34A" : "#3D7F33";
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(9, -7, 20, 0);
+    ctx.quadraticCurveTo(9, 7, 0, 0);
+    ctx.fill();
+    ctx.restore();
+  };
+  // Una página con sus renglones; "ancho" negativo es que está de espaldas.
+  const pagina = (x, y, anchoPag, altoPag) => {
+    ctx.fillStyle = oscuro ? "#EDE6D6" : "#FBF7EE";
+    ctx.strokeStyle = oscuro ? "rgba(0, 0, 0, 0.35)" : "rgba(90, 70, 40, 0.3)";
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + anchoPag / 2, y - 6, x + anchoPag, y - 2);
+    ctx.lineTo(x + anchoPag, y - 2 + altoPag);
+    ctx.quadraticCurveTo(x + anchoPag / 2, y - 4 + altoPag, x, y + altoPag);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    if (Math.abs(anchoPag) < 8) return;
+    ctx.fillStyle = "rgba(90, 70, 40, 0.28)";
+    for (let k = 0; k < 6; k++) {
+      const desde = x + anchoPag * 0.15;
+      ctx.fillRect(Math.min(desde, desde + anchoPag * 0.7), y + 6 + k * 6, Math.abs(anchoPag * 0.7) * (k === 5 ? 0.5 : 1), 1.2);
+    }
+  };
+  let antes = empieza;
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const s = t / 1000;
+    const dt = Math.min((ahora - antes) / 1000, 0.05);
+    antes = ahora;
+    const total = Math.max(0, Math.min(1, (SANT_JORDI_MS - t) / 1500));
+    ctx.clearRect(0, 0, ancho, alto);
+    ctx.globalAlpha = total;
+    // El libro: tapa granate, las dos páginas y, si toca, la que pasa.
+    const altoPag = 44;
+    const anchoPag = 46;
+    const yLibro = suelo - altoPag - 4;
+    const aparece = frenando(s / 0.8);
+    ctx.save();
+    ctx.translate(xLibro, suelo);
+    ctx.scale(aparece, aparece);
+    ctx.translate(-xLibro, -suelo);
+    ctx.fillStyle = oscuro ? "#8C2333" : "#7A1B2A";
+    ctx.beginPath();
+    ctx.roundRect(xLibro - anchoPag - 5, yLibro - 3, anchoPag * 2 + 10, altoPag + 9, 3);
+    ctx.fill();
+    pagina(xLibro, yLibro, -anchoPag, altoPag);
+    pagina(xLibro, yLibro, anchoPag, altoPag);
+    const vuelta = vueltaPagina(s, pasando);
+    if (vuelta === null && pasando !== null) {
+      pasando = null;
+      paginas++;
+    }
+    if (vuelta !== null) {
+      // Se ve de lado a mitad de camino: el ancho pasa de + a − con el coseno.
+      ctx.shadowColor = "rgba(0, 0, 0, 0.2)";
+      ctx.shadowBlur = 4;
+      pagina(xLibro, yLibro - Math.sin(vuelta * Math.PI) * 4, anchoPag * Math.cos(vuelta * Math.PI), altoPag);
+      ctx.shadowBlur = 0;
+    }
+    ctx.restore();
+    // La rosa: tallo, hojas y la flor que se abre arriba.
+    const { tallo, hojas, abre } = crecerRosa(s - 0.3);
+    if (tallo > 0) {
+      const punta = { x: xRosa + Math.sin(tallo * 2) * 4, y: suelo - largoTallo * tallo };
+      ctx.strokeStyle = oscuro ? "#4FA34A" : "#3D7F33";
+      ctx.lineWidth = 3;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(xRosa, suelo);
+      ctx.quadraticCurveTo(xRosa - 8, suelo - largoTallo * tallo * 0.5, punta.x, punta.y);
+      ctx.stroke();
+      // Las espinas, pequeñas, que una rosa sin espinas no es de verdad.
+      ctx.fillStyle = oscuro ? "#4FA34A" : "#3D7F33";
+      for (const f of [0.3, 0.55]) {
+        if (tallo < f + 0.1) continue;
+        const y = suelo - largoTallo * f;
+        ctx.beginPath();
+        ctx.moveTo(xRosa - 6, y);
+        ctx.lineTo(xRosa - 1, y - 2);
+        ctx.lineTo(xRosa - 4, y + 3);
+        ctx.fill();
+      }
+      if (hojas > 0) {
+        hoja(xRosa - 5, suelo - largoTallo * 0.42, Math.PI + 0.5, hojas);
+        hoja(xRosa - 3, suelo - largoTallo * 0.68, -0.5, hojas * 0.9);
+      }
+      // La flor, de lado: el capullo en punta y los pétalos que lo envuelven,
+      // que se abren hacia fuera. Vista desde arriba parecía una amapola.
+      const r = 9 + abre * 9;
+      ctx.save();
+      ctx.translate(punta.x, punta.y);
+      ctx.rotate(Math.sin(s * 1.4) * 0.06);
+      // Los sépalos, verdes, por debajo.
+      ctx.fillStyle = oscuro ? "#4FA34A" : "#3D7F33";
+      for (const lado of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(lado * r * 0.6, -r * 0.1, lado * r * (0.9 + abre * 0.3), r * 0.25);
+        ctx.quadraticCurveTo(lado * r * 0.4, r * 0.1, 0, 0);
+        ctx.fill();
+      }
+      // El capullo del centro, el más oscuro.
+      ctx.fillStyle = rojo(2);
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.2);
+      ctx.bezierCurveTo(-r * 0.55, -r * 0.6, -r * 0.25, -r * 1.45, 0, -r * 1.5);
+      ctx.bezierCurveTo(r * 0.25, -r * 1.45, r * 0.55, -r * 0.6, 0, -r * 0.2);
+      ctx.fill();
+      // Los de los lados: se van separando del capullo según se abre.
+      ctx.fillStyle = rojo(1);
+      for (const lado of [-1, 1]) {
+        ctx.save();
+        ctx.rotate(lado * (0.12 + abre * 0.35));
+        ctx.beginPath();
+        ctx.moveTo(0, -r * 0.15);
+        ctx.bezierCurveTo(lado * r * 0.95, -r * 0.3, lado * r * 0.85, -r * 1.25, lado * r * 0.15, -r * 1.35);
+        ctx.bezierCurveTo(lado * r * 0.45, -r * 0.9, lado * r * 0.35, -r * 0.45, 0, -r * 0.15);
+        ctx.fill();
+        ctx.restore();
+      }
+      // El de delante, como una copa, con el borde un poco vuelto.
+      ctx.fillStyle = rojo(0);
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.78, -r * 0.85);
+      ctx.quadraticCurveTo(-r * 0.85, -r * 0.05, 0, 0);
+      ctx.quadraticCurveTo(r * 0.85, -r * 0.05, r * 0.78, -r * 0.85);
+      ctx.quadraticCurveTo(r * 0.4, -r * (0.55 + abre * 0.2), 0, -r * 0.72);
+      ctx.quadraticCurveTo(-r * 0.4, -r * (0.55 + abre * 0.2), -r * 0.78, -r * 0.85);
+      ctx.fill();
+      // El brillo del borde, que le da volumen.
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.28)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.6, -r * 0.8);
+      ctx.quadraticCurveTo(0, -r * (0.55 + abre * 0.2), r * 0.6, -r * 0.8);
+      ctx.stroke();
+      ctx.restore();
+    }
+    // Y la bandera, en una cinta atada al tallo.
+    if (hojas > 0.5) {
+      const y = suelo - largoTallo * 0.2;
+      ctx.globalAlpha = total * (hojas - 0.5) * 2;
+      for (let k = 0; k < 4; k++) {
+        ctx.fillStyle = k % 2 ? "#C8102E" : "#FCDD09";
+        ctx.fillRect(xRosa - 8, y + k * 2, 16, 2);
+      }
+      ctx.globalAlpha = total;
+    }
+    for (const p of petalos) {
+      p.y += p.v * dt;
+      p.giro += p.vgiro * dt;
+      if (p.y > suelo) continue;
+      const x = p.x + Math.sin(s * 1.2 + p.fase) * p.deriva;
+      ctx.save();
+      ctx.translate(x, p.y);
+      ctx.rotate(p.giro);
+      ctx.scale(0.3 + 0.7 * Math.abs(Math.cos(s * p.volteo + p.fase)), 1);
+      ctx.fillStyle = rojo(p.tono % 3);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, p.r * 1.1, p.r * 1.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    if (t < SANT_JORDI_MS && !document.hidden) requestAnimationFrame(paso);
+    else {
+      document.removeEventListener("pointerdown", pulsar);
+      lienzo.remove();
+      saludo.remove();
     }
   };
   requestAnimationFrame(paso);

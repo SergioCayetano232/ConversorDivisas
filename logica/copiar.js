@@ -1054,6 +1054,31 @@ function crearPetalos(n, ancho, azar = Math.random) {
   }));
 }
 
+// Sant Jordi, el 23 de abril: una rosa y un libro. Cae con los pétalos de
+// cerezo, y alguna vez con Semana Santa; gana él, que dura un día.
+function tocaSantJordi(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  return hoyIso.endsWith("-04-23");
+}
+
+// La rosa crece por partes, cada una de 0 a 1 con su tiempo: el tallo, luego
+// las hojas y al final se abre el capullo, que tarda más.
+const frenando = (p) => 1 - (1 - Math.min(1, Math.max(0, p))) ** 3;
+
+function crecerRosa(s) {
+  return { tallo: frenando(s / 1.2), hojas: frenando((s - 0.8) / 0.8), abre: frenando((s - 1.4) / 1.8) };
+}
+
+// Una página que pasa: de 0 (a la derecha) a 1 (ya en la izquierda), en
+// PAGINA_S segundos desde que se pulsa. null si no se está pasando.
+const PAGINA_S = 0.7;
+
+function vueltaPagina(s, desde) {
+  if (desde === null || s < desde) return null;
+  const p = (s - desde) / PAGINA_S;
+  return p >= 1 ? null : p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2;
+}
+
 // En otoño, hojas: del 1 de octubre al 20 de noviembre, que es cuando se ponen
 // rojos los arces en Kioto y en Ordesa. Más grandes que los pétalos y cayendo
 // más deprisa, con más vaivén. Una vez al día, como los demás.
