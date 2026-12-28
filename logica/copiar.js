@@ -1643,6 +1643,44 @@ function mazoConejo(s, periodo = 1.1) {
   return 0;
 }
 
+// Songkran, el año nuevo tailandés: del 13 al 15 de abril, siempre los mismos
+// días, y la gente se moja a cubos y con pistolas de agua por la calle.
+function tocaSongkran(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  const [, m, d] = hoyIso.split("-").map(Number);
+  return m === 4 && d >= 13 && d <= 15;
+}
+
+// Los chorros de las pistolas: entran por los dos lados, uno a cada lado por
+// turnos, y caen dentro del popup. "alto" es lo que sube el arco.
+function crearChorros(n, ancho, alto, azar = Math.random) {
+  return Array.from({ length: n }, (_, i) => ({
+    lado: i % 2 === 0 ? 1 : -1,
+    y0: alto * (0.35 + azar() * 0.45),
+    alcance: ancho * (0.35 + azar() * 0.4),
+    alto: alto * (0.12 + azar() * 0.18),
+    sale: i * 700 + azar() * 300,
+  }));
+}
+
+// Dónde va el agua de un chorro a una parte s del camino, de 0 (la pistola) a 1
+// (donde cae). Una parábola: sube, y cae un poco más abajo de donde salió.
+function puntoChorro({ lado, y0, alcance, alto }, s, ancho) {
+  const x = lado === 1 ? s * alcance : ancho - s * alcance;
+  return { x, y: y0 - 4 * alto * s * (1 - s) + s * s * alto * 0.4 };
+}
+
+// Las gotas de una salpicadura: saltan hacia arriba en abanico y la gravedad
+// las baja. Las gordas suben menos.
+function crearSalpicadura(n, azar = Math.random) {
+  return Array.from({ length: n }, () => {
+    const angulo = -Math.PI / 2 + (azar() - 0.5) * Math.PI * 0.9;
+    const fina = azar();
+    const v = 80 + fina * 140;
+    return { vx: Math.cos(angulo) * v, vy: Math.sin(angulo) * v, tam: 1.2 + (1 - fina) * 2.8, vida: 0.7 + azar() * 0.6 };
+  });
+}
+
 // Mayo y junio no tenían nada: entre los pétalos y las luciérnagas, mariposas.
 function tocaMariposas(hoyIso, vista) {
   if (!esIso(hoyIso) || hoyIso === vista) return false;

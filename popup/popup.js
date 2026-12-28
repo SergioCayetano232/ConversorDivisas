@@ -16300,6 +16300,7 @@ async function nevar() {
     const pascua = tocaPascua(hoy(), vista);
     const eid = tocaEid(hoy(), vista);
     const holi = tocaHoli(hoy(), vista);
+    const songkran = tocaSongkran(hoy(), vista);
     const orgullo = tocaOrgullo(hoy(), vista);
     const chuseok = tocaChuseok(hoy(), vista);
     const halloween = tocaHalloween(hoy(), vista);
@@ -16311,7 +16312,7 @@ async function nevar() {
     // La guirnalda va con la nieve, no en su lugar.
     if (tocaGuirnalda(hoy(), vista)) colgarGuirnalda();
     if (tocaReyes(hoy(), vista)) cruzarReyes();
-    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !orgullo && !chuseok && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !songkran && !orgullo && !chuseok && !escarcha && !lluvia && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (fuegos) return lanzarFuegos();
     if (halloween) return soltarMurcielagos();
@@ -16330,6 +16331,8 @@ async function nevar() {
     if (treboles) return soltarTreboles();
     // Holi cae a veces en Semana Santa: gana el que dura un día, como el Carnaval.
     if (holi) return tirarColores();
+    // En 2028 cae en Semana Santa: gana el agua, que son tres días.
+    if (songkran) return mojarSongkran();
     if (pascua) return esconderHuevos();
     if (eid) return celebrarEid();
     if (carnaval) return celebrarCarnaval();
@@ -17431,6 +17434,126 @@ function salirLunaLlena() {
     ctx.restore();
     if (t < CHUSEOK_MS && !document.hidden) requestAnimationFrame(paso);
     else {
+      lienzo.remove();
+      saludo.remove();
+    }
+  };
+  requestAnimationFrame(paso);
+}
+
+// [claro, oscuro]: el agua y su brillo.
+const SONGKRAN_AGUA = ["#2F9BD6", "#5CC4FF"];
+const SONGKRAN_CHORROS = 6;
+const SONGKRAN_GOTAS = 26;
+const SONGKRAN_MS = 11000;
+// Lo que tarda el agua en llegar de la pistola a donde cae.
+const CHORRO_MS = 650;
+const SONGKRAN_CLICS_MS = 9000;
+
+function mojarSongkran() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const { tema } = document.documentElement.dataset;
+  const oscuro = tema === "oscuro" || (tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const agua = SONGKRAN_AGUA[oscuro ? 1 : 0];
+  const chorros = crearChorros(SONGKRAN_CHORROS, ancho, alto);
+  const ondas = [];
+  const gotas = [];
+  const salpicar = (x, y, t) => {
+    ondas.push({ x, y, desde: t });
+    for (const g of crearSalpicadura(SONGKRAN_GOTAS)) gotas.push({ ...g, x, y, edad: 0 });
+  };
+  const empieza = performance.now();
+  // Cada clic es un cubo de agua donde pulsas. No corta el clic.
+  const pulsar = (event) => {
+    const t = performance.now() - empieza;
+    if (t <= SONGKRAN_CLICS_MS) salpicar(event.clientX, event.clientY, t);
+  };
+  document.addEventListener("pointerdown", pulsar, { passive: true });
+  const saludo = document.createElement("span");
+  saludo.className = "songkran__saludo";
+  saludo.setAttribute("aria-hidden", "true");
+  // En tailandés va igual en los dos idiomas, debajo y en pequeño: junto no cabe.
+  const thai = document.createElement("span");
+  thai.className = "songkran__thai";
+  thai.lang = "th";
+  thai.textContent = "สุขสันต์วันสงกรานต์";
+  saludo.append(tr("songkran.saludo"), thai);
+  document.body.append(saludo);
+  let antes = empieza;
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const dt = Math.min((ahora - antes) / 1000, 0.05);
+    antes = ahora;
+    ctx.clearRect(0, 0, ancho, alto);
+    const total = Math.max(0, Math.min(1, (SONGKRAN_MS - t) / 1500));
+    ctx.lineCap = "round";
+    for (const c of chorros) {
+      const s = (t - c.sale) / CHORRO_MS;
+      if (s < 0 || s > 1.6) continue;
+      // La cabeza va por delante y la cola la sigue: al final el chorro se corta.
+      const cabeza = Math.min(1, s);
+      const cola = Math.max(0, s - 0.6);
+      if (s >= 1 && !c.cayo) {
+        c.cayo = true;
+        const fin = puntoChorro(c, 1, ancho);
+        salpicar(fin.x, fin.y, t);
+      }
+      if (cabeza <= cola) continue;
+      ctx.beginPath();
+      for (let k = 0; k <= 16; k++) {
+        const p = puntoChorro(c, cola + ((cabeza - cola) * k) / 16, ancho);
+        if (k === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      }
+      ctx.globalAlpha = total * 0.75;
+      ctx.strokeStyle = agua;
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      // El brillo de encima, que es lo que hace que parezca agua y no una cuerda.
+      ctx.globalAlpha = total * 0.6;
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+    for (const o of ondas) {
+      const s = (t - o.desde) / 1000;
+      if (s > 0.9) continue;
+      ctx.globalAlpha = total * 0.7 * (1 - s / 0.9);
+      ctx.strokeStyle = agua;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(o.x, o.y, 6 + s * 46, 2 + s * 14, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    for (const g of gotas) {
+      g.edad += dt;
+      if (g.edad > g.vida) continue;
+      g.vy += 520 * dt;
+      g.x += g.vx * dt;
+      g.y += g.vy * dt;
+      ctx.globalAlpha = total * 0.85 * (1 - g.edad / g.vida);
+      ctx.fillStyle = agua;
+      ctx.beginPath();
+      ctx.arc(g.x, g.y, g.tam, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
+      ctx.beginPath();
+      ctx.arc(g.x - g.tam * 0.35, g.y - g.tam * 0.35, g.tam * 0.35, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (t < SONGKRAN_MS && !document.hidden) requestAnimationFrame(paso);
+    else {
+      document.removeEventListener("pointerdown", pulsar);
       lienzo.remove();
       saludo.remove();
     }

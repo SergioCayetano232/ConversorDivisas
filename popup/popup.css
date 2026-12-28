@@ -4040,6 +4040,50 @@ body::after {
   }
 }
 
+/* Songkran: el saludo como una gota, con el borde de agua que corre. */
+.songkran__saludo {
+  position: fixed;
+  top: 44%;
+  left: 50%;
+  z-index: 61;
+  width: max-content;
+  padding: 8px 18px;
+  translate: -50% 0;
+  border: 2px solid transparent;
+  border-radius: 22px;
+  --songkran-borde: linear-gradient(90deg, #2F9BD6, #7FD3F7, #2F9BD6);
+  background: linear-gradient(var(--graphite), var(--graphite)) padding-box, var(--songkran-borde) border-box;
+  box-shadow: var(--shadow-md);
+  font-size: 18px;
+  font-weight: 700;
+  color: #1C6E9E;
+  text-align: center;
+  pointer-events: none;
+  animation:
+    treboles-suerte 700ms var(--ease-spring) 900ms backwards,
+    treboles-adios 900ms var(--ease-out) 5200ms forwards;
+}
+
+.songkran__thai {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+@media (prefers-color-scheme: dark) {
+  .songkran__saludo {
+    --songkran-borde: linear-gradient(90deg, #5CC4FF, #B5E9FF, #5CC4FF);
+    color: #8ED8FF;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .songkran__saludo {
+    display: none;
+  }
+}
+
 .pair {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
