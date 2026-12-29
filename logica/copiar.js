@@ -1437,6 +1437,24 @@ function saltoRana(s, k, brio = 0) {
   return p < 0.5 ? Math.sin(p * 2 * Math.PI) * (7 + brio * 20) : 0;
 }
 
+// El 4 de julio, en vez de luciérnagas, una bengala. Fuegos artificiales no, que
+// ya son los de Nochevieja.
+function tocaCuatroJulio(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  return hoyIso.endsWith("-07-04");
+}
+
+// Por dónde va la bengala al dibujar la estrella de un trazo, sin levantar la
+// mano: de una punta a la segunda siguiente. p va de 0 a 1 y luego repite.
+function puntoEstrella(p, r = 1) {
+  const punta = (i) => -Math.PI / 2 + (i * Math.PI * 4) / 5;
+  const donde = (((p % 1) + 1) % 1) * 5;
+  const i = Math.floor(donde);
+  const f = donde - i;
+  const [a, b] = [punta(i), punta(i + 1)];
+  return { x: r * (Math.cos(a) * (1 - f) + Math.cos(b) * f), y: r * (Math.sin(a) * (1 - f) + Math.sin(b) * f) };
+}
+
 const CARAVANA_SEPARA = 64;
 const CARAVANA_PASOS = 1.1;
 

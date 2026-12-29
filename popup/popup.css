@@ -4163,6 +4163,19 @@ body::after {
   }
 }
 
+/* El 4 de julio: rojo, blanco y azul. */
+.julio__saludo {
+  --gracias-borde: linear-gradient(90deg, #D22F3C, #E6ECF5, #2B59B5);
+  color: #2B4F9E;
+}
+
+@media (prefers-color-scheme: dark) {
+  .julio__saludo {
+    --gracias-borde: linear-gradient(90deg, #FF6B6B, #FFFFFF, #7FB0FF);
+    color: #C6DAFF;
+  }
+}
+
 /* Loy Krathong: el saludo en el oro de las velas, con el tailandés debajo. */
 .loy__saludo {
   position: fixed;

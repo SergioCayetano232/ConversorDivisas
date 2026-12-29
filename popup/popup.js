@@ -16321,6 +16321,7 @@ async function nevar() {
     const vilanos = tocaVilanos(hoy(), vista);
     const oktoberfest = tocaOktoberfest(hoy(), vista);
     const midsommar = tocaMidsommar(hoy(), vista);
+    const cuatroJulio = tocaCuatroJulio(hoy(), vista);
     const mariposas = tocaMariposas(hoy(), vista);
     const farolillos = tocaFarolillos(hoy(), vista);
     const corazones = tocaCorazones(hoy(), vista);
@@ -16349,7 +16350,7 @@ async function nevar() {
     const januca = tocaJanuca(hoy(), vista);
     if (januca) encenderMenora(nocheJanuca(hoy()));
     if (tocaLucia(hoy(), vista)) encenderCorona();
-    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !midsommar && !oktoberfest && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !cuatroJulio && !midsommar && !oktoberfest && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (fuegos) return lanzarFuegos();
     if (halloween) return soltarMurcielagos();
@@ -16363,6 +16364,7 @@ async function nevar() {
     if (tanabata) return colgarDeseos();
     // Según el año cae con las mariposas o con las luciérnagas.
     if (midsommar) return bailarMidsommar();
+    if (cuatroJulio) return encenderBengala();
     if (luciernagas) return soltarLuciernagas();
     // Cae con los vilanos o las hojas de otoño: la luna, en su lugar.
     if (chuseok) return salirLunaLlena();
@@ -18290,6 +18292,173 @@ function ponerHaftSin() {
     }
     if (t < NOWRUZ_MS && !document.hidden) requestAnimationFrame(paso);
     else {
+      document.removeEventListener("pointerdown", pulsar);
+      lienzo.remove();
+      saludo.remove();
+    }
+  };
+  requestAnimationFrame(paso);
+}
+
+const BENGALA_MS = 14000;
+const BENGALA_CLICS_MS = 11500;
+// Lo que se queda en el aire el trazo, y lo que tarda en dibujar una estrella.
+const BENGALA_ESTELA_S = 1.5;
+const BENGALA_ESTRELLA_S = 2.4;
+// Si dejas quieto el ratón este rato, vuelve sola a lo suyo.
+const BENGALA_QUIETA_S = 1.2;
+const BENGALA_CHISPAS = 40;
+
+function encenderBengala() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const { tema } = document.documentElement.dataset;
+  const oscuro = tema === "oscuro" || (tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  // En claro el blanco no se ve: va plateado.
+  const colores = oscuro ? ["#FF6B6B", "#FFFFFF", "#7FB0FF"] : ["#D22F3C", "#8FA3BF", "#2B59B5"];
+  const centro = { x: ancho / 2, y: alto - 74 };
+  const estela = [];
+  const chispas = [];
+  const punta = { x: centro.x, y: centro.y - 54 };
+  let raton = null;
+  const empieza = performance.now();
+  const segundos = () => (performance.now() - empieza) / 1000;
+  const chispa = (x, y, fuerza, color) => {
+    const a = Math.random() * Math.PI * 2;
+    const v = fuerza * (0.35 + Math.random() * 0.65);
+    chispas.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vida: 0.25 + Math.random() * 0.35 + fuerza / 500, edad: 0, color });
+  };
+  const mover = (event) => {
+    raton = { x: event.clientX, y: event.clientY, s: segundos() };
+  };
+  // Cada clic revienta en los tres colores donde pulsas. No corta el clic.
+  const pulsar = (event) => {
+    if (segundos() * 1000 > BENGALA_CLICS_MS) return;
+    for (let i = 0; i < BENGALA_CHISPAS; i++) chispa(event.clientX, event.clientY, 190, colores[i % 3]);
+  };
+  document.addEventListener("pointermove", mover, { passive: true });
+  document.addEventListener("pointerdown", pulsar, { passive: true });
+  const saludo = document.createElement("span");
+  saludo.className = "gracias__saludo julio__saludo";
+  saludo.setAttribute("aria-hidden", "true");
+  saludo.textContent = tr("cuatroJulio.saludo");
+  document.body.append(saludo);
+
+  // Los banderines de arriba, colgando de una cuerda en ondas.
+  const banderines = (s) => {
+    const baja = Math.min(1, s / 0.7);
+    const n = Math.ceil(ancho / 24);
+    const cuerda = (x) => -16 + baja * 18 + Math.abs(Math.sin((x / ancho) * Math.PI * 3)) * 9;
+    ctx.strokeStyle = oscuro ? "rgba(255, 255, 255, 0.45)" : "rgba(60, 70, 95, 0.45)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = 0; x <= ancho; x += 6) ctx.lineTo(x, cuerda(x));
+    ctx.stroke();
+    for (let i = 0; i < n; i++) {
+      const x = i * 24 + 12;
+      ctx.save();
+      ctx.translate(x, cuerda(x));
+      ctx.rotate(Math.sin(s * 2 + i * 0.8) * 0.12);
+      ctx.fillStyle = i % 3 === 1 ? "#FFFFFF" : i % 3 ? "#2B59B5" : "#D22F3C";
+      ctx.strokeStyle = "rgba(60, 70, 95, 0.25)";
+      ctx.beginPath();
+      ctx.moveTo(-8, 0);
+      ctx.lineTo(8, 0);
+      ctx.lineTo(0, 15);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  };
+
+  let antes = empieza;
+  let trazo = 0;
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const s = t / 1000;
+    const dt = Math.min((ahora - antes) / 1000, 0.05);
+    antes = ahora;
+    const total = Math.min(1, s / 0.5) * Math.max(0, Math.min(1, (BENGALA_MS - t) / 1500));
+    const conRaton = raton && s - raton.s < BENGALA_QUIETA_S;
+    let hacia = raton;
+    if (!conRaton) {
+      trazo += dt / BENGALA_ESTRELLA_S;
+      const e = puntoEstrella(trazo, 54);
+      hacia = { x: centro.x + e.x, y: centro.y + e.y };
+    }
+    // Al volver del ratón cruza la pantalla rápido, pero sin saltar.
+    const lejos = Math.hypot(hacia.x - punta.x, hacia.y - punta.y);
+    const sigue = conRaton || lejos > 24 ? Math.min(1, dt * 14) : 1;
+    punta.x += (hacia.x - punta.x) * sigue;
+    punta.y += (hacia.y - punta.y) * sigue;
+    estela.push({ x: punta.x, y: punta.y, s });
+    while (estela.length && s - estela[0].s > BENGALA_ESTELA_S) estela.shift();
+    for (let i = 0; i < 3; i++) chispa(punta.x, punta.y, 75, i ? "#FFC94D" : colores[1]);
+
+    ctx.clearRect(0, 0, ancho, alto);
+    ctx.globalAlpha = total;
+    banderines(s);
+    ctx.lineCap = "round";
+    for (let i = 1; i < estela.length; i++) {
+      const [a, b] = [estela[i - 1], estela[i]];
+      const queda = 1 - (s - b.s) / BENGALA_ESTELA_S;
+      ctx.strokeStyle = colores[Math.floor(b.s * 2.2) % 3];
+      for (const [grueso, alfa] of [[9, 0.16], [3, 0.9]]) {
+        ctx.globalAlpha = total * queda * alfa;
+        ctx.lineWidth = grueso * (0.5 + queda * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = total;
+    // El alambre, y la brasa en la punta.
+    ctx.strokeStyle = oscuro ? "#A9AFBA" : "#6B7280";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(punta.x, punta.y);
+    ctx.lineTo(punta.x + 12, punta.y + 34);
+    ctx.stroke();
+    const brasa = ctx.createRadialGradient(punta.x, punta.y, 0, punta.x, punta.y, 17);
+    brasa.addColorStop(0, "rgba(255, 246, 210, 1)");
+    brasa.addColorStop(0.25, "rgba(255, 201, 77, 0.8)");
+    brasa.addColorStop(1, "rgba(255, 170, 50, 0)");
+    ctx.fillStyle = brasa;
+    ctx.beginPath();
+    ctx.arc(punta.x, punta.y, 17, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 1.3;
+    for (let i = chispas.length - 1; i >= 0; i--) {
+      const c = chispas[i];
+      c.edad += dt;
+      if (c.edad > c.vida) {
+        chispas.splice(i, 1);
+        continue;
+      }
+      c.vy += 60 * dt;
+      c.x += c.vx * dt;
+      c.y += c.vy * dt;
+      ctx.globalAlpha = total * (1 - c.edad / c.vida);
+      ctx.strokeStyle = c.color;
+      ctx.beginPath();
+      ctx.moveTo(c.x, c.y);
+      ctx.lineTo(c.x - c.vx * 0.05, c.y - c.vy * 0.05);
+      ctx.stroke();
+    }
+    if (t < BENGALA_MS && !document.hidden) requestAnimationFrame(paso);
+    else {
+      document.removeEventListener("pointermove", mover);
       document.removeEventListener("pointerdown", pulsar);
       lienzo.remove();
       saludo.remove();
