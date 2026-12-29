@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { EMERGENCIAS, leerEmergencias, textoEmergencias, leerTarjetaRobada, pasosTarjetaRobada, CURRENCIES } = require("../logica.js");
+const { EMERGENCIAS, leerEmergencias, textoEmergencias, leerTarjetaRobada, pasosTarjetaRobada, esEmbajada, pasosEmbajada, CURRENCIES } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 test("entiende emergencias, emergency y sos, con divisa o sin ella", () => {
@@ -72,5 +72,17 @@ test("tarjeta robada: primero bloquearla, y en Estados Unidos los números de al
   assert.match(pasosTarjetaRobada("USD")[1], /1 800 847 2911.*gratis/);
   ponerIdioma("en");
   assert.match(pasosTarjetaRobada("JPY")[0], /block it/);
+  ponerIdioma("es");
+});
+
+test("embajada: también con el pasaporte perdido, y la denuncia lo primero", () => {
+  for (const t of ["embajada", "Consulado", "pasaporte perdido", "pasaporte robado", "stolen passport", "embassy 3"]) assert.ok(esEmbajada(t), t);
+  for (const t of ["pasaporte", "tarjeta robada", "embajada de francia", "", undefined]) assert.ok(!esEmbajada(t), String(t));
+  ponerIdioma("es");
+  assert.equal(pasosEmbajada().length, 4);
+  assert.match(pasosEmbajada()[0], /denuncia/);
+  assert.match(pasosEmbajada()[1], /salvoconducto/);
+  ponerIdioma("en");
+  assert.match(pasosEmbajada()[0], /police/);
   ponerIdioma("es");
 });

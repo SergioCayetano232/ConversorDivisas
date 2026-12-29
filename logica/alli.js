@@ -913,6 +913,19 @@ function pasosMaletaPerdida() {
   ];
 }
 
+// "cd embajada" o "cd pasaporte perdido": quedarte sin pasaporte allí. Sin
+// teléfonos: cada consulado tiene el suyo y los cambian.
+const HAY_EMBAJADA = /^\s*(?:embajadas?|consulados?|embassy|consulate|(?:pasaporte|dni)\s+(?:perdido|robado)|(?:lost|stolen)\s+passport|passport\s+(?:lost|stolen))(?:\s+\d)?\s*$/i;
+
+const esEmbajada = (texto) => HAY_EMBAJADA.test(String(texto ?? ""));
+
+const pasosEmbajada = () => [
+  `👮 ${tr("embajada.denuncia")}`,
+  `🏛️ ${tr("embajada.consulado")}`,
+  `🇪🇺 ${tr("embajada.otra")}`,
+  `⚠️ ${tr("embajada.anulado")}`,
+];
+
 // "cd agua": si se puede beber la del grifo. En Turquía o Brasil es potable en
 // las ciudades, pero fuera de ahí no me la jugaría.
 const AGUA = {
