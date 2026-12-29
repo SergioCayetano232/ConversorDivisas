@@ -84,6 +84,18 @@
 
     .casi { opacity: 0.6; font-weight: 500; }
 
+    /* A la que te lleva el aviso: se enciende y suelta dos ondas. */
+    .pastilla.is-elegida {
+      --borde: var(--texto);
+      animation: elegida 900ms cubic-bezier(0.34, 1.56, 0.64, 1) 2;
+    }
+
+    @keyframes elegida {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 var(--texto); }
+      30% { transform: scale(1.28); }
+      100% { transform: scale(1); box-shadow: 0 0 0 16px transparent; }
+    }
+
     /* El globo va en la capa de arriba (popover): dentro de la tienda, cualquier
        caja con overflow: hidden lo cortaba. Lo coloca el JS. */
     .globo {
@@ -266,6 +278,26 @@
       cursor: pointer;
     }
 
+    /* El más barato, en su línea debajo del mensaje. */
+    .barato {
+      align-self: flex-start;
+      margin: 5px 0 3px;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      color: var(--dorado);
+      background: var(--dorado-ghost);
+      border: 1px solid var(--dorado-dim);
+      border-radius: 999px;
+      transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 180ms ease;
+    }
+
+    .barato[hidden] { display: none; }
+    .barato:hover { transform: translateY(-1px); box-shadow: 0 4px 14px var(--dorado-glow); }
+    .barato:active { transform: scale(0.95); }
+
     .quitar {
       flex-shrink: 0;
       padding: 4px 10px;
@@ -303,6 +335,7 @@
 
     .cerrar:hover { color: var(--dorado); background: var(--dorado-ghost); transform: rotate(90deg); }
 
+    .barato:focus-visible,
     .quitar:focus-visible,
     .cerrar:focus-visible {
       outline: 2px solid var(--dorado);
@@ -370,6 +403,9 @@
   // Cada pastilla espera quieta, sin verse, a que llegues a ella: las de abajo
   // salen al bajar, una detrás de otra, y no mientras estaban fuera de la vista.
   let asomando = null;
+  // Para ir al más barato: cada precio con su pastilla, y por los que ya pasaste.
+  let valores = [];
+  let visitados = new Set();
 
   // Lo que no se ve no lo convierto. Amazon, por ejemplo, repite cada precio en
   // un span de 1x1 px para los lectores de pantalla.
@@ -427,6 +463,8 @@
     hallados = [];
     hechos = new WeakSet();
     totalPrecios = 0;
+    valores = [];
+    visitados = new Set();
     asomando?.disconnect();
     asomando = null;
     for (const host of fuera) {
@@ -572,15 +610,51 @@
       nuevas.push(host);
       pastillas.push(host);
       hechos.add(despues);
-      for (const p of convertidos) destinos.add(p.to);
+      for (const p of convertidos) {
+        destinos.add(p.to);
+        valores.push({ host, to: p.to, valor: p.cantidad * p.rate });
+      }
       total += convertidos.length;
     }
     if (nuevas.length) asomar(nuevas);
     return { total, destinos };
   }
 
+  // El primero puede ser el envío o un "ahorra 2 €", y eso no lo distingo: por
+  // eso al volver a pulsar va al siguiente. Al acabarlos, otra vez desde abajo.
+  function siguienteBarato() {
+    const lista = deMasBarato(valores.filter((v) => v.host.isConnected && seVe(v.host)));
+    if (lista.length && lista.every((v) => visitados.has(v))) visitados.clear();
+    return lista.find((v) => !visitados.has(v)) ?? null;
+  }
+
+  function ponerBarato() {
+    const boton = aviso?.shadowRoot.querySelector(".barato");
+    if (!boton || !ultimo?.textos) return;
+    const toca = siguienteBarato();
+    boton.hidden = !toca;
+    if (!toca) return;
+    const { barato, siguiente } = ultimo.textos;
+    const cifra = new Intl.NumberFormat(ultimo.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" }).format(toca.valor);
+    boton.textContent = (visitados.size ? siguiente : barato).replace("{precio}", `${cifra} ${toca.to}`);
+  }
+
+  function irAlBarato() {
+    const toca = siguienteBarato();
+    if (!toca) return ponerBarato();
+    visitados.add(toca);
+    const { host } = toca;
+    const pastilla = host.shadowRoot.querySelector(".pastilla");
+    pastilla.classList.remove("is-esperando");
+    for (const otra of pastillas) otra.shadowRoot.querySelector(".is-elegida")?.classList.remove("is-elegida");
+    void pastilla.offsetWidth;
+    pastilla.classList.add("is-elegida");
+    host.scrollIntoView({ block: "center", inline: "nearest", behavior: sinMovimiento.matches ? "auto" : "smooth" });
+    ponerBarato();
+  }
+
   function pintar({ tasas, locale, textos, error }) {
-    ultimo = { tasas, locale };
+    ultimo = { tasas, locale, textos };
     const { total, destinos } = ponerPastillas(hallados, ultimo);
     totalPrecios = total;
     if (total > 0) vigilar();
@@ -631,6 +705,7 @@
     const { total } = ponerPastillas(nuevos, ultimo);
     if (total === 0) return;
     totalPrecios += total;
+    ponerBarato();
     // Si el aviso sigue a la vista, la cifra se pone al día con un saltito.
     const cuantos = aviso?.shadowRoot.querySelector(".cuantos");
     if (cuantos) {
@@ -650,7 +725,7 @@
       <style>${CSS_AVISO}</style>
       <div class="aviso ${clase}" role="status">
         <span class="punto"></span>
-        <div class="textos"><span class="mensaje"></span><span class="pista"></span></div>
+        <div class="textos"><span class="mensaje"></span><button class="barato" type="button" hidden></button><span class="pista"></span></div>
         <button class="quitar" type="button"></button>
         <button class="cerrar" type="button">✕</button>
         <span class="tiempo"></span>
@@ -671,6 +746,8 @@
     raiz.querySelector(".cerrar").addEventListener("click", () => cerrarAviso());
     document.documentElement.appendChild(host);
     aviso = host;
+    raiz.querySelector(".barato").addEventListener("click", irAlBarato);
+    if (clase === "") ponerBarato();
 
     // Seis segundos, pero no mientras tienes el ratón encima: ahí está el Quitar.
     const DURA = 6000;

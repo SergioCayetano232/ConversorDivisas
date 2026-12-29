@@ -267,6 +267,16 @@ function buscarPrecios(texto, web = null) {
   return precios;
 }
 
+// Los precios de la página del más barato al más caro. Solo los de la divisa que
+// más sale: 12 EUR y 1.500 JPY no se ordenan juntos. Con uno no hay qué comparar.
+function deMasBarato(precios) {
+  const cuantos = new Map();
+  for (const p of precios) if (p.valor > 0) cuantos.set(p.to, (cuantos.get(p.to) ?? 0) + 1);
+  const [to] = [...cuantos].sort((a, b) => b[1] - a[1])[0] ?? [];
+  const suyos = precios.filter((p) => p.to === to && p.valor > 0);
+  return suyos.length < 2 ? [] : suyos.sort((a, b) => a.valor - b.valor);
+}
+
 // Hay tiendas que parten el precio en trozos ("$" "49" "." "99"), cada uno en
 // su etiqueta. Juntos solo me valen si el texto entero es un precio y nada más.
 function precioEntero(texto, web = null) {

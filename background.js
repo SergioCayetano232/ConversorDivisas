@@ -831,6 +831,8 @@ async function convertirPagina(tab) {
       uno: tr("precios.uno"),
       varios: tr("precios.varios"),
       nada: tr("precios.nada"),
+      barato: tr("precios.barato"),
+      siguiente: tr("precios.siguiente"),
       quitar: tr("precios.quitar"),
       otraVez: tr("precios.otraVez"),
       cerrar: tr("cerrar"),

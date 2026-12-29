@@ -3068,6 +3068,8 @@ const TEXTOS = {
     "precios.uno": "1 precio pasado a {to}",
     "precios.varios": "{n} precios pasados a {to}",
     "precios.nada": "No he encontrado precios en esta página.",
+    "precios.barato": "↓ El más barato: {precio}",
+    "precios.siguiente": "↓ El siguiente: {precio}",
     "precios.quitar": "Quitar",
     "precios.otraVez": "Vuelve a darle al menú para quitarlos",
 
@@ -6147,6 +6149,8 @@ const TEXTOS = {
     "precios.uno": "1 price converted to {to}",
     "precios.varios": "{n} prices converted to {to}",
     "precios.nada": "I couldn't find any prices on this page.",
+    "precios.barato": "↓ Cheapest: {precio}",
+    "precios.siguiente": "↓ Next: {precio}",
     "precios.quitar": "Remove",
     "precios.otraVez": "Use the menu again to remove them",
 

@@ -286,6 +286,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   después (el scroll infinito de las tiendas, el "ver más") también sale
   convertido, mientras las tengas puestas. Los precios con los céntimos en
   pequeño (`$49⁹⁹`) se los salta, que los leería mal. Las que ves salen ya, una detrás de otra; las de más abajo esperan a que bajes y van saliendo según llegas a ellas
+- El más barato de la página: con los precios convertidos, el aviso lleva **↓ El más barato: 12,40 EUR**, que te baja hasta él y lo enciende. Volviendo a pulsar va al siguiente, por si el primero era el envío
 
 ## Desde la barra de direcciones
 

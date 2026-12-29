@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { buscarPrecios, precioEntero } = require("../logica.js");
+const { buscarPrecios, deMasBarato, precioEntero } = require("../logica.js");
 
 const solo = (texto) => buscarPrecios(texto).map(({ cantidad, divisa }) => ({ cantidad, divisa }));
 
@@ -76,4 +76,13 @@ test("si hay algo más que el precio, no", () => {
   assert.equal(precioEntero("Desde $49.99"), null);
   assert.equal(precioEntero("$10 - $20"), null);
   assert.equal(precioEntero("49,99"), null);
+});
+
+test("del más barato al más caro, solo con la divisa que más sale", () => {
+  const p = (valor, to = "EUR") => ({ valor, to });
+  assert.deepEqual(deMasBarato([p(30), p(12.4), p(5, "USD"), p(18)]).map((x) => x.valor), [12.4, 18, 30]);
+  assert.deepEqual(deMasBarato([p(0), p(3), p(2)]).map((x) => x.valor), [2, 3]);
+  assert.deepEqual(deMasBarato([p(3)]), []);
+  assert.deepEqual(deMasBarato([p(3), p(4, "USD")]), []);
+  assert.deepEqual(deMasBarato([]), []);
 });
