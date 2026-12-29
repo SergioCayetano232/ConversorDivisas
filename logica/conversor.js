@@ -610,6 +610,47 @@ function textoRebajas({ precio, descuentos }, code, tuya = null, tasa = null) {
 const HAY_PLAZOS = /^\s*(?:plazos?|cuotas?|installments?)\s+(\d+(?:[.,]\d+)*)(?:\s*([a-z]{3}))?(?:\s+(?:en\s+|in\s+)?(\d{1,2})(?:\s*(?:meses|mes|cuotas|plazos|months?|m))?)?\s*$/i;
 const PLAZOS_MAX = 60;
 
+// "cd abono 24 2,40": cuántos viajes hacen falta para que salga a cuenta. El caro
+// es el abono, en el orden que sea. Detrás, los días que dura o los viajes que harás.
+const HAY_ABONO = /^\s*(?:abono|bono|pase|(?:travel\s+|day\s+)?pass)\s+(\d+(?:[.,]\d+)*)\s+(?:o\s+|vs\s+|or\s+)?(\d+(?:[.,]\d+)*)(?:\s+(?!d[ií]a|day)([a-z]{3}))?(?:\s+(\d{1,3})\s*(d[ií]as?|days?|viajes?|trips?|rides?))?\s*$/i;
+
+function leerAbono(texto) {
+  const m = String(texto ?? "").match(HAY_ABONO);
+  if (!m) return null;
+  const uno = leerNumero(m[1]);
+  const otro = leerNumero(m[2]);
+  const code = m[3]?.toUpperCase() ?? null;
+  const n = m[4] ? Number(m[4]) : null;
+  if (!(uno > 0 && otro > 0) || uno === otro || (code && !isValidCode(code)) || n === 0) return null;
+  const enDias = /^d/i.test(m[5] ?? "");
+  return { abono: Math.max(uno, otro), suelto: Math.min(uno, otro), code, dias: enDias ? n : null, viajes: enDias ? null : n };
+}
+
+function cuentaAbono({ abono, suelto }) {
+  // En céntimos, que 24 / 2,4 da 10,000000000000002 y pediría uno de más.
+  const veces = Math.round(abono * 100) / Math.round(suelto * 100);
+  const igual = Number.isInteger(veces) ? veces : null;
+  return { desde: Math.floor(veces) + 1, igual };
+}
+
+function textoAbono(leido, code) {
+  const { desde, igual } = cuentaAbono(leido);
+  const dinero = (v) => `${numeros({ minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 }).format(v)} ${code}`;
+  const partes = [];
+  if (leido.viajes) {
+    const suelto = leido.viajes * leido.suelto;
+    const dif = Math.round((suelto - leido.abono) * 100) / 100;
+    const clave = dif > 0 ? "abono.si" : dif < 0 ? "abono.no" : "abono.igual";
+    partes.push(tr(clave, { n: leido.viajes, dif: dinero(Math.abs(dif)) }));
+  }
+  partes.push(tr("abono.desde", { n: desde }));
+  if (leido.dias) {
+    const alDia = numeros({ maximumFractionDigits: 1 }).format(Math.ceil((desde / leido.dias) * 10) / 10);
+    partes.push(tr(leido.dias === 1 ? "abono.unDia" : "abono.alDia", { n: alDia, dias: leido.dias }));
+  } else if (igual && !leido.viajes) partes.push(tr("abono.con", { n: igual }));
+  return `🎫 ${partes.join(" · ")}`;
+}
+
 function leerPlazos(texto) {
   const m = String(texto ?? "").match(HAY_PLAZOS);
   if (!m) return null;

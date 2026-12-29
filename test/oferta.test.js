@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { leerOferta, textoOferta, evaluar } = require("../logica.js");
+const { leerOferta, textoOferta, evaluar, leerAbono, cuentaAbono, textoAbono } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 test("3x2, 2x1 y 4x3 con su precio", () => {
@@ -56,5 +56,34 @@ test("en inglés", () => {
   ponerIdioma("en");
   assert.equal(textoOferta(leerOferta("3 for 2 4.50"), "GBP"), "🏷️ 3x2 at 4.50: 3 for 9.00 GBP, 3.00 each (−33%)");
   assert.equal(textoOferta(leerOferta("2nd 50% off")), "🏷️ 2nd at 50%: 25% off each if you take 2");
+  ponerIdioma("es");
+});
+
+test("abono: el caro es el abono, con días, viajes o divisa detrás", () => {
+  assert.deepEqual(leerAbono("abono 24 2,40"), { abono: 24, suelto: 2.4, code: null, dias: null, viajes: null });
+  assert.deepEqual(leerAbono("pass 2.40 24 usd"), { abono: 24, suelto: 2.4, code: "USD", dias: null, viajes: null });
+  assert.equal(leerAbono("abono 24 2,40 7 días").dias, 7);
+  assert.equal(leerAbono("abono 24 2,40 eur 14 viajes").viajes, 14);
+  for (const t of ["abono 24", "abono 5 5", "abono 24 0", "abono 24 2,40 xyz", "24 2,40", "", undefined]) assert.equal(leerAbono(t), null, String(t));
+});
+
+test("abono: desde cuántos viajes compensa", () => {
+  // 24 / 2,4 en coma flotante no da 10 justo.
+  assert.deepEqual(cuentaAbono({ abono: 24, suelto: 2.4 }), { desde: 11, igual: 10 });
+  assert.deepEqual(cuentaAbono({ abono: 25, suelto: 2.4 }), { desde: 11, igual: null });
+  assert.deepEqual(cuentaAbono({ abono: 3, suelto: 2 }), { desde: 2, igual: null });
+});
+
+test("abono: el texto", () => {
+  ponerIdioma("es");
+  const decir = (t) => textoAbono(leerAbono(t), "EUR");
+  assert.equal(decir("abono 24 2,40"), "🎫 El abono compensa a partir de 11 viajes · con 10 pagas lo mismo");
+  assert.equal(decir("abono 24 2,40 7 días"), "🎫 El abono compensa a partir de 11 viajes · en 7 días, 1,6 al día");
+  assert.match(decir("abono 24 2,40 14 viajes"), /coge el abono: ahorras 9,60 EUR/);
+  assert.match(decir("abono 24 2,40 6 viajes"), /mejor sueltos: ahorras 9,60 EUR/);
+  assert.match(decir("abono 24 2,40 10 viajes"), /pagas lo mismo/);
+  assert.match(textoAbono(leerAbono("abono 1500 230 5 viajes"), "JPY"), /ahorras 350 JPY/);
+  ponerIdioma("en");
+  assert.match(decir("pass 24 2.40"), /from 11 rides/);
   ponerIdioma("es");
 });

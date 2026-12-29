@@ -49,7 +49,7 @@ module.exports = {
   BARRAS_EMBARQUE, barrasEmbarque, divisaDelDestino,
   MEDICINAS, leerMedicina, textoMedicina,
   TASA_TURISTICA, leerTasaTuristica, textoTasaTuristica,
-  OFERTA_MAX, leerOferta, nombreOferta, textoOferta, SCHENGEN, SCHENGEN_DIAS, diasEnSchengen, cuentaSchengen, esSchengenBarra, textoSchengen, REBAJAS_MAX, leerRebajas, textoRebajas, PLAZOS_MAX, leerPlazos, textoPlazos, ANTIGUAS, leerAntigua, textoAntigua, FILAS_TECLADO, filasTeclado, CON_SHIFT,
+  OFERTA_MAX, leerOferta, leerAbono, cuentaAbono, textoAbono, nombreOferta, textoOferta, SCHENGEN, SCHENGEN_DIAS, diasEnSchengen, cuentaSchengen, esSchengenBarra, textoSchengen, REBAJAS_MAX, leerRebajas, textoRebajas, PLAZOS_MAX, leerPlazos, textoPlazos, ANTIGUAS, leerAntigua, textoAntigua, FILAS_TECLADO, filasTeclado, CON_SHIFT,
   lineasTique, TIQUE_LINEAS, datosTarjeta, diasRevivir, anadidoConvertido, piezasGrafico,
   preguntaOjo, OJO_CLAVADO, OJO_CERCA, notaOjo, rachaOjo,
   NOTA_MAX, limpiarNota, cambiarNota,
