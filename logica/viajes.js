@@ -2454,6 +2454,20 @@ function contarCartera(conteo, suelto = 0) {
   return Math.round((billetes + (Number.isFinite(suelto) && suelto > 0 ? suelto : 0)) * 100) / 100;
 }
 
+// Los billetes que asoman debajo del que pulsas. A partir de seis ya no se nota
+// si hay uno más. Cada uno torcido a su manera, pero siempre igual: si fuera al
+// azar, el montón entero bailaría con cada clic.
+const FAJO_MAX = 5;
+
+function fajoCartera(n) {
+  const debajo = Math.min(Math.max((Number.isInteger(n) ? n : 0) - 1, 0), FAJO_MAX);
+  return Array.from({ length: debajo }, (_, i) => ({
+    x: [1.5, -1, 2, -0.5, 1][i],
+    y: (i + 1) * 2,
+    giro: [2.2, -1.6, 1.2, -2.4, 1.8][i],
+  }));
+}
+
 // Contra lo que dice el efectivo. Por debajo de la moneda más pequeña de allí
 // lo doy por cuadrado: nadie cuenta los yenes sueltos.
 function cuadrarCartera(contado, queda, divisa) {

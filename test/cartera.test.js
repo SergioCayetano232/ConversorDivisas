@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { contarCartera, cuadrarCartera, gastoSinApuntar, efectivoQueda } = require("../logica.js");
+const { contarCartera, FAJO_MAX, fajoCartera, cuadrarCartera, gastoSinApuntar, efectivoQueda } = require("../logica.js");
 
 test("suma los billetes por lo que vale cada uno, y lo suelto", () => {
   assert.equal(contarCartera({ 1000: 3, 5000: 1, 10000: 2 }, 740), 28740);
@@ -40,4 +40,14 @@ test("lo que falta va como gasto en efectivo y sale de la cartera", () => {
 test("sin tasa o sin cantidad, nada", () => {
   assert.equal(gastoSinApuntar({ id: "g", cuando: 5, divisa: "JPY", to: "EUR", cantidad: 1260, tasa: null }), null);
   assert.equal(gastoSinApuntar({ id: "g", cuando: 5, divisa: "JPY", to: "EUR", cantidad: 0, tasa: 0.006 }), null);
+});
+
+test("el montón de billetes: asoma uno menos de los que llevas, hasta cinco", () => {
+  assert.deepEqual(fajoCartera(0), []);
+  assert.deepEqual(fajoCartera(1), []);
+  assert.equal(fajoCartera(3).length, 2);
+  assert.equal(fajoCartera(40).length, FAJO_MAX);
+  assert.deepEqual(fajoCartera(undefined), []);
+  // Al sumar uno, los de antes se quedan donde estaban.
+  assert.deepEqual(fajoCartera(4).slice(0, 2), fajoCartera(3));
 });

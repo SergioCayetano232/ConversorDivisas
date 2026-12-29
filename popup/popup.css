@@ -12660,10 +12660,12 @@ button.gastos__taxfree.is-nada {
   color: var(--muted);
 }
 
+/* Entre filas queda hueco para lo que asoma del montón. */
 .cartera__billetes {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 13px 7px;
+  padding-bottom: 10px;
 }
 
 .cartera__caja {
@@ -12723,9 +12725,43 @@ button.gastos__taxfree.is-nada {
     var(--brass-ghost);
 }
 
+/* Con montón debajo tiene que tapar: si no, se transparentan los otros. */
+.cartera__billete.con-n {
+  background-color: color-mix(in srgb, var(--brass) 12%, var(--graphite));
+}
+
 .cartera__n {
   color: var(--brass);
   font-size: 10px;
+}
+
+.cartera__fajo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cartera__hoja {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--brass-dim);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--brass) 7%, var(--graphite));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+  transform: translate(var(--x), var(--y)) rotate(var(--giro));
+  animation: hoja-cae 380ms var(--ease-spring);
+}
+
+.cartera__hoja.is-fuera {
+  animation: hoja-sale 260ms var(--ease-out) forwards;
+}
+
+@keyframes hoja-cae {
+  from { opacity: 0; transform: translate(calc(var(--x) + 10px), -16px) rotate(14deg); }
+}
+
+@keyframes hoja-sale {
+  to { opacity: 0; transform: translate(calc(var(--x) + 26px), calc(var(--y) + 4px)) rotate(12deg); }
 }
 
 /* Al sumar, el billete sube y cae en el montón; al quitar, un tirón hacia abajo. */

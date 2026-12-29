@@ -7998,6 +7998,7 @@ function pintarCartera() {
     boton.setAttribute("aria-label", tr("cartera.billete", { billete: etiqueta, n }));
     boton.title = boton.getAttribute("aria-label");
     boton.nextElementSibling.hidden = n === 0;
+    pintarFajo(boton.previousElementSibling, n);
   }
 
   const contado = contarCartera(c.conteo, leerImporte(el.carteraSuelto.value) ?? 0);
@@ -8020,6 +8021,28 @@ function pintarCartera() {
   el.carteraApuntar.hidden = tipo !== "falta" || !tasa;
   el.carteraApuntar.textContent = tr("cartera.apuntar");
   el.carteraApuntar.title = tr("cartera.apuntarTitulo", { dif });
+}
+
+// Solo pongo o quito el que cambia: los demás no se mueven de su sitio.
+function pintarFajo(fajo, n) {
+  const hojas = fajoCartera(n);
+  const estan = [...fajo.children].filter((h) => !h.classList.contains("is-fuera"));
+  for (const h of hojas.slice(estan.length)) {
+    const hoja = document.createElement("span");
+    hoja.className = "cartera__hoja";
+    hoja.style.setProperty("--x", `${h.x}px`);
+    hoja.style.setProperty("--y", `${h.y}px`);
+    hoja.style.setProperty("--giro", `${h.giro}deg`);
+    // El más nuevo, debajo del todo.
+    fajo.prepend(hoja);
+  }
+  for (const hoja of estan.slice(0, Math.max(estan.length - hojas.length, 0))) {
+    if (sinMovimiento.matches) hoja.remove();
+    else {
+      hoja.classList.add("is-fuera");
+      hoja.addEventListener("animationend", () => hoja.remove(), { once: true });
+    }
+  }
 }
 
 function crearBilleteCartera(billete, i) {
@@ -8049,7 +8072,10 @@ function crearBilleteCartera(billete, i) {
   menos.setAttribute("aria-label", tr("cartera.quitar", { billete: nfEntero.format(billete) }));
   menos.hidden = true;
   menos.addEventListener("click", () => cambiarBillete(billete, -1, boton));
-  caja.append(boton, menos);
+  const fajo = document.createElement("span");
+  fajo.className = "cartera__fajo";
+  fajo.setAttribute("aria-hidden", "true");
+  caja.append(fajo, boton, menos);
   return caja;
 }
 

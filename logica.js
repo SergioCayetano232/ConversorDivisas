@@ -110,7 +110,7 @@ module.exports = {
   KONAMI, pasoKonami,
   ROSCO_HUECO, arcosRosco, DEUDAS_MAX, dibujoDeudas,
   calorAnio, leerTopeAnio, cuentaDelAnio,
-  contarCartera, cuadrarCartera, gastoSinApuntar, SUBIDA_SUSCRIPCION, subidasSuscripciones, mensajeSubidas,
+  contarCartera, FAJO_MAX, fajoCartera, cuadrarCartera, gastoSinApuntar, SUBIDA_SUSCRIPCION, subidasSuscripciones, mensajeSubidas,
   avisosTopes, mensajeTope, CAMBIAR_ANTES_DIAS, porMirarCambio, cambiarAntes, mensajeCambiarAntes,
   TRANQUILOS_MAX, leerTranquilos, cambiarTranquilos, marcarTranquilo, diasDelHueco, tranquilosDelHueco,
   TASAS_PROPIAS_MAX, leerTasasPropias, tasaPropia, quitarTasaPropia, ponerTasaPropia, apartePropia, textoTasaPropia,
