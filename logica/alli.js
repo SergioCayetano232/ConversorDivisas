@@ -868,6 +868,33 @@ function textoEmergencias(code) {
   return `${banderaDivisa(code)} 🚨 ${lista}`;
 }
 
+// "cd tarjeta robada": qué hacer, por orden. Los teléfonos son los de Visa y
+// Mastercard desde fuera de Estados Unidos; allí tienen los suyos, gratis.
+const TARJETA_ROBADA = {
+  fuera: { visa: "+1 303 967 1096", mastercard: "+1 636 722 7111" },
+  USD: { visa: "1 800 847 2911", mastercard: "1 800 627 8372" },
+};
+
+// El número de detrás es el de la fila: Chrome no deja repetir lo que has escrito.
+const HAY_TARJETA_ROBADA = /^\s*(?:tarjeta\s+(?:robada|perdida)|(?:robo|p[eé]rdida)\s+(?:de\s+(?:la\s+)?)?tarjeta|(?:lost|stolen)\s+card|card\s+(?:lost|stolen))(?:\s+([a-z]{3}))?(?:\s+\d)?\s*$/i;
+
+function leerTarjetaRobada(texto) {
+  const m = String(texto ?? "").match(HAY_TARJETA_ROBADA);
+  if (!m) return null;
+  const code = m[1]?.toUpperCase() ?? null;
+  return code && !isValidCode(code) ? null : { code };
+}
+
+function pasosTarjetaRobada(code) {
+  const enEeuu = code === "USD";
+  return [
+    `💳 ${tr("robada.bloquear")}`,
+    `☎️ ${tr(enEeuu ? "robada.llamarEeuu" : "robada.llamar", TARJETA_ROBADA[enEeuu ? "USD" : "fuera"])}`,
+    `👮 ${tr("robada.denuncia")}`,
+    `🛡️ ${tr("robada.tope")}`,
+  ];
+}
+
 // "cd agua": si se puede beber la del grifo. En Turquía o Brasil es potable en
 // las ciudades, pero fuera de ahí no me la jugaría.
 const AGUA = {
