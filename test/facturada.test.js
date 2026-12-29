@@ -1,6 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { leerFacturada, textoFacturada, FACTURADAS, CABINAS, leerCabina, leerPeso } = require("../logica.js");
+const { leerFacturada, textoFacturada, FACTURADAS, CABINAS, leerCabina, leerPeso, esMaletaPerdida, pasosMaletaPerdida } = require("../logica.js");
+const { ponerIdioma } = require("../comun/textos.js");
 
 test("lee la aerolínea con sus nombres cortos y el peso si lo das", () => {
   assert.deepEqual(leerFacturada("facturada ryanair"), { aerolinea: "ryanair", kg: null });
@@ -33,4 +34,22 @@ test("dice si entra, si te pasas o si no la dejan ni pagando", () => {
   assert.match(textoFacturada(leerFacturada("facturada iberia")), /158 cm sumando/);
   assert.match(textoFacturada(leerFacturada("facturada easyjet 35")), /pasan de 32/);
   assert.match(textoFacturada(leerFacturada("facturada klm")), /se paga aparte.*su web/);
+});
+
+test("maleta perdida: también rota o con retraso, sin pisar las otras maletas", () => {
+  for (const t of ["maleta perdida", "Maleta rota", "equipaje dañado", "maleta retrasada", "lost luggage", "damaged bag", "maleta perdida 3"]) {
+    assert.ok(esMaletaPerdida(t), t);
+  }
+  for (const t of ["maleta", "maleta facturada ryanair", "tarjeta perdida", "", undefined]) assert.ok(!esMaletaPerdida(t), String(t));
+});
+
+test("maleta perdida: el parte lo primero, y los plazos y el tope", () => {
+  ponerIdioma("es");
+  const pasos = pasosMaletaPerdida();
+  assert.match(pasos[0], /PIR/);
+  assert.match(pasos[2], /7 días si llega rota, 21/);
+  assert.match(pasos[3], /1\.519 DEG, unos 1\.800 €/);
+  ponerIdioma("en");
+  assert.match(pasosMaletaPerdida()[3], /1,519 SDR/);
+  ponerIdioma("es");
 });

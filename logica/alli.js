@@ -895,6 +895,24 @@ function pasosTarjetaRobada(code) {
   ];
 }
 
+// "cd maleta perdida", y también rota o que no llega: los plazos son del Convenio
+// de Montreal, que vale en casi todos los vuelos. El tope lo revisan cada cinco años.
+const MALETA_PERDIDA = { rota: 7, tarde: 21, deg: 1519, euros: 1800 };
+const HAY_MALETA_PERDIDA = /^\s*(?:(?:maleta|equipaje)\s+(?:perdid[ao]|rot[ao]|dañad[ao]|retrasad[ao]|extraviad[ao])|(?:lost|damaged|delayed|broken)\s+(?:luggage|baggage|bag|suitcase))(?:\s+\d)?\s*$/i;
+
+const esMaletaPerdida = (texto) => HAY_MALETA_PERDIDA.test(String(texto ?? "").normalize("NFC"));
+
+function pasosMaletaPerdida() {
+  const { rota, tarde, deg, euros } = MALETA_PERDIDA;
+  const n = (v) => numeros({ maximumFractionDigits: 0, useGrouping: "always" }).format(v);
+  return [
+    `🧳 ${tr("perdida.parte")}`,
+    `🧾 ${tr("perdida.compras")}`,
+    `📅 ${tr("perdida.plazos", { rota, tarde })}`,
+    `💶 ${tr("perdida.tope", { deg: n(deg), euros: n(euros) })}`,
+  ];
+}
+
 // "cd agua": si se puede beber la del grifo. En Turquía o Brasil es potable en
 // las ciudades, pero fuera de ahí no me la jugaría.
 const AGUA = {
