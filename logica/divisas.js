@@ -1197,6 +1197,68 @@ const ZONAS = {
   THB: ["Asia/Bangkok", "Bangkok", "Bangkok"], ZAR: ["Africa/Johannesburg", "Johannesburgo", "Johannesburg"],
 };
 
+// "cd año 2570" o "cd reiwa 9": el año de allí en el nuestro, para una caducidad o
+// un tique. Tailandia va 543 por delante y Taiwán cuenta desde 1911.
+const ANIO_TAILANDIA = 543;
+const ANIO_TAIWAN = 1911;
+// [el año de antes de empezar, cuántos duró]. De Reiwa aún no se sabe.
+const ERAS = { reiwa: [2018, 60], heisei: [1988, 31], showa: [1925, 64] };
+// Tailandia empieza el año en enero solo desde 1941: de antes no me fío.
+const TAILANDIA_DESDE = 2484;
+const TAILANDIA_HASTA = 2700;
+const HAY_ANIO_ALLI = /^\s*(?:(?:año|ano|year)\s+)?(?:(reiwa|heisei|showa|minguo|roc)\s+)?(?:(\d{1,2})[/.-](\d{1,2})[/.-])?(\d{1,4})\s*$/i;
+
+function leerAnioAlli(texto) {
+  const t = String(texto ?? "").normalize("NFC");
+  const m = t.match(HAY_ANIO_ALLI);
+  if (!m) return null;
+  const era = m[1]?.toLowerCase() ?? null;
+  const n = Number(m[4]);
+  const conPalabra = /^\s*(?:año|ano|year)\s/i.test(t);
+  let r = null;
+  if (era === "minguo" || era === "roc") r = n >= 1 && n <= 200 ? { de: "taiwan", anio: n + ANIO_TAIWAN } : null;
+  else if (era) r = n >= 1 && n <= ERAS[era][1] ? { de: era, anio: n + ERAS[era][0] } : null;
+  else if (n >= TAILANDIA_DESDE && n <= TAILANDIA_HASTA) r = { de: "tailandia", anio: n - ANIO_TAILANDIA };
+  else if (conPalabra && !m[2] && n >= 100 && n <= 200) r = { de: "taiwan", anio: n + ANIO_TAIWAN };
+  else if (conPalabra && !m[2] && n >= 1941 && n <= 2150) r = { de: "aqui", anio: n };
+  if (!r) return null;
+  // "2570" a secas es una cantidad.
+  if (!conPalabra && !era && !m[2]) return null;
+  if (!m[2]) return { ...r, n, fecha: null };
+  // En Tailandia, el día primero; con las eras delante no va así y no adivino.
+  if (era) return null;
+  const [dia, mes] = [Number(m[2]), Number(m[3])];
+  const d = new Date(r.anio, mes - 1, dia);
+  if (d.getMonth() !== mes - 1 || d.getDate() !== dia) return null;
+  return { ...r, n, fecha: `${r.anio}-${String(mes).padStart(2, "0")}-${String(dia).padStart(2, "0")}` };
+}
+
+// Un año nuestro, en los suyos. La era cambia a mitad de año: digo la que queda.
+function aniosDeAlli(anio) {
+  const [era] = Object.entries(ERAS).find(([, [antes]]) => anio > antes) ?? [];
+  return { tailandia: anio + ANIO_TAILANDIA, era, enEra: era ? anio - ERAS[era][0] : null, taiwan: anio - ANIO_TAIWAN };
+}
+
+function textoAnioAlli(leido, anoActual = new Date().getFullYear()) {
+  if (!leido) return "";
+  const nombre = (era) => era[0].toUpperCase() + era.slice(1);
+  if (leido.de === "aqui") {
+    const { tailandia, era, enEra, taiwan } = aniosDeAlli(leido.anio);
+    return `📅 ${tr("anioAlli.aqui", { anio: leido.anio, tailandia, era: nombre(era), enEra, taiwan })}`;
+  }
+  const suyo = ERAS[leido.de] ? tr("anioAlli.era", { era: nombre(leido.de), n: leido.n }) : tr(`anioAlli.${leido.de}`, { n: leido.n });
+  if (leido.fecha) {
+    const [a, mes, d] = leido.fecha.split("-").map(Number);
+    return `📅 ${suyo} = ${fechas({ day: "numeric", month: "long", year: "numeric" }).format(new Date(a, mes - 1, d))}`;
+  }
+  const partes = [`${suyo} = ${leido.anio}`];
+  const dif = leido.anio - anoActual;
+  if (dif === 0) partes.push(tr("anioAlli.este"));
+  else if (dif === 1) partes.push(tr("anioAlli.que"));
+  else if (dif === -1) partes.push(tr("anioAlli.pasado"));
+  return `📅 ${partes.join(" · ")}`;
+}
+
 // Dónde está cada una de esas ciudades (latitud, longitud), para "cd sol".
 const COORDENADAS = {
   VND: [21.03, 105.85], ARS: [-34.6, -58.38], MAD: [34.02, -6.84], PEN: [-12.05, -77.04], COP: [4.71, -74.07],
