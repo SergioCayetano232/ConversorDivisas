@@ -16347,6 +16347,7 @@ async function nevar() {
     if (tocaReyes(hoy(), vista)) cruzarReyes();
     const januca = tocaJanuca(hoy(), vista);
     if (januca) encenderMenora(nocheJanuca(hoy()));
+    if (tocaLucia(hoy(), vista)) encenderCorona();
     if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !oktoberfest && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (fuegos) return lanzarFuegos();
@@ -18285,6 +18286,154 @@ function ponerHaftSin() {
       ctx.fill();
     }
     if (t < NOWRUZ_MS && !document.hidden) requestAnimationFrame(paso);
+    else {
+      document.removeEventListener("pointerdown", pulsar);
+      lienzo.remove();
+      saludo.remove();
+    }
+  };
+  requestAnimationFrame(paso);
+}
+
+const LUCIA_MS = 14000;
+const LUCIA_CLICS_MS = 11500;
+const LUCIA_HOJAS = 46;
+const LUCIA_CHISPAS = 16;
+
+function encenderCorona() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const { tema } = document.documentElement.dataset;
+  const oscuro = tema === "oscuro" || (tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const x0 = ancho / 2;
+  const y0 = alto - 34;
+  const rx = 66;
+  const ry = 15;
+  const chispas = [];
+  let giro = 0.4;
+  let impulso = 0;
+  const empieza = performance.now();
+  // Cada clic le da un empujón y las llamas sueltan chispas. No corta el clic.
+  const pulsar = () => {
+    if (performance.now() - empieza > LUCIA_CLICS_MS) return;
+    impulso = Math.min(impulso + 2.2, 5);
+    for (let i = 0; i < LUCIA_CHISPAS; i++) {
+      const [vela] = velasCorona(giro).slice(i % LUCIA_VELAS);
+      chispas.push({ x: x0 + vela.x * rx, y: y0 + vela.z * ry - 40, vx: (Math.random() - 0.5) * 50, vy: -50 - Math.random() * 70, r: 0.8 + Math.random() * 1.4, vida: 0.9 + Math.random() * 0.8, edad: 0 });
+    }
+  };
+  document.addEventListener("pointerdown", pulsar, { passive: true });
+  const saludo = document.createElement("span");
+  saludo.className = "gracias__saludo lucia__saludo";
+  saludo.setAttribute("aria-hidden", "true");
+  saludo.textContent = tr("lucia.saludo");
+  document.body.append(saludo);
+
+  // Media corona: la de detrás va antes que las velas y la de delante, después.
+  const hojas = (delante) => {
+    for (let i = 0; i < LUCIA_HOJAS; i++) {
+      const a = giro + (i * Math.PI * 2) / LUCIA_HOJAS;
+      if (Math.sin(a) > 0 !== delante) continue;
+      const x = x0 + Math.cos(a) * rx;
+      const y = y0 + Math.sin(a) * ry;
+      ctx.save();
+      ctx.translate(x, y + (i % 3 - 1) * 3);
+      ctx.rotate((i % 2 ? 0.7 : -0.7) + Math.cos(a) * 0.5);
+      ctx.fillStyle = delante ? (i % 3 ? "#2F7A46" : "#3F9458") : "#1F5A33";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 8, 3.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      if (i % 5 === 0) {
+        ctx.fillStyle = delante ? "#D93A3A" : "#96292B";
+        ctx.beginPath();
+        ctx.arc(x, y + 2, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  };
+
+  const vela = ({ k, x, z }, s, total) => {
+    const px = x0 + x * rx;
+    const py = y0 + z * ry - 3;
+    // Las de detrás, algo más pequeñas.
+    const lejos = 0.88 + (z + 1) * 0.06;
+    const h = 24 * lejos;
+    ctx.fillStyle = oscuro ? "#EFE9DA" : "#FFFDF6";
+    ctx.strokeStyle = "rgba(120, 100, 60, 0.35)";
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.roundRect(px - 3 * lejos, py - h, 6 * lejos, h, 1.5);
+    ctx.fill();
+    ctx.stroke();
+    const p = Math.max(0, Math.min(1, (s - 0.7 - k * 0.28) / 0.35));
+    if (!p) return;
+    const viva = p * (1 + Math.sin(s * 12 + k * 2) * 0.08 + impulso * 0.06);
+    const alta = 12 * viva * lejos;
+    const y = py - h - 1;
+    const halo = ctx.createRadialGradient(px, y - alta / 2, 0, px, y - alta / 2, 20 * viva);
+    halo.addColorStop(0, oscuro ? "rgba(255, 205, 100, 0.5)" : "rgba(255, 180, 60, 0.38)");
+    halo.addColorStop(1, "rgba(255, 180, 60, 0)");
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(px, y - alta / 2, 20 * viva, 0, Math.PI * 2);
+    ctx.fill();
+    // Al girar deprisa, la llama se queda atrás.
+    ctx.save();
+    ctx.translate(px, y);
+    ctx.rotate(z * impulso * 0.13);
+    const fuego = ctx.createLinearGradient(0, 0, 0, -alta);
+    fuego.addColorStop(0, "#FFF4C2");
+    fuego.addColorStop(0.5, "#FFC23D");
+    fuego.addColorStop(1, "#FF7A1A");
+    ctx.fillStyle = fuego;
+    ctx.globalAlpha = total;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(-4.5, -alta * 0.3, -2, -alta * 0.75, 0, -alta);
+    ctx.bezierCurveTo(2, -alta * 0.75, 4.5, -alta * 0.3, 0, 0);
+    ctx.fill();
+    ctx.restore();
+  };
+
+  let antes = empieza;
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const s = t / 1000;
+    const dt = Math.min((ahora - antes) / 1000, 0.05);
+    antes = ahora;
+    impulso *= Math.exp(-dt * 1.1);
+    giro += (0.3 + impulso) * dt;
+    const total = Math.min(1, s / 0.6) * Math.max(0, Math.min(1, (LUCIA_MS - t) / 1500));
+    ctx.clearRect(0, 0, ancho, alto);
+    ctx.globalAlpha = total;
+    const velas = velasCorona(giro);
+    hojas(false);
+    for (const v of velas) if (v.z <= 0) vela(v, s, total);
+    for (const v of velas) if (v.z > 0) vela(v, s, total);
+    hojas(true);
+    for (const c of chispas) {
+      c.edad += dt;
+      if (c.edad > c.vida) continue;
+      c.x += c.vx * dt;
+      c.y += c.vy * dt;
+      c.vy *= 1 - 0.8 * dt;
+      ctx.globalAlpha = total * (1 - c.edad / c.vida);
+      ctx.fillStyle = oscuro ? "#FFD98A" : "#E79A1E";
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (t < LUCIA_MS && !document.hidden) requestAnimationFrame(paso);
     else {
       document.removeEventListener("pointerdown", pulsar);
       lienzo.remove();

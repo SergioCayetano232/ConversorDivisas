@@ -1399,6 +1399,24 @@ function velasJanuca(noche) {
   return Array.from({ length: noche }, (_, i) => JANUCA_NOCHES - noche + i);
 }
 
+// Santa Lucía, el 13 de diciembre: en Suecia salen con una corona de velas. Va
+// encima de la nieve. En 2028 cae en Janucá, y dos fuegos abajo no caben.
+function tocaLucia(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista || nocheJanuca(hoyIso) !== null) return false;
+  return hoyIso.endsWith("-12-13");
+}
+
+const LUCIA_VELAS = 7;
+
+// La corona vista casi de lado: x va de -1 a 1 y z dice si está delante (1) o
+// detrás (-1). Primero las de detrás, que es como hay que pintarlas.
+function velasCorona(giro, n = LUCIA_VELAS) {
+  return Array.from({ length: n }, (_, k) => {
+    const angulo = giro + (k * Math.PI * 2) / n;
+    return { k, x: Math.cos(angulo), z: Math.sin(angulo) };
+  }).sort((a, b) => a.z - b.z);
+}
+
 const CARAVANA_SEPARA = 64;
 const CARAVANA_PASOS = 1.1;
 

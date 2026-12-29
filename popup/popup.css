@@ -4137,6 +4137,19 @@ body::after {
   }
 }
 
+/* Santa Lucía: el rojo de la cinta y el oro de las velas. */
+.lucia__saludo {
+  --gracias-borde: linear-gradient(90deg, #C8323A, #E8B75C, #C8323A);
+  color: #A8262E;
+}
+
+@media (prefers-color-scheme: dark) {
+  .lucia__saludo {
+    --gracias-borde: linear-gradient(90deg, #EE6A70, #FFD98A, #EE6A70);
+    color: #FFD98A;
+  }
+}
+
 /* Loy Krathong: el saludo en el oro de las velas, con el tailandés debajo. */
 .loy__saludo {
   position: fixed;
