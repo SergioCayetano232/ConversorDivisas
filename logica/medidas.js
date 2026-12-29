@@ -509,6 +509,61 @@ function textoGasolina(leido, code = null, tuya = null, tasa = null) {
   return `⛽ ${linea} · ${precio}`;
 }
 
+// "cd alquiler 45 3 días 600 km gasolina 1,90": lo que sale de verdad el coche y a
+// cuánto el kilómetro, para compararlo con el tren. El precio es el de un día.
+const HAY_ALQUILER = /^\s*(?:alquiler(?:\s+(?:de\s+|del\s+)?coche)?|alquilar(?:\s+(?:un\s+)?coche)?|coche\s+(?:de\s+)?alquiler|(?:car\s+)?rental|rent(?:\s+a)?\s+car|car\s+hire)\s+(.+)$/i;
+const ALQUILER_GASOLINA = /\s(?:\+\s*|con\s+|with\s+)?(?:gasolina|gasoil|di[eé]sel|gas|fuel|petrol)\s+(?:a\s+|at\s+)?(\d+(?:[.,]\d+)?)(?:\s*\/\s*(l|gal)[a-zó]*)?(?=\s|$)/i;
+const ALQUILER_DISTANCIA = /\s(\d+(?:[.,]\d+)*)\s*(km|kil[oó]metros?|kilomet(?:er|re)s?|mi|millas?|miles?)(?=\s|$)/i;
+const ALQUILER_DIAS = /\s(\d{1,3})\s*(?:d[ií]as?|days?)(?=\s|$)/i;
+
+function leerAlquiler(texto) {
+  const m = String(texto ?? "").normalize("NFC").match(HAY_ALQUILER);
+  if (!m) return null;
+  let resto = ` ${m[1]}`;
+  const sacar = (patron) => {
+    const hallado = resto.match(patron);
+    if (hallado) resto = resto.replace(hallado[0], " ");
+    return hallado;
+  };
+  const g = sacar(ALQUILER_GASOLINA);
+  const d = sacar(ALQUILER_DISTANCIA);
+  const n = sacar(ALQUILER_DIAS);
+  const p = resto.trim().match(/^(\d+(?:[.,]\d+)*)\s*(?:(?:\/|al|a|per)\s*(?:d[ií]a|day))?(?:\s*([a-z]{3}))?\s*(?:(?:\/|al|a|per)\s*(?:d[ií]a|day))?$/i);
+  if (!p || !d) return null;
+  const leido = {
+    precio: leerNumero(p[1]),
+    dias: n ? Number(n[1]) : 1,
+    distancia: leerNumero(d[1]),
+    de: /^k/i.test(d[2]) ? "km" : "mi",
+    gasolina: g ? leerNumero(g[1]) : null,
+    por: g?.[2] ? (/^g/i.test(g[2]) ? "gal" : "l") : null,
+    code: p[2]?.toUpperCase() ?? null,
+  };
+  if (!(leido.precio > 0 && leido.dias > 0 && leido.distancia > 0) || (g && !(leido.gasolina > 0))) return null;
+  return leido.code && !isValidCode(leido.code) ? null : leido;
+}
+
+function cuentaAlquiler({ precio, dias, distancia, de, gasolina, por }) {
+  const coche = Math.round(precio * dias * 100) / 100;
+  const { coste } = cuentaGasolina({ distancia, de, consumo: null, precio: gasolina, por });
+  const deposito = coste === null ? null : Math.round(coste * 100) / 100;
+  const total = Math.round((coche + (deposito ?? 0)) * 100) / 100;
+  return { coche, deposito, total, porUno: total / distancia };
+}
+
+function textoAlquiler(leido, code, tuya = null, tasa = null) {
+  if (!leido) return "";
+  const { coche, deposito, total, porUno } = cuentaAlquiler(leido);
+  const f = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const enTuya = code !== tuya && tasa > 0 ? ` ≈ ${f.format(total * tasa)} ${tuya}` : "";
+  const partes = [];
+  if (deposito === null) partes.push(`${f.format(total)} ${code}${enTuya}`);
+  else partes.push(tr("alquiler.suma", { coche: f.format(coche), gasolina: f.format(deposito), total: `${f.format(total)} ${code}${enTuya}` }));
+  partes.push(tr("alquiler.porUno", { precio: `${f.format(porUno)} ${code}`, unidad: leido.de }));
+  if (deposito === null) partes.push(tr("alquiler.pista"));
+  return `🚗 ${partes.join(" · ")}`;
+}
+
 // "cd 3,5 mi/kWh", para el eléctrico de alquiler en Estados Unidos. Como con los
 // mpg, va al revés y la misma cuenta sirve para volver. Los Tesla de allí lo
 // dan en Wh/mi, que va derecho a kWh/100 km.

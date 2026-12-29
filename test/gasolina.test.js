@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { leerGasolina, cuentaGasolina, textoGasolina, leerGas, leerDistancia, leerOmnibox } = require("../logica.js");
+const { leerGasolina, cuentaGasolina, textoGasolina, leerAlquiler, cuentaAlquiler, textoAlquiler, leerGas, leerDistancia, leerOmnibox } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 const cerca = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`);
@@ -59,4 +59,28 @@ test("en inglés", () => {
   assert.equal(textoGasolina(leerGasolina("gas 220 mi"), "USD"), "⛽ 220 mi at 30 mpg: 7.3 gal (27.8 l) · add the price per gallon to see what it costs");
   assert.equal(textoGasolina(leerGasolina("fuel 1000 km 1.5"), "EUR", "USD", 1.1), "⛽ 1,000 km at 7 l/100 km: 70 l · 105.00 EUR ≈ 115.50 USD");
   ponerIdioma("es");
+});
+
+test("alquiler: el precio de un día, los días, los km y la gasolina, en cualquier orden", () => {
+  assert.deepEqual(leerAlquiler("alquiler 45 3 días 600 km gasolina 1,90"), { precio: 45, dias: 3, distancia: 600, de: "km", gasolina: 1.9, por: null, code: null });
+  assert.deepEqual(leerAlquiler("coche de alquiler 600 km 3 dias 45/día"), { precio: 45, dias: 3, distancia: 600, de: "km", gasolina: null, por: null, code: null });
+  assert.deepEqual(leerAlquiler("car rental 60 usd a day 2 days 300 miles gas 3.50/gal"), { precio: 60, dias: 2, distancia: 300, de: "mi", gasolina: 3.5, por: "gal", code: "USD" });
+  assert.equal(leerAlquiler("alquiler 45 1.200 km").distancia, 1200);
+  for (const t of ["alquiler", "alquiler 45", "alquiler 45 3 días", "alquiler 600 km", "alquiler 45 xyz 600 km", "alquiler 0 600 km", "coche", "", undefined]) assert.equal(leerAlquiler(t), null, String(t));
+});
+
+test("alquiler: la cuenta y a cuánto el km", () => {
+  // 600 km a 7 l/100 son 42 l, a 1,90.
+  const c = cuentaAlquiler(leerAlquiler("alquiler 45 3 días 600 km gasolina 1,90"));
+  assert.deepEqual([c.coche, c.deposito, c.total], [135, 79.8, 214.8]);
+  assert.ok(Math.abs(c.porUno - 0.358) < 1e-9);
+  // 300 millas a 30 mpg, 10 galones.
+  assert.equal(cuentaAlquiler(leerAlquiler("rental 60 2 days 300 mi gas 3.50")).deposito, 35);
+});
+
+test("alquiler: el texto", () => {
+  ponerIdioma("es");
+  assert.equal(textoAlquiler(leerAlquiler("alquiler 45 3 días 600 km gasolina 1,90"), "EUR", "EUR"), "🚗 135,00 el coche + 79,80 de gasolina = 214,80 EUR · a 0,36 EUR el km");
+  assert.equal(textoAlquiler(leerAlquiler("alquiler 60 2 días 300 mi"), "USD", "EUR", 0.9), "🚗 120,00 USD ≈ 108,00 EUR · a 0,40 USD el mi · falta la gasolina: ponla detrás, gasolina 1,90");
+  assert.equal(textoAlquiler(null), "");
 });
