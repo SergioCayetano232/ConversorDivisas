@@ -3780,9 +3780,9 @@ const CASA_POR_ZONA = {
 function ciudadDe(code, zonaHoraria) {
   const porZona = CASA_POR_ZONA[zonaHoraria];
   const en = idiomaActual() === "en";
-  if (porZona && porZona[0] === code) return { nombre: en ? porZona[2] : porZona[1], lat: porZona[3], lon: porZona[4] };
+  if (porZona && porZona[0] === code) return { nombre: en ? porZona[2] : porZona[1], lat: porZona[3], lon: porZona[4], code };
   if (!ZONAS[code] || !COORDENADAS[code]) return null;
-  return { nombre: en ? ZONAS[code][2] : ZONAS[code][1], lat: COORDENADAS[code][0], lon: COORDENADAS[code][1] };
+  return { nombre: en ? ZONAS[code][2] : ZONAS[code][1], lat: COORDENADAS[code][0], lon: COORDENADAS[code][1], code };
 }
 
 // En línea recta sobre la Tierra; el avión hace algo más, pero para una idea vale.
@@ -3825,13 +3825,13 @@ function buscarCiudad(texto) {
   const buscada = sinAcentos(String(texto ?? ""));
   if (!buscada) return null;
   const en = idiomaActual() === "en";
-  for (const [, , es, ing, lat, lon] of Object.entries(CASA_POR_ZONA).map(([z, f]) => [z, ...f])) {
-    if (sinAcentos(es) === buscada || sinAcentos(ing) === buscada) return { nombre: en ? ing : es, lat, lon };
+  for (const [code, es, ing, lat, lon] of Object.values(CASA_POR_ZONA)) {
+    if (sinAcentos(es) === buscada || sinAcentos(ing) === buscada) return { nombre: en ? ing : es, lat, lon, code };
   }
   for (const [code, [, es, ing]] of Object.entries(ZONAS)) {
     if (!COORDENADAS[code]) continue;
     if (sinAcentos(es) === buscada || sinAcentos(ing) === buscada || code.toLowerCase() === buscada) {
-      return { nombre: en ? ing : es, lat: COORDENADAS[code][0], lon: COORDENADAS[code][1] };
+      return { nombre: en ? ing : es, lat: COORDENADAS[code][0], lon: COORDENADAS[code][1], code };
     }
   }
   return null;
@@ -3882,6 +3882,72 @@ function textoVuelo(leido, casa, zonaHoraria) {
   ];
   if (v.corto) partes.push(tr("vuelo.corto"));
   return `✈️ ${v.desde} → ${v.hasta}: ${partes.join(" · ")}`;
+}
+
+// "cd retraso 4h madrid nueva york": lo que te toca si el avión llega tarde. Es
+// el reglamento 261/2004; en octubre de 2027 entra el nuevo y habrá que repasarlo.
+const RETRASO_DESDE_H = 3;
+const HAY_RETRASO = /^\s*(?:(?:vuelo|avi[oó]n)\s+(?:retrasado|con\s+retraso)|retraso(?:\s+(?:del?\s+)?(?:vuelo|avi[oó]n))?|(?:flight\s+)?delay|delayed\s+flight)(?:\s+(.+?))?\s*$/i;
+const TIEMPO_RETRASO = /(?:^|\s)(?:de\s+|of\s+)?(?:(\d{1,2}):(\d{2})(?:\s*h)?|(\d{1,2}(?:[.,]\d+)?)\s*(?:horas?|hours?|hrs?|h)(?:\s*(?:y\s+|and\s+)?(\d{1,2})\s*(?:minutos?|minutes?|mins?|m)?(?=\s|$))?|(\d{1,4})\s*(?:minutos?|minutes?|mins?))(?=\s|$)/i;
+// Vale lo mismo que en la UE en Islandia, Noruega y Suiza.
+const CON_REGLA_UE = new Set([...DE_LA_UE, "ISK", "NOK", "CHF"]);
+
+// "madrid nueva york" va sin nada en medio: pruebo a partirlo por cada hueco.
+function dosCiudades(texto) {
+  const limpio = texto.trim().replace(/^(?:de|desde|from)\s+/i, "");
+  const una = buscarCiudad(limpio);
+  if (una) return { desde: null, hasta: una };
+  const palabras = limpio.split(/\s*(?:→|->)\s*|\s+/);
+  for (let i = 1; i < palabras.length; i++) {
+    const desde = buscarCiudad(palabras.slice(0, i).join(" "));
+    const resto = palabras.slice(i).join(" ");
+    const hasta = desde && (buscarCiudad(resto) ?? buscarCiudad(resto.replace(/^(?:a|hasta|to)\s+/i, "")));
+    if (hasta) return { desde, hasta };
+  }
+  return { desde: null, hasta: null };
+}
+
+function leerRetraso(texto) {
+  const m = String(texto ?? "").match(HAY_RETRASO);
+  if (!m) return null;
+  const resto = m[1] ?? "";
+  const t = resto.match(TIEMPO_RETRASO);
+  let horas = null;
+  if (t) horas = t[5] ? Number(t[5]) / 60 : Number((t[1] ?? t[3]).replace(",", ".")) + Number(t[2] ?? t[4] ?? 0) / 60;
+  return { horas, ...dosCiudades(t ? resto.replace(t[0], " ") : resto) };
+}
+
+// Lo que toca por persona. Sin horas, lo más que puede ser.
+function indemnizacion(desde, hasta, horas = null) {
+  const sale = CON_REGLA_UE.has(desde.code);
+  const llega = CON_REGLA_UE.has(hasta.code);
+  const km = kmEntre(desde, hasta);
+  if (!sale && !llega) return { km, regla: desde.code === "GBP" || hasta.code === "GBP" ? "reinoUnido" : "ninguna", euros: 0 };
+  // Viniendo de fuera solo obliga a las aerolíneas europeas.
+  const regla = sale ? "siempre" : "europea";
+  if (horas !== null && horas < RETRASO_DESDE_H) return { km, regla, euros: 0 };
+  if (km <= 1500) return { km, regla, euros: 250 };
+  if (km <= 3500 || (sale && llega)) return { km, regla, euros: 400 };
+  return { km, regla, euros: horas !== null && horas < 4 ? 300 : 600 };
+}
+
+function textoRetraso(leido, casa, zonaHoraria) {
+  if (!leido) return "";
+  if (!leido.hasta) return `⏰ ${tr(leido.horas !== null && leido.horas < RETRASO_DESDE_H ? "retraso.poco" : "retraso.tabla")}`;
+  const desde = leido.desde ?? ciudadDeCasa(casa, zonaHoraria);
+  if (!desde) return `⏰ ${tr("retraso.sinCasa")}`;
+  if (desde.nombre === leido.hasta.nombre) return `⏰ ${tr("vuelo.mismo")}`;
+  const { km, regla, euros } = indemnizacion(desde, leido.hasta, leido.horas);
+  const ruta = `⏰ ${desde.nombre} → ${leido.hasta.nombre}`;
+  if (regla === "ninguna" || regla === "reinoUnido") return `${ruta}: ${tr(`retraso.${regla}`)}`;
+  if (!euros) return `${ruta}: ${tr("retraso.poco")}`;
+  const partes = [
+    tr(leido.horas === null ? "retraso.hasta" : "retraso.toca", { euros }),
+    `${numeros({ maximumFractionDigits: 0 }).format(Math.round(km / 10) * 10)} km`,
+  ];
+  if (regla === "europea") partes.push(tr("retraso.europea"));
+  partes.push(tr("retraso.salvo"));
+  return `${ruta}: ${partes.join(" · ")}`;
 }
 
 // "2,2 t" o "480 kg": las toneladas con un decimal, que más no se sabe.

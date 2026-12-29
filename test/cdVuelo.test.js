@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { buscarCiudad, ciudadDeCasa, leerVuelo, datosVuelo, textoVuelo } = require("../logica.js");
+const { buscarCiudad, ciudadDeCasa, leerVuelo, datosVuelo, textoVuelo, leerRetraso, indemnizacion, textoRetraso } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 test("encuentra la ciudad como la escribas, o por su divisa", () => {
@@ -53,4 +53,52 @@ test("el texto", () => {
   assert.equal(textoVuelo(leerVuelo("flight tokyo"), "USD", "America/Chicago"), "✈️ Chicago → Tokyo: 10,140 km · ≈ 13 h 15 min nonstop · ≈ 2 t of CO₂ return");
   ponerIdioma("es");
   assert.equal(textoVuelo(null), "");
+});
+
+test("retraso: las horas y las ciudades, escritas como salgan", () => {
+  ponerIdioma("es");
+  const ver = (t) => {
+    const r = leerRetraso(t);
+    return r && [r.horas, r.desde?.nombre ?? null, r.hasta?.nombre ?? null];
+  };
+  assert.deepEqual(ver("retraso 4h madrid nueva york"), [4, "Madrid", "Nueva York"]);
+  assert.deepEqual(ver("retraso madrid a tokio 3:30"), [3.5, "Madrid", "Tokio"]);
+  assert.deepEqual(ver("vuelo retrasado 4 horas de nueva york a madrid"), [4, "Nueva York", "Madrid"]);
+  assert.deepEqual(ver("retraso de 3h30 tokio"), [3.5, null, "Tokio"]);
+  assert.deepEqual(ver("delay 200 min mexico city lisbon"), [200 / 60, "Ciudad de México", "Lisboa"]);
+  assert.deepEqual(ver("retraso"), [null, null, null]);
+  assert.deepEqual(ver("retraso 5h narnia"), [5, null, null]);
+  for (const t of ["vuelo tokio", "4h", "", undefined]) assert.equal(leerRetraso(t), null, String(t));
+});
+
+test("retraso: lo que toca según los km, las horas y de dónde sales", () => {
+  const toca = (a, b, h) => {
+    const { euros, regla } = indemnizacion(buscarCiudad(a), buscarCiudad(b), h);
+    return [euros, regla];
+  };
+  assert.deepEqual(toca("madrid", "lisboa", 3), [250, "siempre"]);
+  assert.deepEqual(toca("madrid", "atenas", 5), [400, "siempre"]);
+  assert.deepEqual(toca("madrid", "tokio", 4), [600, "siempre"]);
+  assert.deepEqual(toca("madrid", "tokio", 3.5), [300, "siempre"]);
+  assert.deepEqual(toca("madrid", "tokio", 2.9), [0, "siempre"]);
+  assert.deepEqual(toca("tokio", "madrid", 4), [600, "europea"]);
+  assert.deepEqual(toca("tokio", "bangkok", 9), [0, "ninguna"]);
+  assert.deepEqual(toca("londres", "nueva york", 9), [0, "reinoUnido"]);
+  // Dentro de Europa nunca pasa de 400, por lejos que esté: Canarias cuenta.
+  assert.deepEqual(toca("las palmas", "estocolmo", 6), [400, "siempre"]);
+});
+
+test("retraso: el texto", () => {
+  ponerIdioma("es");
+  const decir = (t) => textoRetraso(leerRetraso(t), "EUR", "Europe/Madrid");
+  assert.equal(decir("retraso 4h tokio"), "⏰ Madrid → Tokio: 600 € por persona · 10.760 km · salvo temporal u otra causa que no dependa de ellos");
+  assert.match(decir("retraso tokio madrid 4h"), /solo si la aerolínea es europea/);
+  assert.match(decir("retraso tokio"), /hasta 600 €/);
+  assert.match(decir("retraso 2h tokio"), /menos de 3 h/);
+  assert.match(decir("retraso madrid"), /Ya estás ahí/);
+  assert.match(decir("retraso"), /250 €.*400 €.*600 €/);
+  assert.match(textoRetraso(leerRetraso("retraso 4h tokio"), null, "Antarctica/Troll"), /No sé desde dónde/);
+  ponerIdioma("en");
+  assert.match(decir("delay 4h tokyo"), /^⏰ Madrid → Tokyo: €600 per person/);
+  ponerIdioma("es");
 });
