@@ -1417,6 +1417,26 @@ function velasCorona(giro, n = LUCIA_VELAS) {
   }).sort((a, b) => a.z - b.z);
 }
 
+// Midsommar: la víspera es el viernes entre el 19 y el 25 de junio, y el sábado
+// sigue. Si cae en San Juan, como en 2028, gana la hoguera.
+function tocaMidsommar(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista || tocaSanJuan(hoyIso, null)) return false;
+  const [anio, m, d] = hoyIso.split("-").map(Number);
+  const viernes = 19 + ((5 - new Date(anio, 5, 19).getDay() + 7) % 7);
+  return m === 6 && (d === viernes || d === viernes + 1);
+}
+
+// Alrededor del palo se baila haciendo la rana, así que son ranas. Dan saltitos
+// todo el rato; "brio" es lo que añade un clic, de 0 a 1.
+const RANAS = 6;
+const RANA_SALTO_S = 0.7;
+
+function saltoRana(s, k, brio = 0) {
+  const p = (((s / RANA_SALTO_S + k * 0.5) % 1) + 1) % 1;
+  // Medio salto en el aire y medio en el suelo.
+  return p < 0.5 ? Math.sin(p * 2 * Math.PI) * (7 + brio * 20) : 0;
+}
+
 const CARAVANA_SEPARA = 64;
 const CARAVANA_PASOS = 1.1;
 

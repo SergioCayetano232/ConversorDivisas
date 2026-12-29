@@ -16320,6 +16320,7 @@ async function nevar() {
     const luciernagas = tocaLuciernagas(hoy(), vista);
     const vilanos = tocaVilanos(hoy(), vista);
     const oktoberfest = tocaOktoberfest(hoy(), vista);
+    const midsommar = tocaMidsommar(hoy(), vista);
     const mariposas = tocaMariposas(hoy(), vista);
     const farolillos = tocaFarolillos(hoy(), vista);
     const corazones = tocaCorazones(hoy(), vista);
@@ -16348,7 +16349,7 @@ async function nevar() {
     const januca = tocaJanuca(hoy(), vista);
     if (januca) encenderMenora(nocheJanuca(hoy()));
     if (tocaLucia(hoy(), vista)) encenderCorona();
-    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !oktoberfest && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !midsommar && !oktoberfest && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (fuegos) return lanzarFuegos();
     if (halloween) return soltarMurcielagos();
@@ -16360,6 +16361,8 @@ async function nevar() {
     if (orgullo) return ondearCinta();
     if (sanJuan) return encenderHoguera();
     if (tanabata) return colgarDeseos();
+    // Según el año cae con las mariposas o con las luciérnagas.
+    if (midsommar) return bailarMidsommar();
     if (luciernagas) return soltarLuciernagas();
     // Cae con los vilanos o las hojas de otoño: la luna, en su lugar.
     if (chuseok) return salirLunaLlena();
@@ -18286,6 +18289,212 @@ function ponerHaftSin() {
       ctx.fill();
     }
     if (t < NOWRUZ_MS && !document.hidden) requestAnimationFrame(paso);
+    else {
+      document.removeEventListener("pointerdown", pulsar);
+      lienzo.remove();
+      saludo.remove();
+    }
+  };
+  requestAnimationFrame(paso);
+}
+
+const MIDSOMMAR_MS = 14000;
+const MIDSOMMAR_CLICS_MS = 11500;
+const MIDSOMMAR_FLORES = ["#F4C542", "#F28AB2", "#7FB2F0", "#FFFFFF", "#E8604C"];
+
+function bailarMidsommar() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const { tema } = document.documentElement.dataset;
+  const oscuro = tema === "oscuro" || (tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const x0 = ancho / 2;
+  const suelo = alto - 26;
+  const palo = 118;
+  const cruz = suelo - 84;
+  const brazo = 40;
+  const petalos = [];
+  let brio = 0;
+  let giro = 0;
+  const empieza = performance.now();
+  // Cada clic, un salto más alto y pétalos de la corona. No corta el clic.
+  const pulsar = () => {
+    if (performance.now() - empieza > MIDSOMMAR_CLICS_MS) return;
+    brio = 1;
+    for (let i = 0; i < 18; i++) {
+      petalos.push({ x: x0 + (Math.random() - 0.5) * brazo * 2.4, y: cruz + Math.random() * 30, vx: (Math.random() - 0.5) * 60, vy: -30 - Math.random() * 50, giro: Math.random() * 6, color: MIDSOMMAR_FLORES[i % MIDSOMMAR_FLORES.length], edad: 0 });
+    }
+  };
+  document.addEventListener("pointerdown", pulsar, { passive: true });
+  const saludo = document.createElement("span");
+  saludo.className = "gracias__saludo midsommar__saludo";
+  saludo.setAttribute("aria-hidden", "true");
+  saludo.textContent = tr("midsommar.saludo");
+  document.body.append(saludo);
+
+  const flor = (x, y, r, color) => {
+    ctx.fillStyle = color;
+    for (let k = 0; k < 5; k++) {
+      const a = (k * Math.PI * 2) / 5;
+      ctx.beginPath();
+      ctx.arc(x + Math.cos(a) * r, y + Math.sin(a) * r, r * 0.75, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = color === "#F4C542" ? "#B8701E" : "#F4C542";
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.65, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  // Hojas a los dos lados de una línea, para vestir el palo y los aros.
+  const hoja = (x, y, a) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(a);
+    ctx.beginPath();
+    ctx.ellipse(4, 0, 5, 2.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  };
+  const verde = (k) => (k % 2 ? "#3F9458" : "#2F7A46");
+
+  const pintarPalo = (s) => {
+    ctx.strokeStyle = oscuro ? "#B98B5A" : "#94683A";
+    ctx.lineWidth = 4;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x0, suelo);
+    ctx.lineTo(x0, suelo - palo);
+    ctx.moveTo(x0 - brazo, cruz);
+    ctx.lineTo(x0 + brazo, cruz);
+    ctx.stroke();
+    // Las cintas, azul y amarilla, que se mecen con el baile.
+    for (const [lado, color] of [[-1, "#2F6FC4"], [1, "#F2C230"]]) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3;
+      for (const sep of [0, 7]) {
+        ctx.beginPath();
+        for (let j = 0; j <= 10; j++) {
+          const x = x0 + lado * (12 + sep) + Math.sin(s * 2.2 + j * 0.5 + sep) * j * (0.5 + brio * 0.8);
+          const y = cruz + j * 4.6;
+          if (j === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+    }
+    for (let k = 0; k < 15; k++) {
+      ctx.fillStyle = verde(k);
+      hoja(x0, suelo - 10 - k * 7, k % 2 ? -0.6 : Math.PI + 0.6);
+    }
+    for (let k = -5; k <= 5; k++) {
+      ctx.fillStyle = verde(k + 6);
+      hoja(x0 + k * 7.5, cruz, k % 2 ? -1.1 : 1.1);
+    }
+    // Un aro colgando de cada punta.
+    for (const lado of [-1, 1]) {
+      const vaiven = Math.sin(s * 1.8 + lado) * (0.06 + brio * 0.2);
+      const cx = x0 + lado * brazo + Math.sin(vaiven) * 18;
+      const cy = cruz + 18;
+      for (let k = 0; k < 14; k++) {
+        const a = (k * Math.PI * 2) / 14;
+        ctx.fillStyle = verde(k);
+        hoja(cx + Math.cos(a) * 13, cy + Math.sin(a) * 13, a + Math.PI / 2);
+      }
+      for (let k = 0; k < 5; k++) {
+        const a = (k * Math.PI * 2) / 5 + 0.3;
+        flor(cx + Math.cos(a) * 14, cy + Math.sin(a) * 14, 2.4, MIDSOMMAR_FLORES[k]);
+      }
+    }
+    flor(x0, suelo - palo - 2, 4, "#F4C542");
+    flor(x0, cruz, 3.2, "#F28AB2");
+  };
+
+  const rana = ({ k, x, z }, s) => {
+    const salto = saltoRana(s, k, brio);
+    const tam = 1 + (z + 1) * 0.14;
+    const px = x0 + x * Math.min(92, ancho / 2 - 24);
+    const py = suelo + 4 + z * 13;
+    ctx.fillStyle = `rgba(0, 0, 0, ${0.16 - Math.min(salto, 20) * 0.005})`;
+    ctx.beginPath();
+    ctx.ellipse(px, py + 1, 9 * tam, 2.6 * tam, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.save();
+    ctx.translate(px, py - salto);
+    // Miran hacia donde bailan: por delante van a un lado y por detrás al otro.
+    ctx.scale(z > 0 ? -tam : tam, tam);
+    const estira = salto > 1 ? 1.12 : 0.94;
+    ctx.scale(1 / estira, estira);
+    ctx.fillStyle = k % 2 ? "#5DAE4B" : "#79BE4E";
+    ctx.beginPath();
+    ctx.ellipse(-6, -3, 5, 3.4, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(0, -6, 8.5, 6, -0.15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(5, -11.5, 3, 0, Math.PI * 2);
+    ctx.arc(0.5, -12, 3, 0, Math.PI * 2);
+    ctx.fill();
+    for (const [ox, oy] of [[5.6, -11.8], [0.9, -12.3]]) {
+      ctx.fillStyle = "#FFFFFF";
+      ctx.beginPath();
+      ctx.arc(ox, oy, 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#1C2A16";
+      ctx.beginPath();
+      ctx.arc(ox + 0.6, oy, 1.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = "#2E5A22";
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.arc(4, -7.5, 3, 0.2, 1.9);
+    ctx.stroke();
+    // Todas con su corona, como la gente.
+    for (let i = 0; i < 3; i++) flor(-0.8 + i * 3.6, -16.4 + i * 0.3, 1.1, MIDSOMMAR_FLORES[(k + i) % 5]);
+    ctx.restore();
+  };
+
+  let antes = empieza;
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const s = t / 1000;
+    const dt = Math.min((ahora - antes) / 1000, 0.05);
+    antes = ahora;
+    brio = Math.max(0, brio - dt * 0.7);
+    giro += (0.45 + brio * 0.9) * dt;
+    const total = Math.min(1, s / 0.6) * Math.max(0, Math.min(1, (MIDSOMMAR_MS - t) / 1500));
+    ctx.clearRect(0, 0, ancho, alto);
+    ctx.globalAlpha = total;
+    const corro = velasCorona(giro, RANAS);
+    for (const r of corro) if (r.z <= 0) rana(r, s);
+    pintarPalo(s);
+    for (const r of corro) if (r.z > 0) rana(r, s);
+    for (const p of petalos) {
+      p.edad += dt;
+      if (p.edad > 2) continue;
+      p.vy = Math.min(p.vy + 90 * dt, 38);
+      p.x += (p.vx * Math.exp(-p.edad) + Math.sin(p.edad * 4 + p.giro) * 14) * dt;
+      p.y += p.vy * dt;
+      ctx.save();
+      ctx.globalAlpha = total * (1 - p.edad / 2);
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.giro + p.edad * 2);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 3.6, 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    if (t < MIDSOMMAR_MS && !document.hidden) requestAnimationFrame(paso);
     else {
       document.removeEventListener("pointerdown", pulsar);
       lienzo.remove();

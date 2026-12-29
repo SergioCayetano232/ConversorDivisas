@@ -4150,6 +4150,19 @@ body::after {
   }
 }
 
+/* Midsommar: verde de las hojas, con el azul y el amarillo de las cintas. */
+.midsommar__saludo {
+  --gracias-borde: linear-gradient(90deg, #2F6FC4, #F2C230, #3F9458);
+  color: #2A6B3E;
+}
+
+@media (prefers-color-scheme: dark) {
+  .midsommar__saludo {
+    --gracias-borde: linear-gradient(90deg, #6BA3F0, #FFD95A, #6CC48A);
+    color: #A9E0B8;
+  }
+}
+
 /* Loy Krathong: el saludo en el oro de las velas, con el tailandés debajo. */
 .loy__saludo {
   position: fixed;
