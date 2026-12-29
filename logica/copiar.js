@@ -1322,6 +1322,30 @@ function tocaVilanos(hoyIso, vista) {
   return hoyIso.slice(5, 7) === "09";
 }
 
+// Oktoberfest: el fin de semana que se abre el primer barril, que es el sábado
+// después del 15. Dura más, pero dos semanas de jarras cansan.
+function tocaOktoberfest(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  const [anio, m, d] = hoyIso.split("-").map(Number);
+  const sabado = 16 + ((6 - new Date(anio, 8, 16).getDay() + 7) % 7);
+  return m === 9 && (d === sabado || d === sabado + 1);
+}
+
+// Cada brindis es un trago. Vacías, el siguiente las vuelve a llenar.
+const JARRA_TRAGOS = 5;
+const nivelJarra = (brindis) => 1 - (brindis % (JARRA_TRAGOS + 1)) / JARRA_TRAGOS;
+
+// Lo que se acercan a los s segundos del brindis: de 0 a 1 al chocar, y de
+// vuelta con un par de rebotes.
+const BRINDIS_CHOCA_S = 0.16;
+
+function acercaJarras(s) {
+  if (!(s >= 0) || s > 1.2) return 0;
+  if (s < BRINDIS_CHOCA_S) return (s / BRINDIS_CHOCA_S) ** 2;
+  const t = s - BRINDIS_CHOCA_S;
+  return Math.exp(-t * 5) * Math.cos(t * 9);
+}
+
 // Empiezan repartidos y algunos fuera por la izquierda, para que vayan entrando.
 // "rayos" son los pelillos del paraguas, y "cabeceo" lo que se inclina al planear.
 function crearVilanos(n, ancho, alto, azar = Math.random) {

@@ -16319,6 +16319,7 @@ async function nevar() {
     hojas = tocaHojas(hoy(), vista);
     const luciernagas = tocaLuciernagas(hoy(), vista);
     const vilanos = tocaVilanos(hoy(), vista);
+    const oktoberfest = tocaOktoberfest(hoy(), vista);
     const mariposas = tocaMariposas(hoy(), vista);
     const farolillos = tocaFarolillos(hoy(), vista);
     const corazones = tocaCorazones(hoy(), vista);
@@ -16346,7 +16347,7 @@ async function nevar() {
     if (tocaReyes(hoy(), vista)) cruzarReyes();
     const januca = tocaJanuca(hoy(), vista);
     if (januca) encenderMenora(nocheJanuca(hoy()));
-    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !oktoberfest && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (fuegos) return lanzarFuegos();
     if (halloween) return soltarMurcielagos();
@@ -16361,6 +16362,7 @@ async function nevar() {
     if (luciernagas) return soltarLuciernagas();
     // Cae con los vilanos o las hojas de otoño: la luna, en su lugar.
     if (chuseok) return salirLunaLlena();
+    if (oktoberfest) return brindarJarras();
     if (vilanos) return soltarVilanos();
     if (mariposas) return soltarMariposas();
     // Caen en plena escarcha: esos días, los farolillos en su lugar.
@@ -18283,6 +18285,197 @@ function ponerHaftSin() {
       ctx.fill();
     }
     if (t < NOWRUZ_MS && !document.hidden) requestAnimationFrame(paso);
+    else {
+      document.removeEventListener("pointerdown", pulsar);
+      lienzo.remove();
+      saludo.remove();
+    }
+  };
+  requestAnimationFrame(paso);
+}
+
+const JARRAS_MS = 14000;
+const JARRAS_CLICS_MS = 11500;
+// Lo que tarda el barril en llenarlas.
+const JARRA_LLENA_S = 2.2;
+const JARRA_BURBUJAS = 12;
+
+function brindarJarras() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const { tema } = document.documentElement.dataset;
+  const oscuro = tema === "oscuro" || (tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const x0 = ancho / 2;
+  const suelo = alto - 16;
+  const w = 46;
+  const h = 62;
+  const burbujas = Array.from({ length: JARRA_BURBUJAS }, () => ({ x: Math.random(), v: 0.25 + Math.random() * 0.35, fase: Math.random(), r: 0.8 + Math.random() * 1.1 }));
+  const gotas = [];
+  let brindis = 0;
+  let nivel = 0;
+  let choque = -10;
+  let salpica = false;
+  const empieza = performance.now();
+  // Cada clic, un brindis y un trago. No corta el clic.
+  const pulsar = () => {
+    const t = performance.now() - empieza;
+    if (t < JARRA_LLENA_S * 1000 || t > JARRAS_CLICS_MS) return;
+    brindis++;
+    choque = t / 1000;
+    salpica = true;
+  };
+  document.addEventListener("pointerdown", pulsar, { passive: true });
+  const saludo = document.createElement("span");
+  saludo.className = "gracias__saludo okto__saludo";
+  saludo.setAttribute("aria-hidden", "true");
+  saludo.textContent = tr("oktoberfest.saludo");
+  document.body.append(saludo);
+
+  // Los rombos de Baviera, colgando de arriba.
+  const rombos = (s) => {
+    const lado = 18;
+    const n = Math.ceil(ancho / lado) + 1;
+    const baja = Math.min(1, s / 0.7);
+    for (let fila = 0; fila < 2; fila++) {
+      for (let i = 0; i < n; i++) {
+        const x = i * lado + (fila ? lado / 2 : 0);
+        const y = -24 + baja * 24 + fila * 9 + Math.sin(s * 1.6 + i * 0.5) * 1.2;
+        ctx.fillStyle = (i + fila) % 2 ? "#2F7FD1" : oscuro ? "#E8EEF6" : "#FFFFFF";
+        ctx.strokeStyle = "rgba(47, 127, 209, 0.5)";
+        ctx.lineWidth = 0.6;
+        ctx.beginPath();
+        ctx.moveTo(x, y - 9);
+        ctx.lineTo(x + lado / 2, y);
+        ctx.lineTo(x, y + 9);
+        ctx.lineTo(x - lado / 2, y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+  };
+
+  // lado: -1 la de la izquierda, 1 la de la derecha; el asa va hacia fuera.
+  const jarra = (lado, s, cerca) => {
+    ctx.save();
+    ctx.translate(x0 + lado * (w / 2 + 16 - cerca * 13), suelo - Math.abs(cerca) * 8);
+    ctx.rotate(-lado * cerca * 0.2);
+    ctx.scale(lado, 1);
+    // El asa.
+    ctx.strokeStyle = oscuro ? "rgba(215, 228, 240, 0.75)" : "rgba(120, 145, 165, 0.8)";
+    ctx.lineWidth = 6;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(w / 2, -h + 14);
+    ctx.bezierCurveTo(w / 2 + 19, -h + 12, w / 2 + 19, -12, w / 2, -14);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.roundRect(-w / 2, -h, w, h, [3, 3, 7, 7]);
+    ctx.fillStyle = oscuro ? "rgba(220, 232, 245, 0.16)" : "rgba(235, 243, 250, 0.75)";
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    const alta = (h - 6) * nivel;
+    if (alta > 0.5) {
+      const cerveza = ctx.createLinearGradient(0, -alta, 0, 0);
+      cerveza.addColorStop(0, "#FFC83D");
+      cerveza.addColorStop(1, "#E0901A");
+      ctx.fillStyle = cerveza;
+      // La superficie no gira con la jarra: se inclina al revés.
+      const ola = lado * cerca * 9 + Math.sin(s * 5) * 0.8;
+      ctx.beginPath();
+      ctx.moveTo(-w / 2, 0);
+      ctx.lineTo(-w / 2, -alta + ola);
+      ctx.lineTo(w / 2, -alta - ola);
+      ctx.lineTo(w / 2, 0);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255, 246, 214, 0.75)";
+      for (const b of burbujas) {
+        const sube = (s * b.v + b.fase) % 1;
+        ctx.beginPath();
+        ctx.arc((b.x - 0.5) * (w - 10), -sube * alta, b.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+    // La espuma, que rebosa cuando está llena.
+    if (nivel > 0.03) {
+      ctx.fillStyle = oscuro ? "#FFF6E0" : "#FFFBF0";
+      ctx.strokeStyle = "rgba(170, 130, 60, 0.3)";
+      ctx.lineWidth = 0.8;
+      const y = -(h - 6) * nivel - 1;
+      ctx.beginPath();
+      for (let k = 0; k < 5; k++) {
+        const x = -w / 2 + 6 + k * ((w - 12) / 4);
+        const r = 6 + (k % 2) * 1.8 + Math.sin(s * 2 + k) * 0.4;
+        ctx.moveTo(x + r, y);
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+      }
+      ctx.stroke();
+      ctx.fill();
+    }
+    // Los hoyuelos del cristal y el brillo.
+    ctx.strokeStyle = oscuro ? "rgba(255, 255, 255, 0.28)" : "rgba(255, 255, 255, 0.6)";
+    ctx.lineWidth = 1.2;
+    for (let fila = 0; fila < 3; fila++) {
+      for (let k = -1; k <= 1; k++) {
+        ctx.beginPath();
+        ctx.ellipse(k * 13, -12 - fila * 14, 4.6, 5.2, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+    ctx.strokeStyle = oscuro ? "rgba(215, 228, 240, 0.7)" : "rgba(120, 145, 165, 0.7)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(-w / 2, -h, w, h, [3, 3, 7, 7]);
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  let antes = empieza;
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const s = t / 1000;
+    const dt = Math.min((ahora - antes) / 1000, 0.05);
+    antes = ahora;
+    const total = Math.min(1, s / 0.5) * Math.max(0, Math.min(1, (JARRAS_MS - t) / 1500));
+    // Primero se llenan; luego el nivel va detrás de los tragos.
+    if (s < JARRA_LLENA_S) nivel = Math.max(0, (s - 0.4) / (JARRA_LLENA_S - 0.4));
+    else nivel += (nivelJarra(brindis) - nivel) * Math.min(1, dt * 5);
+    const cerca = acercaJarras(s - choque);
+    if (salpica && s - choque >= BRINDIS_CHOCA_S) {
+      salpica = false;
+      for (let k = 0; k < 22; k++) {
+        gotas.push({ x: x0 + (Math.random() - 0.5) * 16, y: suelo - h - 6, vx: (Math.random() - 0.5) * 170, vy: -90 - Math.random() * 130, r: 1 + Math.random() * 2, espuma: k % 3 > 0, edad: 0 });
+      }
+    }
+    ctx.clearRect(0, 0, ancho, alto);
+    ctx.globalAlpha = total;
+    rombos(s);
+    jarra(-1, s, cerca);
+    jarra(1, s, cerca);
+    for (const g of gotas) {
+      g.edad += dt;
+      if (g.edad > 1.1) continue;
+      g.vy += 420 * dt;
+      g.x += g.vx * dt;
+      g.y += g.vy * dt;
+      ctx.globalAlpha = total * (1 - g.edad / 1.1);
+      ctx.fillStyle = g.espuma ? (oscuro ? "#FFF6E0" : "#F3E3B8") : "#F0A92A";
+      ctx.beginPath();
+      ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (t < JARRAS_MS && !document.hidden) requestAnimationFrame(paso);
     else {
       document.removeEventListener("pointerdown", pulsar);
       lienzo.remove();

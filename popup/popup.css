@@ -4124,6 +4124,19 @@ body::after {
   }
 }
 
+/* Oktoberfest: el mismo saludo, con el azul de Baviera. */
+.okto__saludo {
+  --gracias-borde: linear-gradient(90deg, #2F7FD1, #A9CDF0, #2F7FD1);
+  color: #1F62A8;
+}
+
+@media (prefers-color-scheme: dark) {
+  .okto__saludo {
+    --gracias-borde: linear-gradient(90deg, #5AA2EA, #E8EEF6, #5AA2EA);
+    color: #9CCBFA;
+  }
+}
+
 /* Loy Krathong: el saludo en el oro de las velas, con el tailandés debajo. */
 .loy__saludo {
   position: fixed;
