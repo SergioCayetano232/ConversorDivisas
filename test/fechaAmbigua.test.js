@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { fechaAmbigua, textoFechaAmbigua, leerAnioAlli, textoAnioAlli } = require("../logica.js");
+const { fechaAmbigua, textoFechaAmbigua, leerAnioAlli, textoAnioAlli, leerDias, textoDias } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 test("12/10/2026 son dos días: el de Estados Unidos y el de aquí", () => {
@@ -49,4 +49,31 @@ test("el año de allí: el texto, de ida y de vuelta", () => {
   ponerIdioma("en");
   assert.match(textoAnioAlli(leerAnioAlli("year 2570"), 2026), /in Thailand = 2027 · next year/);
   ponerIdioma("es");
+});
+
+test("días: dos fechas, escritas como salgan", () => {
+  const ver = (t) => {
+    const d = leerDias(t, "2026-12-30");
+    return d && [d.desde, d.hasta];
+  };
+  const bien = ["2027-01-03", "2027-01-20"];
+  for (const t of ["días 3 ene 20 ene", "noches 3 de enero a 20 de enero", "dias del 3 al 20 de enero", "días entre el 3 ene y el 20 ene", "days jan 3 jan 20",
+    "días 3/1 20/1", "días 2027-01-03 2027-01-20", "días 3 ene 20 ene 2027", "días 3 ene 2027 20 ene", "días 20 ene 2027 3 ene 2027"]) assert.deepEqual(ver(t), bien, t);
+  assert.deepEqual(ver("días 20 dic 5 ene"), ["2026-12-20", "2027-01-05"]);
+  assert.deepEqual(ver("días 20 dic 5 ene 2027"), ["2026-12-20", "2027-01-05"]);
+  assert.deepEqual(ver("días hasta el 14 de marzo"), ["2026-12-30", "2027-03-14"]);
+  assert.deepEqual(ver("días 29 feb"), ["2026-12-30", "2028-02-29"]);
+  for (const t of ["días", "días 31 feb", "días 3 mil", "días 3 ene 20 ene 4 feb", "alquiler 45 3 días", "3 días", "", undefined]) assert.equal(ver(t), null, String(t));
+});
+
+test("días: las noches son una menos que los días", () => {
+  ponerIdioma("es");
+  const decir = (t) => textoDias(leerDias(t, "2026-12-30"), 2027);
+  assert.equal(decir("días 3 ene 20 ene"), "📅 dom 3 ene → mié 20 ene: 17 noches · 18 días contando los dos, que es como cuentan los visados · 2 semanas y 3 días");
+  assert.match(decir("días 3 ene 4 ene"), /: 1 noche · 2 días/);
+  assert.match(decir("días 6 ene"), /^📅 7 días hasta el mié 6 ene · 1 semana$/);
+  assert.match(decir("días 1 dic 2026"), /^📅 29 días desde el/);
+  assert.match(decir("días 30 dic 2026"), /Es hoy/);
+  // Por el cambio de hora, un día de 23 h sigue siendo un día.
+  assert.match(decir("días 27 mar 2027 29 mar 2027"), /: 2 noches/);
 });

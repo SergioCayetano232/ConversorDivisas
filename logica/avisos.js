@@ -207,6 +207,63 @@ function leerFechaBarra(texto, par, casa = null, hoyIso = hoy()) {
   return leido && !leido.unidad ? { ...leido, fecha } : null;
 }
 
+// "cd días 3 ene 20 ene": las noches y los días que hay. Con una fecha sola, los
+// que faltan. Aquí el año sobra, que casi siempre es el viaje que viene.
+const HAY_DIAS = /^\s*(?:(?:cuantos\s+)?(?:dias|noches)|(?:how\s+many\s+)?(?:days|nights))\s+(?:(?:entre|between|faltan\s+para|para|hasta|until|till?|to|desde|from|del?|el)\s+)*(.+?)\s*\??\s*$/;
+const UNA_FECHA = /(\d{4})-(\d{1,2})-(\d{1,2})|(\d{1,2})[/.](\d{1,2})(?:[/.](\d{4}|\d{2}))?|(\d{1,2})(?:\s+de)?\s+([a-z]{3,})\.?(?:\s+(?:de\s+)?(\d{4}))?|([a-z]{3,})\.?\s+(\d{1,2})(?:,?\s+(\d{4}))?/g;
+
+function leerDias(texto, hoyIso = hoy()) {
+  // "del 3 al 20 de enero": el mes del primero es el del segundo.
+  const t = normalizar(String(texto ?? "")).replace(/\b(\d{1,2})\s+(?:al?|-)\s+(\d{1,2})\s+(?:de\s+)?([a-z]{3,})/, "$1 $3 $2 $3");
+  const m = t.match(HAY_DIAS);
+  if (!m) return null;
+  const sueltas = [...m[1].matchAll(UNA_FECHA)];
+  const resto = m[1].replace(UNA_FECHA, " ").replace(/\b(?:y|and|al?|hasta|el|to|until|del?|the)\b|[-,→]/g, " ").trim();
+  if (resto || sueltas.length < 1 || sueltas.length > 2) return null;
+  const partes = sueltas.map((f) => {
+    const mes = f[2] ?? f[5] ?? MESES[(f[8] ?? f[10] ?? "").slice(0, 3)];
+    const anio = f[1] ?? f[6] ?? f[9] ?? f[12];
+    return { anio: anio ? Number(anio) + (anio.length === 2 ? 2000 : 0) : null, mes: Number(mes), dia: Number(f[3] ?? f[4] ?? f[7] ?? f[11]) };
+  });
+  const iso = ({ mes, dia }, anio) => {
+    const f = `${anio}-${String(mes).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
+    return esIso(f) && !Number.isNaN(Date.parse(f)) && new Date(`${f}T00:00:00Z`).getUTCDate() === dia ? f : null;
+  };
+  const este = Number(hoyIso.slice(0, 4));
+  // Hasta el 2032 por el 29 de febrero, que solo sale en los bisiestos.
+  const desdeEl = (p, minimo) => (p.anio ? iso(p, p.anio) : Array.from({ length: 6 }, (_, i) => iso(p, Number(minimo.slice(0, 4)) + i)).find((f) => f && f >= minimo) ?? null);
+  if (partes.length === 1) {
+    const hasta = desdeEl(partes[0], hoyIso);
+    return hasta && { desde: hoyIso, hasta, sola: true };
+  }
+  const [a, b] = partes;
+  // El primero sin año es el más cercano a hoy: el viaje puede haber empezado ya.
+  const cerca = [este - 1, este, este + 1].map((x) => iso(a, x)).filter(Boolean)
+    .sort((x, y) => Math.abs(diasEntre(hoyIso, x)) - Math.abs(diasEntre(hoyIso, y)))[0] ?? null;
+  const conElDos = !a.anio && b.anio ? [iso(a, b.anio), iso(a, b.anio - 1)].find((f) => f && f <= (iso(b, b.anio) ?? "")) : null;
+  const desde = a.anio ? iso(a, a.anio) : conElDos ?? cerca;
+  const hasta = desde && desdeEl(b, desde);
+  if (!hasta) return null;
+  return desde <= hasta ? { desde, hasta, sola: false } : { desde: hasta, hasta: desde, sola: false };
+}
+
+function textoDias({ desde, hasta, sola }, anoActual = new Date().getFullYear()) {
+  const dia = (iso) => {
+    const [a, m, d] = iso.split("-").map(Number);
+    return fechas({ weekday: "short", day: "numeric", month: "short", ...(a === anoActual ? {} : { year: "numeric" }) }).format(new Date(a, m - 1, d)).replace(/\./g, "").replace(",", "");
+  };
+  const n = diasEntre(desde, hasta);
+  const cuantos = (clave, v) => tr(`dias.${clave}${Math.abs(v) === 1 ? "Uno" : ""}`, { n: numeros({ maximumFractionDigits: 0 }).format(Math.abs(v)) });
+  const abs = Math.abs(n);
+  const [semanas, sueltos] = [Math.floor(abs / 7), abs % 7];
+  const enSemanas = semanas ? [sueltos ? tr("dias.y", { a: cuantos("semanas", semanas), b: cuantos("dias", sueltos) }) : cuantos("semanas", semanas)] : [];
+  if (sola) {
+    if (n === 0) return `📅 ${tr("dias.hoy", { fecha: dia(hasta) })}`;
+    return `📅 ${[tr(n > 0 ? "dias.faltan" : "dias.pasaron", { dias: cuantos("dias", n), fecha: dia(hasta) }), ...enSemanas].join(" · ")}`;
+  }
+  return `📅 ${dia(desde)} → ${dia(hasta)}: ${[cuantos("noches", n), tr("dias.contando", { dias: cuantos("dias", n + 1) }), ...enSemanas].join(" · ")}`;
+}
+
 // entonces es { fecha, valor } del día con tasa (el BCE no publica en fin de
 // semana); hoy, la tasa de ahora.
 function resumenFechaBarra({ cantidad, from, to, fecha }, entonces, tasaHoy) {
