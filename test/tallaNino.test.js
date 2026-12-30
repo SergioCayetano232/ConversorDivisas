@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { leerTallaNino, convertirTallaNino, textoTallaNino, leerTalla } = require("../logica.js");
+const { leerTallaNino, convertirTallaNino, textoTallaNino, leerTalla, TALLAS_BEBE, leerBebe, textoBebe } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 const texto = (t) => textoTallaNino(leerTallaNino(t));
@@ -37,4 +37,22 @@ test("el texto, con la Y de los mayores", () => {
   assert.equal(texto("kids size 25"), "👟 Kids' size 25 = 🇺🇸 8.5 kids · 🇬🇧 7.5");
   ponerIdioma("es");
   assert.equal(textoTallaNino(null), "");
+});
+
+test("bebé: por meses, por años o por lo que mide", () => {
+  const cm = (t) => leerBebe(t)?.fila[0] ?? null;
+  for (const t of ["bebé 12 meses", "bebe 12m", "ropa bebé 12", "baby 1 year", "baby clothes 12 months", "bebé 80 cm", "talla bebé 80", "bebé 75"]) assert.equal(cm(t), 80, t);
+  assert.equal(cm("bebé 1 mes"), 56);
+  assert.equal(cm("bebé 13 meses"), 86);
+  assert.equal(cm("bebé 4 años"), 104);
+  for (const t of ["talla bebé 28", "bebé", "bebé 5 años", "bebé 120 cm", "bebé 20 cm", "12 meses", "", undefined]) assert.equal(leerBebe(t), null, String(t));
+  assert.equal(leerTallaNino("talla bebé 28").valor, 28);
+});
+
+test("bebé: el texto, y la tabla siempre a más", () => {
+  ponerIdioma("es");
+  assert.equal(textoBebe(leerBebe("bebé 12 meses")), "👶 12 meses = 🇪🇺 80 · 🇺🇸 12M · 🇬🇧 9-12 m · si es para regalar, una más");
+  assert.match(textoBebe(leerBebe("bebé 2 años")), /^👶 2 años = 🇪🇺 92/);
+  assert.match(textoBebe(leerBebe("bebé 70 cm")), /^👶 70 cm = 🇪🇺 74/);
+  assert.ok(TALLAS_BEBE.every(([cm, hasta], i) => !i || (cm > TALLAS_BEBE[i - 1][0] && hasta > TALLAS_BEBE[i - 1][1])));
 });

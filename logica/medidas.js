@@ -1162,6 +1162,33 @@ function textoTallaNino(leido) {
   return `👟 ${en ? "Kids' size" : "Talla de niño"} ${n.format(leido.valor)} = 🇺🇸 ${us} · 🇬🇧 ${n.format(otro.uk)}`;
 }
 
+// "cd bebé 12 meses" o "cd bebé 80 cm": aquí la talla es lo que mide, y fuera, los
+// meses. Los americanos ponen hasta cuándo sirve; los ingleses, el tramo.
+const TALLAS_BEBE = [
+  // cm, hasta qué mes, US, UK
+  [56, 1, "NB", "0-1 m"], [62, 3, "3M", "0-3 m"], [68, 6, "6M", "3-6 m"], [74, 9, "9M", "6-9 m"], [80, 12, "12M", "9-12 m"],
+  [86, 18, "18M", "12-18 m"], [92, 24, "24M / 2T", "18-24 m"], [98, 36, "3T", "2-3 y"], [104, 48, "4T", "3-4 y"],
+];
+const HAY_BEBE = /^\s*(?:(ropa|talla|size)\s+(?:de\s+)?)?(?:beb[eé]s?|bab(?:y|ies))(?:\s+(?:clothes|size|talla|ropa))?\s+(?:de\s+)?(\d{1,3})\s*(cm|m|meses|mes|months?|mo|a[ñn]os?|years?|y)?\s*$/i;
+
+function leerBebe(texto) {
+  const m = String(texto ?? "").match(HAY_BEBE);
+  if (!m) return null;
+  const n = Number(m[2]);
+  const unidad = m[3]?.toLowerCase() ?? "";
+  const enCm = unidad === "cm" || (!unidad && n >= 50);
+  // "talla bebé 28" es el pie, y de eso ya va "talla niño".
+  if (!unidad && !enCm && /^(?:talla|size)$/i.test(m[1] ?? "")) return null;
+  const meses = /^(?:a|y)/.test(unidad) ? n * 12 : n;
+  const fila = enCm ? (n < 45 ? undefined : TALLAS_BEBE.find(([cm]) => cm >= n)) : TALLAS_BEBE.find(([, hasta]) => hasta >= meses);
+  return fila ? { fila, dicho: enCm ? { cm: n } : { meses } } : null;
+}
+
+function textoBebe({ fila: [cm, , us, uk], dicho }) {
+  const quien = dicho.cm ? `${dicho.cm} cm` : dicho.meses >= 24 && dicho.meses % 12 === 0 ? tr("bebe.anios", { n: dicho.meses / 12 }) : tr(dicho.meses === 1 ? "bebe.mes" : "bebe.meses", { n: dicho.meses });
+  return `👶 ${quien} = 🇪🇺 ${cm} · 🇺🇸 ${us} · 🇬🇧 ${uk} · ${tr("bebe.regalo")}`;
+}
+
 // "cd anillo 7": la talla americana en la de aquí. Las de allí van del 3 al 13 y
 // las de aquí empiezan donde acaban, así que sin decir nada, hasta 13,5 es US.
 // La española es el contorno en mm menos 40; la inglesa, una letra cada 1,25 mm.
