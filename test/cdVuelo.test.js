@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { buscarCiudad, ciudadDeCasa, leerVuelo, datosVuelo, textoVuelo, leerRetraso, indemnizacion, textoRetraso } = require("../logica.js");
+const { buscarCiudad, ciudadDeCasa, leerVuelo, datosVuelo, textoVuelo, leerRetraso, indemnizacion, textoRetraso, leerCancelado, pasosCancelado } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 test("encuentra la ciudad como la escribas, o por su divisa", () => {
@@ -101,4 +101,34 @@ test("retraso: el texto", () => {
   ponerIdioma("en");
   assert.match(decir("delay 4h tokyo"), /^⏰ Madrid → Tokyo: €600 per person/);
   ponerIdioma("es");
+});
+
+test("cancelado: las ciudades, el aviso y el número de la sugerencia", () => {
+  const ver = (t) => {
+    const c = leerCancelado(t);
+    return [c.aviso, c.desde?.nombre ?? null, c.hasta?.nombre ?? null];
+  };
+  assert.deepEqual(ver("cancelado"), [null, null, null]);
+  assert.deepEqual(ver("vuelo cancelado madrid tokio"), [null, "Madrid", "Tokio"]);
+  assert.deepEqual(ver("cancelado 20 días madrid nueva york"), [20, "Madrid", "Nueva York"]);
+  assert.deepEqual(ver("cancelled flight tokyo 3 days before"), [3, null, "Tokio"]);
+  assert.deepEqual(ver("cancelado 3"), [null, null, null]);
+  for (const t of ["vuelo tokio", "retraso 4h", "cancelar netflix", "", undefined]) assert.equal(leerCancelado(t), null, String(t));
+  assert.equal(leerRetraso("vuelo cancelado"), null);
+});
+
+test("cancelado: lo que toca según la ruta y con cuánto avisan", () => {
+  ponerIdioma("es");
+  const decir = (t) => pasosCancelado(leerCancelado(t), "EUR", "Europe/Madrid");
+  assert.match(decir("cancelado tokio")[0], /Madrid → Tokio: hasta 600 € .*menos de 14 días/);
+  assert.match(decir("cancelado madrid lisboa")[0], /hasta 250 €/);
+  assert.doesNotMatch(decir("cancelado 5 días tokio")[0], /si te avisan/);
+  assert.match(decir("cancelado 14 días tokio")[0], /no hay indemnización/);
+  assert.match(decir("cancelado tokio madrid")[0], /solo si la aerolínea es europea/);
+  assert.equal(decir("cancelado tokio nueva york").length, 1);
+  assert.match(decir("cancelado tokio nueva york")[0], /no vale la norma europea/);
+  assert.match(decir("cancelado")[0], /Tú eliges/);
+  assert.match(decir("cancelado")[2], /250, 400 o 600 €/);
+  assert.match(decir("cancelado madrid")[0], /Ya estás ahí/);
+  assert.deepEqual(pasosCancelado(null), []);
 });

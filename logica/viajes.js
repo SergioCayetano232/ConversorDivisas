@@ -3964,6 +3964,40 @@ function textoRetraso(leido, casa, zonaHoraria) {
   return `${ruta}: ${partes.join(" · ")}`;
 }
 
+// "cd cancelado madrid tokio": el mismo reglamento, pero aquí cuenta con cuánto
+// te avisan. Entre 7 y 14 días, y con menos, solo se libran si el otro vuelo
+// llega casi a la hora.
+const CANCELADO_AVISO_DIAS = 14;
+const HAY_CANCELADO = /^\s*(?:(?:vuelo|avi[oó]n)\s+cancelado|cancelad[oa](?:\s+(?:el\s+)?(?:vuelo|avi[oó]n))?|(?:flight\s+)?cancell?ed(?:\s+flight)?|flight\s+cancell?ation)(?:\s+(.+?))?\s*$/i;
+const AVISO_CANCELADO = /(?:^|\s)(?:con\s+|with\s+)?(\d{1,3})\s*(?:d[ií]as?|days?|d)(?:\s+(?:antes|de\s+aviso|before|notice))?(?=\s|$)/i;
+
+function leerCancelado(texto) {
+  const m = String(texto ?? "").match(HAY_CANCELADO);
+  if (!m) return null;
+  // El número suelto del final es el de la sugerencia elegida.
+  const resto = (m[1] ?? "").replace(/(?:^|\s)\d$/, "");
+  const aviso = resto.match(AVISO_CANCELADO);
+  return { aviso: aviso ? Number(aviso[1]) : null, ...dosCiudades(aviso ? resto.replace(aviso[0], " ") : resto) };
+}
+
+function pasosCancelado(leido, casa, zonaHoraria) {
+  if (!leido) return [];
+  const derechos = [`🔁 ${tr("cancelado.elige")}`, `🍽️ ${tr("cancelado.espera")}`, `🧾 ${tr("cancelado.guarda")}`];
+  const tarde = leido.aviso !== null && leido.aviso >= CANCELADO_AVISO_DIAS;
+  const desde = leido.hasta && (leido.desde ?? ciudadDeCasa(casa, zonaHoraria));
+  if (!desde) return [...derechos.slice(0, 2), `💶 ${tr(tarde ? "cancelado.avisado" : "cancelado.tabla")}`, derechos[2]];
+  if (desde.nombre === leido.hasta.nombre) return [`❌ ${tr("vuelo.mismo")}`];
+  const { regla, euros } = indemnizacion(desde, leido.hasta);
+  const ruta = `💶 ${desde.nombre} → ${leido.hasta.nombre}`;
+  if (regla === "ninguna" || regla === "reinoUnido") return [`${ruta}: ${tr(`retraso.${regla}`)}`];
+  if (tarde) return [`${ruta}: ${tr("cancelado.avisado")}`, ...derechos];
+  const partes = [tr("cancelado.hasta", { euros })];
+  if (leido.aviso === null) partes.push(tr("cancelado.siAvisan"));
+  if (regla === "europea") partes.push(tr("retraso.europea"));
+  partes.push(tr("retraso.salvo"));
+  return [`${ruta}: ${partes.join(" · ")}`, ...derechos];
+}
+
 // "2,2 t" o "480 kg": las toneladas con un decimal, que más no se sabe.
 function textoCO2(kg) {
   if (kg < 1000) return tr("huella.kg", { n: numeros({ maximumFractionDigits: 0 }).format(Math.round(kg / 10) * 10) });
