@@ -1275,11 +1275,46 @@ const FRASE_ALERGIA = {
 };
 FRASE_ALERGIA["zh-TW"] = FRASE_ALERGIA["zh-HK"];
 
+// "cd vegetariano" y "cd vegano" van por el mismo sitio. Digo lo que no como y no
+// la palabra, que en muchos sitios vegetariano incluye el pollo o el caldo.
+const DIETAS = { vegetariano: /^(?:vegetarian[oa]s?|vegetarian|veggie)$/, vegano: /^(?:vegan[oa]s?|vegan)$/ };
+
+const FRASE_DIETA = {
+  es: ["No como carne, pollo ni pescado", "No como carne, pollo, pescado, huevos ni lácteos"],
+  en: ["I don't eat meat, chicken or fish", "I don't eat meat, chicken, fish, eggs or dairy"],
+  fr: ["Je ne mange ni viande ni poisson", "Je ne mange ni viande, ni poisson, ni œufs, ni produits laitiers"],
+  de: ["Ich esse kein Fleisch und keinen Fisch", "Ich esse kein Fleisch, keinen Fisch, keine Eier und keine Milchprodukte"],
+  it: ["Non mangio né carne né pesce", "Non mangio carne, pesce, uova né latticini"],
+  pt: ["Não como carne, frango nem peixe", "Não como carne, frango, peixe, ovos nem laticínios"],
+  ja: ["肉と魚が食べられません（魚のだしも）", "肉、魚、卵、乳製品が食べられません（魚のだしも）"],
+  zh: ["我吃素，不吃肉和鱼", "我吃全素，不吃肉、鱼、蛋和奶制品"],
+  "zh-HK": ["我吃素，不吃肉和魚", "我吃全素，不吃肉、魚、蛋和奶製品"],
+  ko: ["저는 고기와 생선을 먹지 않아요", "저는 고기, 생선, 계란, 유제품을 먹지 않아요"],
+  th: ["ไม่กินเนื้อสัตว์และปลา", "ไม่กินเนื้อสัตว์ ปลา ไข่ และนม"],
+  vi: ["Tôi ăn chay, không ăn thịt và cá", "Tôi ăn thuần chay, không ăn thịt, cá, trứng và sữa"],
+  id: ["Saya tidak makan daging, ayam, dan ikan", "Saya tidak makan daging, ayam, ikan, telur, dan susu"],
+  tr: ["Et, tavuk ve balık yemiyorum", "Et, tavuk, balık, yumurta ve süt ürünleri yemiyorum"],
+  ar: ["لا آكل اللحم ولا الدجاج ولا السمك", "لا آكل اللحم ولا الدجاج ولا السمك ولا البيض ولا منتجات الحليب"],
+  sv: ["Jag äter inte kött eller fisk", "Jag äter inte kött, fisk, ägg eller mjölkprodukter"],
+  nb: ["Jeg spiser ikke kjøtt eller fisk", "Jeg spiser ikke kjøtt, fisk, egg eller melkeprodukter"],
+  da: ["Jeg spiser ikke kød eller fisk", "Jeg spiser ikke kød, fisk, æg eller mælkeprodukter"],
+  pl: ["Nie jem mięsa ani ryb", "Nie jem mięsa, ryb, jajek ani nabiału"],
+  cs: ["Nejím maso ani ryby", "Nejím maso, ryby, vejce ani mléčné výrobky"],
+};
+FRASE_DIETA["pt-BR"] = FRASE_DIETA.pt;
+FRASE_DIETA["zh-TW"] = FRASE_DIETA["zh-HK"];
+
+const esDieta = (que) => Object.hasOwn(DIETAS, que ?? "");
+
 const HAY_ALERGIA = /^\s*(?:alergias?|alergic[oa]s?|allerg(?:y|ies|ic))(?:\s+(.+?))?\s*$/;
 
 // Sin saber a qué, devuelve que: null y la barra te dice cuáles tengo.
 function leerAlergia(texto) {
-  const m = normalizar(String(texto ?? "")).match(HAY_ALERGIA);
+  const limpio = normalizar(String(texto ?? ""));
+  const [dieta, divisa, ...mas] = limpio.trim().split(/\s+/);
+  const que = Object.keys(DIETAS).find((k) => DIETAS[k].test(dieta));
+  if (que && !mas.length && (!divisa || isValidCode(divisa.toUpperCase()))) return { code: divisa?.toUpperCase() ?? null, que };
+  const m = limpio.match(HAY_ALERGIA);
   if (!m) return null;
   const palabras = (m[1] ?? "").replace(/^(?:a los|a las|a la|al|a|to)\s+/, "").split(/\s+/).filter(Boolean);
   const ultima = palabras.at(-1)?.toUpperCase();
@@ -1292,8 +1327,9 @@ function leerAlergia(texto) {
 // En la zona euro y en Suiza, una por idioma, que no sé en cuál estás.
 function frasesAlergia(que, code) {
   const i = Object.keys(ALERGENOS).indexOf(que) + 1;
-  if (i === 0 || !isValidCode(code)) return [];
-  const una = (clave, bandera, lang = clave) => ({ bandera, lang, rtl: clave === "ar", frase: FRASE_ALERGIA[clave][0].replace("{x}", FRASE_ALERGIA[clave][i]) });
+  if ((i === 0 && !esDieta(que)) || !isValidCode(code)) return [];
+  const decir = (clave) => (i ? FRASE_ALERGIA[clave][0].replace("{x}", FRASE_ALERGIA[clave][i]) : FRASE_DIETA[clave][Object.keys(DIETAS).indexOf(que)]);
+  const una = (clave, bandera, lang = clave) => ({ bandera, lang, rtl: clave === "ar", frase: decir(clave) });
   if (code === "EUR") {
     return [...(idiomaActual() === "es" ? [] : [una("es", "🇪🇸")]), una("fr", "🇫🇷"), una("de", "🇩🇪"), una("it", "🇮🇹"), una("pt", "🇵🇹")];
   }

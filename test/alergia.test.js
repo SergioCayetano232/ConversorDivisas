@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { ALERGENOS, FRASE_ALERGIA, leerAlergia, frasesAlergia, textoAlergia, CURRENCIES, isValidCode } = require("../logica.js");
+const { ALERGENOS, FRASE_ALERGIA, DIETAS, FRASE_DIETA, esDieta, leerAlergia, frasesAlergia, textoAlergia, CURRENCIES, isValidCode } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 test("entiende a qué, con divisa o sin ella y con tildes o sin ellas", () => {
@@ -46,4 +46,25 @@ test("la de allí; en inglés y avisando donde no la sé; y en el euro, varias",
   ponerIdioma("en");
   assert.equal(frasesAlergia("huevo", "EUR")[0].lang, "es", "a un inglés, España también");
   ponerIdioma("es");
+});
+
+test("vegetariano y vegano, con divisa o sin ella", () => {
+  assert.deepEqual(leerAlergia("vegetariana"), { code: null, que: "vegetariano" });
+  assert.deepEqual(leerAlergia(" Vegan THB "), { code: "THB", que: "vegano" });
+  for (const t of ["restaurante vegano", "vegano barato", "cena vegana jpy"]) assert.equal(leerAlergia(t), null, t);
+  assert.equal(esDieta("vegano"), true);
+  for (const q of ["leche", null, undefined, "constructor"]) assert.equal(esDieta(q), false, String(q));
+});
+
+test("la dieta sale en los mismos idiomas que la alergia, y en todas las divisas", () => {
+  assert.deepEqual(Object.keys(FRASE_DIETA).sort(), Object.keys(FRASE_ALERGIA).sort());
+  for (const { code } of CURRENCIES.filter((c) => isValidCode(c.code))) {
+    for (const que of Object.keys(DIETAS)) {
+      const frases = frasesAlergia(que, code);
+      assert.ok(frases.length > 0 && frases.every((f) => f.frase), `${code} ${que}`);
+    }
+    assert.notEqual(frasesAlergia("vegano", code)[0].frase, frasesAlergia("vegetariano", code)[0].frase, code);
+  }
+  assert.match(textoAlergia({ que: "vegetariano" }, "JPY"), /^🇯🇵 肉と魚.*Intro, en grande$/);
+  assert.match(textoAlergia({ que: "vegano" }, "NPR"), /eggs or dairy · en inglés/);
 });
