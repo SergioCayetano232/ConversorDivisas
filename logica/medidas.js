@@ -90,6 +90,40 @@ function leerViento(texto) {
   return { valor, de, velocidad, unidad };
 }
 
+// "cd viento 40 km/h" o "cd viento fuerza 6": la escala de Beaufort, que es como lo
+// dan los avisos del mar. Dos tablas, que las oficiales redondean cada una a lo
+// suyo: 21 nudos son fuerza 5, pero 39 km/h, que es lo mismo, ya son 6.
+const BEAUFORT_NUDOS = [0, 3, 6, 10, 16, 21, 27, 33, 40, 47, 55, 63];
+const BEAUFORT_KMH = [0, 5, 11, 19, 28, 38, 49, 61, 74, 88, 102, 117];
+const HAY_FUERZA = /^\s*(?:(viento|wind|beaufort)\s+(?:de\s+|a\s+|of\s+|at\s+)?)(?:(fuerza|force|beaufort|bft?)\s+)?(\d+(?:[.,]\d+)?)\s*(km\/h|kmh|kph|mph|mi\/h|m\/s|kn|kt|knots?|nudos?|bft?)?\s*$/i;
+
+function leerFuerzaViento(texto) {
+  const m = String(texto ?? "").match(HAY_FUERZA);
+  if (!m) return null;
+  const n = Number(m[3].replace(",", "."));
+  const unidad = m[4]?.toLowerCase() ?? "";
+  if (/^bft?$/.test(unidad) || (!unidad && (m[2] || /^beaufort$/i.test(m[1])))) return Number.isInteger(n) && n <= 12 ? { fuerza: n, kmh: null } : null;
+  if (m[2]) return null;
+  const kmh = n * A_KMH[unidad || (/^wind$/i.test(m[1]) ? "mph" : "km/h")];
+  if (kmh > 400) return null;
+  const i = /^(?:k(?:n|t)|knot|nudo)/.test(unidad)
+    ? BEAUFORT_NUDOS.findIndex((tope) => Math.round(n) <= tope)
+    : BEAUFORT_KMH.findIndex((tope) => Math.round(kmh) <= tope);
+  return { fuerza: i < 0 ? 12 : i, kmh };
+}
+
+function textoFuerzaViento({ fuerza, kmh }) {
+  const n = (v) => numeros({ maximumFractionDigits: 0 }).format(v);
+  const tramo = () => {
+    const desde = fuerza ? BEAUFORT_KMH[fuerza - 1] + 1 : 0;
+    if (fuerza === 12) return tr("fuerza.desde", { n: n(desde) });
+    return fuerza ? `${n(desde)}-${n(BEAUFORT_KMH[fuerza])} km/h` : "0 km/h";
+  };
+  const cuanto = kmh === null ? tramo() : `${n(kmh)} km/h (${n(kmh / A_KMH.mph)} mph, ${n(kmh / A_KMH.kn)} kn)`;
+  const cabeza = tr("fuerza.es", { n: fuerza, nombre: tr(`fuerza.${fuerza}`) });
+  return `💨 ${kmh === null ? `${cabeza}: ${cuanto}` : `${cuanto} = ${cabeza}`} · ${tr(`fuerza.nota.${fuerza}`)}`;
+}
+
 // La de Canadá y EE. UU. (2001), en °C y km/h. Null si no toca.
 function sensacionViento(c, kmh) {
   if (c > VIENTO_HASTA_C || kmh < VIENTO_DESDE_KMH) return null;

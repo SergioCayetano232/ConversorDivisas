@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { leerGrados, convertirGrados, textoGrados, leerOmnibox, leerBochorno, leerViento, sensacionViento, textoViento } = require("../logica.js");
+const { leerGrados, convertirGrados, textoGrados, leerOmnibox, leerBochorno, leerViento, leerFuerzaViento, textoFuerzaViento, sensacionViento, textoViento } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 const cerca = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`);
@@ -106,4 +106,25 @@ test("el viento: el texto, también en Fahrenheit", () => {
   assert.match(textoViento(leerViento("20f 15 mph")), /= como 6 °F/);
   assert.match(textoViento(leerViento("-30c 50 km/h")), /menos de 5 min/);
   assert.match(textoViento(leerViento("15c 30 km/h")), /apenas enfría/);
+});
+
+test("la fuerza del viento, en la unidad que sea", () => {
+  const f = (t) => leerFuerzaViento(t)?.fuerza ?? null;
+  for (const t of ["viento 40 km/h", "viento de 40", "wind 25 mph", "wind 25", "viento 22 nudos", "viento 11 m/s", "viento fuerza 6", "beaufort 6", "viento 6 bft"]) assert.equal(f(t), 6, t);
+  assert.equal(f("viento 21 nudos"), 5);
+  assert.equal(f("viento 0"), 0);
+  assert.equal(f("viento 117 km/h"), 11);
+  assert.equal(f("viento 118 km/h"), 12);
+  assert.equal(f("viento 300 km/h"), 12);
+  for (const t of ["viento", "viento fuerza 13", "viento fuerza 5,5", "viento fuerza 6 km/h", "viento 900 km/h", "40 km/h", "-5c viento 30", "", undefined]) assert.equal(f(t), null, String(t));
+  assert.equal(leerViento("viento 40 km/h"), null);
+});
+
+test("la fuerza del viento: los tramos son los de la tabla oficial", () => {
+  ponerIdioma("es");
+  assert.match(textoFuerzaViento(leerFuerzaViento("viento 40 km/h")), /^💨 40 km\/h \(25 mph, 22 kn\) = fuerza 6, fresco · /);
+  const tramos = Array.from({ length: 13 }, (_, i) => textoFuerzaViento({ fuerza: i, kmh: null }));
+  assert.match(tramos[6], /: 39-49 km\/h/);
+  assert.match(tramos[12], /desde 118 km\/h/);
+  for (const t of tramos) assert.doesNotMatch(t, /undefined|fuerza\./);
 });
