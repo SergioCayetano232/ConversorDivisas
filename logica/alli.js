@@ -951,6 +951,48 @@ function pasosLiquidos({ ml }) {
   ];
 }
 
+// "cd altitud 3400" o "cd altitud cusco": cuánto se nota y qué hacer.
+const ALTITUDES = {
+  cusco: ["Cusco", 3400], cuzco: ["Cusco", 3400], "la paz": ["La Paz", 3640], bogota: ["Bogotá", 2640], quito: ["Quito", 2850],
+  "ciudad de mexico": ["Ciudad de México", 2240], cdmx: ["Ciudad de México", 2240], "mexico city": ["Mexico City", 2240],
+  puno: ["Puno", 3830], titicaca: ["Titicaca", 3810], uyuni: ["Uyuni", 3660], potosi: ["Potosí", 4070], arequipa: ["Arequipa", 2330],
+  "machu picchu": ["Machu Picchu", 2430], lhasa: ["Lhasa", 3650], katmandu: ["Katmandú", 1400], kathmandu: ["Kathmandu", 1400],
+  everest: ["Everest, campo base", 5364], kilimanjaro: ["Kilimanjaro", 5895], teide: ["Teide", 3715], jungfraujoch: ["Jungfraujoch", 3454],
+};
+const HAY_ALTITUD = /^\s*(?:altitud|altitude|mal\s+de\s+altura|altitude\s+sickness|soroche)(?:\s+(?:de\s+|en\s+|in\s+)?(.+?))?\s*$/;
+const ALTITUD_MAX = 8849;
+
+function leerAltitud(texto) {
+  const m = normalizar(String(texto ?? "")).match(HAY_ALTITUD);
+  if (!m) return null;
+  const dicho = m[1] ?? "";
+  // El 2 a 5 suelto es la sugerencia elegida.
+  if (!dicho || /^[2-5]$/.test(dicho)) return { metros: null, sitio: null };
+  if (Object.hasOwn(ALTITUDES, dicho)) return { metros: ALTITUDES[dicho][1], sitio: ALTITUDES[dicho][0] };
+  const n = dicho.match(/^(\d{1,2}[.,]?\d{3}|\d{1,4})\s*(m|metros?|meters?|metres?|ft|feet|pies?)?$/);
+  if (!n) return { metros: null, sitio: null };
+  const metros = Number(n[1].replace(/[.,]/, "")) * (/^(?:f|p)/.test(n[2] ?? "") ? 0.3048 : 1);
+  return { metros: metros <= ALTITUD_MAX ? metros : null, sitio: null };
+}
+
+// La presión de la atmósfera estándar y, con ella, a cuánto hierve (Antoine).
+function datosAltitud(metros) {
+  const parte = (1 - 2.25577e-5 * metros) ** 5.25588;
+  const hierve = 1730.63 / (8.07131 - Math.log10(760 * parte)) - 233.426;
+  const nivel = metros < 1500 ? "nada" : metros < 2500 ? "poco" : metros < 3000 ? "algo" : metros < 5500 ? "mucho" : "extrema";
+  return { aire: parte, hierve, nivel };
+}
+
+function pasosAltitud({ metros, sitio }) {
+  const consejos = [`🛌 ${tr("altitud.sube")}`, `💧 ${tr("altitud.bebe")}`, `💊 ${tr("altitud.medico")}`, `🚑 ${tr("altitud.grave")}`];
+  if (metros === null) return [`⛰️ ${tr("altitud.pista")}`, ...consejos];
+  const { aire, hierve, nivel } = datosAltitud(metros);
+  const n = (v) => numeros({ maximumFractionDigits: 0 }).format(v);
+  const alto = `${sitio ? `${sitio}, ` : ""}${n(metros)} m (${n(Math.round(metros / 0.3048 / 10) * 10)} ft)`;
+  const primero = `⛰️ ${alto}: ${tr(`altitud.${nivel}`)} · ${tr("altitud.aire", { pct: numeros({ style: "percent", maximumFractionDigits: 0 }).format(aire) })} · ${tr("altitud.hierve", { grados: n(hierve) })}`;
+  return nivel === "nada" ? [primero] : [primero, ...consejos];
+}
+
 // "cd agua": si se puede beber la del grifo. En Turquía o Brasil es potable en
 // las ciudades, pero fuera de ahí no me la jugaría.
 const AGUA = {

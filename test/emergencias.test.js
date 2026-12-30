@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { EMERGENCIAS, leerEmergencias, textoEmergencias, leerTarjetaRobada, pasosTarjetaRobada, esEmbajada, pasosEmbajada, CURRENCIES } = require("../logica.js");
+const { EMERGENCIAS, leerEmergencias, textoEmergencias, leerTarjetaRobada, pasosTarjetaRobada, ALTITUDES, leerAltitud, datosAltitud, pasosAltitud, esEmbajada, pasosEmbajada, CURRENCIES } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 test("entiende emergencias, emergency y sos, con divisa o sin ella", () => {
@@ -85,4 +85,26 @@ test("embajada: también con el pasaporte perdido, y la denuncia lo primero", ()
   ponerIdioma("en");
   assert.match(pasosEmbajada()[0], /police/);
   ponerIdioma("es");
+});
+
+test("altitud: en metros, en pies o por el nombre", () => {
+  assert.equal(leerAltitud("altitud 3400").metros, 3400);
+  assert.equal(leerAltitud("altitud 3.400 m").metros, 3400);
+  assert.equal(Math.round(leerAltitud("altitude 11,155 ft").metros), 3400);
+  assert.deepEqual(leerAltitud("mal de altura en Bogotá"), { metros: 2640, sitio: "Bogotá" });
+  for (const t of ["soroche", "altitud 3", "altitud 9000", "altitud narnia", "altitud constructor"]) assert.equal(leerAltitud(t).metros, null, t);
+  for (const t of ["3400 m", "altura", "", undefined]) assert.equal(leerAltitud(t), null, String(t));
+  for (const [nombre, metros] of Object.values(ALTITUDES)) assert.ok(nombre && metros > 1000 && metros < 6000, nombre);
+});
+
+test("altitud: el agua hierve a 100 en la playa y a unos 89 en Cusco", () => {
+  assert.equal(Math.round(datosAltitud(0).hierve), 100);
+  assert.equal(Math.round(datosAltitud(3400).hierve), 89);
+  assert.equal(Math.round(datosAltitud(8849).hierve), 70);
+  assert.ok(Math.abs(datosAltitud(5500).aire - 0.5) < 0.01);
+  assert.deepEqual([500, 1500, 2500, 3000, 5500].map((m) => datosAltitud(m).nivel), ["nada", "poco", "algo", "mucho", "extrema"]);
+  ponerIdioma("es");
+  assert.match(pasosAltitud(leerAltitud("altitud cusco"))[0], /^⛰️ Cusco, .*mal de altura.*66\s?%.*89 °C/);
+  assert.equal(pasosAltitud(leerAltitud("altitud 200")).length, 1);
+  assert.match(pasosAltitud(leerAltitud("altitud")).at(-1), /baja ya/);
 });
