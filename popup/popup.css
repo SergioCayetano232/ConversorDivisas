@@ -4184,6 +4184,19 @@ body::after {
   color: #FFE9B8;
 }
 
+/* Las Fallas: el naranja del fuego. */
+.fallas__saludo {
+  --gracias-borde: linear-gradient(90deg, #E2491D, #FFC04A, #E2491D);
+  color: #B8390F;
+}
+
+@media (prefers-color-scheme: dark) {
+  .fallas__saludo {
+    --gracias-borde: linear-gradient(90deg, #FF7A3D, #FFE08A, #FF7A3D);
+    color: #FFC27A;
+  }
+}
+
 /* San Fermín: de blanco y con el pañuelo rojo. */
 .fermin__saludo {
   --gracias-borde: linear-gradient(90deg, #C81E2B, #F6D9D9, #C81E2B);

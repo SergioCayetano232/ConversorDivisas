@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { tocaCuatroJulio, tocaSanFermin, tocaEclipse, momentoEclipse, TORO_CORRE, pasoToro, puntoEstrella, tocaLuciernagas } = require("../logica.js");
+const { tocaCuatroJulio, tocaSanFermin, tocaFallas, crearMascleta, quemaNinot, tocaEclipse, momentoEclipse, TORO_CORRE, pasoToro, puntoEstrella, tocaLuciernagas } = require("../logica.js");
 
 test("solo el 4 de julio y una vez, cuando tocarían luciérnagas", () => {
   assert.equal(tocaCuatroJulio("2027-07-04", null), true);
@@ -58,4 +58,25 @@ test("la luna lo tapa poco a poco, entero en medio, y se va por el otro lado", (
   let total = 0;
   for (let p = 0; p <= 1; p += 0.001) total += momentoEclipse(p).total;
   assert.ok(total > 100 && total < 400, `dura ${total}`);
+});
+
+test("Fallas, del 15 al 19 de marzo y una vez al día", () => {
+  for (const d of ["2027-03-15", "2027-03-19", "2030-03-18"]) assert.equal(tocaFallas(d, null), true, d);
+  for (const d of ["2027-03-14", "2027-03-20", "2027-07-16", "hola"]) assert.equal(tocaFallas(d, null), false, d);
+  assert.equal(tocaFallas("2027-03-19", "2027-03-19"), false);
+});
+
+test("la mascletà va cada vez más deprisa y acaba a su hora", () => {
+  const m = crearMascleta(22, 4);
+  assert.equal(m.length, 22);
+  assert.ok(Math.abs(m.at(-1) - 4) < 1e-9);
+  const huecos = m.map((s, i) => s - (m[i - 1] ?? 0));
+  assert.ok(huecos.every((h, i) => h > 0 && (!i || h < huecos[i - 1])));
+});
+
+test("el ninot no prende antes de tiempo y se quema entero", () => {
+  assert.equal(quemaNinot(-3, 6), 0);
+  assert.equal(quemaNinot(6, 6), 1);
+  assert.equal(quemaNinot(60, 6), 1);
+  for (let s = 0; s < 5.8; s += 0.1) assert.ok(quemaNinot(s + 0.1, 6) > quemaNinot(s, 6));
 });

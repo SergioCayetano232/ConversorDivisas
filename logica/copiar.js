@@ -1495,6 +1495,30 @@ function momentoEclipse(p) {
   return { x, tapado: Math.min(1, comun / Math.PI), total: false };
 }
 
+// Las Fallas, del 15 al 19 de marzo. El 17 es San Patricio, que solo dura ese día.
+function tocaFallas(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  return hoyIso >= `${hoyIso.slice(0, 4)}-03-15` && hoyIso <= `${hoyIso.slice(0, 4)}-03-19`;
+}
+
+// La mascletà empieza con petardos sueltos y acaba en traca: cada uno tarda un
+// poco menos que el de antes. Devuelve cuándo suena cada uno, en segundos.
+function crearMascleta(n, dura) {
+  const huecos = Array.from({ length: n }, (_, i) => 0.86 ** i);
+  const suma = huecos.reduce((a, b) => a + b, 0);
+  let s = 0;
+  return huecos.map((h) => {
+    s += (h / suma) * dura;
+    return s;
+  });
+}
+
+// Lo que lleva quemado el ninot, de abajo arriba. Prende despacio y luego sube solo.
+function quemaNinot(s, dura) {
+  const k = Math.max(0, Math.min(1, s / dura));
+  return k * k * (3 - 2 * k);
+}
+
 const CARAVANA_SEPARA = 64;
 const CARAVANA_PASOS = 1.1;
 

@@ -16405,6 +16405,7 @@ async function nevar() {
     const cuatroJulio = tocaCuatroJulio(hoy(), vista);
     const sanFermin = tocaSanFermin(hoy(), vista);
     const eclipse = tocaEclipse(hoy(), vista);
+    const fallas = tocaFallas(hoy(), vista);
     const mariposas = tocaMariposas(hoy(), vista);
     const farolillos = tocaFarolillos(hoy(), vista);
     const corazones = tocaCorazones(hoy(), vista);
@@ -16433,7 +16434,7 @@ async function nevar() {
     const januca = tocaJanuca(hoy(), vista);
     if (januca) encenderMenora(nocheJanuca(hoy()));
     if (tocaLucia(hoy(), vista)) encenderCorona();
-    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !cuatroJulio && !sanFermin && !eclipse && !midsommar && !oktoberfest && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !cuatroJulio && !sanFermin && !eclipse && !fallas && !midsommar && !oktoberfest && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (uvas) return tomarUvas();
     if (fuegos) return lanzarFuegos();
@@ -16467,6 +16468,8 @@ async function nevar() {
     if (songkran) return mojarSongkran();
     if (santJordi) return florecerSantJordi();
     if (nowruz) return ponerHaftSin();
+    // Con la Pascua muy pronto se pisan: gana el fuego.
+    if (fallas) return quemarFalla();
     if (pascua) return esconderHuevos();
     if (eid) return celebrarEid();
     if (carnaval) return celebrarCarnaval();
@@ -18549,6 +18552,246 @@ function encenderBengala() {
       lienzo.remove();
       saludo.remove();
     }
+  };
+  requestAnimationFrame(paso);
+}
+
+const FALLA_MS = 14500;
+const FALLA_CLICS_MS = 12500;
+const FALLA_PRENDE_S = 5;
+const FALLA_QUEMA_S = 6;
+const FALLA_ALTO = 150;
+
+function quemarFalla() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const { tema } = document.documentElement.dataset;
+  const oscuro = tema === "oscuro" || (tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const colores = ["#FF5A36", "#FFC04A", "#3FB27F", "#4C8DF0", "#C765D8"];
+  const mascleta = crearMascleta(22, FALLA_PRENDE_S - 1);
+  const chispas = [];
+  const humo = [];
+  const llamas = [];
+  const fogonazos = [];
+  let sonados = 0;
+  let sacude = 0;
+  const base = { x: ancho / 2, y: alto - 6 };
+  const empieza = performance.now();
+  const petardo = (x, y, grande = 1) => {
+    fogonazos.push({ x, y, r: 26 * grande, edad: 0 });
+    sacude = Math.min(5, sacude + 2.5 * grande);
+    for (let i = 0; i < 16 * grande; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const v = (60 + Math.random() * 130) * grande;
+      chispas.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vida: 0.3 + Math.random() * 0.35, edad: 0, color: colores[Math.floor(Math.random() * colores.length)] });
+    }
+    for (let i = 0; i < 3; i++) humo.push({ x: x + (Math.random() - 0.5) * 16, y, vx: (Math.random() - 0.5) * 16, vy: -16 - Math.random() * 18, r: 7 + Math.random() * 6, vida: 1.6, edad: 0 });
+  };
+  const pulsar = (event) => {
+    if (performance.now() - empieza < FALLA_CLICS_MS) petardo(event.clientX, event.clientY, 1.4);
+  };
+  document.addEventListener("pointerdown", pulsar, { passive: true });
+  const saludo = document.createElement("span");
+  saludo.className = "gracias__saludo fallas__saludo";
+  saludo.setAttribute("aria-hidden", "true");
+  saludo.textContent = tr("fallas.saludo");
+  document.body.append(saludo);
+
+  // El ninot: una moneda con chistera y bigote, de cartón y pintada a colores.
+  const ninot = (s, quemado) => {
+    const pinta = (color) => {
+      ctx.fillStyle = quemado ? "#1D1613" : color;
+      ctx.fill();
+      ctx.strokeStyle = quemado ? "#3A2A22" : "rgba(60, 30, 20, 0.45)";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    };
+    const caja = (x, y, an, al, r, color) => {
+      ctx.beginPath();
+      ctx.roundRect(x, y, an, al, r);
+      pinta(color);
+    };
+    caja(-46, -20, 92, 20, 3, "#3FB27F");
+    caja(-34, -34, 68, 15, 3, "#F2EBDD");
+    caja(-15, -56, 10, 24, 4, "#2F4B8F");
+    caja(5, -56, 10, 24, 4, "#2F4B8F");
+    const saluda = Math.sin(s * 4) * 0.25;
+    for (const lado of [-1, 1]) {
+      ctx.save();
+      ctx.translate(lado * 28, -84);
+      ctx.rotate(lado * (-0.7 - (lado > 0 ? saluda : 0)));
+      caja(lado > 0 ? 0 : -26, -4, 26, 8, 4, "#C8323A");
+      ctx.beginPath();
+      ctx.arc(lado * 28, 0, 6, 0, Math.PI * 2);
+      pinta("#F6CFA8");
+      ctx.restore();
+    }
+    ctx.beginPath();
+    ctx.arc(0, -84, 32, 0, Math.PI * 2);
+    pinta("#F0B93A");
+    ctx.beginPath();
+    ctx.arc(0, -84, 25, 0, Math.PI * 2);
+    pinta("#FFD770");
+    caja(-26, -119, 52, 7, 3, "#5A3B8C");
+    caja(-16, -143, 32, 25, 3, "#7A55B8");
+    caja(-16, -126, 32, 6, 0, "#FFC04A");
+    if (quemado) return;
+    ctx.fillStyle = "#3A2412";
+    ctx.beginPath();
+    ctx.arc(-9, -92, 3, 0, Math.PI * 2);
+    ctx.arc(9, -92, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#3A2412";
+    ctx.lineWidth = 4;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-16, -80);
+    ctx.quadraticCurveTo(-8, -72, 0, -81);
+    ctx.quadraticCurveTo(8, -72, 16, -80);
+    ctx.stroke();
+    ctx.lineCap = "butt";
+  };
+
+  let antes = empieza;
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const s = t / 1000;
+    const dt = Math.min((ahora - antes) / 1000, 0.05);
+    antes = ahora;
+    const total = Math.max(0, Math.min(1, (FALLA_MS - t) / 1100));
+    while (sonados < mascleta.length && s >= mascleta[sonados]) {
+      // Una fila de lado a lado que al final va muy seguida.
+      petardo(ancho * (0.08 + 0.84 * ((sonados * 5) % 22) / 21), alto * (0.62 + Math.random() * 0.2), sonados === mascleta.length - 1 ? 2 : 0.8);
+      sonados += 1;
+    }
+    const quema = quemaNinot(s - FALLA_PRENDE_S, FALLA_QUEMA_S);
+    const cae = Math.max(0, s - FALLA_PRENDE_S - FALLA_QUEMA_S * 0.85);
+    const altura = FALLA_ALTO * quema;
+    sacude *= Math.exp(-dt * 9);
+    if (s > FALLA_PRENDE_S && t < FALLA_MS - 1400) {
+      for (let i = 0; i < 5; i++) {
+        const y = Math.random() * (altura + 10) * Math.max(0.25, 1 - cae * 0.6);
+        llamas.push({ x: base.x + (Math.random() - 0.5) * (92 - y * 0.35), y: base.y - y, vy: -50 - Math.random() * 70, r: 9 + Math.random() * 10, vida: 0.45 + Math.random() * 0.35, edad: 0, fase: Math.random() * 6 });
+      }
+      if (Math.random() < 0.5) chispas.push({ x: base.x + (Math.random() - 0.5) * 70, y: base.y - altura, vx: (Math.random() - 0.5) * 50, vy: -110 - Math.random() * 90, vida: 1.1, edad: 0, color: "#FFB347" });
+    }
+
+    ctx.clearRect(0, 0, ancho, alto);
+    ctx.save();
+    ctx.translate((Math.random() - 0.5) * sacude, (Math.random() - 0.5) * sacude);
+    for (let i = humo.length - 1; i >= 0; i--) {
+      const h = humo[i];
+      h.edad += dt;
+      if (h.edad > h.vida) {
+        humo.splice(i, 1);
+        continue;
+      }
+      h.x += h.vx * dt;
+      h.y += h.vy * dt;
+      ctx.globalAlpha = total * 0.22 * (1 - h.edad / h.vida);
+      ctx.fillStyle = oscuro ? "#C9CEDA" : "#7E8594";
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, h.r + h.edad * 14, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (s > FALLA_PRENDE_S) {
+      ctx.globalAlpha = total * 0.45 * Math.min(1, s - FALLA_PRENDE_S);
+      const luz = ctx.createRadialGradient(base.x, base.y - 60, 0, base.x, base.y - 60, 190);
+      luz.addColorStop(0, "rgba(255, 150, 50, 0.7)");
+      luz.addColorStop(1, "rgba(255, 120, 30, 0)");
+      ctx.fillStyle = luz;
+      ctx.fillRect(0, alto - 260, ancho, 260);
+    }
+    const sube = 1 - (1 - Math.min(1, s / 0.8)) ** 3;
+    // Al final se vence y se hunde en su sitio.
+    const vence = Math.min(1, cae / 1.1) ** 2;
+    ctx.save();
+    ctx.globalAlpha = total;
+    ctx.translate(base.x, base.y + (1 - sube) * (FALLA_ALTO + 20));
+    ctx.rotate(vence * 0.22);
+    ctx.scale(1, 1 - vence * 0.82);
+    for (const quemado of [true, false]) {
+      ctx.save();
+      ctx.beginPath();
+      if (quemado) ctx.rect(-90, -altura, 180, altura + 10);
+      else ctx.rect(-90, -FALLA_ALTO - 30, 180, FALLA_ALTO + 40 - altura - (altura > 0 ? 10 : 0));
+      ctx.clip();
+      ninot(s, quemado);
+      ctx.restore();
+    }
+    ctx.restore();
+    ctx.globalCompositeOperation = oscuro ? "lighter" : "source-over";
+    for (let i = llamas.length - 1; i >= 0; i--) {
+      const l = llamas[i];
+      l.edad += dt;
+      const k = l.edad / l.vida;
+      if (k >= 1) {
+        llamas.splice(i, 1);
+        continue;
+      }
+      l.y += l.vy * dt;
+      const x = l.x + Math.sin(s * 8 + l.fase) * 5 * k;
+      const r = l.r * (1 - k * 0.75);
+      const fuego = ctx.createRadialGradient(x, l.y + r * 0.3, 0, x, l.y, r);
+      fuego.addColorStop(0, k < 0.4 ? "rgba(255, 240, 170, 0.95)" : "rgba(255, 190, 70, 0.9)");
+      fuego.addColorStop(0.5, "rgba(255, 130, 35, 0.75)");
+      fuego.addColorStop(1, "rgba(220, 50, 15, 0)");
+      ctx.globalAlpha = total * (1 - k);
+      ctx.fillStyle = fuego;
+      ctx.beginPath();
+      ctx.ellipse(x, l.y, r * 0.8, r * 1.35, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalCompositeOperation = "source-over";
+    for (let i = fogonazos.length - 1; i >= 0; i--) {
+      const f = fogonazos[i];
+      f.edad += dt;
+      const k = f.edad / 0.16;
+      if (k >= 1) {
+        fogonazos.splice(i, 1);
+        continue;
+      }
+      const luz = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r);
+      luz.addColorStop(0, "rgba(255, 250, 220, 1)");
+      luz.addColorStop(1, "rgba(255, 190, 80, 0)");
+      ctx.globalAlpha = total * (1 - k);
+      ctx.fillStyle = luz;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.lineWidth = 1.8;
+    for (let i = chispas.length - 1; i >= 0; i--) {
+      const c = chispas[i];
+      c.edad += dt;
+      if (c.edad > c.vida) {
+        chispas.splice(i, 1);
+        continue;
+      }
+      c.vy += 90 * dt;
+      c.x += c.vx * dt;
+      c.y += c.vy * dt;
+      ctx.globalAlpha = total * (1 - c.edad / c.vida);
+      ctx.strokeStyle = c.color;
+      ctx.beginPath();
+      ctx.moveTo(c.x, c.y);
+      ctx.lineTo(c.x - c.vx * 0.04, c.y - c.vy * 0.04);
+      ctx.stroke();
+    }
+    ctx.restore();
+    if (t < FALLA_MS && !document.hidden) return requestAnimationFrame(paso);
+    document.removeEventListener("pointerdown", pulsar);
+    lienzo.remove();
+    saludo.remove();
   };
   requestAnimationFrame(paso);
 }
