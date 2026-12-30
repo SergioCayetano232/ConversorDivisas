@@ -4176,6 +4176,14 @@ body::after {
   }
 }
 
+/* El eclipse: siempre en oscuro, que sale con el popup a oscuras. */
+.gracias__saludo.eclipse__saludo {
+  --gracias-borde: linear-gradient(90deg, #5B6FA8, #FFE9B8, #5B6FA8);
+  top: 46%;
+  background: linear-gradient(#10131F, #10131F) padding-box, var(--gracias-borde) border-box;
+  color: #FFE9B8;
+}
+
 /* San Fermín: de blanco y con el pañuelo rojo. */
 .fermin__saludo {
   --gracias-borde: linear-gradient(90deg, #C81E2B, #F6D9D9, #C81E2B);

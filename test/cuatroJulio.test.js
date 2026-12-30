@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { tocaCuatroJulio, tocaSanFermin, TORO_CORRE, pasoToro, puntoEstrella, tocaLuciernagas } = require("../logica.js");
+const { tocaCuatroJulio, tocaSanFermin, tocaEclipse, momentoEclipse, TORO_CORRE, pasoToro, puntoEstrella, tocaLuciernagas } = require("../logica.js");
 
 test("solo el 4 de julio y una vez, cuando tocarían luciérnagas", () => {
   assert.equal(tocaCuatroJulio("2027-07-04", null), true);
@@ -37,4 +37,25 @@ test("el toro llega a donde le llaman, sin correr de más ni quedarse dando band
   assert.ok(Math.abs(toro.x - 300) < 1 && Math.abs(toro.v) < 2);
   assert.ok(lejos < 340, "se pasa, pero poco");
   assert.ok(pasoToro({ x: 300, v: 0 }, 0, 1 / 60).v < 0);
+});
+
+test("el eclipse, solo ese día y una vez", () => {
+  assert.equal(tocaEclipse("2027-08-02", null), true);
+  assert.equal(tocaEclipse("2027-08-02", "2027-08-02"), false);
+  for (const d of ["2026-08-02", "2028-08-02", "2027-08-03", "", undefined]) assert.equal(tocaEclipse(d, null), false, String(d));
+});
+
+test("la luna lo tapa poco a poco, entero en medio, y se va por el otro lado", () => {
+  assert.equal(momentoEclipse(0).tapado, 0);
+  assert.equal(momentoEclipse(1).tapado, 0);
+  assert.deepEqual([momentoEclipse(0.5).tapado, momentoEclipse(0.5).total], [1, true]);
+  assert.ok(momentoEclipse(0.1).x < 0 && momentoEclipse(0.9).x > 0);
+  for (let p = 0; p < 0.5; p += 0.01) {
+    const [a, b] = [momentoEclipse(p), momentoEclipse(p + 0.01)];
+    assert.ok(b.tapado >= a.tapado - 1e-9 && b.tapado - a.tapado < 0.08, String(p));
+    assert.ok(Math.abs(a.tapado - momentoEclipse(1 - p).tapado) < 1e-9);
+  }
+  let total = 0;
+  for (let p = 0; p <= 1; p += 0.001) total += momentoEclipse(p).total;
+  assert.ok(total > 100 && total < 400, `dura ${total}`);
 });

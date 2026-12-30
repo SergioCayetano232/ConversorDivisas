@@ -1472,6 +1472,29 @@ function pasoToro({ x, v }, hacia, dt) {
   return { x: x + rapidez * dt, v: rapidez };
 }
 
+// El eclipse total del 2 de agosto de 2027, que pasa por Cádiz, Málaga y Ceuta.
+function tocaEclipse(hoyIso, vista) {
+  return hoyIso !== vista && hoyIso === "2027-08-02";
+}
+
+// La luna, un pelo más grande que el sol, que si no nunca lo taparía entero.
+const ECLIPSE_LUNA = 1.05;
+
+// p va de 0 a 1. x es dónde está la luna en radios del sol, y tapado, la parte del
+// disco que se come. En medio va más despacio, para que la totalidad se vea.
+function momentoEclipse(p) {
+  const u = Math.max(-1, Math.min(1, p * 2 - 1));
+  const x = 2.2 * (0.12 * u + 0.88 * u ** 3);
+  const d = Math.abs(x);
+  const r = ECLIPSE_LUNA;
+  if (d >= 1 + r) return { x, tapado: 0, total: false };
+  if (d <= r - 1) return { x, tapado: 1, total: true };
+  const a = Math.acos((d * d + 1 - r * r) / (2 * d));
+  const b = Math.acos((d * d + r * r - 1) / (2 * d * r));
+  const comun = a - Math.sin(2 * a) / 2 + r * r * (b - Math.sin(2 * b) / 2);
+  return { x, tapado: Math.min(1, comun / Math.PI), total: false };
+}
+
 const CARAVANA_SEPARA = 64;
 const CARAVANA_PASOS = 1.1;
 

@@ -16404,6 +16404,7 @@ async function nevar() {
     const midsommar = tocaMidsommar(hoy(), vista);
     const cuatroJulio = tocaCuatroJulio(hoy(), vista);
     const sanFermin = tocaSanFermin(hoy(), vista);
+    const eclipse = tocaEclipse(hoy(), vista);
     const mariposas = tocaMariposas(hoy(), vista);
     const farolillos = tocaFarolillos(hoy(), vista);
     const corazones = tocaCorazones(hoy(), vista);
@@ -16432,7 +16433,7 @@ async function nevar() {
     const januca = tocaJanuca(hoy(), vista);
     if (januca) encenderMenora(nocheJanuca(hoy()));
     if (tocaLucia(hoy(), vista)) encenderCorona();
-    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !cuatroJulio && !sanFermin && !midsommar && !oktoberfest && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !cuatroJulio && !sanFermin && !eclipse && !midsommar && !oktoberfest && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (uvas) return tomarUvas();
     if (fuegos) return lanzarFuegos();
@@ -16449,6 +16450,7 @@ async function nevar() {
     if (midsommar) return bailarMidsommar();
     if (cuatroJulio) return encenderBengala();
     if (sanFermin) return soltarToro();
+    if (eclipse) return taparSol();
     if (luciernagas) return soltarLuciernagas();
     // Cae con los vilanos o las hojas de otoño: la luna, en su lugar.
     if (chuseok) return salirLunaLlena();
@@ -18739,6 +18741,169 @@ function soltarToro() {
     }
     if (t < TORO_MS && !document.hidden) return requestAnimationFrame(paso);
     document.removeEventListener("pointermove", mover);
+    document.removeEventListener("pointerdown", pulsar);
+    lienzo.remove();
+    saludo.remove();
+  };
+  requestAnimationFrame(paso);
+}
+
+const ECLIPSE_MS = 13000;
+const ECLIPSE_R = 44;
+const ECLIPSE_ESTRELLAS = 46;
+const ECLIPSE_RAYOS = 34;
+
+function taparSol() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const sol = { x: ancho / 2, y: Math.min(alto * 0.26, 170) };
+  const estrellas = Array.from({ length: ECLIPSE_ESTRELLAS }, () => ({ x: Math.random() * ancho, y: Math.random() * alto, r: 0.6 + Math.random() * 1.1, fase: Math.random() * 6 }));
+  // La corona no es un círculo: cada rayo tiene su largo.
+  const rayos = Array.from({ length: ECLIPSE_RAYOS }, (_, i) => ({ a: ((i + Math.random() * 0.7) / ECLIPSE_RAYOS) * Math.PI * 2, largo: 0.5 + Math.random() * 0.95, fase: Math.random() * 6 }));
+  const fugaces = [];
+  const empieza = performance.now();
+  // Cada clic, una estrella fugaz. Solo a oscuras, que antes no se vería.
+  let noche = 0;
+  const pulsar = (event) => {
+    if (noche > 0.35) fugaces.push({ x: event.clientX, y: event.clientY, s: performance.now() });
+  };
+  document.addEventListener("pointerdown", pulsar, { passive: true });
+  const saludo = document.createElement("span");
+  saludo.className = "gracias__saludo eclipse__saludo";
+  saludo.setAttribute("aria-hidden", "true");
+  saludo.textContent = tr("eclipse.saludo");
+  document.body.append(saludo);
+
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const s = t / 1000;
+    const { x, tapado, total } = momentoEclipse(t / ECLIPSE_MS);
+    const orilla = Math.min(1, s / 0.6, (ECLIPSE_MS - t) / 600);
+    // Hasta que no queda casi nada de sol apenas se nota, y de golpe es de noche.
+    noche = Math.max(0, 0.22 * tapado + 0.62 * tapado ** 12) * Math.max(0, orilla);
+    ctx.clearRect(0, 0, ancho, alto);
+    ctx.fillStyle = `rgba(8, 11, 28, ${noche.toFixed(3)})`;
+    ctx.fillRect(0, 0, ancho, alto);
+    // El resplandor del horizonte, que en la totalidad se ve en redondo.
+    const horizonte = ctx.createLinearGradient(0, alto * 0.72, 0, alto);
+    horizonte.addColorStop(0, "rgba(255, 150, 80, 0)");
+    horizonte.addColorStop(1, `rgba(255, 150, 80, ${(0.4 * tapado ** 12 * orilla).toFixed(3)})`);
+    ctx.fillStyle = horizonte;
+    ctx.fillRect(0, alto * 0.72, ancho, alto * 0.28);
+    const oscuras = Math.max(0, (noche - 0.35) / 0.5);
+    ctx.fillStyle = "#FFFFFF";
+    for (const e of estrellas) {
+      ctx.globalAlpha = oscuras * (0.55 + 0.45 * Math.sin(s * 3 + e.fase));
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.save();
+    ctx.translate(sol.x, sol.y);
+    const corona = Math.max(0, (tapado - 0.94) / 0.06) * orilla;
+    if (corona > 0) {
+      ctx.globalAlpha = corona;
+      const halo = ctx.createRadialGradient(0, 0, ECLIPSE_R * 0.9, 0, 0, ECLIPSE_R * 2.5);
+      halo.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+      halo.addColorStop(0.18, "rgba(226, 234, 255, 0.45)");
+      halo.addColorStop(1, "rgba(180, 200, 255, 0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, 0, ECLIPSE_R * 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      for (const r of rayos) {
+        const punta = ECLIPSE_R * (1.25 + r.largo * (0.9 + 0.1 * Math.sin(s * 1.6 + r.fase)));
+        const luz = ctx.createRadialGradient(0, 0, ECLIPSE_R, 0, 0, punta);
+        luz.addColorStop(0, "rgba(255, 255, 255, 0.55)");
+        luz.addColorStop(1, "rgba(200, 215, 255, 0)");
+        ctx.fillStyle = luz;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(r.a - 0.11) * ECLIPSE_R, Math.sin(r.a - 0.11) * ECLIPSE_R);
+        ctx.lineTo(Math.cos(r.a) * punta, Math.sin(r.a) * punta);
+        ctx.lineTo(Math.cos(r.a + 0.11) * ECLIPSE_R, Math.sin(r.a + 0.11) * ECLIPSE_R);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = Math.max(0, orilla);
+    if (!total) {
+      ctx.save();
+      ctx.shadowColor = "rgba(255, 190, 70, 0.9)";
+      ctx.shadowBlur = 26 * (1 - tapado) + 4;
+      const disco = ctx.createRadialGradient(0, 0, 0, 0, 0, ECLIPSE_R);
+      disco.addColorStop(0, "#FFF6D0");
+      disco.addColorStop(0.7, "#FFD766");
+      disco.addColorStop(1, "#FFB02E");
+      ctx.fillStyle = disco;
+      ctx.beginPath();
+      ctx.arc(0, 0, ECLIPSE_R, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    // La luna solo se ve donde tapa: fuera del sol es del color del cielo.
+    ctx.save();
+    if (!total && corona <= 0) {
+      ctx.beginPath();
+      ctx.arc(0, 0, ECLIPSE_R + 0.8, 0, Math.PI * 2);
+      ctx.clip();
+    }
+    ctx.fillStyle = "#0A0D1C";
+    ctx.beginPath();
+    ctx.arc(x * ECLIPSE_R, 0, ECLIPSE_R * ECLIPSE_LUNA, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    // El anillo de diamante: el último trozo de sol, justo antes y justo después.
+    const diamante = total ? 0 : Math.max(0, (tapado - 0.95) / 0.05);
+    if (diamante > 0) {
+      const lado = -Math.sign(x) * ECLIPSE_R;
+      const brillo = ctx.createRadialGradient(lado, 0, 0, lado, 0, 34);
+      brillo.addColorStop(0, "rgba(255, 255, 255, 1)");
+      brillo.addColorStop(0.25, "rgba(255, 246, 214, 0.8)");
+      brillo.addColorStop(1, "rgba(255, 236, 180, 0)");
+      ctx.globalAlpha = diamante * orilla;
+      ctx.fillStyle = brillo;
+      ctx.beginPath();
+      ctx.arc(lado, 0, 34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.beginPath();
+      ctx.ellipse(lado, 0, 42 * diamante, 1.3, 0, 0, Math.PI * 2);
+      ctx.ellipse(lado, 0, 1.3, 42 * diamante, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    for (let i = fugaces.length - 1; i >= 0; i--) {
+      const f = fugaces[i];
+      const k = (ahora - f.s) / 700;
+      if (k >= 1) {
+        fugaces.splice(i, 1);
+        continue;
+      }
+      const [fx, fy] = [f.x + k * 130, f.y + k * 62];
+      const cola = ctx.createLinearGradient(fx, fy, fx - 60, fy - 28);
+      cola.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+      cola.addColorStop(1, "rgba(255, 255, 255, 0)");
+      ctx.globalAlpha = Math.sin(Math.max(0, k) * Math.PI);
+      ctx.strokeStyle = cola;
+      ctx.lineWidth = 2;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(fx, fy);
+      ctx.lineTo(fx - 60, fy - 28);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    if (t < ECLIPSE_MS && !document.hidden) return requestAnimationFrame(paso);
     document.removeEventListener("pointerdown", pulsar);
     lienzo.remove();
     saludo.remove();
