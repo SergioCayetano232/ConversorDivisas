@@ -191,6 +191,30 @@ function leerParejas(guardado) {
   return buenas;
 }
 
+// "cd sorteo ana luis marta": quién paga esta, a suertes. Con comas o una "y" en
+// medio los nombres pueden llevar espacios.
+const HAY_SORTEO = /^\s*(?:sorteo|sortear|a\s+suertes|qui[eé]n\s+paga|raffle|draw\s+lots|pick\s+one|who\s+pays)(?:\s+(?:entre\s+|between\s+)?(.+?))?\s*\??\s*$/i;
+const SORTEO_MAX = 20;
+
+function leerSorteo(texto) {
+  const m = String(texto ?? "").match(HAY_SORTEO);
+  if (!m) return null;
+  const lista = m[1] ?? "";
+  const trozos = /,/.test(lista) ? lista.split(/\s*,\s*(?:(?:y|e|and|&)\s+)?|\s+(?:y|e|and|&)\s+/i) : lista.split(/\s+(?:(?:y|e|and|&)\s+)?/i);
+  const nombres = trozos.map((n) => n.trim()).filter(Boolean).slice(0, SORTEO_MAX);
+  // Escritos deprisa van en minúsculas.
+  return { nombres: nombres.map((n) => n[0].toLocaleUpperCase(localeActual()) + n.slice(1)) };
+}
+
+const sortear = (n, azar = Math.random) => Math.min(n - 1, Math.floor(azar() * n));
+
+// Sin nombres, la gente del viaje, y ahí el primero eres tú.
+function textoSorteo(nombres, i, conmigo = false) {
+  if (nombres.length < 2) return `🎲 ${tr("sorteo.faltan")}`;
+  const lista = new Intl.ListFormat(localeActual(), { type: "conjunction" }).format(nombres);
+  return `🎲 ${conmigo && i === 0 ? tr("sorteo.tu") : tr("sorteo.paga", { nombre: nombres[i] })} · ${tr("sorteo.entre", { lista })}`;
+}
+
 // Siendo dos no hay parejas que valgan: no quedaría nadie a quien pagar.
 const parejasDe = (parejas, personas) => (leerPersonas(personas) < 3 ? [] : leerParejas(parejas).filter(([, b]) => b < leerPersonas(personas)));
 

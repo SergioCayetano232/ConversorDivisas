@@ -1025,6 +1025,23 @@ async function sugerirDeudas(sugerir, actual) {
   });
 }
 
+// Quién ha salido, mientras no cierres la barra: se vuelve a preguntar con cada
+// tecla, y si no, un espacio de más cambiaría al que paga.
+let sorteado = null;
+
+async function sugerirSorteo({ nombres }, sugerir, actual) {
+  sugerir([]);
+  let entre = nombres;
+  if (!nombres.length) {
+    const viaje = await viajeDeLaBarra();
+    if (actual !== barraId) return;
+    entre = Array.from({ length: leerPersonas(viaje?.personas) }, (_, i) => nombrePersona(leerGente(viaje?.gente), i));
+  }
+  const clave = entre.join("|");
+  if (sorteado?.clave !== clave) sorteado = { clave, i: sortear(entre.length) };
+  chrome.omnibox.setDefaultSuggestion({ description: `<match>${escaparXml(textoSorteo(entre, sorteado.i, !nombres.length))}</match>` });
+}
+
 async function sugerirNota({ consulta }, sugerir, actual) {
   const viaje = await viajeDeLaBarra();
   const r = resumenNotaBarra(viaje, consulta);
@@ -1158,6 +1175,8 @@ async function sugerirEnBarra(texto, sugerir) {
   const buscar = leerBuscarBarra(texto);
   if (buscar) return sugerirBuscar(buscar, sugerir, actual);
   if (esDeudasBarra(texto)) return sugerirDeudas(sugerir, actual);
+  const sorteo = leerSorteo(texto);
+  if (sorteo) return sugerirSorteo(sorteo, sugerir, actual);
   const nota = leerNotaBarra(texto);
   if (nota) return sugerirNota(nota, sugerir, actual);
   if (esSuscripcionesBarra(texto)) return sugerirSuscripciones(sugerir, actual);
@@ -2551,7 +2570,7 @@ async function abrirDesdeBarra(texto) {
   if (leerInflacion(texto, await leerPar(), await leerCasa())) return;
   if (leerSueldo(texto, await leerPar(), await leerCasa())) return;
   if (leerHorasBarra(texto, await leerPar())) return;
-  if (leerGasolina(texto) || leerAlquiler(texto) || leerBochorno(texto) || leerViento(texto) || leerMah(texto) || leerHoraZona(texto) || leerTazaDe(texto) || leerCamisa(texto) || leerRopa(texto) || leerSujetador(texto) || leerCama(texto) || leerPapel(texto) || leerAnillo(texto) || leerEmergencias(texto) || leerTarjetaRobada(texto) || esMaletaPerdida(texto) || esEmbajada(texto) || leerAnioAlli(texto) || leerAgua(texto) || leerConducir(texto) || leerPrefijo(texto) || leerGracias(texto) || leerIva(texto) || leerCajero(texto) || leerLlegar(texto) || leerVisado(texto) || leerRoaming(texto) || leerAduana(texto) || leerSol(texto) || leerLlamada(texto) || fechaAmbigua(texto) || leerSanitaria(texto) || leerVacunas(texto) || leerTaxi(texto) || leerRegatear(texto) || leerFestivos(texto) || leerCambioHora(texto) || leerHorario(texto) || leerPropina(texto) || leerDividir(texto) || leerNoche(texto) || leerDccBarra(texto, await leerPar()) || leerAbono(texto) || leerOferta(texto) || leerRebajas(texto) || leerPlazos(texto) || leerAntigua(texto) || esSchengenBarra(texto) || leerTasaTuristica(texto) || leerMedicina(texto) || leerAlcohol(texto) || leerTemporada(texto) || leerMetro(texto) || leerDedos(texto) || leerNumerosAlli(texto) || leerTemplo(texto) || leerBano(texto) || leerGestos(texto) || leerRegalo(texto) || leerMesa(texto) || leerSaludo(texto) || leerFumar(texto) || leerMultas(texto) || leerTimos(texto) || leerPeaje(texto) || leerPlanta(texto) || leerBilletes(texto) || leerMonedas(texto) || leerEnchufe(texto) || leerGrados(texto) || leerGas(texto) || leerDistancia(texto) || leerRitmo(texto) || leerPeso(texto) || leerOnzas(texto) || leerOnzasTroy(texto) || leerAltura(texto) || leerVelocidad(texto) || leerVolumen(texto) || leerLongitud(texto) || leerBulto(texto) || leerSuperficie(texto) || leerMillasCuadradas(texto) || leerYardasCuadradas(texto) || leerConsumo(texto) || leerElectrico(texto) || leerPresion(texto) || leerTazas(texto) || leerCucharadas(texto) || leerSticks(texto) || leerYardas(texto) || leerStone(texto) || leerLibrasYOnzas(texto) || leerOnzasLiquidas(texto) || leerPintas(texto) || leerGills(texto) || leerCuartos(texto) || leerNudos(texto) || leerMetrosPorSegundo(texto) || leerMillasNauticas(texto) || leerBrazas(texto) || leerLeguas(texto) || leerManos(texto) || leerFurlongs(texto) || leerChains(texto) || leerRods(texto) || leerJin(texto) || leerTsubo(texto) || leerJo(texto) || leerLakh(texto) || leerTola(texto) || leerTael(texto) || leerMach(texto) || leerThou(texto) || leerGramaje(texto) || leerMomme(texto) || leerPood(texto) || leerVersta(texto) || leerAnioLuz(texto) || leerManzana(texto) || leerArpent(texto) || leerAcrePie(texto) || leerBigha(texto) || leerMu(texto) || leerMaund(texto) || leerPicul(texto) || leerShaku(texto) || leerTalla(texto) || leerTallaNino(texto) || leerCabina(texto) || leerFacturada(texto) || leerPantalon(texto) || leerGuantes(texto) || leerSombrero(texto) || leerVuelo(texto) || leerRetraso(texto) || leerCancelado(texto) || leerMbps(texto) || leerGlucosa(texto) || leerGo(texto) || leerVara(texto) || leerRi(texto) || leerDram(texto) || leerFanega(texto) || leerCodo(texto) || leerAcres(texto) || leerCalorias(texto) || leerPotencia(texto) || leerBtu(texto) || leerTherms(texto) || leerInHg(texto) || leerPiesCubicos(texto) || leerPulgadasCubicas(texto) || leerBarriles(texto) || leerParMotor(texto) || leerToneladasCortas(texto) || leerYardasCubicas(texto) || leerQuilates(texto) || leerGrains(texto) || leerPennyweight(texto) || leerCwt(texto) || leerCuerdas(texto) || leerBushels(texto) || leerPecks(texto) || leerPulgadasCuadradas(texto)) return;
+  if (leerSorteo(texto) || leerGasolina(texto) || leerAlquiler(texto) || leerBochorno(texto) || leerViento(texto) || leerMah(texto) || leerHoraZona(texto) || leerTazaDe(texto) || leerCamisa(texto) || leerRopa(texto) || leerSujetador(texto) || leerCama(texto) || leerPapel(texto) || leerAnillo(texto) || leerEmergencias(texto) || leerTarjetaRobada(texto) || esMaletaPerdida(texto) || esEmbajada(texto) || leerAnioAlli(texto) || leerAgua(texto) || leerConducir(texto) || leerPrefijo(texto) || leerGracias(texto) || leerIva(texto) || leerCajero(texto) || leerLlegar(texto) || leerVisado(texto) || leerRoaming(texto) || leerAduana(texto) || leerSol(texto) || leerLlamada(texto) || fechaAmbigua(texto) || leerSanitaria(texto) || leerVacunas(texto) || leerTaxi(texto) || leerRegatear(texto) || leerFestivos(texto) || leerCambioHora(texto) || leerHorario(texto) || leerPropina(texto) || leerDividir(texto) || leerNoche(texto) || leerDccBarra(texto, await leerPar()) || leerAbono(texto) || leerOferta(texto) || leerRebajas(texto) || leerPlazos(texto) || leerAntigua(texto) || esSchengenBarra(texto) || leerTasaTuristica(texto) || leerMedicina(texto) || leerAlcohol(texto) || leerTemporada(texto) || leerMetro(texto) || leerDedos(texto) || leerNumerosAlli(texto) || leerTemplo(texto) || leerBano(texto) || leerGestos(texto) || leerRegalo(texto) || leerMesa(texto) || leerSaludo(texto) || leerFumar(texto) || leerMultas(texto) || leerTimos(texto) || leerPeaje(texto) || leerPlanta(texto) || leerBilletes(texto) || leerMonedas(texto) || leerEnchufe(texto) || leerGrados(texto) || leerGas(texto) || leerDistancia(texto) || leerRitmo(texto) || leerPeso(texto) || leerOnzas(texto) || leerOnzasTroy(texto) || leerAltura(texto) || leerVelocidad(texto) || leerVolumen(texto) || leerLongitud(texto) || leerBulto(texto) || leerSuperficie(texto) || leerMillasCuadradas(texto) || leerYardasCuadradas(texto) || leerConsumo(texto) || leerElectrico(texto) || leerPresion(texto) || leerTazas(texto) || leerCucharadas(texto) || leerSticks(texto) || leerYardas(texto) || leerStone(texto) || leerLibrasYOnzas(texto) || leerOnzasLiquidas(texto) || leerPintas(texto) || leerGills(texto) || leerCuartos(texto) || leerNudos(texto) || leerMetrosPorSegundo(texto) || leerMillasNauticas(texto) || leerBrazas(texto) || leerLeguas(texto) || leerManos(texto) || leerFurlongs(texto) || leerChains(texto) || leerRods(texto) || leerJin(texto) || leerTsubo(texto) || leerJo(texto) || leerLakh(texto) || leerTola(texto) || leerTael(texto) || leerMach(texto) || leerThou(texto) || leerGramaje(texto) || leerMomme(texto) || leerPood(texto) || leerVersta(texto) || leerAnioLuz(texto) || leerManzana(texto) || leerArpent(texto) || leerAcrePie(texto) || leerBigha(texto) || leerMu(texto) || leerMaund(texto) || leerPicul(texto) || leerShaku(texto) || leerTalla(texto) || leerTallaNino(texto) || leerCabina(texto) || leerFacturada(texto) || leerPantalon(texto) || leerGuantes(texto) || leerSombrero(texto) || leerVuelo(texto) || leerRetraso(texto) || leerCancelado(texto) || leerMbps(texto) || leerGlucosa(texto) || leerGo(texto) || leerVara(texto) || leerRi(texto) || leerDram(texto) || leerFanega(texto) || leerCodo(texto) || leerAcres(texto) || leerCalorias(texto) || leerPotencia(texto) || leerBtu(texto) || leerTherms(texto) || leerInHg(texto) || leerPiesCubicos(texto) || leerPulgadasCubicas(texto) || leerBarriles(texto) || leerParMotor(texto) || leerToneladasCortas(texto) || leerYardasCubicas(texto) || leerQuilates(texto) || leerGrains(texto) || leerPennyweight(texto) || leerCwt(texto) || leerCuerdas(texto) || leerBushels(texto) || leerPecks(texto) || leerPulgadasCuadradas(texto)) return;
   const par = await leerPar();
   // Con varias divisas no hay un par que poner: el total ya está en la sugerencia.
   if (leerMezcla(texto, par) || leerDuelo(texto, par)) return;
@@ -2565,6 +2584,7 @@ async function abrirDesdeBarra(texto) {
 }
 
 chrome.omnibox.onInputStarted.addListener(async () => {
+  sorteado = null;
   await idiomaListo;
   pistaBarra(tr("barra.pista"));
 });

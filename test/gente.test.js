@@ -3,6 +3,7 @@ const assert = require("node:assert");
 const {
   crearGasto, leerGastos, leerViajes, duplicarViaje, repetirGasto, leerPagador, leerGente, ponerNombre, nombrePersona,
   inicialPersona, cuentasViaje, frasePago, hayOtrosPagadores, resumenParaCompartir,
+  leerSorteo, sortear, textoSorteo, SORTEO_MAX,
 } = require("../logica.js");
 
 const gasto = (id, valor, pagador, to = "EUR") => crearGasto({
@@ -226,4 +227,32 @@ test("la pareja se guarda y va al duplicar el viaje", () => {
   const v = leerLosViajes({ activo: "v", lista: [{ id: "v", nombre: "Japón", gastos: [], personas: 4, gente: cuatro, parejas: [[2, 1]] }] });
   assert.deepEqual(v.lista[0].parejas, [[1, 2]]);
   assert.deepEqual(duplicar(v, "v", "w").lista[1].parejas, [[1, 2]]);
+});
+
+test("sorteo: los nombres, con espacios, con comas o con una y", () => {
+  ponerIdioma("es");
+  const ver = (t) => leerSorteo(t)?.nombres ?? null;
+  assert.deepEqual(ver("sorteo ana luis marta"), ["Ana", "Luis", "Marta"]);
+  assert.deepEqual(ver("sorteo entre ana, luis y marta"), ["Ana", "Luis", "Marta"]);
+  assert.deepEqual(ver("quién paga ana y luis?"), ["Ana", "Luis"]);
+  assert.deepEqual(ver("sorteo ana & luis"), ["Ana", "Luis"]);
+  assert.deepEqual(ver("who pays ana maría, luis, and yaiza"), ["Ana maría", "Luis", "Yaiza"]);
+  assert.deepEqual(ver("a suertes"), []);
+  assert.equal(ver(`sorteo ${"a ".repeat(40)}`).length, SORTEO_MAX);
+  for (const t of ["sorteos", "pagar", "deudas", "", undefined]) assert.equal(ver(t), null, String(t));
+});
+
+test("sorteo: sale cualquiera de ellos, y ninguno más", () => {
+  assert.equal(sortear(3, () => 0), 0);
+  assert.equal(sortear(3, () => 0.5), 1);
+  assert.equal(sortear(3, () => 0.999999), 2);
+  assert.equal(sortear(3, () => 1), 2);
+});
+
+test("sorteo: el texto, y que solo te habla de tú con la gente del viaje", () => {
+  ponerIdioma("es");
+  assert.equal(textoSorteo(["Ana", "Luis", "Marta"], 1), "🎲 Paga Luis · a suertes entre Ana, Luis y Marta");
+  assert.match(textoSorteo(["Tú", "Luis"], 0, true), /Te toca pagar a ti/);
+  assert.match(textoSorteo(["Ana", "Luis"], 0), /Paga Ana/);
+  assert.match(textoSorteo(["Ana"], 0), /Entre quiénes/);
 });
