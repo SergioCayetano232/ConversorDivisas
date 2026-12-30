@@ -4124,6 +4124,19 @@ body::after {
   }
 }
 
+/* Las uvas: el verde de la uva y el oro del reloj. */
+.uvas__saludo {
+  --gracias-borde: linear-gradient(90deg, #7FA83A, #E8B75C, #7FA83A);
+  color: #55751C;
+}
+
+@media (prefers-color-scheme: dark) {
+  .uvas__saludo {
+    --gracias-borde: linear-gradient(90deg, #A9D05A, #FFD98A, #A9D05A);
+    color: #CDE88F;
+  }
+}
+
 /* Oktoberfest: el mismo saludo, con el azul de Baviera. */
 .okto__saludo {
   --gracias-borde: linear-gradient(90deg, #2F7FD1, #A9CDF0, #2F7FD1);

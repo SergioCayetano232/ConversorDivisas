@@ -16315,6 +16315,7 @@ async function nevar() {
   try {
     const vista = (await chrome.storage.local.get(NIEVE_KEY))[NIEVE_KEY];
     const fuegos = tocaFuegos(hoy(), vista);
+    const uvas = tocaUvas(hoy(), vista);
     petalos = tocaPetalos(hoy(), vista);
     hojas = tocaHojas(hoy(), vista);
     const luciernagas = tocaLuciernagas(hoy(), vista);
@@ -16352,6 +16353,7 @@ async function nevar() {
     if (tocaLucia(hoy(), vista)) encenderCorona();
     if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !cuatroJulio && !midsommar && !oktoberfest && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
+    if (uvas) return tomarUvas();
     if (fuegos) return lanzarFuegos();
     if (halloween) return soltarMurcielagos();
     // En 2028 cae en el Día de Muertos: gana el río, que es una noche.
@@ -20045,6 +20047,188 @@ function soltarMurcielagos() {
     ctx.globalAlpha = 1;
     if (t < dura && !document.hidden) requestAnimationFrame(paso);
     else lienzo.remove();
+  };
+  requestAnimationFrame(paso);
+}
+
+const UVA_VUELA_S = 0.45;
+const UVAS_R = 60;
+const UVAS_SALE_S = 0.9;
+
+function tomarUvas() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const { tema } = document.documentElement.dataset;
+  const oscuro = tema === "oscuro" || (tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const centro = { x: ancho / 2, y: alto - UVAS_R - 26 };
+  const saludo = document.createElement("span");
+  saludo.className = "gracias__saludo uvas__saludo";
+  saludo.setAttribute("aria-hidden", "true");
+  saludo.textContent = tr("uvas.saludo");
+  document.body.append(saludo);
+
+  // Por cada una que cae: cuándo y hacia dónde vuela.
+  const comidas = [];
+  const gotas = [];
+  let clics = 0;
+  let aguja = 0;
+  let doce = null;
+  const empieza = performance.now();
+  const segundos = () => (performance.now() - empieza) / 1000;
+  const comer = (s, hacia) => {
+    while (comidas.length < uvasComidas(s, clics)) {
+      comidas.push({ s, hacia: hacia ?? { x: centro.x, y: centro.y - UVAS_R - 60 }, rota: false });
+    }
+    if (comidas.length === UVAS && doce === null) doce = s;
+  };
+  const pulsar = (event) => {
+    const s = segundos();
+    if (doce !== null) return;
+    comer(s);
+    clics += 1;
+    comer(s, { x: event.clientX, y: event.clientY });
+  };
+  document.addEventListener("pointerdown", pulsar, { passive: true });
+
+  const uva = (x, y, r) => {
+    const piel = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+    piel.addColorStop(0, "#EDF7BE");
+    piel.addColorStop(0.45, "#B4D05C");
+    piel.addColorStop(1, "#6F9430");
+    ctx.fillStyle = piel;
+    ctx.beginPath();
+    ctx.ellipse(x, y, r * 0.92, r, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
+    ctx.beginPath();
+    ctx.ellipse(x - r * 0.32, y - r * 0.42, r * 0.2, r * 0.12, -0.6, 0, Math.PI * 2);
+    ctx.fill();
+  };
+
+  let antes = empieza;
+  const paso = (ahora) => {
+    const s = (ahora - empieza) / 1000;
+    const dt = Math.min((ahora - antes) / 1000, 0.05);
+    antes = ahora;
+    comer(s);
+    const ultima = comidas.at(-1);
+    const golpe = ultima ? Math.exp(-(s - ultima.s) * 5) : 0;
+    const queda = doce === null ? 1 : Math.max(0, 1 - (s - doce - UVA_VUELA_S) / UVAS_SALE_S);
+    const entra = 1 - (1 - Math.min(1, s / 0.7)) ** 3;
+    ctx.clearRect(0, 0, ancho, alto);
+    ctx.globalAlpha = Math.min(1, entra * 1.4) * Math.min(1, queda);
+    ctx.save();
+    ctx.translate(centro.x, centro.y + (1 - entra) * 160);
+    // Con cada campanada el reloj da un respingo.
+    ctx.rotate(Math.sin((s - (ultima?.s ?? 0)) * 38) * golpe * 0.05);
+    ctx.shadowColor = "rgba(0, 0, 0, 0.35)";
+    ctx.shadowBlur = 14;
+    ctx.shadowOffsetY = 4;
+    ctx.fillStyle = oscuro ? "#2A2620" : "#FFF9EA";
+    ctx.beginPath();
+    ctx.arc(0, 0, UVAS_R + 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowColor = "transparent";
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = oscuro ? "#E8B75C" : "#B98A2F";
+    ctx.stroke();
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(0, 0, UVAS_R - 15, 0, Math.PI * 2);
+    ctx.stroke();
+    // La onda de la campanada, que se abre desde el borde.
+    if (golpe > 0.02) {
+      ctx.save();
+      ctx.globalAlpha *= golpe * 0.7;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, UVAS_R + 17 + (1 - golpe) * 26, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    for (let i = 0; i < UVAS; i++) {
+      const sitio = sitioUva(i, UVAS_R);
+      if (i < comidas.length) {
+        ctx.fillStyle = oscuro ? "rgba(232, 183, 92, 0.6)" : "rgba(150, 105, 25, 0.55)";
+        ctx.beginPath();
+        ctx.arc(sitio.x, sitio.y, 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // La que toca ahora respira un poco.
+        uva(sitio.x, sitio.y, i === comidas.length ? 10.5 + Math.sin(s * 7) : 10);
+      }
+    }
+    aguja += (comidas.length - aguja) * Math.min(1, dt * 12);
+    const punta = sitioUva(aguja - 1, UVAS_R - 20);
+    ctx.lineCap = "round";
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = oscuro ? "#F3E7CC" : "#3A3226";
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(punta.x, punta.y);
+    ctx.stroke();
+    ctx.fillStyle = oscuro ? "#E8B75C" : "#B98A2F";
+    ctx.beginPath();
+    ctx.arc(0, 0, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = oscuro ? "#2A2620" : "#FFFFFF";
+    ctx.font = "700 10px system-ui";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(String(comidas.length), 0, 0.5);
+    ctx.restore();
+
+    for (const [i, c] of comidas.entries()) {
+      const k = (s - c.s) / UVA_VUELA_S;
+      if (k >= 1) {
+        if (c.rota) continue;
+        c.rota = true;
+        for (let n = 0; n < 9; n++) {
+          const a = Math.random() * Math.PI * 2;
+          const v = 40 + Math.random() * 70;
+          gotas.push({ x: c.hacia.x, y: c.hacia.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, edad: 0 });
+        }
+        continue;
+      }
+      const desde = sitioUva(i, UVAS_R);
+      const f = 1 - (1 - k) ** 2;
+      ctx.globalAlpha = 1;
+      uva(
+        centro.x + desde.x + (c.hacia.x - centro.x - desde.x) * f,
+        centro.y + desde.y + (c.hacia.y - centro.y - desde.y) * f - Math.sin(k * Math.PI) * 26,
+        10 + Math.sin(k * Math.PI) * 4,
+      );
+    }
+    for (let i = gotas.length - 1; i >= 0; i--) {
+      const g = gotas[i];
+      g.edad += dt;
+      if (g.edad > 0.5) {
+        gotas.splice(i, 1);
+        continue;
+      }
+      g.vy += 320 * dt;
+      g.x += g.vx * dt;
+      g.y += g.vy * dt;
+      ctx.globalAlpha = 1 - g.edad / 0.5;
+      ctx.fillStyle = oscuro ? "#C9E37A" : "#86A93A";
+      ctx.beginPath();
+      ctx.arc(g.x, g.y, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (queda > 0 && !document.hidden) return requestAnimationFrame(paso);
+    document.removeEventListener("pointerdown", pulsar);
+    lienzo.remove();
+    saludo.remove();
+    if (!document.hidden) lanzarFuegos();
   };
   requestAnimationFrame(paso);
 }

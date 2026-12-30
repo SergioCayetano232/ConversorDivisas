@@ -2107,6 +2107,28 @@ function tocaFuegos(hoyIso, vista) {
   return hoyIso.endsWith("-12-31") || hoyIso.endsWith("-01-01");
 }
 
+// Las uvas, solo en Nochevieja. Al acabarlas salen los fuegos.
+function tocaUvas(hoyIso, vista) {
+  return tocaFuegos(hoyIso, vista) && hoyIso.endsWith("-12-31");
+}
+
+const UVAS = 12;
+const UVAS_EMPIEZA_S = 1.6;
+const CAMPANADA_S = 1.3;
+
+// Las campanadas van solas y cada clic adelanta una: aunque no toques nada, se
+// llega a las doce.
+function uvasComidas(s, clics = 0) {
+  const solas = s < UVAS_EMPIEZA_S ? 0 : Math.floor((s - UVAS_EMPIEZA_S) / CAMPANADA_S) + 1;
+  return Math.min(UVAS, solas + clics);
+}
+
+// Dónde va cada una en la esfera: la primera en la una y la última en las doce.
+function sitioUva(i, r) {
+  const a = ((i + 1) / UVAS) * Math.PI * 2 - Math.PI / 2;
+  return { x: Math.cos(a) * r, y: Math.sin(a) * r };
+}
+
 // En Nochebuena y Navidad, además de la nieve, una guirnalda de bombillas que
 // cuelga de arriba un rato.
 function tocaGuirnalda(hoyIso, vista) {
