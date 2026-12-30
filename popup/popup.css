@@ -4176,6 +4176,19 @@ body::after {
   }
 }
 
+/* San Fermín: de blanco y con el pañuelo rojo. */
+.fermin__saludo {
+  --gracias-borde: linear-gradient(90deg, #C81E2B, #F6D9D9, #C81E2B);
+  color: #B01A26;
+}
+
+@media (prefers-color-scheme: dark) {
+  .fermin__saludo {
+    --gracias-borde: linear-gradient(90deg, #FF5C66, #FFFFFF, #FF5C66);
+    color: #FF9AA0;
+  }
+}
+
 /* El 4 de julio: rojo, blanco y azul. */
 .julio__saludo {
   --gracias-borde: linear-gradient(90deg, #D22F3C, #E6ECF5, #2B59B5);

@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { tocaCuatroJulio, puntoEstrella, tocaLuciernagas } = require("../logica.js");
+const { tocaCuatroJulio, tocaSanFermin, TORO_CORRE, pasoToro, puntoEstrella, tocaLuciernagas } = require("../logica.js");
 
 test("solo el 4 de julio y una vez, cuando tocarían luciérnagas", () => {
   assert.equal(tocaCuatroJulio("2027-07-04", null), true);
@@ -18,4 +18,23 @@ test("la estrella empieza arriba, se cierra y no da saltos", () => {
     assert.ok(cerca(puntoEstrella(p, 10), puntoEstrella(p + 0.01, 10)) < 1);
     assert.ok(Math.hypot(puntoEstrella(p, 10).x, puntoEstrella(p, 10).y) <= 10 + 1e-9);
   }
+});
+
+test("San Fermín, del 6 al 14 de julio y una vez al día", () => {
+  for (const d of ["2027-07-06", "2027-07-10", "2031-07-14"]) assert.equal(tocaSanFermin(d, null), true, d);
+  for (const d of ["2027-07-05", "2027-07-15", "2027-06-10", "hola"]) assert.equal(tocaSanFermin(d, null), false, d);
+  assert.equal(tocaSanFermin("2027-07-06", "2027-07-06"), false);
+});
+
+test("el toro llega a donde le llaman, sin correr de más ni quedarse dando bandazos", () => {
+  let toro = { x: 0, v: 0 };
+  let lejos = 0;
+  for (let i = 0; i < 60 * 4; i++) {
+    toro = pasoToro(toro, 300, 1 / 60);
+    assert.ok(Math.abs(toro.v) <= TORO_CORRE);
+    lejos = Math.max(lejos, toro.x);
+  }
+  assert.ok(Math.abs(toro.x - 300) < 1 && Math.abs(toro.v) < 2);
+  assert.ok(lejos < 340, "se pasa, pero poco");
+  assert.ok(pasoToro({ x: 300, v: 0 }, 0, 1 / 60).v < 0);
 });

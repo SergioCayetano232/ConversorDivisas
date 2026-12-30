@@ -1455,6 +1455,23 @@ function puntoEstrella(p, r = 1) {
   return { x: r * (Math.cos(a) * (1 - f) + Math.cos(b) * f), y: r * (Math.sin(a) * (1 - f) + Math.sin(b) * f) };
 }
 
+// San Fermín, del 6 al 14 de julio. El 7 es Tanabata, que solo dura ese día.
+function tocaSanFermin(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  return hoyIso >= `${hoyIso.slice(0, 4)}-07-06` && hoyIso <= `${hoyIso.slice(0, 4)}-07-14`;
+}
+
+const TORO_CORRE = 300;
+const TORO_TIRA = 5;
+
+// El toro va a donde le llaman, pero pesa: tarda en arrancar y se pasa un poco
+// al girar. En px y segundos.
+function pasoToro({ x, v }, hacia, dt) {
+  const quiere = Math.max(-TORO_CORRE, Math.min(TORO_CORRE, (hacia - x) * 3));
+  const rapidez = v + (quiere - v) * Math.min(1, dt * TORO_TIRA);
+  return { x: x + rapidez * dt, v: rapidez };
+}
+
 const CARAVANA_SEPARA = 64;
 const CARAVANA_PASOS = 1.1;
 

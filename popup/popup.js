@@ -16403,6 +16403,7 @@ async function nevar() {
     const oktoberfest = tocaOktoberfest(hoy(), vista);
     const midsommar = tocaMidsommar(hoy(), vista);
     const cuatroJulio = tocaCuatroJulio(hoy(), vista);
+    const sanFermin = tocaSanFermin(hoy(), vista);
     const mariposas = tocaMariposas(hoy(), vista);
     const farolillos = tocaFarolillos(hoy(), vista);
     const corazones = tocaCorazones(hoy(), vista);
@@ -16431,7 +16432,7 @@ async function nevar() {
     const januca = tocaJanuca(hoy(), vista);
     if (januca) encenderMenora(nocheJanuca(hoy()));
     if (tocaLucia(hoy(), vista)) encenderCorona();
-    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !cuatroJulio && !midsommar && !oktoberfest && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !cuatroJulio && !sanFermin && !midsommar && !oktoberfest && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (uvas) return tomarUvas();
     if (fuegos) return lanzarFuegos();
@@ -16447,6 +16448,7 @@ async function nevar() {
     // Según el año cae con las mariposas o con las luciérnagas.
     if (midsommar) return bailarMidsommar();
     if (cuatroJulio) return encenderBengala();
+    if (sanFermin) return soltarToro();
     if (luciernagas) return soltarLuciernagas();
     // Cae con los vilanos o las hojas de otoño: la luna, en su lugar.
     if (chuseok) return salirLunaLlena();
@@ -18545,6 +18547,201 @@ function encenderBengala() {
       lienzo.remove();
       saludo.remove();
     }
+  };
+  requestAnimationFrame(paso);
+}
+
+const TORO_MS = 14000;
+const TORO_CLICS_MS = 11500;
+const PANUELOS = 9;
+
+function soltarToro() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const { tema } = document.documentElement.dataset;
+  const oscuro = tema === "oscuro" || (tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  // En oscuro el negro no se ve: es colorado.
+  const pelo = oscuro ? "#9A6647" : "#2A201C";
+  const sombra = oscuro ? "#74482F" : "#17110F";
+  const suelo = alto - 12;
+  const panuelos = [];
+  const polvo = [];
+  const lanzar = (x, y, vy) => panuelos.push({
+    x, y, vy, vx: (Math.random() - 0.5) * 90, giro: Math.random() * 6, gira: (Math.random() - 0.5) * 4, fase: Math.random() * 6, grande: 11 + Math.random() * 5,
+  });
+  // El chupinazo: vuelan los pañuelos.
+  for (let i = 0; i < PANUELOS; i++) lanzar(ancho * ((i + 0.5) / PANUELOS), suelo, -(alto * 0.75 + Math.random() * alto * 0.35));
+  let toro = { x: -60, v: 0 };
+  let mira = 1;
+  let zancada = 0;
+  let raton = null;
+  const empieza = performance.now();
+  const mover = (event) => {
+    raton = event.clientX;
+  };
+  const pulsar = (event) => {
+    if (performance.now() - empieza > TORO_CLICS_MS) return;
+    raton = event.clientX;
+    for (let i = 0; i < 3; i++) lanzar(event.clientX, event.clientY, -170 - Math.random() * 120);
+  };
+  document.addEventListener("pointermove", mover, { passive: true });
+  document.addEventListener("pointerdown", pulsar, { passive: true });
+  const saludo = document.createElement("span");
+  saludo.className = "gracias__saludo fermin__saludo";
+  saludo.setAttribute("aria-hidden", "true");
+  saludo.textContent = tr("sanFermin.saludo");
+  document.body.append(saludo);
+
+  const pata = (x, fase, corre, color) => {
+    const a = Math.sin(fase) * 0.75 * corre;
+    const rodilla = { x: x + Math.sin(a) * 10, y: -20 + Math.cos(a) * 10 };
+    const b = a - Math.max(0, Math.cos(fase)) * 1.1 * corre;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(x, -22);
+    ctx.lineTo(rodilla.x, rodilla.y);
+    ctx.lineTo(rodilla.x + Math.sin(b) * 10, rodilla.y + Math.cos(b) * 10);
+    ctx.stroke();
+  };
+
+  const pintarToro = (corre, s) => {
+    const bote = Math.abs(Math.sin(zancada)) * 4 * corre;
+    ctx.save();
+    ctx.translate(toro.x, suelo - bote);
+    ctx.scale(mira * 1.25, 1.25);
+    ctx.rotate(Math.sin(zancada * 2) * 0.04 * corre);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    pata(-17, zancada + 0.6, corre, sombra);
+    pata(15, zancada + Math.PI + 0.6, corre, sombra);
+    // El rabo, que se levanta al correr.
+    ctx.strokeStyle = pelo;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-26, -33);
+    ctx.quadraticCurveTo(-37, -36 - corre * 8, -38 - corre * 5, -20 - corre * 20 + Math.sin(s * 9) * 4);
+    ctx.stroke();
+    ctx.fillStyle = pelo;
+    ctx.beginPath();
+    ctx.moveTo(-27, -34);
+    ctx.quadraticCurveTo(-12, -40, 2, -40);
+    ctx.quadraticCurveTo(14, -49, 25, -40);
+    ctx.quadraticCurveTo(31, -28, 22, -18);
+    ctx.quadraticCurveTo(2, -11, -18, -17);
+    ctx.quadraticCurveTo(-31, -20, -27, -34);
+    ctx.fill();
+    pata(-21, zancada, corre, pelo);
+    pata(19, zancada + Math.PI, corre, pelo);
+    // La cabeza baja cuando corre y sube si se para a mirar.
+    ctx.translate(26, -36);
+    ctx.rotate(0.15 + corre * 0.5 + (corre < 0.2 ? Math.sin(s * 3) * 0.08 : 0));
+    ctx.strokeStyle = "#EFE6D2";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(3, -6);
+    ctx.quadraticCurveTo(12, -8, 13, -17);
+    ctx.stroke();
+    ctx.fillStyle = pelo;
+    ctx.beginPath();
+    ctx.ellipse(4, 0, 9, 7.5, 0.3, 0, Math.PI * 2);
+    ctx.ellipse(11, 5, 6, 4.6, 0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = sombra;
+    ctx.beginPath();
+    ctx.ellipse(-2, -5, 5, 2.4, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#FFFFFF";
+    ctx.beginPath();
+    ctx.arc(6, -2, 1.7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#111111";
+    ctx.beginPath();
+    ctx.arc(6.5, -1.8, 0.9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  };
+
+  let antes = empieza;
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const s = t / 1000;
+    const dt = Math.min((ahora - antes) / 1000, 0.05);
+    antes = ahora;
+    const total = Math.max(0, Math.min(1, (TORO_MS - t) / 900));
+    // Sin ratón va y viene solo.
+    const llama = raton ?? (Math.floor(s / 2.4) % 2 ? ancho * 0.18 : ancho * 0.82);
+    const hacia = Math.max(46, Math.min(ancho - 46, llama));
+    toro = pasoToro(toro, hacia, dt);
+    const corre = Math.min(1, Math.abs(toro.v) / (TORO_CORRE * 0.6));
+    zancada += Math.abs(toro.v) * dt * 0.085;
+    if (Math.abs(toro.v) > 25) mira += (Math.sign(toro.v) - mira) * Math.min(1, dt * 14);
+    if (corre > 0.5 && Math.random() < 0.6) {
+      polvo.push({ x: toro.x - Math.sign(toro.v) * 26, y: suelo, vx: -toro.v * 0.12 + (Math.random() - 0.5) * 20, vy: -14 - Math.random() * 26, r: 2 + Math.random() * 3, edad: 0 });
+    }
+
+    ctx.clearRect(0, 0, ancho, alto);
+    for (let i = polvo.length - 1; i >= 0; i--) {
+      const p = polvo[i];
+      p.edad += dt;
+      if (p.edad > 0.7) {
+        polvo.splice(i, 1);
+        continue;
+      }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      ctx.globalAlpha = total * 0.4 * (1 - p.edad / 0.7);
+      ctx.fillStyle = oscuro ? "#C9B28C" : "#A98B5C";
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r + p.edad * 9, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = total;
+    pintarToro(corre, s);
+    for (let i = panuelos.length - 1; i >= 0; i--) {
+      const p = panuelos[i];
+      // Suben de golpe y bajan planeando.
+      p.vy = Math.min(p.vy + alto * 0.95 * dt, 75);
+      p.x += (p.vx + Math.sin(s * 3 + p.fase) * 30) * dt;
+      p.y += p.vy * dt;
+      p.giro += p.gira * dt;
+      if (p.y > alto + 30) {
+        panuelos.splice(i, 1);
+        continue;
+      }
+      const onda = Math.sin(s * 7 + p.fase) * 0.25;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.giro);
+      ctx.fillStyle = "#D3202E";
+      ctx.beginPath();
+      ctx.moveTo(-p.grande, -p.grande * 0.5);
+      ctx.quadraticCurveTo(0, -p.grande * (0.5 + onda), p.grande, -p.grande * 0.5);
+      ctx.quadraticCurveTo(p.grande * (0.6 + onda), p.grande * 0.3, 0, p.grande * 0.8);
+      ctx.quadraticCurveTo(-p.grande * (0.6 - onda), p.grande * 0.3, -p.grande, -p.grande * 0.5);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(120, 8, 18, 0.55)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-p.grande * 0.7, -p.grande * 0.3);
+      ctx.quadraticCurveTo(0, -p.grande * (0.2 + onda), p.grande * 0.7, -p.grande * 0.3);
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (t < TORO_MS && !document.hidden) return requestAnimationFrame(paso);
+    document.removeEventListener("pointermove", mover);
+    document.removeEventListener("pointerdown", pulsar);
+    lienzo.remove();
+    saludo.remove();
   };
   requestAnimationFrame(paso);
 }
