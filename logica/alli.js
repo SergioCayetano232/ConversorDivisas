@@ -926,6 +926,31 @@ const pasosEmbajada = () => [
   `⚠️ ${tr("embajada.anulado")}`,
 ];
 
+// "cd líquidos" o "cd líquidos 150 ml": lo que pasa el control. Cuenta lo que pone
+// el bote, no lo que le queda.
+const LIQUIDO_MAX_ML = 100;
+const HAY_LIQUIDOS = /^\s*(?:l[ií]quidos?|liquids?|control(?:\s+de\s+seguridad)?|airport\s+security|power\s*banks?|bater[ií]a\s+externa)(?:\s+(\d+(?:[.,]\d+)?)\s*(ml|cl|l|fl\s*oz|oz))?(?:\s+\d)?\s*$/i;
+// 3,4 onzas son 100,5 ml, pero es lo que ponen los botes de viaje de allí y pasan.
+const ML_DE = { ml: 1, cl: 10, l: 1000, oz: LIQUIDO_MAX_ML / 3.4 };
+
+function leerLiquidos(texto) {
+  const m = String(texto ?? "").match(HAY_LIQUIDOS);
+  if (!m) return null;
+  if (!m[1]) return { ml: null };
+  return { ml: Number(m[1].replace(",", ".")) * ML_DE[m[2].toLowerCase().replace(/^fl\s*/, "")] };
+}
+
+function pasosLiquidos({ ml }) {
+  const cabe = ml === null ? "liquidos.regla" : ml <= LIQUIDO_MAX_ML + 0.001 ? "liquidos.pasa" : "liquidos.noPasa";
+  return [
+    `${cabe === "liquidos.noPasa" ? "⛔" : "🧴"} ${tr(cabe)}`,
+    `🪥 ${tr("liquidos.tambien")}`,
+    `💊 ${tr("liquidos.medicinas")}`,
+    `🔋 ${tr("liquidos.baterias")}`,
+    `🛍️ ${tr("liquidos.tienda")}`,
+  ];
+}
+
 // "cd agua": si se puede beber la del grifo. En Turquía o Brasil es potable en
 // las ciudades, pero fuera de ahí no me la jugaría.
 const AGUA = {

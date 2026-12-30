@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { CABINAS, leerCabina, cabeEn, textoCabina, leerBulto } = require("../logica.js");
+const { CABINAS, leerCabina, cabeEn, textoCabina, leerBulto, leerLiquidos, pasosLiquidos } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 test("entiende la aerolínea y, si quieres, tu maleta", () => {
@@ -47,4 +47,14 @@ test("la tabla está entera y la maleta es más grande que lo gratis", () => {
     assert.ok(cabeEn(gratis, maleta).cabe, clave);
     assert.ok(kg > 0 && typeof incluida === "boolean", clave);
   }
+});
+
+test("líquidos: hasta 100 ml pasa, o 3,4 onzas, que es lo mismo", () => {
+  const primero = (t) => pasosLiquidos(leerLiquidos(t))[0];
+  for (const t of ["líquidos 100 ml", "liquidos 10cl", "liquids 3.4 oz", "liquids 3,4 fl oz", "líquidos 0,1 l"]) assert.match(primero(t), /^🧴 Pasa/, t);
+  for (const t of ["líquidos 101 ml", "líquidos 150ml", "liquids 4 oz", "líquidos 0,5 l"]) assert.match(primero(t), /^⛔ No pasa/, t);
+  assert.match(primero("líquidos"), /hasta 100 ml/);
+  assert.match(primero("power bank 3"), /hasta 100 ml/);
+  assert.equal(pasosLiquidos({ ml: null }).length, 5);
+  for (const t of ["100 ml", "liquidación", "líquidos ryanair", "20000 mah", "", undefined]) assert.equal(leerLiquidos(t), null, String(t));
 });
