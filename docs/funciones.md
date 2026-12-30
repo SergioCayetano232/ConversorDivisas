@@ -620,6 +620,9 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
 
 - Cuántos sois: debajo del total, con el − y el +, y te dice lo que sale por
   cabeza. Va también en el resumen para WhatsApp ("Entre 3: 40,00 EUR cada uno")
+- La ruleta: en las cuentas, **Echarlo a suertes** saca una rueda con un gajo por
+  persona, de su color, que gira y frena en quien paga. Pulsando el nombre, el
+  siguiente gasto va a su cuenta. Con "reducir movimiento" sale directamente quién es
 - Quién ha pagado: siendo varios, al lado de tarjeta/efectivo sale un botón
   con tu inicial; pulsándolo apuntas el gasto a otro. Y pulsando lo de cada
   uno se abren las cuentas: lo que ha puesto cada cual, con sus nombres, y

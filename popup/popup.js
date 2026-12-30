@@ -265,6 +265,10 @@ const el = {
   parejasCaras: document.getElementById("parejas-caras"),
   genteProxima: document.getElementById("gente-proxima"),
   genteProximaTexto: document.getElementById("gente-proxima-texto"),
+  ruletaCaja: document.getElementById("ruleta-caja"),
+  ruletaRueda: document.getElementById("ruleta-rueda"),
+  ruletaGirar: document.getElementById("ruleta-girar"),
+  ruletaSale: document.getElementById("ruleta-sale"),
   gastosTramo: document.getElementById("gastos-tramo"),
   gastosPendiente: document.getElementById("gastos-pendiente"),
   gastosPlaneadas: document.getElementById("gastos-planeadas"),
@@ -8646,6 +8650,8 @@ function pintarCuentasGente() {
   const { personas, gente, saldados, bote, estancias, parejas, divisasGente } = viajeActivo(viajes);
   const cuentas = cuentasViaje(gastos, personas, saldados, bote, estancias, parejas);
   if (!cuentas) return cerrarGente();
+  // Con otra gente, la ruleta que hay ya no vale.
+  if (el.ruletaRueda.dataset.de !== `${viajes.activo} ${personas}`) guardarRuleta();
   if (leerDivisasGente(divisasGente).some(Boolean) && !tasasGente[cuentas.to]) cargarTasasGente(cuentas.to);
   pintarParejas();
   const consumo = consumoGente(gastos, personas, estancias);
@@ -8958,6 +8964,79 @@ function onProxima() {
   pintarPagador(true);
 }
 
+// Lo mismo que la transición de .ruleta__rueda.
+const RULETA_MS = 3400;
+let ruletaGiro = 0;
+let ruletaFin = null;
+let ruletaToca = null;
+
+function guardarRuleta() {
+  clearTimeout(ruletaFin);
+  ruletaFin = null;
+  ruletaToca = null;
+  el.ruletaCaja.hidden = true;
+  el.ruletaSale.hidden = true;
+  el.ruletaGirar.disabled = false;
+  el.ruletaGirar.textContent = tr("sorteo.boton");
+}
+
+function pintarRuleta(n, gente) {
+  const NS = "http://www.w3.org/2000/svg";
+  el.ruletaRueda.replaceChildren(...gajosRuleta(n, 48).map((g, i) => {
+    const gajo = document.createElementNS(NS, "g");
+    gajo.classList.add("ruleta__gajo");
+    gajo.dataset.n = i % 6;
+    const trozo = document.createElementNS(NS, "path");
+    trozo.setAttribute("d", g.d);
+    const letra = document.createElementNS(NS, "text");
+    letra.setAttribute("x", g.x.toFixed(1));
+    letra.setAttribute("y", g.y.toFixed(1));
+    letra.setAttribute("transform", `rotate(${(((i + 0.5) * 360) / n).toFixed(1)} ${g.x.toFixed(1)} ${g.y.toFixed(1)})`);
+    letra.textContent = inicialPersona(gente, i);
+    gajo.append(trozo, letra);
+    return gajo;
+  }));
+}
+
+function onRuleta() {
+  const { personas, gente } = viajeActivo(viajes);
+  const n = leerPersonas(personas);
+  if (n < 2 || ruletaFin) return;
+  const i = sortear(n);
+  ruletaToca = null;
+  el.ruletaCaja.hidden = false;
+  el.ruletaRueda.dataset.de = `${viajes.activo} ${n}`;
+  el.ruletaSale.hidden = true;
+  pintarRuleta(n, gente);
+  el.ruletaRueda.style.transform = `rotate(${ruletaGiro}deg)`;
+  void el.ruletaRueda.getBoundingClientRect();
+  ruletaGiro = giroRuleta(n, i, { desde: ruletaGiro });
+  el.ruletaRueda.style.transform = `rotate(${ruletaGiro}deg)`;
+  el.ruletaCaja.classList.add("is-girando");
+  el.ruletaGirar.disabled = true;
+  el.ruletaCaja.scrollIntoView({ block: "nearest" });
+  ruletaFin = setTimeout(() => {
+    ruletaFin = null;
+    ruletaToca = i;
+    el.ruletaCaja.classList.remove("is-girando");
+    el.ruletaRueda.children[i]?.classList.add("is-sale");
+    el.ruletaSale.dataset.n = i % 6;
+    el.ruletaSale.textContent = `👉 ${i === 0 && !gente?.[0] ? tr("sorteo.tu") : tr("sorteo.paga", { nombre: nombrePersona(gente, i) })}`;
+    el.ruletaSale.hidden = false;
+    restartAnimation(el.ruletaSale, "is-brindis");
+    el.ruletaGirar.disabled = false;
+    el.ruletaGirar.textContent = tr("sorteo.otra");
+    sonar("moneda");
+  }, sinMovimiento.matches ? 0 : RULETA_MS);
+}
+
+function onRuletaSale() {
+  if (ruletaToca === null) return;
+  pagadorNuevo = ruletaToca;
+  cerrarGente();
+  pintarPagador(true);
+}
+
 // Queda apuntado con su importe: si luego cambia un gasto, lo que falte sale solo.
 function onSaldar(pago, to) {
   const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -9252,6 +9331,7 @@ function abrirGente() {
 function cerrarGente() {
   if (el.gente.hidden) return false;
   el.gente.hidden = true;
+  guardarRuleta();
   el.personasCabeza.setAttribute("aria-expanded", "false");
   return true;
 }
@@ -24005,6 +24085,8 @@ function bindEvents() {
   el.gentePagos.addEventListener("mouseleave", onSenalarDeuda);
   el.gentePagos.addEventListener("focusout", onSenalarDeuda);
   el.genteProxima.addEventListener("click", onProxima);
+  el.ruletaGirar.addEventListener("click", onRuleta);
+  el.ruletaSale.addEventListener("click", onRuletaSale);
   el.viaje.addEventListener("animationend", () => el.viaje.classList.remove("is-estreno", "is-pasando", "is-tope"));
   el.viaje.addEventListener("keydown", onTeclaTitulo);
   el.viaje.addEventListener("pointerdown", arrastrarTitulo);

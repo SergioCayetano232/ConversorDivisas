@@ -3,7 +3,7 @@ const assert = require("node:assert");
 const {
   crearGasto, leerGastos, leerViajes, duplicarViaje, repetirGasto, leerPagador, leerGente, ponerNombre, nombrePersona,
   inicialPersona, cuentasViaje, frasePago, hayOtrosPagadores, resumenParaCompartir,
-  leerSorteo, sortear, textoSorteo, SORTEO_MAX,
+  gajosRuleta, giroRuleta, leerSorteo, sortear, textoSorteo, SORTEO_MAX,
 } = require("../logica.js");
 
 const gasto = (id, valor, pagador, to = "EUR") => crearGasto({
@@ -255,4 +255,30 @@ test("sorteo: el texto, y que solo te habla de tú con la gente del viaje", () =
   assert.match(textoSorteo(["Tú", "Luis"], 0, true), /Te toca pagar a ti/);
   assert.match(textoSorteo(["Ana", "Luis"], 0), /Paga Ana/);
   assert.match(textoSorteo(["Ana"], 0), /Entre quiénes/);
+});
+
+test("ruleta: para siempre en el que ha salido, girando hacia delante y sin caer en una raya", () => {
+  let desde = 0;
+  for (let n = 2; n <= 20; n++) {
+    for (let i = 0; i < n; i++) {
+      for (const azar of [0, 0.5, 1]) {
+        const giro = giroRuleta(n, i, { desde, azar: () => azar });
+        assert.ok(giro >= desde + 360 * 4, `${n} ${i}`);
+        const arriba = ((360 - (giro % 360)) % 360) / (360 / n);
+        assert.equal(Math.floor(arriba), i, `${n} ${i}`);
+        assert.ok(arriba - i > 0.1 && arriba - i < 0.9);
+        desde = giro;
+      }
+    }
+  }
+});
+
+test("ruleta: un gajo por persona, con la letra dentro", () => {
+  const dos = gajosRuleta(2, 48);
+  assert.equal(dos.length, 2);
+  assert.ok(dos[0].x > 0 && dos[1].x < 0, "el primero, a la derecha");
+  for (const g of gajosRuleta(7, 48)) {
+    assert.ok(Math.hypot(g.x, g.y) < 48);
+    assert.match(g.d, /^M0 0L.+A48 48 0 0 1 .+Z$/);
+  }
 });

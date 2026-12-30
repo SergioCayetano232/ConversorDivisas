@@ -10657,16 +10657,17 @@ button.gastos__taxfree.is-nada {
 .gastos__quien,
 .gastos__pagador,
 .gente__proxima,
+.ruleta__gajo,
 .cuenta__plato-cara,
 .deudas__cara {
   --tono: var(--viaje-oro);
 }
 
-:is(.gastos__quien, .gastos__pagador, .gente__proxima, .cuenta__plato-cara, .deudas__cara)[data-n="1"] { --tono: var(--viaje-azul); }
-:is(.gastos__quien, .gastos__pagador, .gente__proxima, .cuenta__plato-cara, .deudas__cara)[data-n="2"] { --tono: var(--viaje-coral); }
-:is(.gastos__quien, .gastos__pagador, .gente__proxima, .cuenta__plato-cara, .deudas__cara)[data-n="3"] { --tono: var(--viaje-jade); }
-:is(.gastos__quien, .gastos__pagador, .gente__proxima, .cuenta__plato-cara, .deudas__cara)[data-n="4"] { --tono: var(--viaje-lila); }
-:is(.gastos__quien, .gastos__pagador, .gente__proxima, .cuenta__plato-cara, .deudas__cara)[data-n="5"] { --tono: var(--viaje-rosa); }
+:is(.gastos__quien, .gastos__pagador, .gente__proxima, .ruleta__gajo, .cuenta__plato-cara, .deudas__cara)[data-n="1"] { --tono: var(--viaje-azul); }
+:is(.gastos__quien, .gastos__pagador, .gente__proxima, .ruleta__gajo, .cuenta__plato-cara, .deudas__cara)[data-n="2"] { --tono: var(--viaje-coral); }
+:is(.gastos__quien, .gastos__pagador, .gente__proxima, .ruleta__gajo, .cuenta__plato-cara, .deudas__cara)[data-n="3"] { --tono: var(--viaje-jade); }
+:is(.gastos__quien, .gastos__pagador, .gente__proxima, .ruleta__gajo, .cuenta__plato-cara, .deudas__cara)[data-n="4"] { --tono: var(--viaje-lila); }
+:is(.gastos__quien, .gastos__pagador, .gente__proxima, .ruleta__gajo, .cuenta__plato-cara, .deudas__cara)[data-n="5"] { --tono: var(--viaje-rosa); }
 
 .gastos__quien {
   display: inline-grid;
@@ -11021,6 +11022,116 @@ button.gastos__taxfree.is-nada {
   border-radius: 999px;
   cursor: pointer;
   transition: background var(--fast) var(--ease), transform var(--fast) var(--ease-spring);
+}
+
+/* La ruleta: cada uno en su color, y frena despacio hasta quien paga. */
+.ruleta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 2px 0 7px;
+}
+
+.ruleta__caja {
+  margin: 8px 0 4px 4px;
+  position: relative;
+  flex-shrink: 0;
+  width: 104px;
+  height: 104px;
+}
+
+.ruleta__caja[hidden],
+.ruleta__sale[hidden] {
+  display: none;
+}
+
+.ruleta__rueda {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--graphite), 0 0 0 4.5px var(--brass), var(--shadow-md);
+}
+
+.ruleta__caja.is-girando .ruleta__rueda {
+  transition: transform 3.4s cubic-bezier(0.12, 0.72, 0.1, 1);
+}
+
+.ruleta__gajo path {
+  fill: color-mix(in srgb, var(--tono) 78%, var(--graphite));
+  stroke: var(--graphite);
+  stroke-width: 1.2;
+  transition: fill var(--mid) var(--ease);
+}
+
+.ruleta__gajo.is-sale path {
+  fill: var(--tono);
+}
+
+.ruleta__caja:not(.is-girando) .ruleta__gajo:not(.is-sale) {
+  opacity: 0.45;
+}
+
+.ruleta__gajo {
+  transition: opacity var(--mid) var(--ease);
+}
+
+.ruleta__gajo text {
+  font-size: 13px;
+  font-weight: 800;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: #FFFFFF;
+  paint-order: stroke;
+  stroke: rgba(20, 16, 8, 0.55);
+  stroke-width: 2px;
+}
+
+.ruleta__flecha {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 14px;
+  height: 16px;
+  margin-left: -7px;
+  background: var(--brass);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: 50% 0;
+}
+
+/* Los gajos van dando en la flecha: deprisa al salir y cada vez menos. */
+.ruleta__caja.is-girando .ruleta__flecha {
+  animation: ruleta-tic 110ms linear 14, ruleta-tic 260ms ease-out 1540ms 4;
+}
+
+@keyframes ruleta-tic {
+  30% { transform: rotate(-18deg); }
+}
+
+.ruleta__lado {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  justify-items: start;
+  min-width: 0;
+}
+
+.ruleta__lado > span {
+  width: 100%;
+}
+
+.ruleta__sale {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ruleta__caja.is-girando .ruleta__rueda {
+    transition: none;
+  }
+
+  .ruleta__flecha {
+    animation: none !important;
+  }
 }
 
 /* Quién paga con quién: dos caras que se pulsan y se quedan cogidas. */

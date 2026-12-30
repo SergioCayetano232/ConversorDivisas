@@ -215,6 +215,28 @@ function textoSorteo(nombres, i, conmigo = false) {
   return `🎲 ${conmigo && i === 0 ? tr("sorteo.tu") : tr("sorteo.paga", { nombre: nombres[i] })} · ${tr("sorteo.entre", { lista })}`;
 }
 
+// La ruleta: un gajo por persona, desde arriba y como las agujas del reloj.
+function gajosRuleta(n, r) {
+  const punto = (g) => [Math.sin(g) * r, -Math.cos(g) * r].map((v) => Math.round(v * 100) / 100).join(" ");
+  const ancho = (Math.PI * 2) / n;
+  return Array.from({ length: n }, (_, i) => {
+    const medio = (i + 0.5) * ancho;
+    return {
+      d: `M0 0L${punto(i * ancho)}A${r} ${r} 0 0 1 ${punto((i + 1) * ancho)}Z`,
+      x: Math.sin(medio) * r * 0.66,
+      y: -Math.cos(medio) * r * 0.66,
+    };
+  });
+}
+
+// Hasta dónde girar para que el de arriba sea i. Siempre hacia delante desde donde
+// se quedó, y sin parar pegado a una raya, que parecería trampa.
+function giroRuleta(n, i, { desde = 0, vueltas = 5, azar = Math.random } = {}) {
+  const gajo = 360 / n;
+  const parada = 360 - (i + 0.15 + azar() * 0.7) * gajo;
+  return (Math.floor(desde / 360) + vueltas) * 360 + parada;
+}
+
 // Siendo dos no hay parejas que valgan: no quedaría nadie a quien pagar.
 const parejasDe = (parejas, personas) => (leerPersonas(personas) < 3 ? [] : leerParejas(parejas).filter(([, b]) => b < leerPersonas(personas)));
 

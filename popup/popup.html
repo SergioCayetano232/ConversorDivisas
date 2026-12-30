@@ -1550,6 +1550,16 @@ Wifi: Sakura_Guest / sakura2026" data-t-placeholder="libreta.pista" aria-label="
           <span class="parejas__caras" id="parejas-caras"></span>
         </div>
         <button class="gente__proxima" type="button" id="gente-proxima" hidden><span class="gente__jarra" aria-hidden="true">🍻</span><span id="gente-proxima-texto"></span></button>
+        <div class="ruleta" id="ruleta">
+          <div class="ruleta__caja" id="ruleta-caja" hidden>
+            <svg class="ruleta__rueda" id="ruleta-rueda" viewBox="-52 -52 104 104" aria-hidden="true"></svg>
+            <span class="ruleta__flecha" aria-hidden="true"></span>
+          </div>
+          <span class="ruleta__lado">
+            <button class="gente__saldar ruleta__girar" type="button" id="ruleta-girar" data-t="sorteo.boton">Echarlo a suertes</button>
+            <span aria-live="polite"><button class="gente__proxima ruleta__sale" type="button" id="ruleta-sale" title="Pulsa y el próximo gasto va a su nombre" data-t-title="sorteo.titulo" hidden></button></span>
+          </span>
+        </div>
         <svg class="deudas" id="gente-deudas" aria-hidden="true" hidden></svg>
         <ul class="gente__pagos" id="gente-pagos" aria-live="polite"></ul>
         <p class="gente__devuelto" id="gente-devuelto" hidden></p>
