@@ -4197,6 +4197,19 @@ body::after {
   }
 }
 
+/* La Tomatina: el rojo del tomate y el verde del rabito. */
+.tomatina__saludo {
+  --gracias-borde: linear-gradient(90deg, #D8321F, #5FA544, #D8321F);
+  color: #B8281A;
+}
+
+@media (prefers-color-scheme: dark) {
+  .tomatina__saludo {
+    --gracias-borde: linear-gradient(90deg, #FF6A55, #8FD070, #FF6A55);
+    color: #FFA090;
+  }
+}
+
 /* San Fermín: de blanco y con el pañuelo rojo. */
 .fermin__saludo {
   --gracias-borde: linear-gradient(90deg, #C81E2B, #F6D9D9, #C81E2B);

@@ -1519,6 +1519,23 @@ function quemaNinot(s, dura) {
   return k * k * (3 - 2 * k);
 }
 
+// La Tomatina, el último miércoles de agosto.
+function tocaTomatina(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  const [a, m, d] = hoyIso.split("-").map(Number);
+  return m === 8 && d >= 25 && new Date(a, 7, d).getDay() === 3;
+}
+
+// La mancha de un tomate: el borde a picos desiguales, y los churretes, que salen
+// de la mitad de abajo y cada uno cae lo suyo.
+function crearMancha(r, azar = Math.random) {
+  const picos = 14;
+  return {
+    borde: Array.from({ length: picos }, (_, i) => ({ a: ((i + (azar() - 0.5) * 0.5) / picos) * Math.PI * 2, r: r * (i % 2 ? 0.62 + azar() * 0.2 : 0.9 + azar() * 0.5) })),
+    churretes: Array.from({ length: 3 }, (_, i) => ({ x: r * ((i - 1) * 0.5 + (azar() - 0.5) * 0.25), largo: r * (0.35 + azar() * 1.1), ancho: r * (0.15 + azar() * 0.1) })),
+  };
+}
+
 const CARAVANA_SEPARA = 64;
 const CARAVANA_PASOS = 1.1;
 

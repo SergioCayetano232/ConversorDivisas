@@ -16405,6 +16405,7 @@ async function nevar() {
     const cuatroJulio = tocaCuatroJulio(hoy(), vista);
     const sanFermin = tocaSanFermin(hoy(), vista);
     const eclipse = tocaEclipse(hoy(), vista);
+    const tomatina = tocaTomatina(hoy(), vista);
     const fallas = tocaFallas(hoy(), vista);
     const mariposas = tocaMariposas(hoy(), vista);
     const farolillos = tocaFarolillos(hoy(), vista);
@@ -16434,7 +16435,7 @@ async function nevar() {
     const januca = tocaJanuca(hoy(), vista);
     if (januca) encenderMenora(nocheJanuca(hoy()));
     if (tocaLucia(hoy(), vista)) encenderCorona();
-    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !cuatroJulio && !sanFermin && !eclipse && !fallas && !midsommar && !oktoberfest && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !cuatroJulio && !sanFermin && !eclipse && !tomatina && !fallas && !midsommar && !oktoberfest && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (uvas) return tomarUvas();
     if (fuegos) return lanzarFuegos();
@@ -16452,6 +16453,7 @@ async function nevar() {
     if (cuatroJulio) return encenderBengala();
     if (sanFermin) return soltarToro();
     if (eclipse) return taparSol();
+    if (tomatina) return tirarTomates();
     if (luciernagas) return soltarLuciernagas();
     // Cae con los vilanos o las hojas de otoño: la luna, en su lugar.
     if (chuseok) return salirLunaLlena();
@@ -18789,6 +18791,164 @@ function quemarFalla() {
     }
     ctx.restore();
     if (t < FALLA_MS && !document.hidden) return requestAnimationFrame(paso);
+    document.removeEventListener("pointerdown", pulsar);
+    lienzo.remove();
+    saludo.remove();
+  };
+  requestAnimationFrame(paso);
+}
+
+const TOMATINA_MS = 13000;
+const TOMATINA_CLICS_MS = 10500;
+const TOMATINA_CADA_S = 0.9;
+const TOMATE_VUELA_S = 0.38;
+// Más manchas a la vez ya no dejan ver nada: la más vieja se borra.
+const MANCHAS_MAX = 16;
+
+function tirarTomates() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const tomates = [];
+  const manchas = [];
+  const gotas = [];
+  const empieza = performance.now();
+  const segundos = () => (performance.now() - empieza) / 1000;
+  const tirar = (x, y) => tomates.push({ x, y, desde: ancho * (0.2 + Math.random() * 0.6), s: segundos(), r: 15 + Math.random() * 6, giro: (Math.random() - 0.5) * 9 });
+  const pulsar = (event) => {
+    if (segundos() * 1000 < TOMATINA_CLICS_MS) tirar(event.clientX, event.clientY);
+  };
+  document.addEventListener("pointerdown", pulsar, { passive: true });
+  const saludo = document.createElement("span");
+  saludo.className = "gracias__saludo tomatina__saludo";
+  saludo.setAttribute("aria-hidden", "true");
+  saludo.textContent = tr("tomatina.saludo");
+  document.body.append(saludo);
+
+  const tomate = (x, y, r, giro) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(giro);
+    const piel = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r);
+    piel.addColorStop(0, "#FF9A80");
+    piel.addColorStop(0.35, "#E8402A");
+    piel.addColorStop(1, "#A81D12");
+    ctx.fillStyle = piel;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r, r * 0.88, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#4E8F37";
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      const l = i % 2 ? r * 0.14 : r * 0.5;
+      ctx.lineTo(Math.cos(a) * l, -r * 0.6 + Math.sin(a) * l * 0.5);
+    }
+    ctx.fill();
+    ctx.restore();
+  };
+
+  const mancha = (m, s) => {
+    const edad = s - m.s;
+    // Se abre de golpe y luego se va quitando.
+    const abre = 1 - (1 - Math.min(1, edad / 0.14)) ** 3;
+    const queda = Math.max(0, Math.min(1, (m.vida - edad) / 1.2));
+    ctx.save();
+    ctx.globalAlpha = 0.86 * queda * m.total;
+    ctx.translate(m.x, m.y);
+    ctx.fillStyle = "#E5502C";
+    for (const c of m.churretes) {
+      const largo = c.largo * (1 - Math.exp(-edad * 0.9));
+      ctx.beginPath();
+      ctx.moveTo(c.x - c.ancho, 0);
+      ctx.lineTo(c.x - c.ancho * 0.7, m.r * 0.5 + largo);
+      ctx.arc(c.x, m.r * 0.5 + largo, c.ancho * 1.15, Math.PI, 0, true);
+      ctx.lineTo(c.x + c.ancho, 0);
+      ctx.fill();
+    }
+    ctx.scale(abre, abre);
+    ctx.beginPath();
+    const n = m.borde.length;
+    const punto = (i) => ({ x: Math.cos(m.borde[i % n].a) * m.borde[i % n].r, y: Math.sin(m.borde[i % n].a) * m.borde[i % n].r });
+    const medio = (i) => ({ x: (punto(i).x + punto(i + 1).x) / 2, y: (punto(i).y + punto(i + 1).y) / 2 });
+    ctx.moveTo(medio(n - 1).x, medio(n - 1).y);
+    for (let i = 0; i < n; i++) ctx.quadraticCurveTo(punto(i).x, punto(i).y, medio(i).x, medio(i).y);
+    ctx.fill();
+    ctx.fillStyle = "#F58A5C";
+    ctx.beginPath();
+    ctx.ellipse(-m.r * 0.1, -m.r * 0.1, m.r * 0.5, m.r * 0.42, 0.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#FFF0B8";
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.05 + m.r;
+      ctx.beginPath();
+      ctx.ellipse(Math.cos(a) * m.r * 0.38, Math.sin(a) * m.r * 0.34, 2.2, 1.3, a, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  };
+
+  let antes = empieza;
+  let solos = 0;
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const s = t / 1000;
+    const dt = Math.min((ahora - antes) / 1000, 0.05);
+    antes = ahora;
+    const total = Math.max(0, Math.min(1, (TOMATINA_MS - t) / 1000));
+    if (s > 0.4 + solos * TOMATINA_CADA_S && t < TOMATINA_CLICS_MS - 1500) {
+      solos += 1;
+      tirar(ancho * (0.1 + Math.random() * 0.8), alto * (0.12 + Math.random() * 0.7));
+    }
+    ctx.clearRect(0, 0, ancho, alto);
+    for (let i = manchas.length - 1; i >= 0; i--) if (s - manchas[i].s > manchas[i].vida) manchas.splice(i, 1);
+    for (const m of manchas) mancha({ ...m, total }, s);
+    for (let i = gotas.length - 1; i >= 0; i--) {
+      const g = gotas[i];
+      g.edad += dt;
+      if (g.edad > 0.6) {
+        gotas.splice(i, 1);
+        continue;
+      }
+      g.vy += 520 * dt;
+      g.x += g.vx * dt;
+      g.y += g.vy * dt;
+      ctx.globalAlpha = total * (1 - g.edad / 0.6);
+      ctx.fillStyle = "#D8321F";
+      ctx.beginPath();
+      ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = total;
+    for (let i = tomates.length - 1; i >= 0; i--) {
+      const v = tomates[i];
+      const k = (s - v.s) / TOMATE_VUELA_S;
+      if (k >= 1) {
+        tomates.splice(i, 1);
+        const r = v.r * 1.5;
+        manchas.push({ x: v.x, y: v.y, r, s, vida: 4.5, ...crearMancha(r) });
+        if (manchas.length > MANCHAS_MAX) manchas.shift();
+        for (let n = 0; n < 12; n++) {
+          const a = Math.random() * Math.PI * 2;
+          const f = 70 + Math.random() * 150;
+          gotas.push({ x: v.x, y: v.y, vx: Math.cos(a) * f, vy: Math.sin(a) * f - 60, r: 1.5 + Math.random() * 2.5, edad: 0 });
+        }
+        continue;
+      }
+      // Viene de tu lado: sale grande por abajo y se aleja hasta el cristal.
+      const x = v.desde + (v.x - v.desde) * k;
+      const y = alto + 40 + (v.y - alto - 40) * k - Math.sin(k * Math.PI) * 60;
+      tomate(x, y, v.r * (2.3 - 1.3 * k), v.giro * k);
+    }
+    if (t < TOMATINA_MS && !document.hidden) return requestAnimationFrame(paso);
     document.removeEventListener("pointerdown", pulsar);
     lienzo.remove();
     saludo.remove();

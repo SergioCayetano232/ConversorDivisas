@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { tocaCuatroJulio, tocaSanFermin, tocaFallas, crearMascleta, quemaNinot, tocaEclipse, momentoEclipse, TORO_CORRE, pasoToro, puntoEstrella, tocaLuciernagas } = require("../logica.js");
+const { tocaCuatroJulio, tocaSanFermin, tocaTomatina, crearMancha, tocaFallas, crearMascleta, quemaNinot, tocaEclipse, momentoEclipse, TORO_CORRE, pasoToro, puntoEstrella, tocaLuciernagas } = require("../logica.js");
 
 test("solo el 4 de julio y una vez, cuando tocarían luciérnagas", () => {
   assert.equal(tocaCuatroJulio("2027-07-04", null), true);
@@ -79,4 +79,22 @@ test("el ninot no prende antes de tiempo y se quema entero", () => {
   assert.equal(quemaNinot(6, 6), 1);
   assert.equal(quemaNinot(60, 6), 1);
   for (let s = 0; s < 5.8; s += 0.1) assert.ok(quemaNinot(s + 0.1, 6) > quemaNinot(s, 6));
+});
+
+test("la Tomatina, solo el último miércoles de agosto", () => {
+  for (const d of ["2026-08-26", "2027-08-25", "2022-08-31"]) assert.equal(tocaTomatina(d, null), true, d);
+  for (const d of ["2027-08-18", "2027-08-26", "2027-09-01", "hola"]) assert.equal(tocaTomatina(d, null), false, d);
+  assert.equal(tocaTomatina("2027-08-25", "2027-08-25"), false);
+  for (let a = 2026; a < 2040; a++) {
+    const dias = Array.from({ length: 31 }, (_, i) => `${a}-08-${String(i + 1).padStart(2, "0")}`);
+    assert.equal(dias.filter((d) => tocaTomatina(d, null)).length, 1, String(a));
+  }
+});
+
+test("la mancha da la vuelta entera y los churretes caen", () => {
+  for (const azar of [() => 0, () => 0.5, () => 0.999]) {
+    const { borde, churretes } = crearMancha(20, azar);
+    assert.ok(borde.every((p, i) => p.r > 0 && (!i || p.a > borde[i - 1].a)));
+    assert.ok(churretes.every((c) => c.largo > 5 && Math.abs(c.x) < 20 && c.ancho > 0));
+  }
 });
