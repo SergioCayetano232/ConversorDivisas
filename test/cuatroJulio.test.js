@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { tocaCuatroJulio, tocaSanFermin, tocaTomatina, crearMancha, tocaFallas, crearMascleta, quemaNinot, tocaEclipse, momentoEclipse, TORO_CORRE, pasoToro, puntoEstrella, tocaLuciernagas } = require("../logica.js");
+const { tocaCuatroJulio, tocaSanFermin, tocaPerseidas, crearPerseida, tocaTomatina, crearMancha, tocaFallas, crearMascleta, quemaNinot, tocaEclipse, momentoEclipse, TORO_CORRE, pasoToro, puntoEstrella, tocaLuciernagas } = require("../logica.js");
 
 test("solo el 4 de julio y una vez, cuando tocarían luciérnagas", () => {
   assert.equal(tocaCuatroJulio("2027-07-04", null), true);
@@ -96,5 +96,27 @@ test("la mancha da la vuelta entera y los churretes caen", () => {
     const { borde, churretes } = crearMancha(20, azar);
     assert.ok(borde.every((p, i) => p.r > 0 && (!i || p.a > borde[i - 1].a)));
     assert.ok(churretes.every((c) => c.largo > 5 && Math.abs(c.x) < 20 && c.ancho > 0));
+  }
+});
+
+test("las Perseidas, tres noches y sin pisar a nadie", () => {
+  for (const d of ["2027-08-11", "2027-08-12", "2030-08-13"]) assert.equal(tocaPerseidas(d, null), true, d);
+  for (const d of ["2027-08-10", "2027-08-14", "2027-07-12", "hola", undefined]) assert.equal(tocaPerseidas(d, null), false, String(d));
+  assert.equal(tocaPerseidas("2027-08-12", "2027-08-12"), false);
+  for (const d of ["2027-08-11", "2027-08-12", "2027-08-13"]) for (const otra of [tocaTomatina, tocaEclipse, tocaSanFermin]) assert.equal(otra(d, null), false);
+});
+
+test("las perseidas se alejan del radiante y pasan por donde pulsas", () => {
+  const radiante = { x: 320, y: 36 };
+  for (const azar of [() => 0, () => 0.5, () => 0.999]) {
+    for (const destino of [null, { x: 40, y: 500 }, { x: 390, y: 10 }, radiante]) {
+      const p = crearPerseida(400, 600, radiante, destino, azar);
+      assert.ok(Math.abs(Math.hypot(p.dx, p.dy) - 1) < 1e-9);
+      assert.ok(p.recorre > 0 && p.cola < p.recorre && p.dura > 0);
+      if (!destino) continue;
+      const a = (destino.x - p.x) * p.dx + (destino.y - p.y) * p.dy;
+      assert.ok(a > 0 && a < p.recorre);
+      assert.ok(Math.hypot(p.x + p.dx * a - destino.x, p.y + p.dy * a - destino.y) < 1e-6);
+    }
   }
 });

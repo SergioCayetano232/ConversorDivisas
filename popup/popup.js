@@ -16406,6 +16406,7 @@ async function nevar() {
     const sanFermin = tocaSanFermin(hoy(), vista);
     const eclipse = tocaEclipse(hoy(), vista);
     const tomatina = tocaTomatina(hoy(), vista);
+    const perseidas = tocaPerseidas(hoy(), vista);
     const fallas = tocaFallas(hoy(), vista);
     const mariposas = tocaMariposas(hoy(), vista);
     const farolillos = tocaFarolillos(hoy(), vista);
@@ -16435,7 +16436,7 @@ async function nevar() {
     const januca = tocaJanuca(hoy(), vista);
     if (januca) encenderMenora(nocheJanuca(hoy()));
     if (tocaLucia(hoy(), vista)) encenderCorona();
-    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !cuatroJulio && !sanFermin && !eclipse && !tomatina && !fallas && !midsommar && !oktoberfest && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !cuatroJulio && !sanFermin && !eclipse && !tomatina && !perseidas && !fallas && !midsommar && !oktoberfest && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (uvas) return tomarUvas();
     if (fuegos) return lanzarFuegos();
@@ -16454,6 +16455,7 @@ async function nevar() {
     if (sanFermin) return soltarToro();
     if (eclipse) return taparSol();
     if (tomatina) return tirarTomates();
+    if (perseidas) return caerPerseidas();
     if (luciernagas) return soltarLuciernagas();
     // Cae con los vilanos o las hojas de otoño: la luna, en su lugar.
     if (chuseok) return salirLunaLlena();
@@ -19308,6 +19310,181 @@ function taparSol() {
     ctx.globalAlpha = 1;
     if (t < ECLIPSE_MS && !document.hidden) return requestAnimationFrame(paso);
     document.removeEventListener("pointerdown", pulsar);
+    lienzo.remove();
+    saludo.remove();
+  };
+  requestAnimationFrame(paso);
+}
+
+const PERSEIDAS_MS = 10000;
+const PERSEIDAS_AMANECE_MS = 900;
+const PERSEIDAS_ESTRELLAS = 110;
+
+function caerPerseidas() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const radiante = { x: ancho * 0.8, y: alto * 0.06 };
+  const tonos = ["#FFFFFF", "#FFFFFF", "#CFE0FF", "#FFE9C9"];
+  const estrellas = Array.from({ length: PERSEIDAS_ESTRELLAS }, (_, i) => ({ x: Math.random() * ancho, y: Math.random() * alto * 0.9, r: 0.4 + Math.random() ** 3 * 1.3, fase: Math.random() * 6, tono: tonos[i % 4] }));
+  const caen = [];
+  const empieza = performance.now();
+  const segundos = () => (performance.now() - empieza) / 1000;
+  const lanzar = (destino) => caen.push({ ...crearPerseida(ancho, alto, radiante, destino), s: segundos() });
+  const pulsar = (event) => {
+    const s = segundos();
+    if (s > 0.6 && s * 1000 < acaba - PERSEIDAS_AMANECE_MS) lanzar({ x: event.clientX, y: event.clientY });
+  };
+  document.addEventListener("pointerdown", pulsar, { passive: true });
+  // De noche no se lee lo de debajo: si te pones a escribir, amanece.
+  let acaba = PERSEIDAS_MS;
+  const amanecer = () => {
+    acaba = Math.min(acaba, segundos() * 1000 + PERSEIDAS_AMANECE_MS / 2);
+    saludo.remove();
+  };
+  document.addEventListener("keydown", amanecer, { once: true });
+  const saludo = document.createElement("span");
+  saludo.className = "gracias__saludo eclipse__saludo";
+  saludo.setAttribute("aria-hidden", "true");
+  saludo.textContent = tr("perseidas.saludo");
+  document.body.append(saludo);
+
+  const monte = (base, sube, color) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, alto);
+    for (let x = 0; x <= ancho + 8; x += 8) {
+      const u = x / ancho;
+      ctx.lineTo(x, alto - base - sube * (Math.sin(u * 5 + base) * 0.6 + Math.sin(u * 11 + sube) * 0.25));
+    }
+    ctx.lineTo(ancho, alto);
+    ctx.fill();
+  };
+
+  // La tienda encendida, y dos sentados mirando hacia arriba.
+  const acampada = (s) => {
+    const x = ancho * 0.24;
+    const y = alto - 27;
+    const luz = 0.82 + 0.08 * Math.sin(s * 5) + 0.05 * Math.sin(s * 11);
+    const halo = ctx.createRadialGradient(x, y - 10, 2, x, y - 10, 70);
+    halo.addColorStop(0, `rgba(255, 186, 92, ${(0.42 * luz).toFixed(3)})`);
+    halo.addColorStop(1, "rgba(255, 186, 92, 0)");
+    ctx.fillStyle = halo;
+    ctx.fillRect(x - 70, y - 80, 140, 140);
+    const tela = ctx.createLinearGradient(x, y - 30, x, y);
+    tela.addColorStop(0, "#C9762A");
+    tela.addColorStop(1, "#FFD07A");
+    ctx.fillStyle = tela;
+    ctx.beginPath();
+    ctx.moveTo(x - 27, y);
+    ctx.quadraticCurveTo(x - 9, y - 12, x, y - 31);
+    ctx.quadraticCurveTo(x + 9, y - 12, x + 27, y);
+    ctx.fill();
+    ctx.fillStyle = "#6B3A14";
+    ctx.beginPath();
+    ctx.moveTo(x, y - 25);
+    ctx.lineTo(x - 7, y);
+    ctx.lineTo(x + 7, y);
+    ctx.fill();
+    ctx.fillStyle = "#04060D";
+    for (const [px, r] of [[x + 50, 4], [x + 64, 3.4]]) {
+      ctx.beginPath();
+      ctx.ellipse(px, y - 2, r * 1.5, r * 2, -0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(px - r * 0.7, y - r * 3.2, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  };
+
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const s = t / 1000;
+    const orilla = Math.max(0, Math.min(1, s / 0.9, (acaba - t) / PERSEIDAS_AMANECE_MS));
+    ctx.clearRect(0, 0, ancho, alto);
+    ctx.globalAlpha = orilla;
+    const cielo = ctx.createLinearGradient(0, 0, 0, alto);
+    cielo.addColorStop(0, "rgba(5, 8, 24, 0.94)");
+    cielo.addColorStop(0.7, "rgba(16, 24, 58, 0.9)");
+    cielo.addColorStop(1, "rgba(44, 46, 92, 0.92)");
+    ctx.fillStyle = cielo;
+    ctx.fillRect(0, 0, ancho, alto);
+    // La Vía Láctea, de esquina a esquina.
+    ctx.save();
+    ctx.translate(ancho / 2, alto * 0.42);
+    ctx.rotate(-0.95);
+    ctx.scale(1, 0.2);
+    const via = ctx.createRadialGradient(0, 0, 0, 0, 0, alto * 0.62);
+    via.addColorStop(0, "rgba(190, 200, 255, 0.2)");
+    via.addColorStop(1, "rgba(190, 200, 255, 0)");
+    ctx.fillStyle = via;
+    ctx.beginPath();
+    ctx.arc(0, 0, alto * 0.62, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    for (const e of estrellas) {
+      ctx.globalAlpha = orilla * (0.6 + 0.4 * Math.sin(s * 2.4 + e.fase));
+      ctx.fillStyle = e.tono;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Más seguidas hacia la mitad.
+    if (s > 0.9 && t < acaba - PERSEIDAS_AMANECE_MS && Math.random() < 0.012 + 0.03 * Math.sin((Math.PI * t) / PERSEIDAS_MS)) lanzar();
+    ctx.lineCap = "round";
+    for (let i = caen.length - 1; i >= 0; i--) {
+      const p = caen[i];
+      const edad = s - p.s;
+      const k = edad / p.dura;
+      const humo = p.bolido ? 1.4 : 0.35;
+      if (edad > p.dura + humo) {
+        caen.splice(i, 1);
+        continue;
+      }
+      const va = Math.min(1, k) * p.recorre;
+      const [hx, hy] = [p.x + p.dx * va, p.y + p.dy * va];
+      const largo = Math.max(1, Math.min(va, p.cola));
+      const queda = k < 1 ? 1 : Math.max(0, 1 - (edad - p.dura) / humo);
+      ctx.globalAlpha = orilla * queda * (p.bolido ? 1 : 0.9);
+      const cola = ctx.createLinearGradient(hx, hy, hx - p.dx * largo, hy - p.dy * largo);
+      cola.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+      cola.addColorStop(0.35, "rgba(150, 240, 205, 0.6)");
+      cola.addColorStop(1, "rgba(120, 170, 255, 0)");
+      ctx.strokeStyle = cola;
+      ctx.lineWidth = (p.bolido ? 3.4 : 1.8) * (k < 1 ? 1 : queda);
+      ctx.beginPath();
+      ctx.moveTo(hx, hy);
+      ctx.lineTo(hx - p.dx * largo, hy - p.dy * largo);
+      ctx.stroke();
+      if (k >= 1) continue;
+      const r = p.bolido ? 15 : 6;
+      const cabeza = ctx.createRadialGradient(hx, hy, 0, hx, hy, r);
+      cabeza.addColorStop(0, "rgba(255, 255, 255, 1)");
+      cabeza.addColorStop(0.3, "rgba(205, 255, 235, 0.65)");
+      cabeza.addColorStop(1, "rgba(150, 240, 205, 0)");
+      ctx.fillStyle = cabeza;
+      ctx.beginPath();
+      ctx.arc(hx, hy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.globalAlpha = orilla;
+    monte(52, 20, "#121934");
+    monte(24, 12, "#080C1B");
+    acampada(s);
+    ctx.globalAlpha = 1;
+    if (t < acaba && !document.hidden) return requestAnimationFrame(paso);
+    document.removeEventListener("pointerdown", pulsar);
+    document.removeEventListener("keydown", amanecer);
     lienzo.remove();
     saludo.remove();
   };

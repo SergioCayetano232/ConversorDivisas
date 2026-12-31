@@ -4176,7 +4176,7 @@ body::after {
   }
 }
 
-/* El eclipse: siempre en oscuro, que sale con el popup a oscuras. */
+/* El eclipse y las Perseidas: siempre en oscuro, que sale con el popup a oscuras. */
 .gracias__saludo.eclipse__saludo {
   --gracias-borde: linear-gradient(90deg, #5B6FA8, #FFE9B8, #5B6FA8);
   top: 46%;

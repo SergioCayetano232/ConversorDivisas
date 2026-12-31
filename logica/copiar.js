@@ -1519,6 +1519,30 @@ function quemaNinot(s, dura) {
   return k * k * (3 - 2 * k);
 }
 
+// Las Perseidas, las tres noches que más caen.
+function tocaPerseidas(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  return /-08-1[123]$/.test(hoyIso);
+}
+
+// Salen todas del mismo punto del cielo, como las de verdad: más largas y más
+// rápidas cuanto más lejos de él. Con destino pasa por ahí, que es donde pulsas.
+function crearPerseida(ancho, alto, radiante, destino = null, azar = Math.random) {
+  const x = destino?.x ?? ancho * (0.02 + azar() * 0.96);
+  const y = destino?.y ?? alto * (0.05 + azar() * 0.7);
+  const lejos = Math.hypot(x - radiante.x, y - radiante.y);
+  // Justo encima del punto no hay hacia dónde: hacia abajo.
+  const [dx, dy] = lejos < 1 ? [0, 1] : [(x - radiante.x) / lejos, (y - radiante.y) / lejos];
+  const recorre = 70 + Math.min(lejos, 500) * 0.35 + azar() * 40;
+  return {
+    x: x - dx * recorre * 0.6, y: y - dy * recorre * 0.6, dx, dy, recorre,
+    cola: recorre * (0.5 + azar() * 0.2),
+    dura: 0.45 + azar() * 0.35,
+    // Una de cada ocho es un bólido: más gorda y deja humo.
+    bolido: azar() < 0.125,
+  };
+}
+
 // La Tomatina, el último miércoles de agosto.
 function tocaTomatina(hoyIso, vista) {
   if (!esIso(hoyIso) || hoyIso === vista) return false;
