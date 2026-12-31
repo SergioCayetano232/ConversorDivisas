@@ -1554,6 +1554,34 @@ function crearPortada(ancho, cada = 8) {
   return { arcos, torres, muros, alto, luces: luces.map((l) => ({ ...l, orden: l.y / alto })) };
 }
 
+// La Mercè, la fiesta de Barcelona.
+function tocaMerce(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  return hoyIso.endsWith("-09-24");
+}
+
+// Un tres de siete: cuántos hay en cada piso, de abajo arriba. Los dos últimos
+// son la acotxadora y la enxaneta, que es la que levanta la mano.
+const CASTELL = [3, 3, 3, 3, 2, 1, 1];
+const CASTELL_CADA_S = 1.3;
+
+// Con cada clic sube un piso ya; si no tocas nada, van subiendo solos.
+function pisosCastell(s, clics) {
+  return Math.min(CASTELL.length, Math.max(0, Math.floor(s / CASTELL_CADA_S)) + clics);
+}
+
+// Cada casteller, con lo que mide su piso: arriba van los pequeños.
+function crearCastell(paso) {
+  const lista = [];
+  let y = 0;
+  CASTELL.forEach((cuantos, piso) => {
+    const alto = paso * (piso < 4 ? 1 : [0.85, 0.66, 0.6][piso - 4]);
+    for (let i = 0; i < cuantos; i++) lista.push({ piso, x: (i - (cuantos - 1) / 2) * alto * 0.52, y, alto });
+    y += alto * 0.8;
+  });
+  return lista;
+}
+
 // Las Perseidas, las tres noches que más caen.
 function tocaPerseidas(hoyIso, vista) {
   if (!esIso(hoyIso) || hoyIso === vista) return false;

@@ -16408,6 +16408,7 @@ async function nevar() {
     const tomatina = tocaTomatina(hoy(), vista);
     const perseidas = tocaPerseidas(hoy(), vista);
     const feria = tocaFeria(hoy(), vista);
+    const merce = tocaMerce(hoy(), vista);
     const fallas = tocaFallas(hoy(), vista);
     const mariposas = tocaMariposas(hoy(), vista);
     const farolillos = tocaFarolillos(hoy(), vista);
@@ -16437,7 +16438,7 @@ async function nevar() {
     const januca = tocaJanuca(hoy(), vista);
     if (januca) encenderMenora(nocheJanuca(hoy()));
     if (tocaLucia(hoy(), vista)) encenderCorona();
-    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !cuatroJulio && !sanFermin && !eclipse && !tomatina && !perseidas && !feria && !fallas && !midsommar && !oktoberfest && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !cuatroJulio && !sanFermin && !eclipse && !tomatina && !perseidas && !feria && !merce && !fallas && !midsommar && !oktoberfest && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (uvas) return tomarUvas();
     if (fuegos) return lanzarFuegos();
@@ -16460,6 +16461,7 @@ async function nevar() {
     // Dura una semana: si coincide con Songkran o Sant Jordi, ese día se lo deja.
     if (feria && !songkran && !santJordi) return encenderPortada();
     if (luciernagas) return soltarLuciernagas();
+    if (merce) return levantarCastell();
     // Cae con los vilanos o las hojas de otoño: la luna, en su lugar.
     if (chuseok) return salirLunaLlena();
     if (oktoberfest) return brindarJarras();
@@ -19312,6 +19314,226 @@ function taparSol() {
     }
     ctx.globalAlpha = 1;
     if (t < ECLIPSE_MS && !document.hidden) return requestAnimationFrame(paso);
+    document.removeEventListener("pointerdown", pulsar);
+    lienzo.remove();
+    saludo.remove();
+  };
+  requestAnimationFrame(paso);
+}
+
+const MERCE_MS = 14000;
+const MERCE_EMPIEZA_S = 1;
+const MERCE_TREPA_S = 0.7;
+const MERCE_PELOS = ["#2A1B12", "#5A3820", "#8A5A2C", "#1C1512"];
+const MERCE_PAPELILLOS = ["#F5C518", "#D62839", "#FFFFFF", "#3F7FD0"];
+
+function levantarCastell() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const suelo = alto - 34;
+  const x0 = ancho / 2;
+  const castell = crearCastell(Math.min(58, alto * 0.095));
+  // La pinya: tres filas, y las de delante tapan los pies del primer piso.
+  const pinya = [0, 1, 2].flatMap((fila) => Array.from({ length: 11 + fila * 2 }, (_, i) => ({
+    fila, x: (i - (5 + fila)) * 15 + (Math.random() - 0.5) * 4, y: -fila * 11 + Math.random() * 3, pelo: Math.floor(Math.random() * 4), fase: Math.random() * 6,
+  })));
+  const papelillos = [];
+  const subidos = [];
+  let clics = 0;
+  let coronado = null;
+  const empieza = performance.now();
+  const segundos = () => (performance.now() - empieza) / 1000;
+  const festejar = (x, y, n) => {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const f = 60 + Math.random() * 170;
+      papelillos.push({ x, y, vx: Math.cos(a) * f, vy: Math.sin(a) * f - 120, giro: Math.random() * 6, gira: (Math.random() - 0.5) * 12, color: MERCE_PAPELILLOS[i % 4], edad: 0 });
+    }
+  };
+  const pulsar = (event) => {
+    if (coronado !== null) festejar(event.clientX, event.clientY, 14);
+    else clics += 1;
+  };
+  document.addEventListener("pointerdown", pulsar, { passive: true });
+  const saludo = document.createElement("span");
+  saludo.className = "gracias__saludo merce__saludo";
+  saludo.setAttribute("aria-hidden", "true");
+  saludo.textContent = tr("merce.saludo");
+  document.body.append(saludo);
+
+  // El pañuelo por encima de la cabeza, con el nudo detrás.
+  const panuelo = (x, y, r) => {
+    ctx.fillStyle = "#E0465A";
+    ctx.beginPath();
+    ctx.arc(x, y, r * 1.06, Math.PI * 1.02, Math.PI * 1.98);
+    ctx.quadraticCurveTo(x, y + r * 0.5, x - r * 1.06, y - r * 0.06);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x, y + r * 0.05);
+    ctx.lineTo(x - r * 0.42, y + r * 0.72);
+    ctx.lineTo(x + r * 0.42, y + r * 0.72);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+    for (const [px, py] of [[-0.45, -0.4], [0.1, -0.65], [0.5, -0.3]]) {
+      ctx.beginPath();
+      ctx.arc(x + px * r, y + py * r, r * 0.11, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  };
+
+  // De espaldas: pantalón blanco, faja negra, camisa roja y pañuelo.
+  const casteller = (x, y, h, { pelo, casco = false, trepa = 0, mano = 0 }) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    const w = h * 0.3;
+    for (const lado of [-1, 1]) {
+      const pie = trepa * Math.sin(trepa * 9 + lado) * h * 0.08;
+      ctx.beginPath();
+      ctx.moveTo(lado * w * 0.28, -h * 0.4);
+      ctx.lineTo(lado * w * 0.42, pie);
+      ctx.strokeStyle = "rgba(70, 60, 60, 0.55)";
+      ctx.lineWidth = w * 0.46 + 1.6;
+      ctx.stroke();
+      ctx.strokeStyle = "#FBF8F1";
+      ctx.lineWidth = w * 0.46;
+      ctx.stroke();
+    }
+    // Los brazos: a los hombros del de al lado, o arriba si trepa.
+    ctx.strokeStyle = "#A81E2B";
+    ctx.lineWidth = w * 0.3;
+    for (const lado of [-1, 1]) {
+      const sube = lado === 1 && mano > 0 ? mano : trepa > 0 ? 0.5 : 0;
+      ctx.beginPath();
+      ctx.moveTo(lado * w * 0.4, -h * 0.7);
+      ctx.lineTo(lado * w * (0.95 - 0.35 * sube), -h * (0.72 + 0.42 * sube));
+      ctx.stroke();
+      if (sube) {
+        ctx.fillStyle = "#EDBE9A";
+        ctx.beginPath();
+        ctx.arc(lado * w * (0.95 - 0.35 * sube), -h * (0.76 + 0.42 * sube), w * 0.17, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.fillStyle = "#C4283A";
+    ctx.beginPath();
+    ctx.roundRect(-w * 0.5, -h * 0.78, w, h * 0.32, w * 0.2);
+    ctx.fill();
+    ctx.fillStyle = "#1D1A1E";
+    ctx.fillRect(-w * 0.48, -h * 0.51, w * 0.96, h * 0.13);
+    const cabeza = w * 0.4;
+    ctx.fillStyle = "#EDBE9A";
+    ctx.fillRect(-w * 0.12, -h * 0.84, w * 0.24, h * 0.08);
+    ctx.fillStyle = casco ? "#E9EDF2" : MERCE_PELOS[pelo];
+    ctx.beginPath();
+    ctx.arc(0, -h * 0.9, cabeza, 0, Math.PI * 2);
+    ctx.fill();
+    if (casco) {
+      ctx.strokeStyle = "#6E7A88";
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+    } else {
+      panuelo(0, -h * 0.9, cabeza);
+    }
+    ctx.restore();
+  };
+
+  // La senyera colgada arriba, como en los balcones.
+  const senyera = (s) => {
+    const [w, h] = [ancho / 9, 24];
+    for (let i = 0; i < 9; i++) {
+      const y = 4 + Math.sin((i + 0.5) / 9 * Math.PI) * 14 + Math.sin(s * 2 + i) * 1.2;
+      for (let k = 0; k < 9; k++) {
+        ctx.fillStyle = k % 2 ? "#D62839" : "#F5C518";
+        ctx.fillRect(i * w + 4 + (k * (w - 8)) / 9, y, (w - 8) / 9 + 0.4, h);
+      }
+    }
+    ctx.strokeStyle = "rgba(80, 60, 40, 0.6)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i <= 18; i++) ctx.lineTo((i / 18) * ancho, 4 + Math.sin((i / 18) * Math.PI) * 14 + Math.sin(s * 2 + i / 2) * 1.2);
+    ctx.stroke();
+  };
+
+  let antes = empieza;
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const s = t / 1000;
+    const dt = Math.min((ahora - antes) / 1000, 0.05);
+    antes = ahora;
+    const orilla = Math.max(0, Math.min(1, s / 0.6, (MERCE_MS - t) / 900));
+    const pisos = s < MERCE_EMPIEZA_S ? 0 : pisosCastell(s - MERCE_EMPIEZA_S, clics);
+    // Con varios clics seguidos no salen a la vez: uno detrás de otro.
+    while (subidos.length < pisos) subidos.push(Math.max(s, (subidos.at(-1) ?? 0) + 0.22));
+    ctx.clearRect(0, 0, ancho, alto);
+    ctx.globalAlpha = orilla;
+    senyera(s);
+    // Cuanto más alto, más tiembla.
+    const tiembla = (y) => Math.sin(s * 3.1) * (y / 260) ** 2 * 5 + Math.sin(s * 13) * (y / 260) * 0.7;
+    for (const c of castell) {
+      if (subidos[c.piso] === undefined || s < subidos[c.piso]) continue;
+      const k = Math.min(1, (s - subidos[c.piso]) / MERCE_TREPA_S);
+      const suave = 1 - (1 - k) ** 2;
+      const lado = c.x < 0 || (c.x === 0 && c.piso % 2) ? -1 : 1;
+      // Trepan por fuera y al llegar se meten en su sitio.
+      const y = c.y * suave;
+      const x = c.x + lado * Math.sin(k * Math.PI) * 22;
+      const enxaneta = c.piso === CASTELL.length - 1;
+      if (enxaneta && k === 1 && coronado === null) {
+        coronado = s;
+        festejar(x0, suelo - 22 - c.y - c.alto, 46);
+      }
+      const mano = enxaneta && coronado !== null ? Math.min(1, (s - coronado) * 4) : 0;
+      casteller(x0 + x + tiembla(y), suelo - 16 - y, c.alto, { pelo: (c.piso + Math.round(c.x)) & 3, casco: c.piso >= CASTELL.length - 2, trepa: k < 1 ? k : 0, mano });
+    }
+    for (const p of [...pinya].sort((a, b) => b.fila - a.fila)) {
+      const x = x0 + p.x;
+      const y = suelo + 14 + p.y + Math.sin(s * 2 + p.fase) * 0.8;
+      ctx.fillStyle = "#C4283A";
+      ctx.beginPath();
+      ctx.roundRect(x - 9, y, 18, 40, 7);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(90, 10, 20, 0.35)";
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+      ctx.fillStyle = MERCE_PELOS[p.pelo];
+      ctx.beginPath();
+      ctx.arc(x, y - 3, 6.4, 0, Math.PI * 2);
+      ctx.fill();
+      panuelo(x, y - 3, 6.4);
+    }
+    for (let i = papelillos.length - 1; i >= 0; i--) {
+      const p = papelillos[i];
+      p.edad += dt;
+      if (p.edad > 2.6 || p.y > alto + 10) {
+        papelillos.splice(i, 1);
+        continue;
+      }
+      p.vx *= 1 - 1.6 * dt;
+      p.vy = Math.min(95, p.vy + 260 * dt);
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.giro += p.gira * dt;
+      ctx.save();
+      ctx.globalAlpha = orilla * Math.min(1, (2.6 - p.edad) / 0.6);
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.giro);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-3, -2 * Math.abs(Math.cos(p.giro * 1.7)) - 0.4, 6, 4 * Math.abs(Math.cos(p.giro * 1.7)) + 0.8);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+    if (t < MERCE_MS && !document.hidden) return requestAnimationFrame(paso);
     document.removeEventListener("pointerdown", pulsar);
     lienzo.remove();
     saludo.remove();

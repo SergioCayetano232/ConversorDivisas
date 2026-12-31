@@ -4197,6 +4197,20 @@ body::after {
   }
 }
 
+/* La Mercè: los colores de la senyera. Más arriba, que ahí llega la enxaneta. */
+.gracias__saludo.merce__saludo {
+  top: 19%;
+  --gracias-borde: linear-gradient(90deg, #F5C518, #D62839, #F5C518);
+  color: #B01E2E;
+}
+
+@media (prefers-color-scheme: dark) {
+  .gracias__saludo.merce__saludo {
+    --gracias-borde: linear-gradient(90deg, #FFDD66, #FF6B78, #FFDD66);
+    color: #FFD98A;
+  }
+}
+
 /* La Feria: el rojo y el verde de los farolillos. */
 .feria__saludo {
   --gracias-borde: linear-gradient(90deg, #C8282F, #F5B82E, #2F8E55);

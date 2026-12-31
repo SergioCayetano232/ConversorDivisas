@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { tocaCuatroJulio, tocaSanFermin, tocaFeria, crearPortada, tocaPerseidas, crearPerseida, tocaTomatina, crearMancha, tocaFallas, crearMascleta, quemaNinot, tocaEclipse, momentoEclipse, TORO_CORRE, pasoToro, puntoEstrella, tocaLuciernagas } = require("../logica.js");
+const { tocaCuatroJulio, tocaSanFermin, tocaMerce, CASTELL, CASTELL_CADA_S, pisosCastell, crearCastell, tocaFeria, crearPortada, tocaPerseidas, crearPerseida, tocaTomatina, crearMancha, tocaFallas, crearMascleta, quemaNinot, tocaEclipse, momentoEclipse, TORO_CORRE, pasoToro, puntoEstrella, tocaLuciernagas } = require("../logica.js");
 
 test("solo el 4 de julio y una vez, cuando tocarían luciérnagas", () => {
   assert.equal(tocaCuatroJulio("2027-07-04", null), true);
@@ -134,5 +134,25 @@ test("la portada es simétrica, cabe y se enciende entera", () => {
     assert.ok(Math.abs(luces.reduce((n, l) => n + l.x, 0)) < 0.01);
     assert.ok(alto < 220);
     for (const a of arcos) assert.ok(a.pie + a.r < muros.find((m) => Math.abs(m.x - a.x) < 1).alto);
+  }
+});
+
+test("la Mercè, solo el 24 de septiembre", () => {
+  assert.equal(tocaMerce("2027-09-24", null), true);
+  assert.equal(tocaMerce("2027-09-24", "2027-09-24"), false);
+  for (const d of ["2027-09-23", "2027-09-25", "2027-10-24", "hola", undefined]) assert.equal(tocaMerce(d, null), false, String(d));
+});
+
+test("el castell sube solo o a clics, y no pasa de siete", () => {
+  assert.equal(pisosCastell(0, 0), 0);
+  assert.equal(pisosCastell(CASTELL_CADA_S * 2, 0), 2);
+  assert.equal(pisosCastell(0, 3), 3);
+  assert.equal(pisosCastell(CASTELL_CADA_S * 5, 6), 7);
+  const c = crearCastell(50);
+  assert.equal(c.length, CASTELL.reduce((a, b) => a + b));
+  for (let p = 1; p < 7; p++) {
+    const [abajo, arriba] = [c.find((x) => x.piso === p - 1), c.find((x) => x.piso === p)];
+    assert.ok(arriba.y > abajo.y && arriba.alto <= abajo.alto);
+    assert.ok(Math.abs(c.filter((x) => x.piso === p).reduce((n, x) => n + x.x, 0)) < 1e-9);
   }
 });
