@@ -951,6 +951,27 @@ function pasosLiquidos({ ml }) {
   ];
 }
 
+// "cd uv 8": lo que dice el tiempo del móvil, en qué hacer. No digo minutos hasta
+// quemarte: cambia con la piel y no hay una tabla oficial.
+const UV_MAX = 20;
+const HAY_UV = /^\s*(?:(?:[ií]ndice\s+)?(?:uv|ultravioletas?)(?:\s+index)?|ultraviolet(?:\s+index)?)(?:\s+(\d{1,2}(?:[.,]\d)?)|\s+(?:consejo|tip)\s+\d)?\s*$/i;
+
+function leerUv(texto) {
+  const m = String(texto ?? "").match(HAY_UV);
+  if (!m) return null;
+  const indice = m[1] ? Math.round(Number(m[1].replace(",", "."))) : null;
+  return { indice: indice !== null && indice <= UV_MAX ? indice : null };
+}
+
+function pasosUv({ indice }) {
+  const consejos = [`🧴 ${tr("uv.crema")}`, `☁️ ${tr("uv.nubes")}`];
+  if (indice === null) return [`☀️ ${tr("uv.pista")}`, ...consejos];
+  const nivel = indice < 3 ? "bajo" : indice < 6 ? "moderado" : indice < 8 ? "alto" : indice < 11 ? "muyAlto" : "extremo";
+  const haz = tr(indice < 3 ? "uv.nada" : indice < 8 ? "uv.protege" : "uv.evita");
+  const primero = `${{ bajo: "🟢", moderado: "🟡", alto: "🟠", muyAlto: "🔴", extremo: "🟣" }[nivel]} UV ${indice}, ${tr(`uv.${nivel}`)}: ${haz}`;
+  return indice < 3 ? [primero] : [primero, ...consejos];
+}
+
 // "cd altitud 3400" o "cd altitud cusco": cuánto se nota y qué hacer.
 const ALTITUDES = {
   cusco: ["Cusco", 3400], cuzco: ["Cusco", 3400], "la paz": ["La Paz", 3640], bogota: ["Bogotá", 2640], quito: ["Quito", 2850],

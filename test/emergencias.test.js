@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { EMERGENCIAS, leerEmergencias, textoEmergencias, leerTarjetaRobada, pasosTarjetaRobada, ALTITUDES, leerAltitud, datosAltitud, pasosAltitud, esEmbajada, pasosEmbajada, CURRENCIES } = require("../logica.js");
+const { EMERGENCIAS, leerEmergencias, textoEmergencias, leerTarjetaRobada, pasosTarjetaRobada, leerUv, pasosUv, ALTITUDES, leerAltitud, datosAltitud, pasosAltitud, esEmbajada, pasosEmbajada, CURRENCIES } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 test("entiende emergencias, emergency y sos, con divisa o sin ella", () => {
@@ -107,4 +107,20 @@ test("altitud: el agua hierve a 100 en la playa y a unos 89 en Cusco", () => {
   assert.match(pasosAltitud(leerAltitud("altitud cusco"))[0], /^⛰️ Cusco, .*mal de altura.*66\s?%.*89 °C/);
   assert.equal(pasosAltitud(leerAltitud("altitud 200")).length, 1);
   assert.match(pasosAltitud(leerAltitud("altitud")).at(-1), /baja ya/);
+});
+
+test("uv: el índice, con decimales o sin él", () => {
+  for (const t of ["uv 8", "índice UV 8", "uv index 8", "ultravioleta 7,6"]) assert.deepEqual(leerUv(t), { indice: 8 }, t);
+  for (const t of ["uv", "uv consejo 2", "uv tip 3", "uv 45"]) assert.deepEqual(leerUv(t), { indice: null }, t);
+  for (const t of ["8", "uva 3", "uv alto", "", undefined]) assert.equal(leerUv(t), null, String(t));
+});
+
+test("uv: los niveles cambian donde dice la OMS", () => {
+  ponerIdioma("es");
+  const nivel = (n) => pasosUv({ indice: n })[0].match(/, (.+?):/)[1];
+  assert.deepEqual([0, 2, 3, 5, 6, 7, 8, 10, 11].map(nivel), ["bajo", "bajo", "moderado", "moderado", "alto", "alto", "muy alto", "muy alto", "extremo"]);
+  assert.equal(pasosUv({ indice: 2 }).length, 1);
+  assert.match(pasosUv({ indice: 7 })[0], /a la sombra/);
+  assert.match(pasosUv({ indice: 8 })[0], /mejor no estar fuera/);
+  assert.match(pasosUv({ indice: null })[0], /uv 8/);
 });
