@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { tocaCuatroJulio, tocaSanFermin, tocaPerseidas, crearPerseida, tocaTomatina, crearMancha, tocaFallas, crearMascleta, quemaNinot, tocaEclipse, momentoEclipse, TORO_CORRE, pasoToro, puntoEstrella, tocaLuciernagas } = require("../logica.js");
+const { tocaCuatroJulio, tocaSanFermin, tocaFeria, crearPortada, tocaPerseidas, crearPerseida, tocaTomatina, crearMancha, tocaFallas, crearMascleta, quemaNinot, tocaEclipse, momentoEclipse, TORO_CORRE, pasoToro, puntoEstrella, tocaLuciernagas } = require("../logica.js");
 
 test("solo el 4 de julio y una vez, cuando tocarían luciérnagas", () => {
   assert.equal(tocaCuatroJulio("2027-07-04", null), true);
@@ -118,5 +118,21 @@ test("las perseidas se alejan del radiante y pasan por donde pulsas", () => {
       assert.ok(a > 0 && a < p.recorre);
       assert.ok(Math.hypot(p.x + p.dx * a - destino.x, p.y + p.dy * a - destino.y) < 1e-6);
     }
+  }
+});
+
+test("la Feria, del lunes al domingo dos semanas después de Pascua", () => {
+  for (const d of ["2026-04-20", "2026-04-26", "2027-04-12", "2027-04-18", "2025-05-05"]) assert.equal(tocaFeria(d, null), true, d);
+  for (const d of ["2026-04-19", "2026-04-27", "2027-04-11", "2027-04-19", "hola", undefined]) assert.equal(tocaFeria(d, null), false, String(d));
+  assert.equal(tocaFeria("2027-04-12", "2027-04-12"), false);
+});
+
+test("la portada es simétrica, cabe y se enciende entera", () => {
+  for (const ancho of [250, 330]) {
+    const { luces, alto, arcos, muros } = crearPortada(ancho);
+    assert.ok(luces.every((l) => Math.abs(l.x) <= ancho / 2 + 0.01 && l.y >= 0 && l.orden >= 0 && l.orden <= 1));
+    assert.ok(Math.abs(luces.reduce((n, l) => n + l.x, 0)) < 0.01);
+    assert.ok(alto < 220);
+    for (const a of arcos) assert.ok(a.pie + a.r < muros.find((m) => Math.abs(m.x - a.x) < 1).alto);
   }
 });

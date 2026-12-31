@@ -1519,6 +1519,41 @@ function quemaNinot(s, dura) {
   return k * k * (3 - 2 * k);
 }
 
+// La Feria de Abril: del lunes del alumbrado al domingo, dos semanas después de
+// Semana Santa. Hay años que cae en mayo.
+function tocaFeria(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  const pascua = isoLocal(domingoDePascua(Number(hoyIso.slice(0, 4))));
+  return hoyIso >= sumarDiasIso(pascua, 15) && hoyIso <= sumarDiasIso(pascua, 21);
+}
+
+// La portada, desde el centro del suelo y con la y hacia arriba. Las bombillas van
+// por el borde de los arcos y los tejados; "orden" es cuándo se enciende cada una.
+function crearPortada(ancho, cada = 8) {
+  const u = ancho / 100;
+  const arcos = [{ x: 0, r: 14 * u, pie: 20 * u }, { x: -32 * u, r: 9 * u, pie: 13 * u }, { x: 32 * u, r: 9 * u, pie: 13 * u }];
+  const torres = [[-46.5, 34], [-18.5, 49], [18.5, 49], [46.5, 34]].map(([x, alto]) => ({ x: x * u, medio: 3.5 * u, alto: alto * u }));
+  const muros = [{ x: -32 * u, medio: 11 * u, alto: 28 * u }, { x: 0, medio: 15 * u, alto: 42 * u }, { x: 32 * u, medio: 11 * u, alto: 28 * u }];
+  const luces = [];
+  const linea = (x0, y0, x1, y1) => {
+    const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / cada));
+    for (let i = 0; i <= n; i++) luces.push({ x: x0 + ((x1 - x0) * i) / n, y: y0 + ((y1 - y0) * i) / n });
+  };
+  for (const a of arcos) {
+    const n = Math.round((Math.PI * a.r) / cada);
+    for (let i = 0; i <= n; i++) luces.push({ x: a.x + Math.cos((Math.PI * i) / n) * a.r, y: a.pie + Math.sin((Math.PI * i) / n) * a.r });
+    for (const lado of [-1, 1]) linea(a.x + lado * a.r, 0, a.x + lado * a.r, a.pie - cada);
+  }
+  for (const m of muros) linea(m.x - m.medio, m.alto, m.x + m.medio, m.alto);
+  for (const t of torres) {
+    for (const lado of [-1, 1]) linea(t.x + lado * t.medio, 0, t.x + lado * t.medio, t.alto);
+    linea(t.x - t.medio, t.alto, t.x, t.alto + 7 * u);
+    linea(t.x, t.alto + 7 * u, t.x + t.medio, t.alto);
+  }
+  const alto = Math.max(...luces.map((l) => l.y));
+  return { arcos, torres, muros, alto, luces: luces.map((l) => ({ ...l, orden: l.y / alto })) };
+}
+
 // Las Perseidas, las tres noches que más caen.
 function tocaPerseidas(hoyIso, vista) {
   if (!esIso(hoyIso) || hoyIso === vista) return false;

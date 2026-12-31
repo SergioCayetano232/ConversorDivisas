@@ -16407,6 +16407,7 @@ async function nevar() {
     const eclipse = tocaEclipse(hoy(), vista);
     const tomatina = tocaTomatina(hoy(), vista);
     const perseidas = tocaPerseidas(hoy(), vista);
+    const feria = tocaFeria(hoy(), vista);
     const fallas = tocaFallas(hoy(), vista);
     const mariposas = tocaMariposas(hoy(), vista);
     const farolillos = tocaFarolillos(hoy(), vista);
@@ -16436,7 +16437,7 @@ async function nevar() {
     const januca = tocaJanuca(hoy(), vista);
     if (januca) encenderMenora(nocheJanuca(hoy()));
     if (tocaLucia(hoy(), vista)) encenderCorona();
-    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !cuatroJulio && !sanFermin && !eclipse && !tomatina && !perseidas && !fallas && !midsommar && !oktoberfest && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !cuatroJulio && !sanFermin && !eclipse && !tomatina && !perseidas && !feria && !fallas && !midsommar && !oktoberfest && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (uvas) return tomarUvas();
     if (fuegos) return lanzarFuegos();
@@ -16456,6 +16457,8 @@ async function nevar() {
     if (eclipse) return taparSol();
     if (tomatina) return tirarTomates();
     if (perseidas) return caerPerseidas();
+    // Dura una semana: si coincide con Songkran o Sant Jordi, ese día se lo deja.
+    if (feria && !songkran && !santJordi) return encenderPortada();
     if (luciernagas) return soltarLuciernagas();
     // Cae con los vilanos o las hojas de otoño: la luna, en su lugar.
     if (chuseok) return salirLunaLlena();
@@ -19309,6 +19312,212 @@ function taparSol() {
     }
     ctx.globalAlpha = 1;
     if (t < ECLIPSE_MS && !document.hidden) return requestAnimationFrame(paso);
+    document.removeEventListener("pointerdown", pulsar);
+    lienzo.remove();
+    saludo.remove();
+  };
+  requestAnimationFrame(paso);
+}
+
+const FERIA_MS = 13000;
+const FERIA_CLICS_MS = 11000;
+// El alumbrado: empieza abajo y sube.
+const FERIA_ALUMBRA = [1, 2.8];
+const FERIA_COLORES = ["#E0342F", "#FFFFFF", "#2F9E57", "#F5B82E"];
+const FAROLILLOS_CLIC_MAX = 14;
+
+function encenderPortada() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const portada = crearPortada(Math.min(ancho - 28, 330));
+  const suelo = alto - 14;
+  const x0 = ancho / 2;
+  const colgados = [];
+  const empieza = performance.now();
+  const segundos = () => (performance.now() - empieza) / 1000;
+  const pulsar = (event) => {
+    const s = segundos();
+    if (s * 1000 > FERIA_CLICS_MS) return;
+    colgados.push({ x: event.clientX, y: event.clientY, s, color: FERIA_COLORES[colgados.length % 4], fase: Math.random() * 6 });
+    if (colgados.length > FAROLILLOS_CLIC_MAX) colgados.shift();
+  };
+  document.addEventListener("pointerdown", pulsar, { passive: true });
+  const saludo = document.createElement("span");
+  saludo.className = "gracias__saludo feria__saludo";
+  saludo.setAttribute("aria-hidden", "true");
+  saludo.textContent = tr("feria.saludo");
+  document.body.append(saludo);
+
+  // De papel plisado, con la luz dentro.
+  const farolillo = (x, y, r, color, luz) => {
+    if (luz > 0) {
+      const halo = ctx.createRadialGradient(x, y, r * 0.4, x, y, r * 2.4);
+      halo.addColorStop(0, `rgba(255, 205, 110, ${(0.5 * luz).toFixed(3)})`);
+      halo.addColorStop(1, "rgba(255, 205, 110, 0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(x, y, r * 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse(x, y, r, r * 0.9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(60, 20, 10, 0.28)";
+    ctx.lineWidth = 0.8;
+    for (const k of [0.35, 0.75, 1]) {
+      ctx.beginPath();
+      ctx.ellipse(x, y, r * k, r * 0.9, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    const dentro = ctx.createRadialGradient(x, y, 0, x, y, r);
+    dentro.addColorStop(0, `rgba(255, 240, 180, ${(0.75 * luz).toFixed(3)})`);
+    dentro.addColorStop(1, "rgba(255, 240, 180, 0)");
+    ctx.fillStyle = dentro;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#5A3A1C";
+    ctx.fillRect(x - r * 0.35, y - r * 1.02, r * 0.7, r * 0.18);
+    ctx.fillRect(x - r * 0.35, y + r * 0.84, r * 0.7, r * 0.18);
+  };
+
+  const tira = (y, comba, n, desde, s, luz) => {
+    const punto = (u) => ({ x: u * ancho, y: y + comba * 4 * u * (1 - u) + Math.sin(s * 1.5 + u * 6) * 1.5 });
+    ctx.strokeStyle = "rgba(90, 58, 28, 0.7)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i <= 24; i++) ctx.lineTo(punto(i / 24).x, punto(i / 24).y);
+    ctx.stroke();
+    for (let i = 0; i < n; i++) {
+      const p = punto((i + 0.5) / n);
+      farolillo(p.x + Math.sin(s * 2 + i) * 1.2, p.y + 11, 9, FERIA_COLORES[(i + desde) % 4], luz);
+    }
+  };
+
+  const pintarPortada = (s) => {
+    const { arcos, torres, muros } = portada;
+    ctx.save();
+    ctx.translate(x0, suelo);
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "rgba(120, 60, 30, 0.45)";
+    ctx.lineWidth = 1;
+    muros.forEach((m, i) => {
+      const a = arcos.find((b) => Math.abs(b.x - m.x) < 1);
+      ctx.beginPath();
+      ctx.rect(m.x - m.medio, -m.alto, m.medio * 2, m.alto);
+      ctx.moveTo(a.x + a.r, 0);
+      ctx.lineTo(a.x + a.r, -a.pie);
+      ctx.arc(a.x, -a.pie, a.r, 0, Math.PI, true);
+      ctx.lineTo(a.x - a.r, 0);
+      ctx.closePath();
+      ctx.fillStyle = "#FFF4DC";
+      ctx.fill("evenodd");
+      ctx.stroke();
+      ctx.fillStyle = i === 1 ? "#C8282F" : "#2F8E55";
+      ctx.fillRect(m.x - m.medio, -m.alto, m.medio * 2, 5);
+      // Las dovelas, a dos colores como en las casetas.
+      for (let k = 0; k < 11; k++) {
+        ctx.strokeStyle = k % 2 ? "#FFF4DC" : "#D8433B";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(a.x, -a.pie, a.r + 3, Math.PI + (k / 11) * Math.PI, Math.PI + ((k + 1) / 11) * Math.PI);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = "rgba(120, 60, 30, 0.45)";
+      ctx.lineWidth = 1;
+    });
+    ctx.fillStyle = "#C8282F";
+    ctx.font = "800 13px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("SEVILLA", 0, -muros[1].alto + 18);
+    for (const t of torres) {
+      ctx.fillStyle = "#FFE3A3";
+      ctx.fillRect(t.x - t.medio, -t.alto, t.medio * 2, t.alto);
+      ctx.strokeRect(t.x - t.medio, -t.alto, t.medio * 2, t.alto);
+      ctx.fillStyle = "#2F8E55";
+      for (let y = 12; y < t.alto - 8; y += 16) {
+        ctx.beginPath();
+        ctx.moveTo(t.x, -y - 5);
+        ctx.lineTo(t.x + 4, -y);
+        ctx.lineTo(t.x, -y + 5);
+        ctx.lineTo(t.x - 4, -y);
+        ctx.fill();
+      }
+      ctx.fillStyle = "#C8282F";
+      ctx.beginPath();
+      ctx.moveTo(t.x - t.medio - 2, -t.alto);
+      ctx.lineTo(t.x, -t.alto - t.medio * 2);
+      ctx.lineTo(t.x + t.medio + 2, -t.alto);
+      ctx.fill();
+      // El gallardete.
+      ctx.fillStyle = "#F5B82E";
+      const punta = -t.alto - t.medio * 2;
+      ctx.fillRect(t.x - 0.5, punta - 12, 1, 12);
+      ctx.beginPath();
+      ctx.moveTo(t.x, punta - 12);
+      ctx.lineTo(t.x + 11, punta - 9 + Math.sin(s * 5 + t.x) * 1.5);
+      ctx.lineTo(t.x, punta - 5);
+      ctx.fill();
+    }
+    const [desde, hasta] = FERIA_ALUMBRA;
+    const sube = (s - desde) / (hasta - desde);
+    portada.luces.forEach((l, i) => {
+      const luz = Math.max(0, Math.min(1, (sube - l.orden) * 8)) * (0.78 + 0.22 * Math.sin(s * 6 + i * 1.7));
+      if (luz > 0) {
+        ctx.fillStyle = `rgba(255, 190, 60, ${(0.3 * luz).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(l.x, -l.y, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = luz > 0 ? `rgb(255, ${Math.round(200 + 48 * luz)}, ${Math.round(110 + 90 * luz)})` : "#B59A78";
+      ctx.beginPath();
+      ctx.arc(l.x, -l.y, 1.7, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+  };
+
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const s = t / 1000;
+    const orilla = Math.max(0, Math.min(1, s / 0.6, (FERIA_MS - t) / 900));
+    const luz = Math.max(0, Math.min(1, (s - FERIA_ALUMBRA[1] + 0.3) / 0.5));
+    ctx.clearRect(0, 0, ancho, alto);
+    ctx.globalAlpha = orilla;
+    // El albero.
+    ctx.fillStyle = "#E3B25A";
+    ctx.fillRect(0, suelo - 1, ancho, alto - suelo + 1);
+    pintarPortada(s);
+    const n = Math.round(ancho / 36);
+    tira(-8, 34, n, 0, s, luz);
+    tira(26, 26, n, 2, s, luz);
+    for (const c of colgados) {
+      const edad = s - c.s;
+      // Baja de golpe, se pasa un poco y se queda meciéndose.
+      const cae = 1 - Math.exp(-edad * 7) * Math.cos(edad * 11);
+      const giro = Math.sin(edad * 2.6 + c.fase) * 0.05 * Math.min(1, edad * 2);
+      const y = c.y * cae;
+      const x = c.x + Math.sin(giro) * c.y;
+      ctx.strokeStyle = "rgba(90, 58, 28, 0.6)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(c.x, 0);
+      ctx.lineTo(x, y - 14);
+      ctx.stroke();
+      farolillo(x, y, 14, c.color, Math.min(1, edad * 2));
+    }
+    ctx.globalAlpha = 1;
+    if (t < FERIA_MS && !document.hidden) return requestAnimationFrame(paso);
     document.removeEventListener("pointerdown", pulsar);
     lienzo.remove();
     saludo.remove();
