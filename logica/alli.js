@@ -1317,6 +1317,33 @@ const FRASE_ALERGIA = {
 };
 FRASE_ALERGIA["zh-TW"] = FRASE_ALERGIA["zh-HK"];
 
+// "cd deletrear Cayetano": el alfabeto de los aviones, para dar el apellido o el
+// localizador por teléfono sin que te confundan la B con la V.
+const ALFABETO_OTAN = {
+  a: "Alfa", b: "Bravo", c: "Charlie", d: "Delta", e: "Echo", f: "Foxtrot", g: "Golf", h: "Hotel", i: "India",
+  j: "Juliett", k: "Kilo", l: "Lima", m: "Mike", n: "November", o: "Oscar", p: "Papa", q: "Quebec", r: "Romeo",
+  s: "Sierra", t: "Tango", u: "Uniform", v: "Victor", w: "Whiskey", x: "X-ray", y: "Yankee", z: "Zulu",
+};
+// Los del correo, que es lo otro que siempre toca deletrear.
+const SIGNOS_DICHOS = { "@": "at", ".": "dot", "-": "dash", _: "underscore", "+": "plus" };
+const LETRAS_DOBLES = { "ß": "ss", "æ": "ae", "œ": "oe", "ø": "o", "ł": "l", "đ": "d" };
+const DELETREAR_MAX = 40;
+const HAY_DELETREAR = /^\s*(?:deletrea(?:r|me)?|spell(?:ing)?)(?:\s+(.+?))?\s*$/i;
+
+function leerDeletrear(texto) {
+  const m = String(texto ?? "").match(HAY_DELETREAR);
+  return m ? { que: (m[1] ?? "").slice(0, DELETREAR_MAX) } : null;
+}
+
+function textoDeletrear({ que }) {
+  const limpio = normalizar(que).replace(/[ßæœøłđ]/g, (l) => LETRAS_DOBLES[l]);
+  const palabras = limpio.split(/\s+/)
+    .map((p) => [...p].map((l) => ALFABETO_OTAN[l] ?? SIGNOS_DICHOS[l] ?? (/\d/.test(l) ? l : null)).filter(Boolean).join(" · "))
+    .filter(Boolean);
+  if (palabras.length === 0) return `🔤 ${tr("deletrear.pista")}`;
+  return `🔤 ${palabras.join(" / ")}${/ñ/i.test(que.normalize("NFC")) ? ` (${tr("deletrear.enie")})` : ""}`;
+}
+
 // "cd vegetariano" y "cd vegano" van por el mismo sitio. Digo lo que no como y no
 // la palabra, que en muchos sitios vegetariano incluye el pollo o el caldo.
 const DIETAS = { vegetariano: /^(?:vegetarian[oa]s?|vegetarian|veggie)$/, vegano: /^(?:vegan[oa]s?|vegan)$/ };
