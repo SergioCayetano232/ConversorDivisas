@@ -972,6 +972,46 @@ function pasosUv({ indice }) {
   return indice < 3 ? [primero] : [primero, ...consejos];
 }
 
+// "cd playa", "cd bandera roja" o "cd medusa". Lo del vinagre y el frío lo cuentan
+// al revés según el país y la medusa, así que solo digo en lo que coinciden todos.
+const BANDERAS_PLAYA = {
+  dobleRoja: /^(?:doble roja|dos rojas|double red|two red)$/,
+  zona: /^(?:(?:roja|rojo) y amarill[ao]|red (?:and|over) yellow)$/,
+  tablas: /^(?:(?:blanca y negra|negra y blanca|ajedrez|a cuadros)|black and white|chequered|checkered)$/,
+  verde: /^(?:verde|green)$/,
+  amarilla: /^(?:amarilla|yellow)$/,
+  roja: /^(?:roja|red)$/,
+  morada: /^(?:morada|violeta|purple|violet)$/,
+};
+const EMOJI_BANDERA = { dobleRoja: "⛔", zona: "🛟", tablas: "🏄", verde: "🟢", amarilla: "🟡", roja: "🔴", morada: "🟣" };
+const HAY_PLAYA = /^\s*(?:playas?|beach|banderas?(?:\s+de\s+(?:la\s+)?playa)?|beach\s+flags?)(?:\s+[2-5])?\s*$/;
+const HAY_MEDUSA = /^\s*(?:(?:picadura\s+de\s+)?medusas?|jellyfish(?:\s+sting)?)\s*$/;
+const HAY_RESACA = /^\s*(?:corrientes?\s+(?:de\s+resaca|(?:de|en)\s+(?:la\s+)?playa)|rip\s+(?:currents?|tide))\s*$/;
+
+function leerPlaya(texto) {
+  const t = normalizar(String(texto ?? ""));
+  if (HAY_PLAYA.test(t)) return { que: "banderas" };
+  if (HAY_MEDUSA.test(t)) return { que: "medusa" };
+  if (HAY_RESACA.test(t)) return { que: "corriente" };
+  const color = t.match(/^\s*banderas?\s+(.+?)\s*$/)?.[1] ?? t.match(/^\s*(.+?)\s+(?:beach\s+)?flags?\s*$/)?.[1];
+  const que = color && Object.keys(BANDERAS_PLAYA).find((k) => BANDERAS_PLAYA[k].test(color));
+  return que ? { que } : null;
+}
+
+function pasosPlaya({ que }) {
+  const pasos = {
+    banderas: `🚩 ${tr("playa.banderas")}`,
+    otras: `🛟 ${tr("playa.otras")}`,
+    corriente: `🌊 ${tr("playa.corriente")}`,
+    medusa: `🪼 ${tr("playa.medusa")}`,
+    urgencia: `🚑 ${tr("playa.urgencia")}`,
+  };
+  if (que === "medusa") return [pasos.medusa, pasos.urgencia];
+  if (que in BANDERAS_PLAYA) return [`${EMOJI_BANDERA[que]} ${tr(`playa.${que}`)}`, ...Object.values(pasos).slice(2)];
+  const { [que]: primero, ...resto } = pasos;
+  return [primero, ...Object.values(resto)];
+}
+
 // "cd altitud 3400" o "cd altitud cusco": cuánto se nota y qué hacer.
 const ALTITUDES = {
   cusco: ["Cusco", 3400], cuzco: ["Cusco", 3400], "la paz": ["La Paz", 3640], bogota: ["Bogotá", 2640], quito: ["Quito", 2850],

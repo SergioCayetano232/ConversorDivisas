@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { EMERGENCIAS, leerEmergencias, textoEmergencias, leerTarjetaRobada, pasosTarjetaRobada, leerUv, pasosUv, ALTITUDES, leerAltitud, datosAltitud, pasosAltitud, esEmbajada, pasosEmbajada, CURRENCIES } = require("../logica.js");
+const { EMERGENCIAS, leerEmergencias, textoEmergencias, leerTarjetaRobada, pasosTarjetaRobada, leerUv, pasosUv, BANDERAS_PLAYA, leerPlaya, pasosPlaya, ALTITUDES, leerAltitud, datosAltitud, pasosAltitud, esEmbajada, pasosEmbajada, CURRENCIES } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 test("entiende emergencias, emergency y sos, con divisa o sin ella", () => {
@@ -123,4 +123,29 @@ test("uv: los niveles cambian donde dice la OMS", () => {
   assert.match(pasosUv({ indice: 7 })[0], /a la sombra/);
   assert.match(pasosUv({ indice: 8 })[0], /mejor no estar fuera/);
   assert.match(pasosUv({ indice: null })[0], /uv 8/);
+});
+
+test("playa: las banderas, la medusa y la corriente", () => {
+  const que = (t) => leerPlaya(t)?.que ?? null;
+  for (const t of ["playa", "Beach", "banderas de la playa", "beach flags", "playa 3"]) assert.equal(que(t), "banderas", t);
+  for (const t of ["medusa", "picadura de medusa", "jellyfish sting"]) assert.equal(que(t), "medusa", t);
+  for (const t of ["corriente de resaca", "corrientes en la playa", "rip current"]) assert.equal(que(t), "corriente", t);
+  assert.equal(que("bandera roja"), "roja");
+  assert.equal(que("bandera roja y amarilla"), "zona");
+  assert.equal(que("double red flag"), "dobleRoja");
+  assert.equal(que("purple flag"), "morada");
+  for (const t of ["bandera de francia", "corriente", "hotel playa", "playa roja", "", undefined]) assert.equal(que(t), null, String(t));
+});
+
+test("playa: lo que preguntas sale lo primero y sin repetirse", () => {
+  ponerIdioma("es");
+  for (const q of ["banderas", "medusa", "corriente", ...Object.keys(BANDERAS_PLAYA)]) {
+    const pasos = pasosPlaya({ que: q });
+    assert.equal(new Set(pasos).size, pasos.length, q);
+    for (const p of pasos) assert.doesNotMatch(p, /undefined|playa\./, q);
+  }
+  assert.equal(pasosPlaya({ que: "banderas" }).length, 5);
+  assert.match(pasosPlaya({ que: "corriente" })[0], /paralelo a la orilla/);
+  assert.match(pasosPlaya({ que: "medusa" })[0], /agua de mar/);
+  assert.match(pasosPlaya({ que: "roja" })[0], /^🔴/);
 });
