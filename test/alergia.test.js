@@ -68,3 +68,14 @@ test("la dieta sale en los mismos idiomas que la alergia, y en todas las divisas
   assert.match(textoAlergia({ que: "vegetariano" }, "JPY"), /^🇯🇵 肉と魚.*Intro, en grande$/);
   assert.match(textoAlergia({ que: "vegano" }, "NPR"), /eggs or dairy · en inglés/);
 });
+
+test("sin picante, por el mismo sitio que las dietas", () => {
+  ponerIdioma("es");
+  for (const t of ["picante", "sin picante", "Not spicy", "no picante", "nada picante"]) assert.deepEqual(leerAlergia(t), { code: null, que: "picante" }, t);
+  assert.deepEqual(leerAlergia("sin picante thb"), { code: "THB", que: "picante" });
+  for (const t of ["salsa picante", "picante barato", "sin gluten", "sin vegano"]) assert.equal(leerAlergia(t), null, t);
+  assert.equal(textoAlergia({ que: "picante" }, "THB"), "🇹🇭 ขอแบบไม่เผ็ด · Intro, en grande");
+  assert.match(textoAlergia({ que: "picante" }, "BRL"), /Sem pimenta/);
+  assert.equal(frasesAlergia("picante", "EUR").length, 4);
+  for (const [clave, frases] of Object.entries(FRASE_DIETA)) assert.equal(frases.length, 3, clave);
+});

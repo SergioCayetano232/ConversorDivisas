@@ -1346,31 +1346,32 @@ function textoDeletrear({ que }) {
 
 // "cd vegetariano" y "cd vegano" van por el mismo sitio. Digo lo que no como y no
 // la palabra, que en muchos sitios vegetariano incluye el pollo o el caldo.
-const DIETAS = { vegetariano: /^(?:vegetarian[oa]s?|vegetarian|veggie)$/, vegano: /^(?:vegan[oa]s?|vegan)$/ };
+// "cd picante" también, que es otra cosa que se le pide al camarero.
+const DIETAS = { vegetariano: /^(?:vegetarian[oa]s?|vegetarian|veggie)$/, vegano: /^(?:vegan[oa]s?|vegan)$/, picante: /^(?:picantes?|spicy)$/ };
 
 const FRASE_DIETA = {
-  es: ["No como carne, pollo ni pescado", "No como carne, pollo, pescado, huevos ni lácteos"],
-  en: ["I don't eat meat, chicken or fish", "I don't eat meat, chicken, fish, eggs or dairy"],
-  fr: ["Je ne mange ni viande ni poisson", "Je ne mange ni viande, ni poisson, ni œufs, ni produits laitiers"],
-  de: ["Ich esse kein Fleisch und keinen Fisch", "Ich esse kein Fleisch, keinen Fisch, keine Eier und keine Milchprodukte"],
-  it: ["Non mangio né carne né pesce", "Non mangio carne, pesce, uova né latticini"],
-  pt: ["Não como carne, frango nem peixe", "Não como carne, frango, peixe, ovos nem laticínios"],
-  ja: ["肉と魚が食べられません（魚のだしも）", "肉、魚、卵、乳製品が食べられません（魚のだしも）"],
-  zh: ["我吃素，不吃肉和鱼", "我吃全素，不吃肉、鱼、蛋和奶制品"],
-  "zh-HK": ["我吃素，不吃肉和魚", "我吃全素，不吃肉、魚、蛋和奶製品"],
-  ko: ["저는 고기와 생선을 먹지 않아요", "저는 고기, 생선, 계란, 유제품을 먹지 않아요"],
-  th: ["ไม่กินเนื้อสัตว์และปลา", "ไม่กินเนื้อสัตว์ ปลา ไข่ และนม"],
-  vi: ["Tôi ăn chay, không ăn thịt và cá", "Tôi ăn thuần chay, không ăn thịt, cá, trứng và sữa"],
-  id: ["Saya tidak makan daging, ayam, dan ikan", "Saya tidak makan daging, ayam, ikan, telur, dan susu"],
-  tr: ["Et, tavuk ve balık yemiyorum", "Et, tavuk, balık, yumurta ve süt ürünleri yemiyorum"],
-  ar: ["لا آكل اللحم ولا الدجاج ولا السمك", "لا آكل اللحم ولا الدجاج ولا السمك ولا البيض ولا منتجات الحليب"],
-  sv: ["Jag äter inte kött eller fisk", "Jag äter inte kött, fisk, ägg eller mjölkprodukter"],
-  nb: ["Jeg spiser ikke kjøtt eller fisk", "Jeg spiser ikke kjøtt, fisk, egg eller melkeprodukter"],
-  da: ["Jeg spiser ikke kød eller fisk", "Jeg spiser ikke kød, fisk, æg eller mælkeprodukter"],
-  pl: ["Nie jem mięsa ani ryb", "Nie jem mięsa, ryb, jajek ani nabiału"],
-  cs: ["Nejím maso ani ryby", "Nejím maso, ryby, vejce ani mléčné výrobky"],
+  es: ["No como carne, pollo ni pescado", "No como carne, pollo, pescado, huevos ni lácteos", "Sin picante, por favor"],
+  en: ["I don't eat meat, chicken or fish", "I don't eat meat, chicken, fish, eggs or dairy", "Not spicy, please"],
+  fr: ["Je ne mange ni viande ni poisson", "Je ne mange ni viande, ni poisson, ni œufs, ni produits laitiers", "Pas épicé, s'il vous plaît"],
+  de: ["Ich esse kein Fleisch und keinen Fisch", "Ich esse kein Fleisch, keinen Fisch, keine Eier und keine Milchprodukte", "Nicht scharf, bitte"],
+  it: ["Non mangio né carne né pesce", "Non mangio carne, pesce, uova né latticini", "Non piccante, per favore"],
+  pt: ["Não como carne, frango nem peixe", "Não como carne, frango, peixe, ovos nem laticínios", "Sem picante, por favor"],
+  ja: ["肉と魚が食べられません（魚のだしも）", "肉、魚、卵、乳製品が食べられません（魚のだしも）", "辛くしないでください"],
+  zh: ["我吃素，不吃肉和鱼", "我吃全素，不吃肉、鱼、蛋和奶制品", "请不要放辣"],
+  "zh-HK": ["我吃素，不吃肉和魚", "我吃全素，不吃肉、魚、蛋和奶製品", "請不要放辣"],
+  ko: ["저는 고기와 생선을 먹지 않아요", "저는 고기, 생선, 계란, 유제품을 먹지 않아요", "안 맵게 해 주세요"],
+  th: ["ไม่กินเนื้อสัตว์และปลา", "ไม่กินเนื้อสัตว์ ปลา ไข่ และนม", "ขอแบบไม่เผ็ด"],
+  vi: ["Tôi ăn chay, không ăn thịt và cá", "Tôi ăn thuần chay, không ăn thịt, cá, trứng và sữa", "Làm ơn đừng cho cay"],
+  id: ["Saya tidak makan daging, ayam, dan ikan", "Saya tidak makan daging, ayam, ikan, telur, dan susu", "Tolong jangan pedas"],
+  tr: ["Et, tavuk ve balık yemiyorum", "Et, tavuk, balık, yumurta ve süt ürünleri yemiyorum", "Acısız olsun, lütfen"],
+  ar: ["لا آكل اللحم ولا الدجاج ولا السمك", "لا آكل اللحم ولا الدجاج ولا السمك ولا البيض ولا منتجات الحليب", "بدون فلفل حار من فضلك"],
+  sv: ["Jag äter inte kött eller fisk", "Jag äter inte kött, fisk, ägg eller mjölkprodukter", "Inte starkt, tack"],
+  nb: ["Jeg spiser ikke kjøtt eller fisk", "Jeg spiser ikke kjøtt, fisk, egg eller melkeprodukter", "Ikke sterkt, takk"],
+  da: ["Jeg spiser ikke kød eller fisk", "Jeg spiser ikke kød, fisk, æg eller mælkeprodukter", "Ikke stærkt, tak"],
+  pl: ["Nie jem mięsa ani ryb", "Nie jem mięsa, ryb, jajek ani nabiału", "Proszę, żeby nie było ostre"],
+  cs: ["Nejím maso ani ryby", "Nejím maso, ryby, vejce ani mléčné výrobky", "Nepálivé, prosím"],
 };
-FRASE_DIETA["pt-BR"] = FRASE_DIETA.pt;
+FRASE_DIETA["pt-BR"] = [...FRASE_DIETA.pt.slice(0, 2), "Sem pimenta, por favor"];
 FRASE_DIETA["zh-TW"] = FRASE_DIETA["zh-HK"];
 
 const esDieta = (que) => Object.hasOwn(DIETAS, que ?? "");
@@ -1380,7 +1381,7 @@ const HAY_ALERGIA = /^\s*(?:alergias?|alergic[oa]s?|allerg(?:y|ies|ic))(?:\s+(.+
 // Sin saber a qué, devuelve que: null y la barra te dice cuáles tengo.
 function leerAlergia(texto) {
   const limpio = normalizar(String(texto ?? ""));
-  const [dieta, divisa, ...mas] = limpio.trim().split(/\s+/);
+  const [dieta, divisa, ...mas] = limpio.trim().replace(/^(?:sin|not?|nada)\s+(?=picante|spicy)/, "").split(/\s+/);
   const que = Object.keys(DIETAS).find((k) => DIETAS[k].test(dieta));
   if (que && !mas.length && (!divisa || isValidCode(divisa.toUpperCase()))) return { code: divisa?.toUpperCase() ?? null, que };
   const m = limpio.match(HAY_ALERGIA);
