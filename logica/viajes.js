@@ -4044,6 +4044,54 @@ function pasosCancelado(leido, casa, zonaHoraria) {
   return [`${ruta}: ${partes.join(" · ")}`, ...derechos];
 }
 
+// "cd escala 1:30 londres": si da tiempo al siguiente vuelo. Son márgenes a ojo;
+// el mínimo de verdad lo pone cada aeropuerto. En Estados Unidos hay que contar
+// más, que se pasa inmigración aunque sigas de viaje.
+const ESCALA_MIN = { normal: { muyJusta: 60, bien: 90 }, eeuu: { muyJusta: 90, bien: 150 } };
+const ESCALA_LARGA = 360;
+const HAY_ESCALA = /^\s*(?:escala|transbordo|conexi[oó]n|layover|stopover|connection|connecting\s+flight)(?:\s+(.+?))?\s*$/i;
+const AEROPUERTOS_EEUU = /^(?:miami|atlanta|chicago|dallas|houston|los angeles|san francisco|boston|washington|newark|filadelfia|philadelphia|charlotte|denver|seattle|orlando|jfk|mia|atl|ord|dfw|lax|eeuu|usa)$/;
+
+function leerEscala(texto) {
+  const m = String(texto ?? "").match(HAY_ESCALA);
+  if (!m) return null;
+  // El número suelto es el de la sugerencia elegida, "escala 2".
+  let resto = (m[1] ?? "").replace(/^\d$/, "");
+  const t = resto.match(TIEMPO_RETRASO);
+  const minutos = t ? Math.round(t[5] ? Number(t[5]) : Number((t[1] ?? t[3]).replace(",", ".")) * 60 + Number(t[2] ?? t[4] ?? 0)) : null;
+  resto = (t ? resto.replace(t[0], " ") : resto).trim().replace(/^(?:en|in|at|v[ií]a)\s+/i, "");
+  if (!resto) return { minutos, sitio: null, eeuu: false };
+  const ciudad = buscarCiudad(resto);
+  const eeuu = ciudad?.code === "USD" || AEROPUERTOS_EEUU.test(normalizar(resto));
+  if (!ciudad && !eeuu && (!t || !/^[\p{L}\s.'-]+$/u.test(resto))) return null;
+  // Las siglas, "jfk", enteras en mayúsculas.
+  const escrito = resto.length <= 3 ? resto.toUpperCase() : resto.replace(/(^|[\s-])\p{L}/gu, (l) => l.toUpperCase());
+  return { minutos, sitio: ciudad?.nombre ?? escrito, eeuu };
+}
+
+function comoVaLaEscala(minutos, eeuu) {
+  const { muyJusta, bien } = ESCALA_MIN[eeuu ? "eeuu" : "normal"];
+  if (minutos < muyJusta) return "muyJusta";
+  if (minutos < bien) return "justa";
+  return minutos < ESCALA_LARGA ? "bien" : "larga";
+}
+
+function pasosEscala(leido) {
+  if (!leido) return [];
+  const { minutos, sitio, eeuu } = leido;
+  const pasos = [
+    `🛂 ${tr(eeuu ? "escala.eeuu" : "escala.control")}`,
+    `🎫 ${tr("escala.junto")}`,
+    `🧳 ${tr("escala.suelto")}`,
+  ];
+  if (minutos === null) return [`🔀 ${sitio ? `${sitio}: ` : ""}${tr(eeuu ? "escala.cuantoEeuu" : "escala.cuanto")}`, ...pasos];
+  const como = comoVaLaEscala(minutos, eeuu);
+  const tiempo = minutos ? duracion(minutos * 60) : "0 min";
+  const primero = `${{ muyJusta: "🔴", justa: "🟠", bien: "🟢", larga: "🟢" }[como]} ${sitio ? tr("escala.en", { tiempo, sitio }) : tiempo}: ${tr(`escala.${como}`)}`;
+  if (como === "muyJusta" || como === "justa") pasos.push(`🏃 ${tr("escala.corre")}`);
+  return [primero, ...pasos];
+}
+
 // "2,2 t" o "480 kg": las toneladas con un decimal, que más no se sabe.
 function textoCO2(kg) {
   if (kg < 1000) return tr("huella.kg", { n: numeros({ maximumFractionDigits: 0 }).format(Math.round(kg / 10) * 10) });

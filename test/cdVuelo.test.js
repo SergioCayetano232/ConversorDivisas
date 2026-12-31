@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { buscarCiudad, ciudadDeCasa, leerVuelo, datosVuelo, textoVuelo, leerRetraso, indemnizacion, textoRetraso, leerCancelado, pasosCancelado } = require("../logica.js");
+const { buscarCiudad, ciudadDeCasa, leerVuelo, datosVuelo, textoVuelo, leerRetraso, indemnizacion, textoRetraso, leerCancelado, pasosCancelado, leerEscala, pasosEscala } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 test("encuentra la ciudad como la escribas, o por su divisa", () => {
@@ -131,4 +131,35 @@ test("cancelado: lo que toca según la ruta y con cuánto avisan", () => {
   assert.match(decir("cancelado")[2], /250, 400 o 600 €/);
   assert.match(decir("cancelado madrid")[0], /Ya estás ahí/);
   assert.deepEqual(pasosCancelado(null), []);
+});
+
+test("escala: el tiempo y el sitio, en cualquier orden", () => {
+  ponerIdioma("es");
+  assert.deepEqual(leerEscala("escala 1:30 londres"), { minutos: 90, sitio: "Londres", eeuu: false });
+  assert.deepEqual(leerEscala("escala de 1h30 en Londres"), { minutos: 90, sitio: "Londres", eeuu: false });
+  assert.deepEqual(leerEscala("layover 50 min miami"), { minutos: 50, sitio: "Miami", eeuu: true });
+  assert.deepEqual(leerEscala("escala nueva york 2h"), { minutos: 120, sitio: "Nueva York", eeuu: true });
+  assert.deepEqual(leerEscala("transbordo 2,5 h jfk"), { minutos: 150, sitio: "JFK", eeuu: true });
+  assert.deepEqual(leerEscala("escala 3h doha"), { minutos: 180, sitio: "Doha", eeuu: false });
+  for (const t of ["escala", "escala 2"]) assert.deepEqual(leerEscala(t), { minutos: null, sitio: null, eeuu: false }, t);
+  for (const t of ["escalada 20", "escala richter", "vuelo tokio", "1:30", "", undefined]) assert.equal(leerEscala(t), null, String(t));
+});
+
+test("escala: justa o no, y en Estados Unidos con más margen", () => {
+  ponerIdioma("es");
+  const decir = (t) => pasosEscala(leerEscala(t));
+  assert.match(decir("escala 59 min londres")[0], /^🔴 59 min en Londres: muy justa/);
+  assert.match(decir("escala 1h londres")[0], /^🟠/);
+  assert.match(decir("escala 1:30 londres")[0], /^🟢 1 h 30 min en Londres: bien/);
+  assert.match(decir("escala 1:30 miami")[0], /^🟠/);
+  assert.match(decir("escala 2:30 miami")[0], /^🟢/);
+  assert.match(decir("escala 6h doha")[0], /de sobra/);
+  assert.match(decir("escala 2h miami")[1], /ESTA/);
+  assert.match(decir("escala 40 min").at(-1), /^🏃/);
+  assert.equal(decir("escala 2h londres").length, 4);
+  assert.match(decir("escala")[0], /hora y media/);
+  assert.deepEqual(pasosEscala(null), []);
+  ponerIdioma("en");
+  assert.match(decir("layover 1:30 london")[0], /1 h 30 min in London: fine/);
+  ponerIdioma("es");
 });
