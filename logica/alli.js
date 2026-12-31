@@ -1724,6 +1724,39 @@ function textoVacunas(code) {
   return `${banderaDivisa(code)} 💉 ${partes.join(" · ")}`;
 }
 
+// "cd mosquitos": si hay dengue y dónde hay malaria. Es lo que ponían los CDC y la
+// OMS en diciembre de 2026; donde no lo he podido contrastar, lo digo y ya está.
+const DENGUE = {
+  habitual: ["THB", "VND", "IDR", "MYR", "PHP", "SGD", "INR", "LKR", "NPR", "BRL", "MXN", "COP", "PEN", "CRC", "DOP", "EGP", "KES", "TWD"],
+  zonas: ["ARS", "CNY", "AUD", "USD", "CLP"],
+  suelto: ["EUR", "JPY", "HKD"],
+  no: ["MAD", "ZAR", "KRW", "ILS"],
+};
+const MALARIA_DONDE = ["THB", "VND", "IDR", "MYR", "PHP", "INR", "NPR", "BRL", "MXN", "COP", "PEN", "CRC", "DOP", "KES", "ZAR", "KRW"];
+const HAY_MOSQUITOS = /^\s*(?:mosquitos?|mosquitoes|repelentes?|repellents?|dengue|malaria|paludismo)(?:\s+([a-z]{3})|\s+[2-5])?\s*$/i;
+
+function leerMosquitos(texto) {
+  const m = String(texto ?? "").match(HAY_MOSQUITOS);
+  if (!m) return null;
+  const code = m[1]?.toUpperCase() ?? null;
+  return code && !isValidCode(code) ? null : { code };
+}
+
+function pasosMosquitos(code) {
+  if (!isValidCode(code)) return [];
+  const dengue = Object.keys(DENGUE).find((k) => DENGUE[k].includes(code));
+  const partes = [tr(dengue ? `mosquitos.dengue.${dengue}` : "mosquitos.sinDatos")];
+  if (MALARIA_DONDE.includes(code)) partes.push(tr(`mosquitos.malaria.${code}`));
+  else if (VACUNAS[code]?.includes("malaria")) partes.push(tr("vacunas.malaria"));
+  return [
+    `${banderaDivisa(code)} 🦟 ${partes.join(" · ")}`,
+    `🧴 ${tr("mosquitos.repelente")}`,
+    `🕐 ${tr("mosquitos.cuando")}`,
+    `🤰 ${tr("mosquitos.embarazo")}`,
+    `🌡️ ${tr("mosquitos.fiebre")}`,
+  ];
+}
+
 // "cd taxi": las apps que funcionan allí. Es de noviembre de 2026; estas cambian
 // mucho de un año a otro (Uber se fue de Hungría y Dinamarca, por ejemplo).
 const APPS_TAXI = {
