@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { EMERGENCIAS, leerEmergencias, textoEmergencias, leerTarjetaRobada, pasosTarjetaRobada, leerUv, pasosUv, BANDERAS_PLAYA, leerPlaya, pasosPlaya, ALTITUDES, leerAltitud, datosAltitud, pasosAltitud, esEmbajada, pasosEmbajada, CURRENCIES } = require("../logica.js");
+const { EMERGENCIAS, leerEmergencias, textoEmergencias, leerTarjetaRobada, pasosTarjetaRobada, leerTerremoto, pasosTerremoto, leerUv, pasosUv, BANDERAS_PLAYA, leerPlaya, pasosPlaya, ALTITUDES, leerAltitud, datosAltitud, pasosAltitud, esEmbajada, pasosEmbajada, CURRENCIES } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 test("entiende emergencias, emergency y sos, con divisa o sin ella", () => {
@@ -148,4 +148,20 @@ test("playa: lo que preguntas sale lo primero y sin repetirse", () => {
   assert.match(pasosPlaya({ que: "corriente" })[0], /paralelo a la orilla/);
   assert.match(pasosPlaya({ que: "medusa" })[0], /agua de mar/);
   assert.match(pasosPlaya({ que: "roja" })[0], /^🔴/);
+});
+
+test("terremoto: la magnitud, si la dices", () => {
+  for (const t of ["terremoto 6,2", "Seísmo de magnitud 6.2", "earthquake 6.2", "temblor de 6,2"]) assert.deepEqual(leerTerremoto(t), { magnitud: 6.2 }, t);
+  for (const t of ["terremoto", "terremoto consejo 3", "earthquake tip 2", "terremoto 45"]) assert.deepEqual(leerTerremoto(t), { magnitud: null }, t);
+  for (const t of ["6,2", "terremoto japon", "", undefined]) assert.equal(leerTerremoto(t), null, String(t));
+});
+
+test("terremoto: los tramos, y sin magnitud solo qué hacer", () => {
+  ponerIdioma("es");
+  const icono = (m) => [...pasosTerremoto({ magnitud: m })[0]][0];
+  assert.deepEqual([2.4, 2.5, 5.4, 5.5, 6, 6.1, 9.5].map(icono), ["🟢", "🟡", "🟡", "🟠", "🟠", "🔴", "🔴"]);
+  assert.match(pasosTerremoto({ magnitud: 6.2 })[0], /Magnitud 6,2: puede hacer mucho daño/);
+  assert.match(pasosTerremoto({ magnitud: 7 })[0], /7,0: daños graves/);
+  assert.equal(pasosTerremoto({ magnitud: null }).length, 4);
+  assert.match(pasosTerremoto({ magnitud: null })[0], /debajo de una mesa/);
 });

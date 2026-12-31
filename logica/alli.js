@@ -1012,6 +1012,25 @@ function pasosPlaya({ que }) {
   return [primero, ...Object.values(resto)];
 }
 
+// "cd terremoto 6,2": qué suele hacer uno así. Lo que se nota de verdad depende
+// también de lo hondo y lo lejos que sea, y eso la magnitud no lo dice.
+const HAY_TERREMOTO = /^\s*(?:terremotos?|sismos?|se[ií]smos?|temblor(?:es)?|earthquakes?|quakes?)(?:\s+(?:consejo|tip)\s+\d|\s+(?:de\s+|of\s+)?(?:(?:magnitud|magnitude|grado)\s+)?(\d{1,2}(?:[.,]\d)?))?\s*$/i;
+
+function leerTerremoto(texto) {
+  const m = String(texto ?? "").match(HAY_TERREMOTO);
+  if (!m) return null;
+  const magnitud = m[1] ? Number(m[1].replace(",", ".")) : null;
+  return { magnitud: magnitud !== null && magnitud <= 10 ? magnitud : null };
+}
+
+function pasosTerremoto({ magnitud }) {
+  const pasos = [`🪑 ${tr("terremoto.dentro")}`, `🌳 ${tr("terremoto.fuera")}`, `🌊 ${tr("terremoto.costa")}`, `🔁 ${tr("terremoto.luego")}`];
+  if (magnitud === null) return pasos;
+  const nivel = magnitud < 2.5 ? "nada" : magnitud < 5.5 ? "poco" : magnitud <= 6 ? "algo" : magnitud < 7 ? "bastante" : magnitud < 8 ? "grave" : "enorme";
+  const n = numeros({ minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(magnitud);
+  return [`${{ nada: "🟢", poco: "🟡", algo: "🟠" }[nivel] ?? "🔴"} ${tr("terremoto.magnitud", { n })}: ${tr(`terremoto.${nivel}`)} · ${tr("terremoto.escala")}`, ...pasos];
+}
+
 // "cd altitud 3400" o "cd altitud cusco": cuánto se nota y qué hacer.
 const ALTITUDES = {
   cusco: ["Cusco", 3400], cuzco: ["Cusco", 3400], "la paz": ["La Paz", 3640], bogota: ["Bogotá", 2640], quito: ["Quito", 2850],
