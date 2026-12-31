@@ -1315,6 +1315,31 @@ const TRAJES = [
   [44, 34, "XS"], [46, 36, "S"], [48, 38, "M"], [50, 40, "L"], [52, 42, "XL"], [54, 44, "XXL"], [56, 46, "3XL"],
 ];
 
+// "cd lavadora": en Estados Unidos no ponen grados, ponen cold, warm y hot. Los
+// topes son los de su norma de etiquetas (30, 44 y unos 65 °C).
+const HAY_LAVADORA = /^\s*(?:lavadoras?|lavander[ií]a|lavar(?:\s+(?:la\s+)?ropa)?|laundry|washing\s+machine|wash)(?:\s+(?:(cold|warm|hot|fr[ií]o|fr[ií]a|templad[oa]|caliente)|(\d{1,3})\s*(?:[°º]\s*)?(c|f)?))?\s*$/i;
+const LAVADOS = { cold: /^(?:cold|fr)/i, warm: /^(?:warm|templ)/i, hot: /^(?:hot|cal)/i };
+
+function leerLavadora(texto) {
+  const m = String(texto ?? "").match(HAY_LAVADORA);
+  if (!m) return null;
+  if (m[1]) return { programa: Object.keys(LAVADOS).find((k) => LAVADOS[k].test(m[1])), grados: null };
+  if (!m[2]) return { programa: null, grados: null };
+  const n = Number(m[2]);
+  // Del 2 al 5 a secas es la sugerencia elegida. Más de 95 sin letra, Fahrenheit.
+  if (!m[3] && n < 10) return { programa: null, grados: null };
+  const grados = /f/i.test(m[3] ?? "") || (!m[3] && n > 95) ? ((n - 32) * 5) / 9 : n;
+  if (grados < 0 || grados > 95) return null;
+  return { programa: grados <= 30.5 ? "cold" : grados <= 44.5 ? "warm" : "hot", grados };
+}
+
+function pasosLavadora({ programa, grados }) {
+  const n = (v) => numeros({ maximumFractionDigits: 0 }).format(v);
+  const pasos = [`🏷️ ${tr("lavadora.etiqueta")}`, `🌀 ${tr("lavadora.secadora")}`, `♨️ ${tr("lavadora.plancha")}`, `🔺 ${tr("lavadora.lejia")}`];
+  if (grados !== null) return [`🧺 ${n(grados)} °C (${n((grados * 9) / 5 + 32)} °F) = ${tr(`lavadora.${programa}`)}`, ...pasos];
+  return [`🧺 ${tr(programa ? `lavadora.${programa}` : "lavadora.programas")}`, ...pasos];
+}
+
 const HAY_ROPA = /^\s*(ropa|vestidos?|dress(?:es)?|clothes|trajes?|chaquetas?|americanas?|suits?|jackets?)\s+(?:(eu|uk|us)\s*)?(\d{1,2}|xxs|xs|s|m|l|xl|xxl|3xl|xxxl)\s*$/i;
 const ES_TRAJE = /^(?:trajes?|chaquetas?|americanas?|suits?|jackets?)$/i;
 

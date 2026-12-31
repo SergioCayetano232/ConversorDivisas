@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { leerRopa, textoRopa, leerCamisa } = require("../logica.js");
+const { leerRopa, textoRopa, leerCamisa, leerLavadora, pasosLavadora } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 const texto = (t) => textoRopa(leerRopa(t));
@@ -56,4 +56,26 @@ test("lo que no está en la tabla, nada", () => {
 test("no le quita nada a camisa", () => {
   assert.equal(leerRopa("camisa 40"), null);
   assert.ok(leerCamisa("camisa 40"));
+});
+
+test("lavadora: los grados, el programa o nada", () => {
+  const p = (t) => leerLavadora(t)?.programa;
+  assert.equal(p("lavadora 30"), "cold");
+  assert.equal(p("lavadora 40 °C"), "warm");
+  assert.equal(p("laundry 104f"), "warm");
+  assert.equal(p("laundry 140"), "hot");
+  assert.equal(p("lavar ropa 60"), "hot");
+  assert.equal(p("lavadora warm"), "warm");
+  assert.equal(p("lavadora fría"), "cold");
+  for (const t of ["lavadora", "laundry 3"]) assert.deepEqual(leerLavadora(t), { programa: null, grados: null }, t);
+  for (const t of ["lavadora 99c", "lavadora 300", "lavadora nueva", "40", "", undefined]) assert.equal(leerLavadora(t), null, String(t));
+});
+
+test("lavadora: lo que dice", () => {
+  ponerIdioma("es");
+  const decir = (t) => pasosLavadora(leerLavadora(t));
+  assert.match(decir("lavadora 40")[0], /^🧺 40 °C \(104 °F\) = warm/);
+  assert.match(decir("laundry 104f")[0], /^🧺 40 °C \(104 °F\)/);
+  assert.match(decir("lavadora")[0], /cold.*warm.*hot/);
+  assert.equal(decir("lavadora").length, 5);
 });
