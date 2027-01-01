@@ -1461,6 +1461,37 @@ function tocaSanFermin(hoyIso, vista) {
   return hoyIso >= `${hoyIso.slice(0, 4)}-07-06` && hoyIso <= `${hoyIso.slice(0, 4)}-07-14`;
 }
 
+// El 14 de julio, la fiesta de Francia. Es el último día de San Fermín, pero por la
+// noche ya no hay encierro.
+function tocaCatorceJulio(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  return hoyIso.endsWith("-07-14");
+}
+
+// La torre a distintas alturas, de 0 a 1: lo ancha que es por fuera y el hueco entre
+// las patas, desde el centro. Medida sobre la de verdad, 125 m de base y 330 de alto.
+const EIFFEL = [[0, 0.19, 0.115], [0.17, 0.108, 0.058], [0.35, 0.056, 0.02], [0.5, 0.034, 0], [0.84, 0.013, 0], [0.88, 0.003, 0], [1, 0.001, 0]];
+const EIFFEL_PISOS = [0.17, 0.35, 0.84];
+
+function anchoEiffel(t) {
+  const alto = Math.max(0, Math.min(1, t));
+  const i = Math.max(1, EIFFEL.findIndex(([h]) => h >= alto));
+  const [[h0, f0, d0], [h1, f1, d1]] = [EIFFEL[i - 1], EIFFEL[i]];
+  const k = (alto - h0) / (h1 - h0);
+  // Por fuera va en curva, que es lo que la hace ser ella; recta parece una antena.
+  return { fuera: f0 * (f1 / f0) ** k, dentro: d0 + (d1 - d0) * k };
+}
+
+// Las luces que centellean, repartidas por el hierro: abajo hay más porque hay más torre.
+function crearLucesEiffel(n, azar = Math.random) {
+  return Array.from({ length: n }, () => {
+    const y = azar() ** 1.5 * 0.86;
+    const { fuera, dentro } = anchoEiffel(y);
+    const x = dentro + azar() * (fuera - dentro);
+    return { x: azar() < 0.5 ? -x : x, y, fase: azar(), ritmo: 2 + azar() * 4 };
+  });
+}
+
 const TORO_CORRE = 300;
 const TORO_TIRA = 5;
 

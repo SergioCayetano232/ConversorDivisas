@@ -16444,6 +16444,7 @@ async function nevar() {
     const oktoberfest = tocaOktoberfest(hoy(), vista);
     const midsommar = tocaMidsommar(hoy(), vista);
     const cuatroJulio = tocaCuatroJulio(hoy(), vista);
+    const catorceJulio = tocaCatorceJulio(hoy(), vista);
     const sanFermin = tocaSanFermin(hoy(), vista);
     const eclipse = tocaEclipse(hoy(), vista);
     const tomatina = tocaTomatina(hoy(), vista);
@@ -16479,7 +16480,7 @@ async function nevar() {
     const januca = tocaJanuca(hoy(), vista);
     if (januca) encenderMenora(nocheJanuca(hoy()));
     if (tocaLucia(hoy(), vista)) encenderCorona();
-    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !cuatroJulio && !sanFermin && !eclipse && !tomatina && !perseidas && !feria && !merce && !fallas && !midsommar && !oktoberfest && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !cuatroJulio && !catorceJulio && !sanFermin && !eclipse && !tomatina && !perseidas && !feria && !merce && !fallas && !midsommar && !oktoberfest && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (uvas) return tomarUvas();
     if (fuegos) return lanzarFuegos();
@@ -16495,6 +16496,8 @@ async function nevar() {
     // Según el año cae con las mariposas o con las luciérnagas.
     if (midsommar) return bailarMidsommar();
     if (cuatroJulio) return encenderBengala();
+    // También es San Fermín, que ya lleva ocho días.
+    if (catorceJulio) return encenderEiffel();
     if (sanFermin) return soltarToro();
     if (eclipse) return taparSol();
     if (tomatina) return tirarTomates();
@@ -19355,6 +19358,199 @@ function taparSol() {
     }
     ctx.globalAlpha = 1;
     if (t < ECLIPSE_MS && !document.hidden) return requestAnimationFrame(paso);
+    document.removeEventListener("pointerdown", pulsar);
+    lienzo.remove();
+    saludo.remove();
+  };
+  requestAnimationFrame(paso);
+}
+
+const EIFFEL_MS = 14000;
+const EIFFEL_CLICS_MS = 11500;
+// Se enciende de abajo arriba, y luego centellea entera.
+const EIFFEL_ENCIENDE_S = [0.7, 2.2];
+const EIFFEL_SOLOS_S = [2.4, 3.3, 4.6, 5.8, 7.2, 8.6, 9.9];
+const EIFFEL_COHETES_MAX = 12;
+const EIFFEL_CHISPA_S = 1.5;
+const EIFFEL_TRICOLOR = ["#2F5FD0", "#FFFFFF", "#E0344A"];
+
+function encenderEiffel() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const { tema } = document.documentElement.dataset;
+  const oscuro = tema === "oscuro" || (tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  // En claro el blanco no se ve: va plateado, como la bengala.
+  const colores = oscuro ? ["#7FA6FF", "#FFFFFF", "#FF6B7A"] : ["#2F5FD0", "#8FA3BF", "#D22F3C"];
+  const torre = Math.min(310, alto * 0.52);
+  const suelo = alto - 6;
+  const x0 = ancho / 2;
+  const luces = crearLucesEiffel(150);
+  const cohetes = [];
+  let solos = 0;
+  const empieza = performance.now();
+  const segundos = () => (performance.now() - empieza) / 1000;
+  const lanzar = (x, hasta, s) => {
+    if (cohetes.length >= EIFFEL_COHETES_MAX) return;
+    const cohete = { x, hasta, sale: s, sube: 0.35 + ((suelo - hasta) / alto) * 0.45, chispas: 36 + Math.floor(Math.random() * 12) };
+    cohetes.push({ ...cohete, tono: Math.floor(Math.random() * 3), chispas: chispasDe(cohete) });
+  };
+  const pulsar = (event) => {
+    if (segundos() * 1000 < EIFFEL_CLICS_MS) lanzar(event.clientX, event.clientY, segundos());
+  };
+  document.addEventListener("pointerdown", pulsar, { passive: true });
+  const saludo = document.createElement("span");
+  saludo.className = "gracias__saludo catorce__saludo";
+  saludo.setAttribute("aria-hidden", "true");
+  saludo.textContent = tr("catorceJulio.saludo");
+  document.body.append(saludo);
+
+  const pintarTorre = (s) => {
+    const luz = Math.max(0, Math.min(1, (s - EIFFEL_ENCIENDE_S[0]) / (EIFFEL_ENCIENDE_S[1] - EIFFEL_ENCIENDE_S[0])));
+    const hierro = oscuro ? "#6B5638" : "#7A5C3A";
+    const dorado = oscuro ? "#FFC45C" : "#C98A1E";
+    const punto = (lado, t, cual) => [x0 + lado * anchoEiffel(t)[cual] * torre, suelo - t * torre];
+    const color = (t) => (t < luz ? dorado : hierro);
+    ctx.lineCap = "round";
+    const PASOS = 30;
+    for (let i = 0; i < PASOS; i++) {
+      const [a, b] = [i / PASOS, (i + 1) / PASOS];
+      ctx.strokeStyle = color(a);
+      ctx.shadowColor = dorado;
+      ctx.shadowBlur = a < luz ? 5 : 0;
+      for (const lado of [-1, 1]) {
+        // Los dos bordes de la pata y el aspa de dentro.
+        for (const [de, al, grosor] of [["fuera", "fuera", 2], ["dentro", "dentro", 1.4], ["fuera", "dentro", 0.8], ["dentro", "fuera", 0.8]]) {
+          ctx.lineWidth = grosor;
+          ctx.beginPath();
+          ctx.moveTo(...punto(lado, a, de));
+          ctx.lineTo(...punto(lado, b, al));
+          ctx.stroke();
+        }
+      }
+    }
+    // El arco de abajo, entre las patas.
+    ctx.strokeStyle = color(0.1);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(x0, suelo - torre * 0.045, torre * 0.096, torre * 0.1, 0, Math.PI, 0);
+    ctx.stroke();
+    for (const piso of EIFFEL_PISOS) {
+      ctx.fillStyle = color(piso);
+      const medio = anchoEiffel(piso).fuera * torre + 4;
+      ctx.beginPath();
+      ctx.roundRect(x0 - medio, suelo - piso * torre - 3, medio * 2, 5, 1.5);
+      ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+    for (const l of luces) {
+      if (l.y > luz) continue;
+      const brilla = Math.max(0, Math.sin((s * l.ritmo + l.fase * 7) * Math.PI)) ** 6;
+      if (brilla < 0.05) continue;
+      const [x, y] = [x0 + l.x * torre, suelo - l.y * torre];
+      ctx.fillStyle = oscuro ? "#FFFFFF" : "#FFE9A8";
+      const r = 0.6 + brilla * 2.6;
+      // Un destello de cuatro puntas, que redondas parecían bombillas.
+      ctx.beginPath();
+      for (let k = 0; k < 8; k++) {
+        const q = k % 2 ? r * 0.28 : r;
+        ctx.lineTo(x + Math.cos((k * Math.PI) / 4) * q, y + Math.sin((k * Math.PI) / 4) * q);
+      }
+      ctx.fill();
+    }
+  };
+
+  // Los aviones del desfile pasan una vez por arriba dejando la bandera.
+  const pintarAviones = (s) => {
+    const cabeza = ((s - 0.4) / 2.6) * (ancho + 60) - 20;
+    if (cabeza < -20 || s > 6) return;
+    const humo = Math.max(0, Math.min(1, (6 - s) / 2.5));
+    EIFFEL_TRICOLOR.forEach((tono, i) => {
+      const y = 26 + i * 9;
+      const fin = Math.min(cabeza - 8, ancho + 10);
+      if (fin > -10) {
+        const g = ctx.createLinearGradient(-10, 0, fin, 0);
+        g.addColorStop(0, `${tono}00`);
+        g.addColorStop(1, tono);
+        ctx.globalAlpha *= humo;
+        ctx.strokeStyle = g;
+        ctx.lineWidth = 7 + (1 - humo) * 8;
+        ctx.beginPath();
+        ctx.moveTo(-10, y);
+        ctx.lineTo(fin, y);
+        ctx.stroke();
+        ctx.globalAlpha /= humo || 1;
+      }
+      ctx.fillStyle = oscuro ? "#DDE5F0" : "#4A5568";
+      const x = cabeza - Math.abs(i - 1) * 9;
+      ctx.beginPath();
+      ctx.moveTo(x + 9, y);
+      ctx.lineTo(x - 5, y - 4);
+      ctx.lineTo(x - 2, y);
+      ctx.lineTo(x - 5, y + 4);
+      ctx.fill();
+    });
+  };
+
+  const pintarCohetes = (s, orilla) => {
+    for (let i = cohetes.length - 1; i >= 0; i--) {
+      const c = cohetes[i];
+      const vuela = s - c.sale;
+      if (vuela < c.sube) {
+        const k = vuela / c.sube;
+        const y = suelo - (suelo - c.hasta) * (1 - (1 - k) ** 2);
+        ctx.globalAlpha = orilla;
+        ctx.strokeStyle = colores[c.tono];
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(c.x, y);
+        ctx.lineTo(c.x, y + 16);
+        ctx.stroke();
+        continue;
+      }
+      const e = vuela - c.sube;
+      const vida = e / EIFFEL_CHISPA_S;
+      if (vida >= 1) {
+        cohetes.splice(i, 1);
+        continue;
+      }
+      const frena = (1 - Math.exp(-2.2 * e)) / 2.2;
+      ctx.globalAlpha = orilla * (1 - vida) ** 1.4;
+      // Cada uno revienta en los tres colores, en corro.
+      c.chispas.forEach((ch, n) => {
+        ctx.fillStyle = colores[(c.tono + n) % 3];
+        ctx.beginPath();
+        ctx.arc(c.x + ch.vx * frena * 1.25, c.hasta + ch.vy * frena * 1.25 + 35 * e * e, vida < 0.15 ? 2.5 : 1.7, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+  };
+
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const s = t / 1000;
+    const orilla = Math.max(0, Math.min(1, s / 0.6, (EIFFEL_MS - t) / 900));
+    while (solos < EIFFEL_SOLOS_S.length && s > EIFFEL_SOLOS_S[solos]) {
+      // A un lado y a otro, que por el medio está la torre.
+      lanzar(ancho * (solos % 2 ? 0.66 + Math.random() * 0.24 : 0.1 + Math.random() * 0.24), alto * (0.14 + Math.random() * 0.24), s);
+      solos += 1;
+    }
+    ctx.clearRect(0, 0, ancho, alto);
+    ctx.globalAlpha = orilla;
+    pintarAviones(s);
+    pintarCohetes(s, orilla);
+    ctx.globalAlpha = orilla;
+    pintarTorre(s);
+    ctx.globalAlpha = 1;
+    if (t < EIFFEL_MS && !document.hidden) return requestAnimationFrame(paso);
     document.removeEventListener("pointerdown", pulsar);
     lienzo.remove();
     saludo.remove();

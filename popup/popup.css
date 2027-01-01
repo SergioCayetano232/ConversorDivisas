@@ -4198,6 +4198,22 @@ body::after {
   }
 }
 
+/* El 14 de julio: la tricolor. Arriba, que en medio está la torre. */
+.gracias__saludo.catorce__saludo {
+  top: 20%;
+  --gracias-borde: linear-gradient(90deg, #2F5FD0 33%, #C9D3E2 33% 67%, #E0344A 67%);
+  padding-inline: 14px;
+  font-size: 14px;
+  color: #2B4FA8;
+}
+
+@media (prefers-color-scheme: dark) {
+  .gracias__saludo.catorce__saludo {
+    --gracias-borde: linear-gradient(90deg, #7FA6FF 33%, #FFFFFF 33% 67%, #FF6B7A 67%);
+    color: #C9D8FF;
+  }
+}
+
 /* La Mercè: los colores de la senyera. Más arriba, que ahí llega la enxaneta. */
 .gracias__saludo.merce__saludo {
   top: 19%;

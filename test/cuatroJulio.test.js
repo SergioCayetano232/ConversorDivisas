@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { tocaCuatroJulio, tocaSanFermin, tocaMerce, CASTELL, CASTELL_CADA_S, pisosCastell, crearCastell, tocaFeria, crearPortada, tocaPerseidas, crearPerseida, tocaTomatina, crearMancha, tocaFallas, crearMascleta, quemaNinot, tocaEclipse, momentoEclipse, TORO_CORRE, pasoToro, puntoEstrella, tocaLuciernagas } = require("../logica.js");
+const { tocaCuatroJulio, tocaCatorceJulio, EIFFEL_PISOS, anchoEiffel, crearLucesEiffel, tocaSanFermin, tocaMerce, CASTELL, CASTELL_CADA_S, pisosCastell, crearCastell, tocaFeria, crearPortada, tocaPerseidas, crearPerseida, tocaTomatina, crearMancha, tocaFallas, crearMascleta, quemaNinot, tocaEclipse, momentoEclipse, TORO_CORRE, pasoToro, puntoEstrella, tocaLuciernagas } = require("../logica.js");
 
 test("solo el 4 de julio y una vez, cuando tocarían luciérnagas", () => {
   assert.equal(tocaCuatroJulio("2027-07-04", null), true);
@@ -154,5 +154,27 @@ test("el castell sube solo o a clics, y no pasa de siete", () => {
     const [abajo, arriba] = [c.find((x) => x.piso === p - 1), c.find((x) => x.piso === p)];
     assert.ok(arriba.y > abajo.y && arriba.alto <= abajo.alto);
     assert.ok(Math.abs(c.filter((x) => x.piso === p).reduce((n, x) => n + x.x, 0)) < 1e-9);
+  }
+});
+
+test("el 14 de julio, solo ese día y una vez", () => {
+  assert.equal(tocaCatorceJulio("2027-07-14", null), true);
+  assert.equal(tocaCatorceJulio("2027-07-14", "2027-07-14"), false);
+  for (const d of ["2027-07-13", "2027-07-15", "2027-04-14", "hola", undefined]) assert.equal(tocaCatorceJulio(d, null), false, String(d));
+});
+
+test("la torre se estrecha sin saltos y las luces no se salen del hierro", () => {
+  for (let t = 0; t < 1; t += 0.01) {
+    const [a, b] = [anchoEiffel(t), anchoEiffel(t + 0.01)];
+    assert.ok(b.fuera <= a.fuera && a.fuera - b.fuera < 0.02, String(t));
+    assert.ok(a.dentro >= 0 && a.dentro < a.fuera, String(t));
+  }
+  assert.equal(anchoEiffel(-1).fuera, anchoEiffel(0).fuera);
+  for (const p of EIFFEL_PISOS) assert.ok(anchoEiffel(p).fuera > 0.01);
+  for (const azar of [() => 0, () => 0.5, () => 0.999]) {
+    for (const l of crearLucesEiffel(5, azar)) {
+      const { fuera, dentro } = anchoEiffel(l.y);
+      assert.ok(Math.abs(l.x) <= fuera + 1e-9 && Math.abs(l.x) >= dentro - 1e-9);
+    }
   }
 });
