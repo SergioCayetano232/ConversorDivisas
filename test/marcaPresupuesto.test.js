@@ -1,7 +1,10 @@
-const { test } = require("node:test");
+const { test, mock } = require("node:test");
 const assert = require("node:assert");
 const { leerPresupuesto, leerMarca, marcarPresupuesto, cambioDesdeMarca, textoCambioMarca } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
+
+// Estas fechas son de 2026, y desde enero saldrían con el año detrás.
+mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-01T12:00:00") });
 
 const base = { importe: 1600, to: "EUR", desde: "2026-12-10", hasta: "2026-12-16" };
 const marca = { dia: "2026-11-01", divisa: "JPY", tasa: 0.0060 };

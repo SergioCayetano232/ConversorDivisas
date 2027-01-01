@@ -1,7 +1,10 @@
-const { test } = require("node:test");
+const { test, mock } = require("node:test");
 const assert = require("node:assert");
 const { leerPlanCambio, planDeCambio, textoPlanCambio, crearRetirada, leerViajes } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
+
+// Estas fechas son de 2026, y desde enero saldrían con el año detrás.
+mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-01T12:00:00") });
 
 const HOY = "2026-12-26";
 const PRES = { importe: 1000, to: "EUR", desde: "2027-01-23", hasta: "2027-01-30" };
