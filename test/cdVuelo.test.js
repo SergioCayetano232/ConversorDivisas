@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { buscarCiudad, ciudadDeCasa, leerVuelo, datosVuelo, textoVuelo, leerRetraso, leerRetrasoTren, pasosRetrasoTren, indemnizacion, textoRetraso, leerCancelado, pasosCancelado, leerEscala, pasosEscala } = require("../logica.js");
+const { buscarCiudad, ciudadDeCasa, leerVuelo, datosVuelo, textoVuelo, leerRetraso, leerRetrasoTren, pasosRetrasoTren, leerOverbooking, pasosOverbooking, indemnizacion, textoRetraso, leerCancelado, pasosCancelado, leerEscala, pasosEscala } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 test("encuentra la ciudad como la escribas, o por su divisa", () => {
@@ -198,4 +198,38 @@ test("escala: justa o no, y en Estados Unidos con más margen", () => {
   ponerIdioma("en");
   assert.match(decir("layover 1:30 london")[0], /1 h 30 min in London: fine/);
   ponerIdioma("es");
+});
+
+test("overbooking: las ciudades y el número de la sugerencia", () => {
+  const ver = (t) => {
+    const o = leerOverbooking(t);
+    return o && [o.desde?.nombre ?? null, o.hasta?.nombre ?? null];
+  };
+  assert.deepEqual(ver("overbooking madrid tokio"), ["Madrid", "Tokio"]);
+  assert.deepEqual(ver("denied boarding new york to madrid"), ["Nueva York", "Madrid"]);
+  for (const t of ["overbooking", "overbooking 3", "sobreventa", "me dejan en tierra", "me han dejado en tierra", "vuelo lleno", "bumped"]) assert.deepEqual(ver(t), [null, null], t);
+  for (const t of ["vuelo tokio", "cancelado", "booking", "", undefined]) assert.equal(ver(t), null, String(t));
+});
+
+test("overbooking: en la UE por los km y en Estados Unidos por el billete", () => {
+  ponerIdioma("es");
+  const decir = (t) => pasosOverbooking(leerOverbooking(t), "EUR", "Europe/Madrid");
+  assert.match(decir("overbooking tokio")[0], /Madrid → Tokio: 600 € .*la mitad/);
+  assert.match(decir("overbooking madrid lisboa")[0], /250 €/);
+  // El temporal aquí no los libra.
+  assert.doesNotMatch(decir("overbooking tokio").join(" "), /temporal/);
+  assert.match(decir("overbooking tokio madrid")[0], /solo si la aerolínea es europea/);
+  const vuelta = decir("overbooking nueva york madrid");
+  assert.match(vuelta[0], /1\.075 \$.*2\.150 \$.*4 h/);
+  assert.match(vuelta[1], /600 €.*europea/);
+  const dentro = decir("overbooking nueva york chicago");
+  assert.match(dentro[0], /más de 2 h/);
+  assert.equal(dentro.length, 3);
+  assert.match(decir("overbooking tokio bangkok")[0], /no vale la norma europea/);
+  assert.match(decir("overbooking")[0], /250, 400 o 600 €/);
+  assert.match(decir("overbooking madrid")[0], /Ya estás ahí/);
+  ponerIdioma("en");
+  assert.match(decir("overbooking new york madrid")[0], /up to \$1,075/);
+  ponerIdioma("es");
+  assert.deepEqual(pasosOverbooking(null), []);
 });

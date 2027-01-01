@@ -4083,6 +4083,39 @@ function pasosCancelado(leido, casa, zonaHoraria) {
   return [`${ruta}: ${partes.join(" · ")}`, ...derechos];
 }
 
+// "cd overbooking madrid tokio": te dejan en tierra teniendo billete. Aquí no hay
+// excusa del temporal, y pagan en el momento. En Estados Unidos va por el precio
+// del billete; los topes son los de enero de 2025 y los suben cada dos años.
+const OVERBOOKING_EEUU = { doble: 1075, cuatro: 2150 };
+const HAY_OVERBOOKING = /^\s*(?:(?:vuelo|avi[oó]n)\s+(?:lleno|con\s+overbooking)|overbooking|sobreventa|(?:me\s+)?(?:han\s+)?deja(?:n|do)\s+en\s+tierra|denied\s+boarding|(?:bumped|overbooked|oversold)(?:\s+flight)?)(?:\s+(.+?))?\s*$/i;
+
+function leerOverbooking(texto) {
+  const m = String(texto ?? "").match(HAY_OVERBOOKING);
+  if (!m) return null;
+  return dosCiudades((m[1] ?? "").replace(/(?:^|\s)\d$/, ""));
+}
+
+function pasosOverbooking(leido, casa, zonaHoraria) {
+  if (!leido) return [];
+  const papel = `🧾 ${tr("overbooking.papel")}`;
+  const voluntarios = `🙋 ${tr("overbooking.voluntarios")}`;
+  const derechos = [voluntarios, `🔁 ${tr("cancelado.elige")}`, `🍽️ ${tr("cancelado.espera")}`, papel];
+  const desde = leido.hasta && (leido.desde ?? ciudadDeCasa(casa, zonaHoraria));
+  if (!desde) return [`💶 ${tr("overbooking.tabla")}`, ...derechos];
+  if (desde.nombre === leido.hasta.nombre) return [`❌ ${tr("vuelo.mismo")}`];
+  const { regla, euros } = indemnizacion(desde, leido.hasta);
+  const ruta = `${desde.nombre} → ${leido.hasta.nombre}`;
+  const europea = [tr("overbooking.toca", { euros }), ...(regla === "europea" ? [tr("retraso.europea")] : []), tr("overbooking.mitad")].join(" · ");
+  if (desde.code === "USD") {
+    const n = (v) => numeros({ maximumFractionDigits: 0, useGrouping: "always" }).format(v);
+    const dentro = leido.hasta.code === "USD";
+    const eeuu = `💵 ${ruta}: ${tr("overbooking.eeuu", { doble: n(OVERBOOKING_EEUU.doble), cuatro: n(OVERBOOKING_EEUU.cuatro), horas: dentro ? 2 : 4 })}`;
+    return euros ? [eeuu, `💶 ${europea}`, voluntarios, papel] : [eeuu, voluntarios, papel];
+  }
+  if (!euros) return [`💶 ${ruta}: ${tr(`retraso.${regla}`)}`, voluntarios, papel];
+  return [`💶 ${ruta}: ${europea}`, ...derechos];
+}
+
 // "cd escala 1:30 londres": si da tiempo al siguiente vuelo. Son márgenes a ojo;
 // el mínimo de verdad lo pone cada aeropuerto. En Estados Unidos hay que contar
 // más, que se pasa inmigración aunque sigas de viaje.

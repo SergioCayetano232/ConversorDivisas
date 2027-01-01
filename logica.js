@@ -42,7 +42,7 @@ module.exports = {
   TEMPLO, leerTemplo, textoTemplo,
   DEDOS, leerDedos, textoDedos,
   NUMEROS_ALLI, CIFRAS_ALLI, leerNumerosAlli, textoNumerosAlli,
-  huellaVuelo, textoHuella, tituloHuella, VUELO_MINIMO_KM, buscarCiudad, ciudadDeCasa, leerVuelo, datosVuelo, textoVuelo, leerRetraso, leerRetrasoTren, pasosRetrasoTren, leerAnioAlli, aniosDeAlli, textoAnioAlli, indemnizacion, textoRetraso, leerSorteo, sortear, textoSorteo, SORTEO_MAX, gajosRuleta, giroRuleta, leerCancelado, pasosCancelado, leerEscala, pasosEscala,
+  huellaVuelo, textoHuella, tituloHuella, VUELO_MINIMO_KM, buscarCiudad, ciudadDeCasa, leerVuelo, datosVuelo, textoVuelo, leerRetraso, leerRetrasoTren, pasosRetrasoTren, leerOverbooking, pasosOverbooking, leerAnioAlli, aniosDeAlli, textoAnioAlli, indemnizacion, textoRetraso, leerSorteo, sortear, textoSorteo, SORTEO_MAX, gajosRuleta, giroRuleta, leerCancelado, pasosCancelado, leerEscala, pasosEscala,
   METRO, leerMetro, textoMetro,
   TEMPORADA, leerTemporada, temporadaDelViaje, textoTemporada, nubeDelViaje,
   ALCOHOL, leerAlcohol, textoAlcohol,
