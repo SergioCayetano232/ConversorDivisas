@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { EMERGENCIAS, leerEmergencias, textoEmergencias, leerTarjetaRobada, leerMovilRobado, pasosMovilRobado, leerFiebre, pasosFiebre, pasosTarjetaRobada, leerTerremoto, pasosTerremoto, leerUv, pasosUv, BANDERAS_PLAYA, leerPlaya, pasosPlaya, ALTITUDES, leerAltitud, datosAltitud, pasosAltitud, esEmbajada, pasosEmbajada, CURRENCIES } = require("../logica.js");
+const { EMERGENCIAS, leerEmergencias, textoEmergencias, leerTarjetaRobada, leerMovilRobado, pasosMovilRobado, RABIA_PERROS, leerMordedura, pasosMordedura, leerFiebre, pasosFiebre, pasosTarjetaRobada, leerTerremoto, pasosTerremoto, leerUv, pasosUv, BANDERAS_PLAYA, leerPlaya, pasosPlaya, ALTITUDES, leerAltitud, datosAltitud, pasosAltitud, esEmbajada, pasosEmbajada, CURRENCIES } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 test("entiende emergencias, emergency y sos, con divisa o sin ella", () => {
@@ -211,4 +211,23 @@ test("fiebre: el corte, la ida y vuelta y la ambulancia de allí", () => {
   assert.match(decir("fiebre", "JPY")[3], /🇯🇵 119$/);
   assert.match(decir("fiebre", "CHF")[3], /112$/);
   assert.match(decir("fiebre", null)[3], /dormido$/);
+});
+
+test("mordedura: como lo escribas, y la fila elegida", () => {
+  for (const t of ["mordedura", "mordedura de perro", "Arañazo", "rabia", "me ha mordido un mono", "me ha mordido", "dog bite", "bite", "rabies", "mordedura 3"]) {
+    assert.deepEqual(leerMordedura(t), { code: null }, t);
+  }
+  assert.deepEqual(leerMordedura("rabia thb"), { code: "THB" });
+  assert.deepEqual(leerMordedura("mordedura THB 4"), { code: "THB" });
+  for (const t of ["perro", "mordedura xyz", "20 bite", "", undefined]) assert.equal(leerMordedura(t), null, String(t));
+});
+
+test("mordedura: lavar primero, y el riesgo de cada país", () => {
+  ponerIdioma("es");
+  assert.match(pasosMordedura("THB")[0], /15 minutos/);
+  assert.match(pasosMordedura("THB")[2], /^🇹🇭 🐕 Allí hay riesgo/);
+  // Aunque no haya riesgo, al médico se va igual.
+  assert.match(pasosMordedura("JPY")[2], /No está en la lista.*ve igual/);
+  const conocidas = new Set(CURRENCIES.map((c) => c.code));
+  for (const code of RABIA_PERROS) assert.ok(conocidas.has(code), code);
 });

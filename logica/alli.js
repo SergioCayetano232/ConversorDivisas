@@ -1839,6 +1839,31 @@ function textoVacunas(code) {
   return `${banderaDivisa(code)} 💉 ${partes.join(" · ")}`;
 }
 
+// "cd mordedura": por la rabia, que con síntomas ya no tiene cura. Los países son los
+// que los CDC tenían en abril de 2026 como de riesgo por los perros.
+const RABIA_PERROS = [
+  "TRY", "MAD", "EGP", "TND", "ZAR", "KES", "JOD", "ILS", "INR", "NPR", "LKR", "THB", "VND", "KHR", "IDR", "MYR", "PHP",
+  "CNY", "GEL", "BRL", "COP", "PEN", "BOB", "DOP", "GTQ", "AED", "QAR",
+];
+const HAY_MORDEDURA = /^\s*(?:mordedura|mordisco|ara[ñn]azo|rabia|me\s+ha\s+(?:mordido|ara[ñn]ado)(?:\s+un\s+(?:perro|gato|mono|murci[eé]lago))?|(?:(?:dog|cat|monkey|bat|animal)\s+)?(?:bite|scratch)|rabies)(?:\s+(?:de\s+)?(?:perro|gato|mono|murci[eé]lago))?(?:\s+([a-z]{3}))?(?:\s+\d)?\s*$/i;
+
+function leerMordedura(texto) {
+  const m = String(texto ?? "").normalize("NFC").match(HAY_MORDEDURA);
+  if (!m) return null;
+  const code = m[1]?.toUpperCase() ?? null;
+  return code && !isValidCode(code) ? null : { code };
+}
+
+function pasosMordedura(code) {
+  return [
+    `🧼 ${tr("mordedura.lavar")}`,
+    `🏥 ${tr("mordedura.medico")}`,
+    `${banderaDivisa(code)} 🐕 ${tr(RABIA_PERROS.includes(code) ? "mordedura.riesgo" : "mordedura.sinRiesgo")}`,
+    `💉 ${tr("mordedura.vacuna")}`,
+    `🦇 ${tr("mordedura.tambien")}`,
+  ];
+}
+
 // "cd fiebre 101": el termómetro de allí y si es para ir al médico. Los cortes son
 // los del sistema de salud británico; el de 40, el del irlandés.
 const FIEBRE_C = 38;
