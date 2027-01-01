@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { EMERGENCIAS, leerEmergencias, textoEmergencias, leerTarjetaRobada, pasosTarjetaRobada, leerTerremoto, pasosTerremoto, leerUv, pasosUv, BANDERAS_PLAYA, leerPlaya, pasosPlaya, ALTITUDES, leerAltitud, datosAltitud, pasosAltitud, esEmbajada, pasosEmbajada, CURRENCIES } = require("../logica.js");
+const { EMERGENCIAS, leerEmergencias, textoEmergencias, leerTarjetaRobada, leerMovilRobado, pasosMovilRobado, pasosTarjetaRobada, leerTerremoto, pasosTerremoto, leerUv, pasosUv, BANDERAS_PLAYA, leerPlaya, pasosPlaya, ALTITUDES, leerAltitud, datosAltitud, pasosAltitud, esEmbajada, pasosEmbajada, CURRENCIES } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 test("entiende emergencias, emergency y sos, con divisa o sin ella", () => {
@@ -164,4 +164,28 @@ test("terremoto: los tramos, y sin magnitud solo qué hacer", () => {
   assert.match(pasosTerremoto({ magnitud: 7 })[0], /7,0: daños graves/);
   assert.equal(pasosTerremoto({ magnitud: null }).length, 4);
   assert.match(pasosTerremoto({ magnitud: null })[0], /debajo de una mesa/);
+});
+
+test("móvil robado: como lo escribas, y sin quitarle nada a la tarjeta", () => {
+  for (const t of ["móvil robado", "Movil perdido", "robo del móvil", "me han robado el móvil", "iphone robado", "stolen phone", "lost phone", "stolen cell phone", "móvil robado 3"]) {
+    assert.deepEqual(leerMovilRobado(t), { code: null }, t);
+  }
+  assert.deepEqual(leerMovilRobado("móvil robado jpy"), { code: "JPY" });
+  assert.deepEqual(leerMovilRobado("móvil robado JPY 4"), { code: "JPY" });
+  for (const t of ["móvil", "móvil robado xyz", "tarjeta robada", "20 móvil", "", undefined]) assert.equal(leerMovilRobado(t), null, String(t));
+  assert.equal(leerTarjetaRobada("móvil robado"), null);
+});
+
+test("móvil robado: primero marcarlo, y la policía de allí", () => {
+  ponerIdioma("es");
+  const pasos = pasosMovilRobado("JPY");
+  assert.equal(pasos.length, 5);
+  assert.match(pasos[0], /márcalo como perdido/);
+  assert.match(pasos[3], /🇯🇵 policía, 110$/);
+  assert.match(pasosMovilRobado("USD")[3], /policía, 911$/);
+  // Sin teléfono apuntado, la denuncia a secas.
+  assert.doesNotMatch(pasosMovilRobado(null)[3], /policía/);
+  ponerIdioma("en");
+  assert.match(pasosMovilRobado("JPY")[0], /mark it as lost/);
+  ponerIdioma("es");
 });

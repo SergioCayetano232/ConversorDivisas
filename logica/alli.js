@@ -895,6 +895,28 @@ function pasosTarjetaRobada(code) {
   ];
 }
 
+// "cd móvil robado": el orden importa. Lo de perdido va antes que la SIM, que sin
+// línea puede que el móvil ya no reciba la orden.
+const HAY_MOVIL_ROBADO = /^\s*(?:(?:m[oó]vil|tel[eé]fono|iphone)\s+(?:robado|perdido)|(?:robo|p[eé]rdida)\s+(?:del?\s+)?(?:m[oó]vil|tel[eé]fono|iphone)|me\s+han\s+robado\s+el\s+(?:m[oó]vil|tel[eé]fono|iphone)|(?:lost|stolen)\s+(?:(?:mobile|cell)\s+)?(?:phone|iphone|mobile)|(?:phone|iphone|mobile)\s+(?:lost|stolen))(?:\s+([a-z]{3}))?(?:\s+\d)?\s*$/i;
+
+function leerMovilRobado(texto) {
+  const m = String(texto ?? "").normalize("NFC").match(HAY_MOVIL_ROBADO);
+  if (!m) return null;
+  const code = m[1]?.toUpperCase() ?? null;
+  return code && !isValidCode(code) ? null : { code };
+}
+
+function pasosMovilRobado(code) {
+  const policia = EMERGENCIAS[code]?.find(([, para]) => para === "policia" || para === "todo")?.[0];
+  return [
+    `📱 ${tr("movilRobado.perdido")}`,
+    `📵 ${tr("movilRobado.sim")}`,
+    `💳 ${tr("movilRobado.banco")}`,
+    `👮 ${tr("movilRobado.denuncia")}${policia ? ` · ${banderaDivisa(code)} ${tr("movilRobado.policia", { n: policia })}` : ""}`,
+    `🎣 ${tr("movilRobado.timo")}`,
+  ];
+}
+
 // "cd maleta perdida", y también rota o que no llega: los plazos son del Convenio
 // de Montreal, que vale en casi todos los vuelos. El tope lo revisan cada cinco años.
 const MALETA_PERDIDA = { rota: 7, tarde: 21, deg: 1519, euros: 1800 };
