@@ -16451,6 +16451,7 @@ async function nevar() {
     const perseidas = tocaPerseidas(hoy(), vista);
     const feria = tocaFeria(hoy(), vista);
     const merce = tocaMerce(hoy(), vista);
+    const diaDelRey = tocaDiaDelRey(hoy(), vista);
     const fallas = tocaFallas(hoy(), vista);
     const mariposas = tocaMariposas(hoy(), vista);
     const farolillos = tocaFarolillos(hoy(), vista);
@@ -16480,7 +16481,7 @@ async function nevar() {
     const januca = tocaJanuca(hoy(), vista);
     if (januca) encenderMenora(nocheJanuca(hoy()));
     if (tocaLucia(hoy(), vista)) encenderCorona();
-    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !cuatroJulio && !catorceJulio && !sanFermin && !eclipse && !tomatina && !perseidas && !feria && !merce && !fallas && !midsommar && !oktoberfest && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !cuatroJulio && !catorceJulio && !sanFermin && !eclipse && !tomatina && !perseidas && !feria && !diaDelRey && !merce && !fallas && !midsommar && !oktoberfest && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (uvas) return tomarUvas();
     if (fuegos) return lanzarFuegos();
@@ -16502,6 +16503,7 @@ async function nevar() {
     if (eclipse) return taparSol();
     if (tomatina) return tirarTomates();
     if (perseidas) return caerPerseidas();
+    if (diaDelRey) return navegarCanal();
     // Dura una semana: si coincide con Songkran o Sant Jordi, ese día se lo deja.
     if (feria && !songkran && !santJordi) return encenderPortada();
     if (luciernagas) return soltarLuciernagas();
@@ -19551,6 +19553,268 @@ function encenderEiffel() {
     pintarTorre(s);
     ctx.globalAlpha = 1;
     if (t < EIFFEL_MS && !document.hidden) return requestAnimationFrame(paso);
+    document.removeEventListener("pointerdown", pulsar);
+    lienzo.remove();
+    saludo.remove();
+  };
+  requestAnimationFrame(paso);
+}
+
+const REY_MS = 14000;
+const REY_CLICS_MS = 11000;
+const REY_SOLAS_S = [0.9, 2.6, 4.8, 7.2];
+const REY_BARCAS_MAX = 9;
+const REY_FACHADAS = ["#7A3B2A", "#4A3A36", "#9A5A3A", "#5C4A42", "#8A4434"];
+const REY_BARCOS = [["#F26A1B", "#B3440A"], ["#2F4F7A", "#1C3350"], ["#3F6B4A", "#284832"]];
+const REY_PELOS = ["#E8C878", "#5A3820", "#2A1B12", "#B5651D"];
+const REY_PAPELILLOS = ["#FF7A1A", "#FFA94D", "#FFFFFF", "#D22F3C", "#2B59B5"];
+
+function navegarCanal() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const { tema } = document.documentElement.dataset;
+  const oscuro = tema === "oscuro" || (tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const agua = alto - 52;
+  const casas = crearCasasCanal(ancho);
+  const barcas = [];
+  const papelillos = [];
+  let solas = 0;
+  const empieza = performance.now();
+  const segundos = () => (performance.now() - empieza) / 1000;
+  const botar = (x) => {
+    if (barcas.length < REY_BARCAS_MAX) barcas.push(crearBarca(ancho, x));
+  };
+  const pulsar = (event) => {
+    if (segundos() * 1000 > REY_CLICS_MS) return;
+    botar(event.clientX);
+    for (let i = 0; i < 16; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const f = 50 + Math.random() * 130;
+      papelillos.push({ x: event.clientX, y: event.clientY, vx: Math.cos(a) * f, vy: Math.sin(a) * f - 90, giro: Math.random() * 6, gira: (Math.random() - 0.5) * 12, color: REY_PAPELILLOS[i % 5], edad: 0 });
+    }
+  };
+  document.addEventListener("pointerdown", pulsar, { passive: true });
+  const saludo = document.createElement("span");
+  saludo.className = "gracias__saludo rey__saludo";
+  saludo.setAttribute("aria-hidden", "true");
+  saludo.textContent = tr("diaDelRey.saludo");
+  document.body.append(saludo);
+
+  const pintarCasa = (c, s) => {
+    const [x, w, y] = [c.x, c.ancho, agua - c.alto];
+    const medio = x + w / 2;
+    ctx.fillStyle = REY_FACHADAS[c.tono];
+    ctx.beginPath();
+    ctx.moveTo(x, agua);
+    ctx.lineTo(x, y);
+    if (CASAS_TEJADOS[c.tejado] === "escalera") {
+      for (let i = 0; i < 4; i++) {
+        ctx.lineTo(x + (i * w) / 9, y - i * 5);
+        ctx.lineTo(x + ((i + 1) * w) / 9, y - i * 5);
+      }
+      for (let i = 3; i >= 0; i--) {
+        ctx.lineTo(x + w - ((i + 1) * w) / 9, y - i * 5);
+        ctx.lineTo(x + w - (i * w) / 9, y - i * 5);
+      }
+    } else if (CASAS_TEJADOS[c.tejado] === "campana") {
+      ctx.bezierCurveTo(x + w * 0.25, y, x + w * 0.2, y - 18, medio, y - 20);
+      ctx.bezierCurveTo(x + w * 0.8, y - 18, x + w * 0.75, y, x + w, y);
+    } else {
+      ctx.lineTo(medio - 4, y - 18);
+      ctx.lineTo(medio + 4, y - 18);
+      ctx.lineTo(x + w, y);
+    }
+    ctx.lineTo(x + w, agua);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255, 240, 220, 0.55)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    // Ventanas altas y estrechas; algunas se encienden y se apagan.
+    for (let fila = 0; fila * 20 + 26 < c.alto; fila++) {
+      for (let k = 0; k < 2; k++) {
+        const luz = Math.sin(c.fase * 40 + fila * 7 + k * 3 + s * 0.4) > -0.2;
+        ctx.fillStyle = luz ? "#FFDD8A" : "#2C2A33";
+        ctx.fillRect(x + w * (k ? 0.58 : 0.2), y + 6 + fila * 20, w * 0.22, 12);
+        ctx.fillStyle = "rgba(255, 250, 240, 0.8)";
+        ctx.fillRect(x + w * (k ? 0.69 : 0.31) - 0.4, y + 6 + fila * 20, 0.8, 12);
+      }
+    }
+    // El gancho de subir los muebles.
+    ctx.fillStyle = "#2A211C";
+    ctx.fillRect(medio - 1, y - 9, 2, 5);
+  };
+
+  const pintarBanderines = (s) => {
+    const y = agua - 104;
+    ctx.strokeStyle = "rgba(120, 80, 40, 0.6)";
+    ctx.lineWidth = 1;
+    const cuelga = (x) => y + Math.sin(((x % 90) / 90) * Math.PI) * 9 + Math.sin(s * 2 + x / 30);
+    ctx.beginPath();
+    for (let x = 0; x <= ancho; x += 6) ctx.lineTo(x, cuelga(x));
+    ctx.stroke();
+    for (let x = 6, i = 0; x < ancho; x += 15, i++) {
+      ctx.fillStyle = i % 4 === 3 ? ["#D22F3C", "#FFFFFF", "#2B59B5"][(i >> 2) % 3] : "#FF7A1A";
+      ctx.beginPath();
+      ctx.moveTo(x - 5, cuelga(x));
+      ctx.lineTo(x + 5, cuelga(x));
+      ctx.lineTo(x + Math.sin(s * 3 + i) * 1.5, cuelga(x) + 11);
+      ctx.fill();
+    }
+  };
+
+  const pintarAgua = (s, y, desde, hasta, fase) => {
+    const g = ctx.createLinearGradient(0, y, 0, alto);
+    g.addColorStop(0, desde);
+    g.addColorStop(1, hasta);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(0, alto);
+    for (let x = 0; x <= ancho + 6; x += 6) ctx.lineTo(x, y + Math.sin(x / 22 + s * 1.6 + fase) * 1.8);
+    ctx.lineTo(ancho, alto);
+    ctx.fill();
+  };
+
+  const pintarBarca = (b, s) => {
+    const u = b.carril ? 1 : 0.8;
+    const y = agua + (b.carril ? 27 : 11) + Math.sin(s * 2.2 + b.fase) * 1.4;
+    ctx.save();
+    ctx.translate(b.x, y);
+    ctx.rotate(Math.sin(s * 1.8 + b.fase) * 0.025);
+    ctx.scale(u * b.sentido, u);
+    const [casco, sombra] = REY_BARCOS[b.tono];
+    // La tricolor con su banderola naranja, en la popa.
+    ctx.strokeStyle = "#8A6A48";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-36, -8);
+    ctx.lineTo(-40, -40);
+    ctx.stroke();
+    ["#FF7A1A", "#C8283A", "#FFFFFF", "#2B4F9E"].forEach((color, i) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      for (let k = 0; k <= 5; k++) ctx.lineTo(-40 - k * 3.6, -43 + i * 4 + Math.sin(s * 6 - k * 0.9) * k * 0.35);
+      for (let k = 5; k >= 0; k--) ctx.lineTo(-40 - k * 3.6, -39 + i * 4 + Math.sin(s * 6 - k * 0.9) * k * 0.35);
+      ctx.fill();
+    });
+    for (let i = 0; i < b.gente; i++) {
+      const x = -24 + (i * 46) / (b.gente - 1);
+      // Cada uno bota a su ritmo, que van con música.
+      const salto = Math.abs(Math.sin(s * 5 + i * 1.3 + b.fase)) * 3.5;
+      ctx.strokeStyle = "#FF7A1A";
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(x - 3, -14 - salto);
+      ctx.lineTo(x - 8, -23 - salto - Math.sin(s * 5 + i) * 3);
+      ctx.moveTo(x + 3, -14 - salto);
+      ctx.lineTo(x + 8, -23 - salto + Math.sin(s * 5 + i) * 3);
+      ctx.stroke();
+      ctx.fillStyle = "#FF7A1A";
+      ctx.beginPath();
+      ctx.roundRect(x - 4.5, -17 - salto, 9, 18, 4);
+      ctx.fill();
+      ctx.fillStyle = "#F0C29A";
+      ctx.beginPath();
+      ctx.arc(x, -21.5 - salto, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = REY_PELOS[(i + b.tono) % 4];
+      ctx.beginPath();
+      ctx.arc(x, -22.5 - salto, 4.3, Math.PI, 0);
+      ctx.fill();
+      // Uno de cada barca, con corona.
+      if (i === 1) {
+        ctx.fillStyle = "#FFD23F";
+        ctx.beginPath();
+        ctx.moveTo(x - 4.5, -25 - salto);
+        for (const [cx, cy] of [[-4.5, -31], [-2, -28], [0, -32], [2, -28], [4.5, -31], [4.5, -25]]) ctx.lineTo(x + cx, cy - salto);
+        ctx.fill();
+      }
+    }
+    ctx.fillStyle = casco;
+    ctx.beginPath();
+    ctx.moveTo(-40, -8);
+    ctx.lineTo(44, -8);
+    ctx.quadraticCurveTo(38, 7, 26, 8);
+    ctx.lineTo(-32, 8);
+    ctx.quadraticCurveTo(-39, 6, -40, -8);
+    ctx.fill();
+    ctx.fillStyle = sombra;
+    ctx.fillRect(-37, 2, 74, 2);
+    ctx.fillStyle = "#FFF3E0";
+    ctx.fillRect(-41, -9.5, 86, 2.6);
+    ctx.restore();
+  };
+
+  let antes = empieza;
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const s = t / 1000;
+    const dt = Math.min((ahora - antes) / 1000, 0.05);
+    antes = ahora;
+    while (solas < REY_SOLAS_S.length && s > REY_SOLAS_S[solas]) botar(solas++ % 2 ? ancho : 0);
+    const orilla = Math.max(0, Math.min(1, s / 0.6, (REY_MS - t) / 900));
+    ctx.clearRect(0, 0, ancho, alto);
+    ctx.globalAlpha = orilla;
+    // Las casas suben una detrás de otra, como un libro que se abre.
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, ancho, agua + 4);
+    ctx.clip();
+    casas.forEach((c, i) => {
+      const k = Math.max(0, Math.min(1, (s - i * 0.07) / 0.7));
+      ctx.save();
+      ctx.translate(0, (1 - k) ** 3 * (c.alto + 24));
+      pintarCasa(c, s);
+      ctx.restore();
+    });
+    ctx.restore();
+    if (s > 0.9) {
+      ctx.globalAlpha = orilla * Math.min(1, (s - 0.9) / 0.6);
+      pintarBanderines(s);
+      ctx.globalAlpha = orilla;
+    }
+    pintarAgua(s, agua, oscuro ? "#2A4A5E" : "#6FA3B8", oscuro ? "#16303F" : "#3F7890", 0);
+    for (const b of barcas) b.x += b.v * b.sentido * dt;
+    for (const b of barcas) if (!b.carril) pintarBarca(b, s);
+    ctx.globalAlpha = orilla * 0.82;
+    pintarAgua(s, agua + 17, oscuro ? "#24465A" : "#5C96AE", oscuro ? "#122936" : "#356B82", 2);
+    ctx.globalAlpha = orilla;
+    for (const b of barcas) if (b.carril) pintarBarca(b, s);
+    ctx.globalAlpha = orilla * 0.85;
+    pintarAgua(s, agua + 34, oscuro ? "#1D3D50" : "#4C879F", oscuro ? "#0F2430" : "#2C5D73", 4);
+    for (let i = barcas.length - 1; i >= 0; i--) if (barcas[i].x < -90 || barcas[i].x > ancho + 90) barcas.splice(i, 1);
+    for (let i = papelillos.length - 1; i >= 0; i--) {
+      const p = papelillos[i];
+      p.edad += dt;
+      if (p.edad > 2.2) {
+        papelillos.splice(i, 1);
+        continue;
+      }
+      p.vx *= 1 - 1.6 * dt;
+      p.vy = Math.min(95, p.vy + 260 * dt);
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.giro += p.gira * dt;
+      const canto = Math.abs(Math.cos(p.giro * 1.7));
+      ctx.save();
+      ctx.globalAlpha = orilla * Math.min(1, (2.2 - p.edad) / 0.6);
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.giro);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-3, -2 * canto - 0.4, 6, 4 * canto + 0.8);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+    if (t < REY_MS && !document.hidden) return requestAnimationFrame(paso);
     document.removeEventListener("pointerdown", pulsar);
     lienzo.remove();
     saludo.remove();

@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { tocaCuatroJulio, tocaCatorceJulio, EIFFEL_PISOS, anchoEiffel, crearLucesEiffel, tocaSanFermin, tocaMerce, CASTELL, CASTELL_CADA_S, pisosCastell, crearCastell, tocaFeria, crearPortada, tocaPerseidas, crearPerseida, tocaTomatina, crearMancha, tocaFallas, crearMascleta, quemaNinot, tocaEclipse, momentoEclipse, TORO_CORRE, pasoToro, puntoEstrella, tocaLuciernagas } = require("../logica.js");
+const { tocaCuatroJulio, tocaCatorceJulio, tocaDiaDelRey, CASAS_TEJADOS, crearCasasCanal, crearBarca, EIFFEL_PISOS, anchoEiffel, crearLucesEiffel, tocaSanFermin, tocaMerce, CASTELL, CASTELL_CADA_S, pisosCastell, crearCastell, tocaFeria, crearPortada, tocaPerseidas, crearPerseida, tocaTomatina, crearMancha, tocaFallas, crearMascleta, quemaNinot, tocaEclipse, momentoEclipse, TORO_CORRE, pasoToro, puntoEstrella, tocaLuciernagas } = require("../logica.js");
 
 test("solo el 4 de julio y una vez, cuando tocarían luciérnagas", () => {
   assert.equal(tocaCuatroJulio("2027-07-04", null), true);
@@ -176,5 +176,31 @@ test("la torre se estrecha sin saltos y las luces no se salen del hierro", () =>
       const { fuera, dentro } = anchoEiffel(l.y);
       assert.ok(Math.abs(l.x) <= fuera + 1e-9 && Math.abs(l.x) >= dentro - 1e-9);
     }
+  }
+});
+
+test("el Día del Rey, el 27 de abril o el 26 si es domingo", () => {
+  for (const d of ["2026-04-27", "2027-04-27", "2025-04-26", "2031-04-26"]) assert.equal(tocaDiaDelRey(d, null), true, d);
+  for (const d of ["2025-04-27", "2027-04-26", "2027-05-27", "hola", undefined]) assert.equal(tocaDiaDelRey(d, null), false, String(d));
+  assert.equal(tocaDiaDelRey("2027-04-27", "2027-04-27"), false);
+});
+
+test("las casas llenan el canal sin huecos ni dos iguales seguidas", () => {
+  for (const azar of [() => 0, () => 0.5, () => 0.999, Math.random]) {
+    const casas = crearCasasCanal(340, azar);
+    assert.ok(casas[0].x <= 0 && casas.at(-1).x + casas.at(-1).ancho >= 340);
+    casas.slice(1).forEach((c, i) => {
+      assert.ok(Math.abs(c.x - casas[i].x - casas[i].ancho) < 1e-9);
+      assert.ok(c.tejado !== casas[i].tejado && c.tono !== casas[i].tono);
+      assert.ok(CASAS_TEJADOS[c.tejado]);
+    });
+  }
+});
+
+test("la barca entra por el lado de donde pulsas y va hacia dentro", () => {
+  for (const azar of [() => 0, () => 0.999]) {
+    const [izq, der] = [crearBarca(340, 20, azar), crearBarca(340, 300, azar)];
+    assert.ok(izq.x < 0 && izq.sentido === 1 && der.x > 340 && der.sentido === -1);
+    for (const b of [izq, der]) assert.ok(b.v > 0 && b.gente >= 3 && b.gente <= 5);
   }
 });

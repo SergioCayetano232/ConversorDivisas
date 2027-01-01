@@ -4214,6 +4214,21 @@ body::after {
   }
 }
 
+/* El Día del Rey: todo naranja, que es el color de la familia. */
+.gracias__saludo.rey__saludo {
+  --gracias-borde: linear-gradient(90deg, #FF7A1A, #FFC04A, #FF7A1A);
+  padding-inline: 14px;
+  font-size: 14px;
+  color: #B84A06;
+}
+
+@media (prefers-color-scheme: dark) {
+  .gracias__saludo.rey__saludo {
+    --gracias-borde: linear-gradient(90deg, #FF8F3D, #FFD98A, #FF8F3D);
+    color: #FFC48A;
+  }
+}
+
 /* La Mercè: los colores de la senyera. Más arriba, que ahí llega la enxaneta. */
 .gracias__saludo.merce__saludo {
   top: 19%;

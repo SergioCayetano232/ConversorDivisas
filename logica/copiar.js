@@ -1585,6 +1585,42 @@ function crearPortada(ancho, cada = 8) {
   return { arcos, torres, muros, alto, luces: luces.map((l) => ({ ...l, orden: l.y / alto })) };
 }
 
+// El Día del Rey en Países Bajos. Si el 27 cae en domingo lo pasan al sábado.
+function tocaDiaDelRey(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  const [a, m, d] = hoyIso.split("-").map(Number);
+  return m === 4 && d === (new Date(a, 3, 27).getDay() === 0 ? 26 : 27);
+}
+
+// Las casas del canal, pegadas unas a otras y sin dos iguales seguidas.
+const CASAS_TEJADOS = ["escalera", "campana", "pico"];
+const CASAS_TONOS = 5;
+
+function crearCasasCanal(ancho, azar = Math.random) {
+  const casas = [];
+  let x = -6;
+  while (x < ancho) {
+    const antes = casas.at(-1);
+    const otro = (n, previo) => (previo === undefined ? Math.floor(azar() * n) : (previo + 1 + Math.floor(azar() * (n - 1))) % n);
+    const w = 32 + azar() * 14;
+    casas.push({ x, ancho: w, alto: 62 + azar() * 30, tejado: otro(CASAS_TEJADOS.length, antes?.tejado), tono: otro(CASAS_TONOS, antes?.tono), fase: azar() });
+    x += w;
+  }
+  return casas;
+}
+
+// Entra por el lado más cercano a donde pulsas, que así se ve llegar. Las del carril
+// de delante son más grandes y van más deprisa.
+function crearBarca(ancho, xClic, azar = Math.random) {
+  const sentido = xClic < ancho / 2 ? 1 : -1;
+  const carril = azar() < 0.5 ? 0 : 1;
+  return {
+    sentido, carril, x: sentido > 0 ? -60 : ancho + 60,
+    v: (carril ? 62 : 46) * (0.85 + azar() * 0.3),
+    gente: 3 + Math.floor(azar() * 3), fase: azar() * 6, tono: Math.floor(azar() * 3),
+  };
+}
+
 // La Mercè, la fiesta de Barcelona.
 function tocaMerce(hoyIso, vista) {
   if (!esIso(hoyIso) || hoyIso === vista) return false;
