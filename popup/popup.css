@@ -4229,6 +4229,21 @@ body::after {
   }
 }
 
+/* La Tamborrada: el azul y blanco de San Sebastián. */
+.gracias__saludo.tamborrada__saludo {
+  --gracias-borde: linear-gradient(90deg, #1F62C4, #C9D9F2, #1F62C4);
+  padding-inline: 14px;
+  font-size: 14px;
+  color: #1B4E9E;
+}
+
+@media (prefers-color-scheme: dark) {
+  .gracias__saludo.tamborrada__saludo {
+    --gracias-borde: linear-gradient(90deg, #5B9BFF, #FFFFFF, #5B9BFF);
+    color: #BCD7FF;
+  }
+}
+
 /* La Mercè: los colores de la senyera. Más arriba, que ahí llega la enxaneta. */
 .gracias__saludo.merce__saludo {
   top: 19%;

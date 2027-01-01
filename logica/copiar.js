@@ -1621,6 +1621,34 @@ function crearBarca(ancho, xClic, azar = Math.random) {
   };
 }
 
+// La Tamborrada de San Sebastián: 24 horas de tambores, de medianoche a medianoche.
+function tocaTamborrada(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  return hoyIso.endsWith("-01-20");
+}
+
+// La compañía en dos filas: soldados con tambor y cocineros con barril, a turnos.
+function crearCompania(ancho, azar = Math.random) {
+  return [0, 1].flatMap((fila) => {
+    const n = Math.max(3, Math.floor(ancho / 50)) + (fila ? 0 : 1);
+    return Array.from({ length: n }, (_, i) => ({
+      fila, x: ((i + 0.5) / n) * ancho, cocinero: (i + fila) % 2 === 0, pelo: Math.floor(azar() * 4), fase: (azar() - 0.5) * 0.05,
+    }));
+  });
+}
+
+// Lo alto que va cada palillo, de 0 (en el parche) a 1. Tras un clic redoblan:
+// más rápido y más bajo, que así es como se hace.
+const REDOBLE_S = 1.3;
+const TAMBOR_COMPAS_S = 0.5;
+
+function palillosTambor(s, desdeClic = Infinity) {
+  const redobla = desdeClic >= 0 && desdeClic < REDOBLE_S;
+  const vueltas = s / (redobla ? 0.13 : TAMBOR_COMPAS_S * 2);
+  const alto = redobla ? 0.5 : 1;
+  return [0, 0.5].map((k) => Math.abs(Math.sin((vueltas + k / 2) * Math.PI * 2)) * alto);
+}
+
 // La Mercè, la fiesta de Barcelona.
 function tocaMerce(hoyIso, vista) {
   if (!esIso(hoyIso) || hoyIso === vista) return false;

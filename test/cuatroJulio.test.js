@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { tocaCuatroJulio, tocaCatorceJulio, tocaDiaDelRey, CASAS_TEJADOS, crearCasasCanal, crearBarca, EIFFEL_PISOS, anchoEiffel, crearLucesEiffel, tocaSanFermin, tocaMerce, CASTELL, CASTELL_CADA_S, pisosCastell, crearCastell, tocaFeria, crearPortada, tocaPerseidas, crearPerseida, tocaTomatina, crearMancha, tocaFallas, crearMascleta, quemaNinot, tocaEclipse, momentoEclipse, TORO_CORRE, pasoToro, puntoEstrella, tocaLuciernagas } = require("../logica.js");
+const { tocaCuatroJulio, tocaCatorceJulio, tocaDiaDelRey, tocaTamborrada, crearCompania, REDOBLE_S, palillosTambor, CASAS_TEJADOS, crearCasasCanal, crearBarca, EIFFEL_PISOS, anchoEiffel, crearLucesEiffel, tocaSanFermin, tocaMerce, CASTELL, CASTELL_CADA_S, pisosCastell, crearCastell, tocaFeria, crearPortada, tocaPerseidas, crearPerseida, tocaTomatina, crearMancha, tocaFallas, crearMascleta, quemaNinot, tocaEclipse, momentoEclipse, TORO_CORRE, pasoToro, puntoEstrella, tocaLuciernagas } = require("../logica.js");
 
 test("solo el 4 de julio y una vez, cuando tocarían luciérnagas", () => {
   assert.equal(tocaCuatroJulio("2027-07-04", null), true);
@@ -203,4 +203,27 @@ test("la barca entra por el lado de donde pulsas y va hacia dentro", () => {
     assert.ok(izq.x < 0 && izq.sentido === 1 && der.x > 340 && der.sentido === -1);
     for (const b of [izq, der]) assert.ok(b.v > 0 && b.gente >= 3 && b.gente <= 5);
   }
+});
+
+test("la Tamborrada, solo el 20 de enero y una vez", () => {
+  assert.equal(tocaTamborrada("2027-01-20", "2027-01-19"), true);
+  assert.equal(tocaTamborrada("2027-01-20", "2027-01-20"), false);
+  for (const d of ["2027-01-19", "2027-01-21", "2027-02-20", "hola", undefined]) assert.equal(tocaTamborrada(d, null), false, String(d));
+});
+
+test("la compañía cabe entera y alterna soldados y cocineros", () => {
+  for (const ancho of [300, 340, 400, 800]) {
+    for (const fila of [0, 1]) {
+      const unos = crearCompania(ancho).filter((m) => m.fila === fila);
+      assert.ok(unos.length >= 3 && unos.every((m) => m.x > 15 && m.x < ancho - 15));
+      unos.slice(1).forEach((m, i) => assert.notEqual(m.cocinero, unos[i].cocinero));
+    }
+  }
+});
+
+test("los palillos van a turnos, y en el redoble más bajos", () => {
+  const altos = (clic) => Array.from({ length: 200 }, (_, i) => palillosTambor(i * 0.007, clic));
+  for (const [a, b] of altos()) assert.ok(a >= 0 && a <= 1 && b >= 0 && b <= 1 && Math.max(a, b) > 0.6);
+  for (const par of altos(0.2)) assert.ok(Math.max(...par) <= 0.5);
+  assert.deepEqual(palillosTambor(0.3, REDOBLE_S), palillosTambor(0.3));
 });

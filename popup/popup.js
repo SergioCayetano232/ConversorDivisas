@@ -16452,6 +16452,7 @@ async function nevar() {
     const feria = tocaFeria(hoy(), vista);
     const merce = tocaMerce(hoy(), vista);
     const diaDelRey = tocaDiaDelRey(hoy(), vista);
+    const tamborrada = tocaTamborrada(hoy(), vista);
     const fallas = tocaFallas(hoy(), vista);
     const mariposas = tocaMariposas(hoy(), vista);
     const farolillos = tocaFarolillos(hoy(), vista);
@@ -16481,10 +16482,12 @@ async function nevar() {
     const januca = tocaJanuca(hoy(), vista);
     if (januca) encenderMenora(nocheJanuca(hoy()));
     if (tocaLucia(hoy(), vista)) encenderCorona();
-    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !cuatroJulio && !catorceJulio && !sanFermin && !eclipse && !tomatina && !perseidas && !feria && !diaDelRey && !merce && !fallas && !midsommar && !oktoberfest && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !cuatroJulio && !catorceJulio && !sanFermin && !eclipse && !tomatina && !perseidas && !feria && !tamborrada && !diaDelRey && !merce && !fallas && !midsommar && !oktoberfest && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (uvas) return tomarUvas();
     if (fuegos) return lanzarFuegos();
+    // Cae en plena escarcha, y algún año con el Año Nuevo chino: es un solo día.
+    if (tamborrada) return tocarTambores();
     if (halloween) return soltarMurcielagos();
     // En 2028 cae en el Día de Muertos: gana el río, que es una noche.
     if (loyKrathong) return echarKrathongs();
@@ -19815,6 +19818,289 @@ function navegarCanal() {
     }
     ctx.globalAlpha = 1;
     if (t < REY_MS && !document.hidden) return requestAnimationFrame(paso);
+    document.removeEventListener("pointerdown", pulsar);
+    lienzo.remove();
+    saludo.remove();
+  };
+  requestAnimationFrame(paso);
+}
+
+const TAMBORES_MS = 14000;
+const TAMBORES_CLICS_MS = 12000;
+const TAMBORES_SOLOS_S = [3.2, 7.4];
+const TAMBORES_PELOS = ["#2A1B12", "#5A3820", "#8A5A2C", "#1C1512"];
+const TAMBORES_ONDAS_MAX = 18;
+
+function tocarTambores() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const { tema } = document.documentElement.dataset;
+  const oscuro = tema === "oscuro" || (tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const tinta = oscuro ? "#9CC4FF" : "#1F57B0";
+  const compania = crearCompania(ancho);
+  const ondas = [];
+  const notas = [];
+  let redoble = -Infinity;
+  let solos = 0;
+  const empieza = performance.now();
+  const segundos = () => (performance.now() - empieza) / 1000;
+  const redoblar = (x, y, s) => {
+    redoble = s;
+    for (let i = 0; i < 3 && ondas.length < TAMBORES_ONDAS_MAX; i++) ondas.push({ x, y, sale: s + i * 0.13 });
+    for (let i = 0; i < 5 && notas.length < 40; i++) {
+      notas.push({ x, y, vx: (Math.random() - 0.5) * 110, sale: s + i * 0.06, fase: Math.random() * 6, doble: i % 2 === 0 });
+    }
+  };
+  const pulsar = (event) => {
+    const s = segundos();
+    if (s * 1000 < TAMBORES_CLICS_MS) redoblar(event.clientX, event.clientY, s);
+  };
+  document.addEventListener("pointerdown", pulsar, { passive: true });
+  const saludo = document.createElement("span");
+  saludo.className = "gracias__saludo tamborrada__saludo";
+  saludo.setAttribute("aria-hidden", "true");
+  saludo.textContent = tr("tamborrada.saludo");
+  document.body.append(saludo);
+
+  // La de San Sebastián, blanca con el cuadro azul: la izan a medianoche.
+  const pintarBandera = (s) => {
+    const k = Math.max(0, Math.min(1, (s - 0.8) / 2.2));
+    const sube = k * k * (3 - 2 * k);
+    const [x, pie, punta] = [ancho - 74, alto - 70, alto - 262];
+    ctx.strokeStyle = oscuro ? "#B9A27C" : "#8A6A48";
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x, pie + 40);
+    ctx.lineTo(x, punta);
+    ctx.stroke();
+    ctx.fillStyle = "#E8B75C";
+    ctx.beginPath();
+    ctx.arc(x, punta - 3, 4, 0, Math.PI * 2);
+    ctx.fill();
+    const y = pie - 50 + (punta + 4 - (pie - 50)) * sube;
+    const [w, h] = [58, 38];
+    const onda = (p) => Math.sin(s * 4 - p * 5) * 3.2 * p;
+    const tela = (desde, hasta, a, b) => {
+      ctx.beginPath();
+      for (let i = 0; i <= 10; i++) ctx.lineTo(x + 1.5 + (desde + (hasta - desde) * i / 10) * w, y + a * h + onda(desde + (hasta - desde) * i / 10));
+      for (let i = 10; i >= 0; i--) ctx.lineTo(x + 1.5 + (desde + (hasta - desde) * i / 10) * w, y + b * h + onda(desde + (hasta - desde) * i / 10));
+      ctx.closePath();
+    };
+    tela(0, 1, 0, 1);
+    ctx.fillStyle = "#FDFDFB";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(60, 80, 120, 0.45)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    tela(0, 0.5, 0, 0.5);
+    ctx.fillStyle = "#1F62C4";
+    ctx.fill();
+  };
+
+  const pintarTambor = (m, golpe) => {
+    if (m.cocinero) {
+      ctx.fillStyle = "#A8703A";
+      ctx.beginPath();
+      ctx.moveTo(-10, -25);
+      ctx.quadraticCurveTo(-14, -16, -10, -7);
+      ctx.lineTo(10, -7);
+      ctx.quadraticCurveTo(14, -16, 10, -25);
+      ctx.fill();
+      ctx.strokeStyle = "#6E4520";
+      ctx.lineWidth = 0.8;
+      for (const x of [-5, 0, 5]) {
+        ctx.beginPath();
+        ctx.moveTo(x, -24);
+        ctx.lineTo(x * 1.25, -16);
+        ctx.lineTo(x, -7);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#4A4A50";
+      ctx.fillRect(-11.5, -22, 23, 2);
+      ctx.fillRect(-11.5, -12, 23, 2);
+      ctx.fillStyle = "#C98F55";
+    } else {
+      ctx.fillStyle = "#E2B23C";
+      ctx.fillRect(-11, -25, 22, 17);
+      ctx.fillStyle = "#1F62C4";
+      ctx.fillRect(-11, -25, 22, 3);
+      ctx.fillRect(-11, -11, 22, 3);
+      ctx.strokeStyle = "#FFF8E6";
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      for (let i = 0; i <= 6; i++) ctx.lineTo(-11 + i * 3.67, i % 2 ? -11 : -22);
+      ctx.stroke();
+      ctx.fillStyle = "#FBF6EA";
+    }
+    // El parche se hunde un poco con cada golpe.
+    ctx.beginPath();
+    ctx.ellipse(0, -25, 11, 3.4 - golpe * 0.9, 0, 0, Math.PI * 2);
+    ctx.fill();
+  };
+
+  const pintarMusico = (m, s) => {
+    const u = m.fila ? 1.25 : 1.05;
+    const [izq, der] = palillosTambor(s + m.fase, s - redoble);
+    const bota = Math.abs(Math.sin((s + m.fase) * Math.PI * 2)) * 1.5;
+    ctx.save();
+    ctx.translate(m.x, alto - (m.fila ? 2 : 36) - bota);
+    ctx.scale(u, u);
+    ctx.fillStyle = m.cocinero ? "#E9ECF1" : "#F4F1EA";
+    ctx.fillRect(-7, -12, 5.5, 14);
+    ctx.fillRect(1.5, -12, 5.5, 14);
+    ctx.fillStyle = m.cocinero ? "#FCFCFA" : "#23448C";
+    ctx.beginPath();
+    ctx.roundRect(-9, -40, 18, 30, 5);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(50, 60, 90, 0.4)";
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+    if (m.cocinero) {
+      ctx.fillStyle = "#1F62C4";
+      ctx.beginPath();
+      ctx.moveTo(-5, -40);
+      ctx.lineTo(5, -40);
+      ctx.lineTo(0, -33);
+      ctx.fill();
+    } else {
+      // Las correas cruzadas y las charreteras.
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-7, -39);
+      ctx.lineTo(7, -25);
+      ctx.moveTo(7, -39);
+      ctx.lineTo(-7, -25);
+      ctx.stroke();
+      ctx.fillStyle = "#E8B75C";
+      ctx.fillRect(-11, -40, 5, 2.6);
+      ctx.fillRect(6, -40, 5, 2.6);
+    }
+    ctx.fillStyle = "#F0C29A";
+    ctx.beginPath();
+    ctx.arc(0, -46, 6.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = TAMBORES_PELOS[m.pelo];
+    ctx.beginPath();
+    ctx.arc(0, -47, 6.4, Math.PI, 0);
+    ctx.fill();
+    ctx.fillStyle = "#3A2A22";
+    ctx.beginPath();
+    ctx.arc(-2.3, -45, 0.8, 0, Math.PI * 2);
+    ctx.arc(2.3, -45, 0.8, 0, Math.PI * 2);
+    ctx.fill();
+    if (m.cocinero) {
+      ctx.fillStyle = "#FFFFFF";
+      ctx.strokeStyle = "rgba(60, 80, 120, 0.4)";
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(-6, -49);
+      ctx.lineTo(-6, -55);
+      ctx.bezierCurveTo(-13, -57, -9, -66, -3.5, -63);
+      ctx.bezierCurveTo(-1, -68, 4, -67, 4.5, -63);
+      ctx.bezierCurveTo(11, -65, 12, -57, 6, -55);
+      ctx.lineTo(6, -49);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = "#1D2230";
+      ctx.beginPath();
+      ctx.moveTo(-6, -49);
+      ctx.lineTo(-7.5, -62);
+      ctx.lineTo(7.5, -62);
+      ctx.lineTo(6, -49);
+      ctx.fill();
+      ctx.fillStyle = "#E8B75C";
+      ctx.fillRect(-7.4, -62, 14.8, 1.8);
+      ctx.beginPath();
+      ctx.arc(0, -55, 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#D62839";
+      ctx.beginPath();
+      ctx.ellipse(0, -66, 2.2, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    pintarTambor(m, 1 - Math.min(izq, der));
+    ctx.lineCap = "round";
+    for (const [lado, sube] of [[-1, izq], [1, der]]) {
+      const [mx, my] = [lado * 12, -29 - sube * 6];
+      ctx.strokeStyle = m.cocinero ? "#F1F2F4" : "#2B52A6";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(lado * 9, -37);
+      ctx.lineTo(mx, my);
+      ctx.stroke();
+      ctx.strokeStyle = oscuro ? "#F0D9B0" : "#7A4E28";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(mx, my);
+      ctx.lineTo(lado * 3.5, -26 - sube * 15);
+      ctx.stroke();
+      ctx.fillStyle = "#F0C29A";
+      ctx.beginPath();
+      ctx.arc(mx, my, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  };
+
+  const pintarRedobles = (s, orilla) => {
+    for (let i = ondas.length - 1; i >= 0; i--) {
+      const k = (s - ondas[i].sale) / 0.8;
+      if (k >= 1) {
+        ondas.splice(i, 1);
+        continue;
+      }
+      if (k < 0) continue;
+      ctx.globalAlpha = orilla * (1 - k) * 0.8;
+      ctx.strokeStyle = tinta;
+      ctx.lineWidth = 3 * (1 - k) + 0.5;
+      ctx.beginPath();
+      ctx.arc(ondas[i].x, ondas[i].y, 6 + k * 52, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    for (let i = notas.length - 1; i >= 0; i--) {
+      const n = notas[i];
+      const e = s - n.sale;
+      if (e > 1.6) {
+        notas.splice(i, 1);
+        continue;
+      }
+      if (e < 0) continue;
+      ctx.globalAlpha = orilla * Math.min(1, (1.6 - e) / 0.6);
+      ctx.fillStyle = tinta;
+      ctx.font = "700 20px system-ui, sans-serif";
+      ctx.fillText(n.doble ? "♫" : "♪", n.x + n.vx * e + Math.sin(e * 5 + n.fase) * 5, n.y - 62 * e);
+    }
+    ctx.globalAlpha = orilla;
+  };
+
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const s = t / 1000;
+    const orilla = Math.max(0, Math.min(1, s / 0.6, (TAMBORES_MS - t) / 900));
+    while (solos < TAMBORES_SOLOS_S.length && s > TAMBORES_SOLOS_S[solos]) {
+      redoblar(ancho * (solos % 2 ? 0.7 : 0.3), alto - 120, s);
+      solos += 1;
+    }
+    ctx.clearRect(0, 0, ancho, alto);
+    ctx.globalAlpha = orilla;
+    pintarBandera(s);
+    for (const m of compania) pintarMusico(m, s);
+    pintarRedobles(s, orilla);
+    ctx.globalAlpha = 1;
+    if (t < TAMBORES_MS && !document.hidden) return requestAnimationFrame(paso);
     document.removeEventListener("pointerdown", pulsar);
     lienzo.remove();
     saludo.remove();
