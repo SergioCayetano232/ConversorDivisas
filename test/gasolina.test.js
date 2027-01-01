@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { leerGasolina, cuentaGasolina, textoGasolina, leerAlquiler, cuentaAlquiler, textoAlquiler, leerGas, leerDistancia, leerOmnibox } = require("../logica.js");
+const { leerGasolina, leerSurtidor, pasosSurtidor, SURTIDORES, SURTIDOR_OJO, cuentaGasolina, textoGasolina, leerAlquiler, cuentaAlquiler, textoAlquiler, leerGas, leerDistancia, leerOmnibox } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 const cerca = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`);
@@ -83,4 +83,27 @@ test("alquiler: el texto", () => {
   assert.equal(textoAlquiler(leerAlquiler("alquiler 45 3 días 600 km gasolina 1,90"), "EUR", "EUR"), "🚗 135,00 el coche + 79,80 de gasolina = 214,80 EUR · a 0,36 EUR el km");
   assert.equal(textoAlquiler(leerAlquiler("alquiler 60 2 días 300 mi"), "USD", "EUR", 0.9), "🚗 120,00 USD ≈ 108,00 EUR · a 0,40 USD el mi · falta la gasolina: ponla detrás, gasolina 1,90");
   assert.equal(textoAlquiler(null), "");
+});
+
+test("el surtidor: sin km, que con ellos es la cuenta del trayecto", () => {
+  for (const x of ["gasóleo", "gasoil", "diésel", "gasolina", "repostar", "petrol", "diesel 3", "gas station"]) assert.deepEqual(leerSurtidor(x), { code: null }, x);
+  assert.deepEqual(leerSurtidor("gasolina jpy"), { code: "JPY" });
+  assert.deepEqual(leerSurtidor("gasóleo CZK 2"), { code: "CZK" });
+  for (const x of ["gasolina 350 km", "diésel xyz", "gas 4", "gas", "", undefined]) assert.equal(leerSurtidor(x), null, String(x));
+  assert.ok(leerGasolina("gasolina 350 km"));
+});
+
+test("el surtidor: la nafta de cada sitio, y la pegatina solo en Europa", () => {
+  ponerIdioma("es");
+  assert.match(pasosSurtidor("ARS")[0], /Gasolina: Nafta · Diésel: Gasoil/);
+  assert.match(pasosSurtidor("CZK")[0], /Diésel: Nafta/);
+  assert.match(pasosSurtidor("CZK").join(" "), /B7/);
+  assert.doesNotMatch(pasosSurtidor("USD").join(" "), /B7/);
+  assert.match(pasosSurtidor("KES")[0], /No tengo apuntado/);
+  for (const idioma of ["es", "en"]) {
+    ponerIdioma(idioma);
+    for (const code of ["EUR", ...Object.keys(SURTIDORES)]) for (const p of pasosSurtidor(code)) assert.doesNotMatch(p, /surtidor\.|undefined|\{/, `${code} ${p}`);
+  }
+  for (const code of SURTIDOR_OJO) assert.ok(SURTIDORES[code], code);
+  ponerIdioma("es");
 });

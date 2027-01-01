@@ -1381,6 +1381,41 @@ function textoPeaje(code) {
   return PEAJES.includes(code) ? `${banderaDivisa(code)} 🛣️ ${tr(`peaje.${code}`)}` : "";
 }
 
+// "cd gasóleo": lo que pone en el surtidor de allí, [gasolina, diésel]. La trampa
+// es "nafta": en Argentina es la gasolina y en Chequia, el diésel.
+const SURTIDORES = {
+  USD: ["Gas, Regular 87", "Diesel"], CAD: ["Gas, Regular 87", "Diesel"], GBP: ["Petrol, Unleaded E10", "Diesel"],
+  AUD: ["Petrol, Unleaded 91", "Diesel"], NZD: ["Petrol 91", "Diesel"], ZAR: ["Petrol 93 / 95", "Diesel"], INR: ["Petrol", "Diesel"],
+  JPY: ["レギュラー «regyurā»", "軽油 «keiyu»"], KRW: ["휘발유 «hwibaryu»", "경유 «gyeongyu»"], CNY: ["汽油 «qìyóu» 92 / 95", "柴油 «cháiyóu»"],
+  THB: ["แก๊สโซฮอล์ «gasohol» 91 / 95", "ดีเซล «disen»"], VND: ["Xăng", "Dầu diesel, DO"], IDR: ["Pertalite, Pertamax", "Solar, Dexlite"],
+  CZK: ["Natural 95", "Nafta"], PLN: ["Pb95", "ON"], HUF: ["95 benzin", "Gázolaj"], RON: ["Benzină", "Motorină"],
+  CHF: ["Bleifrei 95, Sans plomb 95", "Diesel"], SEK: ["Bensin 95", "Diesel"], NOK: ["Bensin 95", "Diesel"], DKK: ["Benzin 95", "Diesel"],
+  ISK: ["Bensín 95", "Dísel"], TRY: ["Benzin, Kurşunsuz 95", "Motorin"], ILS: ["בנזין «benzin» 95", "סולר «soler»"],
+  EGP: ["بنزين «banzin»", "سولار «solar»"], MAD: ["Essence, Sans plomb", "Gasoil"], TND: ["Essence, Sans plomb", "Gasoil"],
+  MXN: ["Magna, Premium", "Diésel"], ARS: ["Nafta", "Gasoil"], UYU: ["Nafta", "Gasoil"], CLP: ["Bencina 93 / 95", "Diésel"],
+  COP: ["Corriente, Extra", "ACPM"], BRL: ["Gasolina", "Diesel"],
+};
+// Lo que despista de verdad, país a país.
+const SURTIDOR_OJO = ["USD", "JPY", "CZK", "IDR", "ARS", "UYU", "COP", "EGP", "BRL", "ZAR"];
+const HAY_SURTIDOR = /^\s*(?:gas[oó]leo|gasoil|di[eé]sel|gasolina|combustible|repostar|surtidor(?:es)?|gasolineras?|petrol|fuel|(?:gas|petrol)\s+station)(?:\s+([a-z]{3}))?(?:\s+\d)?\s*$/i;
+
+function leerSurtidor(texto) {
+  const m = String(texto ?? "").normalize("NFC").match(HAY_SURTIDOR);
+  if (!m) return null;
+  const code = m[1]?.toUpperCase() ?? null;
+  return code && !isValidCode(code) ? null : { code };
+}
+
+function pasosSurtidor(code) {
+  const nombres = SURTIDORES[code];
+  const alli = code === "EUR" ? tr("surtidor.EUR")
+    : nombres ? tr("surtidor.linea", { gasolina: nombres[0], diesel: nombres[1] }) : tr("surtidor.sinDatos");
+  const pasos = [`${banderaDivisa(code)} ⛽ ${alli}`];
+  if (SURTIDOR_OJO.includes(code)) pasos.push(`👀 ${tr(`surtidor.ojo.${code}`)}`);
+  if (CON_REGLA_UE.has(code)) pasos.push(`🏷️ ${tr("surtidor.etiqueta")}`);
+  return [...pasos, `🔑 ${tr("surtidor.tapa")}`, `🚫 ${tr("surtidor.fallo")}`];
+}
+
 // "cd alergia cacahuete": la frase para enseñarla en el restaurante. Escrita como
 // allí y no como suena, que es para que la lean. Solo los idiomas que sé poner
 // bien: en el resto va en inglés y lo digo, que aquí un fallo no hace gracia.
