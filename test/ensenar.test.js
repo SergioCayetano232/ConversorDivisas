@@ -51,3 +51,9 @@ test("sin cantidad o con divisa rara, nada", () => {
   assert.equal(paraEnsenar(NaN, "JPY"), null);
   assert.equal(paraEnsenar(10, "XYZ"), null);
 });
+
+test("el cartel va por encima de las fiestas, que si no tapan la alergia", () => {
+  const css = require("node:fs").readFileSync(require("node:path").join(__dirname, "../popup/popup.css"), "utf8");
+  const capa = (clase) => Number(css.match(new RegExp(`\\n\\.${clase} \\{[^}]*?z-index: (\\d+)`))?.[1]);
+  for (const fiesta of ["nieve", "guirnalda", "gracias__saludo"]) assert.ok(capa("ensenar") > capa(fiesta), `${fiesta}: ${capa(fiesta)}`);
+});

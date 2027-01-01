@@ -1354,7 +1354,8 @@ body::after {
 .ensenar {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  /* Por encima de la nieve y las demás fiestas, que tapaban la frase. */
+  z-index: 65;
   display: flex;
   flex-direction: column;
   align-items: center;
