@@ -301,6 +301,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
 - La tarjeta perdida o robada: `cd tarjeta robada` (o `cd stolen card`) dice por orden qué hacer: bloquearla, los teléfonos de Visa y Mastercard si no puedes (en Estados Unidos, los gratuitos de allí), la denuncia y lo que pagarías como mucho
 - Qué echarle al coche: `cd gasóleo` (o `cd gasolina jpy`, `cd diesel`) dice lo que pone en el surtidor de allí para la gasolina y el diésel, avisa de lo que despista (la nafta es gasolina en Argentina y diésel en Chequia) y qué hacer si te equivocas
 - El patinete eléctrico: `cd patinete` (o `cd patinete jpy`, `cd scooter`) dice desde qué edad, si hace falta casco o carné, por dónde se puede ir y dónde está prohibido. Con el euro, país por país
+- El dron: `cd dron` (o `cd dron jpy`, `cd drone`) dice si puedes llevarlo, si hay que registrarlo y desde qué peso, lo alto que puede volar y en qué países te lo quitan
 - La fianza de botellas y latas: `cd envase` (o `cd pfand`, `cd envase 12 sek`, `cd bottle deposit`) dice cuánto te devuelven, también en tu divisa, y dónde se llevan
 - Si te muerde un perro o un mono: `cd mordedura` (o `cd rabia thb`, `cd dog bite`) dice por orden qué hacer: lavarla 15 minutos, ir al médico ya, si allí hay riesgo de rabia por los perros y qué más cuenta como mordedura
 - El termómetro de allí: `cd fiebre 101` (o `cd fiebre 38,5`, `cd fever 102`) lo pasa a tus grados, dice si es fiebre y cuándo ir al médico o a urgencias, con los cortes de los bebés

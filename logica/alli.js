@@ -1472,6 +1472,23 @@ function pasosPatinete(code) {
   return [`${banderaDivisa(code)} 🛴 ${primero}`, ...pasos, tr("patinete.siempre")];
 }
 
+// "cd dron": si puedes meterlo en la maleta y qué piden para volarlo. Mirado en enero
+// de 2027. Donde no lo sé lo digo, que en algunos sitios es cárcel.
+const DRONES = ["EUR", "SEK", "DKK", "PLN", "CZK", "HUF", "RON", "GBP", "USD", "CAD", "JPY", "THB", "MAD", "EGP", "TND", "KES", "JOD"];
+const HAY_DRON = /^\s*(?:dron|drones?)(?:\s+([a-z]{3}))?(?:\s+(?:consejo|tip)\s+\d)?\s*$/i;
+
+function leerDron(texto) {
+  const m = String(texto ?? "").match(HAY_DRON);
+  if (!m) return null;
+  const code = m[1]?.toUpperCase() ?? null;
+  return code && !isValidCode(code) ? null : { code };
+}
+
+function pasosDron(code) {
+  const [primero, ...pasos] = tr(DRONES.includes(code) ? `dron.${code}` : "dron.sinDatos").split(" | ");
+  return [`${banderaDivisa(code)} 🛸 ${primero}`, ...pasos, tr("dron.siempre")];
+}
+
 // "cd alergia cacahuete": la frase para enseñarla en el restaurante. Escrita como
 // allí y no como suena, que es para que la lean. Solo los idiomas que sé poner
 // bien: en el resto va en inglés y lo digo, que aquí un fallo no hace gracia.
