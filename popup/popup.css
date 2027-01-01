@@ -24647,6 +24647,90 @@ button.ventanillas__que:focus-visible {
   line-height: 1.35;
 }
 
+/* Dónde suele estar la tasa: crecen desde la barra más alta hacia los lados, y
+   la de hoy se enciende la última. */
+.trend__reparto {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--hairline);
+  font-size: 10px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  animation: fade 600ms var(--ease-out) backwards;
+  animation-delay: 880ms;
+}
+
+.trend__reparto[hidden] {
+  display: none;
+}
+
+.reparto__barras {
+  display: flex;
+  height: 46px;
+  padding-top: 11px;
+  border-bottom: 1px solid var(--hairline-strong);
+}
+
+.reparto__columna {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  padding: 0 1px;
+}
+
+.reparto__columna::before {
+  content: "";
+  flex: 1;
+  height: max(2px, calc(var(--alto, 0) * 100%));
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(to top, var(--hairline), var(--hairline-strong));
+  transform-origin: bottom;
+  transition: background-color var(--fast) var(--ease-out), filter var(--fast) var(--ease-out);
+  animation: semana-crece 560ms var(--ease-spring) backwards;
+  animation-delay: calc(920ms + var(--i, 0) * 45ms);
+}
+
+.reparto__columna.is-vacia::before {
+  opacity: 0;
+}
+
+.reparto__columna.is-hoy::before {
+  background: linear-gradient(to top, color-mix(in srgb, var(--brass) 55%, transparent), var(--brass));
+  box-shadow: 0 0 8px var(--brass-glow);
+}
+
+.reparto__columna.is-hoy::after {
+  content: attr(data-hoy);
+  position: absolute;
+  bottom: calc(var(--alto, 0) * 100% + 2px);
+  left: 50%;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  line-height: 1;
+  color: var(--brass);
+  transform: translateX(-50%);
+  animation: fade 400ms var(--ease-out) backwards;
+  animation-delay: 1500ms;
+}
+
+.reparto__columna.is-mirada::before {
+  opacity: 1;
+  background: var(--mist);
+}
+
+.reparto__columna.is-hoy.is-mirada::before {
+  background: var(--brass);
+}
+
+.reparto__pie {
+  display: flex;
+  justify-content: space-between;
+  margin: 2px 0 0;
+  font-family: var(--font-mono);
+  font-size: 8px;
+}
+
 /* El año en cuadritos: una columna por semana. Se encienden de izquierda a
    derecha, como si pasara el año. */
 .trend__cuadritos {
@@ -27317,6 +27401,9 @@ select.is-cristal {
   .semana__barra,
   .recibo__papel,
   .recibo__papel.is-copiado,
+  .trend__reparto,
+  .reparto__columna::before,
+  .reparto__columna::after,
   .trend__cuadritos,
   .cuadrito,
   .trend__abanico,

@@ -987,6 +987,37 @@ function abanicoTasa(serie) {
   return { actual, bajo: actual * Math.exp(-ancho), alto: actual * Math.exp(ancho), pct: Math.exp(ancho) - 1 };
 }
 
+// Dónde suele estar la tasa: el periodo en barras, de la más baja a la más alta, y
+// cada una con los días que pasó ahí. Con menos de un mes son cuatro días sueltos.
+const REPARTO_MINIMO = 15;
+const REPARTO_BARRAS = 14;
+
+function repartoTasa(serie, barras = REPARTO_BARRAS) {
+  if (!Array.isArray(serie)) return null;
+  const buenos = serie.filter((p) => esIso(p?.fecha) && p.valor > 0);
+  if (buenos.length < REPARTO_MINIMO) return null;
+  const valores = buenos.map((p) => p.valor);
+  const min = Math.min(...valores);
+  const max = Math.max(...valores);
+  // Las que van fijas al dólar casi no se mueven: todo sería una barra.
+  if ((max - min) / max < 0.0005) return null;
+  // En un mes hay veintipico días: con catorce barras saldrían huecos sin sentido.
+  const n = Math.min(barras, Math.max(6, Math.floor(buenos.length / 3)));
+  const ancho = (max - min) / n;
+  const donde = (v) => Math.min(n - 1, Math.floor((v - min) / ancho));
+  const lista = Array.from({ length: n }, (_, i) => ({ desde: min + i * ancho, hasta: min + (i + 1) * ancho, dias: 0 }));
+  for (const v of valores) lista[donde(v)].dias += 1;
+  const mas = Math.max(...lista.map((b) => b.dias));
+  return { barras: lista, total: buenos.length, mas, moda: lista.findIndex((b) => b.dias === mas), hoy: donde(valores.at(-1)) };
+}
+
+function textoReparto(r, i = null) {
+  const b = r.barras[i ?? r.moda];
+  const datos = { desde: tasaLegible(b.desde), hasta: tasaLegible(b.hasta), dias: b.dias, pct: porCiento(Math.round((b.dias / r.total) * 100)) };
+  if (i !== null) return tr(b.dias === 1 ? "reparto.barraUn" : "reparto.barra", datos);
+  return tr(r.hoy === r.moda ? "reparto.hoyAhi" : r.hoy > r.moda ? "reparto.hoyMas" : "reparto.hoyMenos", datos);
+}
+
 // El año en cuadritos: una columna por semana y cada día según lo que subió o
 // bajó desde la tasa anterior. Los tonos van contra el día que hace el 90 %, que
 // con un solo susto los demás se quedaban todos pálidos.

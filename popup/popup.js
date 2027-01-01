@@ -631,6 +631,11 @@ const el = {
   ensenarPrecio: document.getElementById("ensenar-precio"),
   ensenarFrase: document.getElementById("ensenar-frase"),
   ensenarTuyo: document.getElementById("ensenar-tuyo"),
+  reparto: document.getElementById("trend-reparto"),
+  repartoBarras: document.getElementById("reparto-barras"),
+  repartoMin: document.getElementById("reparto-min"),
+  repartoMax: document.getElementById("reparto-max"),
+  repartoTexto: document.getElementById("reparto-texto"),
   cuadritos: document.getElementById("trend-cuadritos"),
   cuadritosCuenta: document.getElementById("cuadritos-cuenta"),
   cuadritosRejilla: document.getElementById("cuadritos-rejilla"),
@@ -2402,6 +2407,7 @@ function hideTrend() {
   pintarDiaSemana(null);
   pintarMesTasa(null);
   parDeLaSerie = "";
+  pintarReparto(null);
   pintarCuadritos(null);
   pintarAbanico(null);
   pintarCambioDia();
@@ -2671,6 +2677,7 @@ function renderTrend(puntos) {
   pintarDiaSemana(puntos);
   pintarMesTasa(puntos);
   parDeLaSerie = `${el.from.value}-${el.to.value}`;
+  pintarReparto(puntos);
   pintarCuadritos(puntos);
   pintarAbanico(puntos);
   pintarCambioDia(true);
@@ -3014,6 +3021,40 @@ function pintarMesTasa(puntos) {
   }));
   el.mesTasaTexto.textContent = textoMesTasa(r);
   el.mesTasa.title = tr("mesTasa.titulo", { anios: r.anios });
+}
+
+let tasaRepartida = null;
+
+function pintarReparto(puntos) {
+  tasaRepartida = puntos ? repartoTasa(puntos) : null;
+  el.reparto.hidden = !tasaRepartida;
+  if (!tasaRepartida) return;
+  const { barras, mas, moda, hoy: deHoy } = tasaRepartida;
+  el.repartoBarras.replaceChildren(...barras.map(({ dias: cuantos }, i) => {
+    // La columna entera, para que se pueda señalar también la que es bajita.
+    const columna = document.createElement("span");
+    columna.className = "reparto__columna";
+    columna.dataset.i = i;
+    columna.style.setProperty("--alto", cuantos / mas);
+    // Crecen desde la más habitual hacia los lados.
+    columna.style.setProperty("--i", Math.abs(i - moda));
+    columna.classList.toggle("is-vacia", cuantos === 0);
+    if (i === deHoy) {
+      columna.classList.add("is-hoy");
+      columna.dataset.hoy = tr("reparto.hoy");
+    }
+    return columna;
+  }));
+  el.repartoMin.textContent = tasaLegible(barras[0].desde);
+  el.repartoMax.textContent = tasaLegible(barras.at(-1).hasta);
+  mirarReparto(null);
+  el.repartoBarras.setAttribute("aria-label", el.repartoTexto.textContent);
+}
+
+function mirarReparto(columna) {
+  el.repartoBarras.querySelector(".is-mirada")?.classList.remove("is-mirada");
+  columna?.classList.add("is-mirada");
+  el.repartoTexto.textContent = textoReparto(tasaRepartida, columna ? Number(columna.dataset.i) : null);
 }
 
 // Solo con el periodo de un año: con menos son cuatro columnas y con cinco no caben.
@@ -24881,6 +24922,13 @@ function bindEvents() {
     if (serie.length >= 2 && mirando === null) mirar(serie.length - 1);
   });
   el.lienzo.addEventListener("blur", dejarDeMirar);
+  el.repartoBarras.addEventListener("pointerover", (event) => {
+    const columna = event.target.closest(".reparto__columna");
+    if (columna) mirarReparto(columna);
+  });
+  el.repartoBarras.addEventListener("pointerleave", () => {
+    if (tasaRepartida) mirarReparto(null);
+  });
   el.cuadritosRejilla.addEventListener("pointerover", (event) => {
     const celda = event.target.closest(".cuadrito[data-i]");
     if (celda) mirarCuadrito(celda);
