@@ -1416,6 +1416,45 @@ function pasosSurtidor(code) {
   return [...pasos, `🔑 ${tr("surtidor.tapa")}`, `🚫 ${tr("surtidor.fallo")}`];
 }
 
+// "cd envase": lo que te cobran por la botella y te devuelven al llevarla, del
+// pequeño al grande. Mirado en enero de 2027; Islandia lo sube cada poco. Los que
+// no están es que no lo tengo claro.
+const ENVASES = {
+  EUR: { min: 0.1, max: 0.25, donde: "EUR" }, SEK: { min: 2, max: 3 }, NOK: { min: 2, max: 3 }, DKK: { min: 1, max: 3 },
+  ISK: { min: 20, max: 23, donde: "ISK" }, PLN: { min: 0.5, max: 0.5 }, HUF: { min: 50, max: 50 }, RON: { min: 0.5, max: 0.5 },
+  ILS: { min: 0.3, max: 0.3 }, AUD: { min: 0.1, max: 0.1, donde: "AUD" }, CAD: { min: 0.1, max: 0.25, donde: "CAD" },
+  USD: { min: 0.05, max: 0.1, donde: "USD" },
+};
+const ENVASES_NO = ["GBP", "CZK"];
+const HAY_ENVASE = /^\s*(?:envases?|cascos?|botellas?|latas?|retornables?|pfand|pant|statiegeld|bottle\s+deposit|deposit\s+return|bottles?|cans?)(?:\s+(\d{1,3}))?(?:\s+([a-z]{3}))?(?:\s+(?:consejo|tip)\s+\d)?\s*$/i;
+
+function leerEnvase(texto) {
+  const m = String(texto ?? "").match(HAY_ENVASE);
+  if (!m || Number(m[1]) === 0) return null;
+  const code = m[2]?.toUpperCase() ?? null;
+  return code && !isValidCode(code) ? null : { n: m[1] ? Number(m[1]) : 1, code };
+}
+
+// rate: lo que vale 1 de allí en la tuya. Sin ella sale solo lo de allí.
+function pasosEnvase({ n }, code, to, rate = null) {
+  const e = ENVASES[code];
+  const bandera = banderaDivisa(code);
+  if (!e) return [`${bandera} ♻️ ${tr(ENVASES_NO.includes(code) ? `envase.${code}` : "envase.sinDatos")}`];
+  const cifra = (v) => numeros({ minimumFractionDigits: Number.isInteger(e.min * n) && Number.isInteger(e.max * n) ? 0 : 2, maximumFractionDigits: 2 }).format(v);
+  const tuya = (v) => numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
+  const rango = (f, por) => {
+    const [a, b] = [f(e.min * n * por), f(e.max * n * por)];
+    return a === b ? a : `${a}–${b}`;
+  };
+  const cuanto = `${rango(cifra, 1)} ${code}${rate > 0 && to !== code ? ` (≈ ${rango(tuya, rate)} ${to})` : ""}`;
+  return [
+    `${bandera} ♻️ ${tr(n === 1 ? "envase.uno" : "envase.varios", { n, cuanto })}`,
+    `🏪 ${tr(`envase.donde.${e.donde ?? "super"}`)}`,
+    `🧾 ${tr("envase.tique")}`,
+    `🥫 ${tr("envase.entera")}`,
+  ];
+}
+
 // "cd alergia cacahuete": la frase para enseñarla en el restaurante. Escrita como
 // allí y no como suena, que es para que la lean. Solo los idiomas que sé poner
 // bien: en el resto va en inglés y lo digo, que aquí un fallo no hace gracia.
