@@ -28,7 +28,7 @@ module.exports = {
   leerSujetador, textoSujetador,
   PLANTAS, leerPlanta, textoPlanta,
   dorsoTarjeta,
-  FUMAR, leerFumar, textoFumar, MULTAS, leerMultas, textoMultas, TIMOS, leerTimos, textoTimos,
+  FUMAR, leerFumar, textoFumar, PATINETES, leerPatinete, pasosPatinete, MULTAS, leerMultas, textoMultas, TIMOS, leerTimos, textoTimos,
   PEAJES, leerPeaje, textoPeaje, ALERGENOS, FRASE_ALERGIA, DIETAS, FRASE_DIETA, esDieta, PUNTOS_CARNE, FRASE_CARNE, esCarne, leerCarne, leerAlergia, ALFABETO_OTAN, DELETREAR_MAX, leerDeletrear, textoDeletrear, frasesAlergia, textoAlergia,
   FRASE_TAXISTA, frasesTaxista,
   cuadritosTasa, textoCuadrito,

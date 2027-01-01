@@ -1455,6 +1455,23 @@ function pasosEnvase({ n }, code, to, rate = null) {
   ];
 }
 
+// "cd patinete": edad, casco y por dónde se va. Mirado en enero de 2027 y cambia a
+// menudo. Los que no están (Polonia, Suiza, Singapur…) es que no lo tengo claro.
+const PATINETES = ["EUR", "GBP", "SEK", "NOK", "DKK", "CZK", "RON", "JPY", "KRW", "HKD", "THB", "AED", "TRY", "AUD", "USD"];
+const HAY_PATINETE = /^\s*(?:patinetes?(?:\s+el[eé]ctricos?)?|e-?scooters?|(?:electric\s+)?scooters?)(?:\s+([a-z]{3}))?(?:\s+(?:consejo|tip)\s+\d)?\s*$/i;
+
+function leerPatinete(texto) {
+  const m = String(texto ?? "").match(HAY_PATINETE);
+  if (!m) return null;
+  const code = m[1]?.toUpperCase() ?? null;
+  return code && !isValidCode(code) ? null : { code };
+}
+
+function pasosPatinete(code) {
+  const [primero, ...pasos] = tr(PATINETES.includes(code) ? `patinete.${code}` : "patinete.sinDatos").split(" | ");
+  return [`${banderaDivisa(code)} 🛴 ${primero}`, ...pasos, tr("patinete.siempre")];
+}
+
 // "cd alergia cacahuete": la frase para enseñarla en el restaurante. Escrita como
 // allí y no como suena, que es para que la lean. Solo los idiomas que sé poner
 // bien: en el resto va en inglés y lo digo, que aquí un fallo no hace gracia.
