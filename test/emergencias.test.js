@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { EMERGENCIAS, leerEmergencias, textoEmergencias, leerTarjetaRobada, leerMovilRobado, pasosMovilRobado, pasosTarjetaRobada, leerTerremoto, pasosTerremoto, leerUv, pasosUv, BANDERAS_PLAYA, leerPlaya, pasosPlaya, ALTITUDES, leerAltitud, datosAltitud, pasosAltitud, esEmbajada, pasosEmbajada, CURRENCIES } = require("../logica.js");
+const { EMERGENCIAS, leerEmergencias, textoEmergencias, leerTarjetaRobada, leerMovilRobado, pasosMovilRobado, leerFiebre, pasosFiebre, pasosTarjetaRobada, leerTerremoto, pasosTerremoto, leerUv, pasosUv, BANDERAS_PLAYA, leerPlaya, pasosPlaya, ALTITUDES, leerAltitud, datosAltitud, pasosAltitud, esEmbajada, pasosEmbajada, CURRENCIES } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 test("entiende emergencias, emergency y sos, con divisa o sin ella", () => {
@@ -188,4 +188,27 @@ test("móvil robado: primero marcarlo, y la policía de allí", () => {
   ponerIdioma("en");
   assert.match(pasosMovilRobado("JPY")[0], /mark it as lost/);
   ponerIdioma("es");
+});
+
+test("fiebre: en grados de allí o de aquí", () => {
+  const ver = (t) => leerFiebre(t)?.c;
+  assert.equal(ver("fiebre 101"), 38.3);
+  assert.equal(ver("fever 100.4"), 38, "justo en el corte");
+  assert.equal(ver("fiebre 38,5"), 38.5);
+  assert.equal(ver("fiebre de 39 °C"), 39);
+  assert.equal(ver("tengo fiebre"), null);
+  assert.equal(ver("fiebre 3"), null, "la fila elegida");
+  for (const t of ["fiebre 20", "fiebre 200", "fiebre 101 c", "fiebre amarilla", "38,5", "", undefined]) assert.equal(leerFiebre(t), null, String(t));
+});
+
+test("fiebre: el corte, la ida y vuelta y la ambulancia de allí", () => {
+  ponerIdioma("es");
+  const decir = (t, code = "USD") => pasosFiebre(leerFiebre(t), code);
+  assert.match(decir("fiebre 101")[0], /^🟠 101 °F = 38,3 °C: es fiebre/);
+  assert.match(decir("fiebre 37,9")[0], /^🟢 37,9 °C = 100,2 °F: no llega/);
+  assert.match(decir("fiebre 104")[0], /^🔴/);
+  assert.match(decir("fiebre")[0], /desde 38 °C/);
+  assert.match(decir("fiebre", "JPY")[3], /🇯🇵 119$/);
+  assert.match(decir("fiebre", "CHF")[3], /112$/);
+  assert.match(decir("fiebre", null)[3], /dormido$/);
 });

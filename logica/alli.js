@@ -1839,6 +1839,39 @@ function textoVacunas(code) {
   return `${banderaDivisa(code)} 💉 ${partes.join(" · ")}`;
 }
 
+// "cd fiebre 101": el termómetro de allí y si es para ir al médico. Los cortes son
+// los del sistema de salud británico; el de 40, el del irlandés.
+const FIEBRE_C = 38;
+const FIEBRE_ALTA_C = 40;
+const HAY_FIEBRE = /^\s*(?:(?:tengo\s+)?fiebre|fever|calentura|temperature|temperatura)(?:\s+(?:de\s+|of\s+)?(\d{2,3}(?:[.,]\d{1,2})?)\s*[°º]?\s*(c|f)?)?(?:\s+\d)?\s*$/i;
+
+function leerFiebre(texto) {
+  const m = String(texto ?? "").match(HAY_FIEBRE);
+  if (!m) return null;
+  if (!m[1]) return { c: null, de: null, valor: null };
+  const valor = Number(m[1].replace(",", "."));
+  // Nadie tiene 60 °C: sin letra, de ahí para arriba son Fahrenheit.
+  const de = m[2]?.toLowerCase() ?? (valor > 60 ? "f" : "c");
+  // Con un decimal, que es lo que da el termómetro: 100,4 °F son 38 justos.
+  const c = Math.round((de === "f" ? ((valor - 32) * 5) / 9 : valor) * 10) / 10;
+  return c < 34 || c > 43 ? null : { c, de, valor };
+}
+
+function pasosFiebre({ c, de, valor }, code) {
+  const ambulancia = EMERGENCIAS[code]?.find(([, para]) => /^(?:todo|ambulancia)/.test(para))?.[0];
+  const n = (v, u) => `${numeros({ maximumFractionDigits: 1 }).format(v)} °${u}`;
+  const medida = c === null ? null : de === "f" ? `${n(valor, "F")} = ${n(c, "C")}` : `${n(valor, "C")} = ${n((valor * 9) / 5 + 32, "F")}`;
+  const como = c === null ? "regla" : c < FIEBRE_C ? "no" : c < FIEBRE_ALTA_C ? "si" : "alta";
+  const primero = `${{ regla: "🌡️", no: "🟢", si: "🟠", alta: "🔴" }[como]} ${medida ? `${medida}: ` : ""}${tr(`fiebre.${como}`)}`;
+  return [
+    primero,
+    `👶 ${tr("fiebre.bebe")}`,
+    `📅 ${tr("fiebre.medico")}`,
+    `🚑 ${tr("fiebre.urgencias")}${ambulancia ? ` · ${banderaDivisa(code)} ${ambulancia}` : ""}`,
+    `🦟 ${tr("fiebre.malaria")}`,
+  ];
+}
+
 // "cd mosquitos": si hay dengue y dónde hay malaria. Es lo que ponían los CDC y la
 // OMS en diciembre de 2026; donde no lo he podido contrastar, lo digo y ya está.
 const DENGUE = {
