@@ -3967,14 +3967,53 @@ function dosCiudades(texto) {
   return { desde: null, hasta: null };
 }
 
+const horasDeRetraso = (t) => (t[5] ? Number(t[5]) / 60 : Number((t[1] ?? t[3]).replace(",", ".")) + Number(t[2] ?? t[4] ?? 0) / 60);
+
 function leerRetraso(texto) {
   const m = String(texto ?? "").match(HAY_RETRASO);
-  if (!m) return null;
+  if (!m || DE_TREN.test(texto)) return null;
   const resto = m[1] ?? "";
   const t = resto.match(TIEMPO_RETRASO);
-  let horas = null;
-  if (t) horas = t[5] ? Number(t[5]) / 60 : Number((t[1] ?? t[3]).replace(",", ".")) + Number(t[2] ?? t[4] ?? 0) / 60;
+  const horas = t ? horasDeRetraso(t) : null;
   return { horas, ...dosCiudades(t ? resto.replace(t[0], " ") : resto) };
+}
+
+// "cd retraso tren 90 min 45": el tren va por otra norma, la 2021/782, y lo que
+// devuelven sale del precio del billete, no de los km.
+const DE_TREN = /(?:^|\s)(?:(?:del?|en|the|of)\s+)?(?:el\s+)?(?:tren|train)(?=\s|$)/i;
+const HAY_RETRASO_TREN = /^\s*(?:con\s+)?(?:retraso|retrasado|delay(?:ed)?|late)(?:\s+(.+?))?\s*$/i;
+// En "2h 60 chf" el 60 es el billete, no minutos: con divisa, decimales o de 60 para arriba.
+const BILLETE_TRAS_HORAS = /(\d\s*(?:horas?|hours?|hrs?|h))\s+(?=(?:[6-9]\d|\d{3,})(?!\d)|\d+[.,]\d|\d+\s*(?!m(?:in\w*)?(?:\s|$))[\p{L}€$£¥])/iu;
+const TREN_DEVUELVE = [[2, 50], [1, 25]];
+
+function leerRetrasoTren(texto, par) {
+  const escrito = String(texto ?? "");
+  const m = DE_TREN.test(escrito) && escrito.replace(DE_TREN, " ").match(HAY_RETRASO_TREN);
+  if (!m) return null;
+  const resto = (m[1] ?? "").replace(BILLETE_TRAS_HORAS, "$1 | ");
+  const t = resto.match(TIEMPO_RETRASO);
+  const nada = { horas: t ? horasDeRetraso(t) : null, precio: null, code: null };
+  // Sin horas, el número suelto es el de la sugerencia elegida.
+  const billete = t ? resto.replace(t[0], " ").replace("|", " ").trim() : "";
+  if (!billete) return nada;
+  const conDivisa = leerConDivisa(billete);
+  const precio = conDivisa ? conDivisa.cantidad : leerImporte(billete);
+  const code = conDivisa ? conDivisa.divisa : par?.from;
+  return precio > 0 && isValidCode(code) ? { ...nada, precio, code } : nada;
+}
+
+function pasosRetrasoTren(leido) {
+  if (!leido) return [];
+  const { horas, precio, code } = leido;
+  const pct = TREN_DEVUELVE.find(([desde]) => horas >= desde)?.[1] ?? 0;
+  const pasos = [`🔁 ${tr("tren.elige")}`, `🍽️ ${tr("tren.espera")}`, `🌩️ ${tr("tren.salvo")}`, `🧾 ${tr("tren.letra")}`];
+  if (horas === null) return [`🚆 ${tr("tren.tabla")}`, ...pasos];
+  if (!pct) return [`🚆 ${tr("tren.poco")}`];
+  const dinero = numeros({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const toca = precio === null
+    ? tr("tren.toca", { pct: porCiento(pct) })
+    : tr("tren.tocaDinero", { pct: porCiento(pct), dinero: `${dinero.format((precio * pct) / 100)} ${code}` });
+  return [`🚆 ${toca}`, ...pasos];
 }
 
 // Lo que toca por persona. Sin horas, lo más que puede ser.
