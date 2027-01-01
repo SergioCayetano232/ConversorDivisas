@@ -3169,7 +3169,7 @@ function ensenarAlergia({ que, code } = {}) {
     return linea;
   }));
   el.ensenarFrase.hidden = true;
-  el.ensenarTuyo.textContent = `${banderaDivisa(code)} ${esDieta(que) ? tr(`dieta.${que}`) : tr("alergia.tuyo", { que: tr(`alergia.${que}`) })}`;
+  el.ensenarTuyo.textContent = `${banderaDivisa(code)} ${esDieta(que) || esCarne(que) ? tr(`dieta.${que}`) : tr("alergia.tuyo", { que: tr(`alergia.${que}`) })}`;
   focoAntesDeEnsenar = document.activeElement;
   el.ensenar.hidden = false;
   el.ensenar.focus();

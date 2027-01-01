@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { ALERGENOS, FRASE_ALERGIA, DIETAS, FRASE_DIETA, esDieta, leerAlergia, frasesAlergia, textoAlergia, CURRENCIES, isValidCode } = require("../logica.js");
+const { ALERGENOS, FRASE_ALERGIA, DIETAS, FRASE_DIETA, FRASE_CARNE, PUNTOS_CARNE, esCarne, esDieta, leerAlergia, frasesAlergia, textoAlergia, CURRENCIES, isValidCode } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 test("entiende a qué, con divisa o sin ella y con tildes o sin ellas", () => {
@@ -78,4 +78,27 @@ test("sin picante, por el mismo sitio que las dietas", () => {
   assert.match(textoAlergia({ que: "picante" }, "BRL"), /Sem pimenta/);
   assert.equal(frasesAlergia("picante", "EUR").length, 4);
   for (const [clave, frases] of Object.entries(FRASE_DIETA)) assert.equal(frases.length, 3, clave);
+});
+
+test("el punto de la carne, con divisa o sin ella", () => {
+  const ver = (t) => leerAlergia(t)?.que;
+  for (const t of ["carne poco hecha", "filete poco hecho", "steak rare", "burger medium rare"]) assert.equal(ver(t), "carnePoco", t);
+  for (const t of ["carne al punto", "carne en su punto", "steak medium", "carne término medio"]) assert.equal(ver(t), "carnePunto", t);
+  for (const t of ["carne muy hecha", "chuletón bien hecho", "steak well done", "carne bien cocida"]) assert.equal(ver(t), "carneMuy", t);
+  assert.deepEqual(leerAlergia("carne al punto jpy"), { code: "JPY", que: "carnePunto" });
+  assert.deepEqual(leerAlergia("carne jpy"), { code: "JPY", que: null, carne: true });
+  for (const t of ["carne barata", "carne picada", "poco hecha", "20 carne", "", undefined]) assert.equal(leerAlergia(t), null, String(t));
+});
+
+test("la carne sale en los mismos idiomas que lo demás", () => {
+  ponerIdioma("es");
+  assert.deepEqual(Object.keys(FRASE_CARNE).sort(), Object.keys(FRASE_ALERGIA).sort());
+  for (const [clave, frases] of Object.entries(FRASE_CARNE)) assert.equal(new Set(frases).size, 3, clave);
+  for (const { code } of CURRENCIES.filter((c) => isValidCode(c.code))) {
+    for (const que of Object.keys(PUNTOS_CARNE)) assert.ok(frasesAlergia(que, code).every((f) => f.frase), `${code} ${que}`);
+  }
+  assert.equal(textoAlergia({ que: "carnePoco" }, "JPY"), "🇯🇵 お肉はレアでお願いします · Intro, en grande");
+  assert.match(textoAlergia({ que: "carnePunto" }, "TWD"), /五分熟/);
+  assert.match(textoAlergia({ que: null, carne: true }, "JPY"), /¿Cómo la quieres\?/);
+  assert.equal(esCarne("leche"), false);
 });

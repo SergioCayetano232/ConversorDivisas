@@ -1550,6 +1550,52 @@ const FRASE_DIETA = {
 FRASE_DIETA["pt-BR"] = [...FRASE_DIETA.pt.slice(0, 2), "Sem pimenta, por favor"];
 FRASE_DIETA["zh-TW"] = FRASE_DIETA["zh-HK"];
 
+// "cd carne poco hecha": el punto, por el mismo sitio. De menos a más hecha.
+const PUNTOS_CARNE = {
+  carnePoco: /^(?:poco hech[ao]s?|roj[ao]|sangrante|cruda|jugosa|rare|medium rare|bloody)$/,
+  carnePunto: /^(?:(?:al |en su )?punto|(?:termino )?medi[ao]|medium)$/,
+  carneMuy: /^(?:(?:muy|bien) (?:hech[ao]|pasad[ao]|cocid[ao])s?|hech[ao]|pasad[ao]|well[ -]done)$/,
+};
+const FRASE_CARNE = {
+  es: ["La carne poco cocida, por favor", "La carne a término medio, por favor", "La carne bien cocida, por favor"],
+  en: ["I'd like my meat rare, please", "I'd like my meat medium, please", "I'd like my meat well done, please"],
+  fr: ["La viande saignante, s'il vous plaît", "La viande à point, s'il vous plaît", "La viande bien cuite, s'il vous plaît"],
+  de: ["Das Fleisch bitte blutig", "Das Fleisch bitte medium", "Das Fleisch bitte durchgebraten"],
+  it: ["La carne al sangue, per favore", "La carne a media cottura, per favore", "La carne ben cotta, per favore"],
+  pt: ["A carne mal passada, por favor", "A carne no ponto, por favor", "A carne bem passada, por favor"],
+  "pt-BR": ["A carne mal passada, por favor", "A carne ao ponto, por favor", "A carne bem passada, por favor"],
+  ja: ["お肉はレアでお願いします", "お肉はミディアムでお願いします", "お肉はウェルダンでお願いします"],
+  zh: ["肉请做三分熟", "肉请做五分熟", "肉请做全熟"],
+  "zh-HK": ["肉請做三成熟", "肉請做五成熟", "肉請做全熟"],
+  "zh-TW": ["肉請做三分熟", "肉請做五分熟", "肉請做全熟"],
+  ko: ["고기는 레어로 해 주세요", "고기는 미디엄으로 해 주세요", "고기는 웰던으로 해 주세요"],
+  th: ["ขอเนื้อสุกน้อย (rare)", "ขอเนื้อสุกปานกลาง (medium)", "ขอเนื้อสุกเต็มที่ (well done)"],
+  vi: ["Cho tôi thịt tái (rare)", "Cho tôi thịt chín vừa (medium)", "Cho tôi thịt chín kỹ (well done)"],
+  id: ["Tolong dagingnya kurang matang (rare)", "Tolong dagingnya setengah matang (medium)", "Tolong dagingnya matang sempurna (well done)"],
+  tr: ["Et az pişmiş olsun, lütfen", "Et orta pişmiş olsun, lütfen", "Et iyi pişmiş olsun, lütfen"],
+  ar: ["اللحم قليل الاستواء من فضلك", "اللحم متوسط الاستواء من فضلك", "اللحم كامل الاستواء من فضلك"],
+  sv: ["Köttet blodigt, tack", "Köttet medium, tack", "Köttet genomstekt, tack"],
+  nb: ["Kjøttet lite stekt (rare), takk", "Kjøttet medium stekt, takk", "Kjøttet godt stekt, takk"],
+  da: ["Kødet rødt, tak", "Kødet medium, tak", "Kødet gennemstegt, tak"],
+  pl: ["Mięso krwiste, proszę", "Mięso średnio wysmażone, proszę", "Mięso dobrze wysmażone, proszę"],
+  cs: ["Maso krvavé, prosím", "Maso středně propečené, prosím", "Maso dobře propečené, prosím"],
+};
+const HAY_CARNE = /^(?:la )?(carne|filete|chuleton|entrecot|bistec|solomillo|hamburguesa|steak|meat|beef|burger)(?: (.+))?$/;
+
+const esCarne = (que) => Object.hasOwn(PUNTOS_CARNE, que ?? "");
+
+function leerCarne(texto) {
+  const palabras = normalizar(String(texto ?? "")).trim().split(/\s+/);
+  const ultima = palabras.at(-1).toUpperCase();
+  const code = palabras.length > 1 && ultima.length === 3 && isValidCode(ultima) ? ultima : null;
+  if (code) palabras.pop();
+  const m = palabras.join(" ").match(HAY_CARNE);
+  if (!m) return null;
+  if (!m[2]) return { code, que: null, carne: true };
+  const que = Object.keys(PUNTOS_CARNE).find((k) => PUNTOS_CARNE[k].test(m[2]));
+  return que ? { code, que } : null;
+}
+
 const esDieta = (que) => Object.hasOwn(DIETAS, que ?? "");
 
 const HAY_ALERGIA = /^\s*(?:alergias?|alergic[oa]s?|allerg(?:y|ies|ic))(?:\s+(.+?))?\s*$/;
@@ -1560,6 +1606,8 @@ function leerAlergia(texto) {
   const [dieta, divisa, ...mas] = limpio.trim().replace(/^(?:sin|not?|nada)\s+(?=picante|spicy)/, "").split(/\s+/);
   const que = Object.keys(DIETAS).find((k) => DIETAS[k].test(dieta));
   if (que && !mas.length && (!divisa || isValidCode(divisa.toUpperCase()))) return { code: divisa?.toUpperCase() ?? null, que };
+  const carne = leerCarne(texto);
+  if (carne) return carne;
   const m = limpio.match(HAY_ALERGIA);
   if (!m) return null;
   const palabras = (m[1] ?? "").replace(/^(?:a los|a las|a la|al|a|to)\s+/, "").split(/\s+/).filter(Boolean);
@@ -1573,8 +1621,11 @@ function leerAlergia(texto) {
 // En la zona euro y en Suiza, una por idioma, que no sé en cuál estás.
 function frasesAlergia(que, code) {
   const i = Object.keys(ALERGENOS).indexOf(que) + 1;
-  if ((i === 0 && !esDieta(que)) || !isValidCode(code)) return [];
-  const decir = (clave) => (i ? FRASE_ALERGIA[clave][0].replace("{x}", FRASE_ALERGIA[clave][i]) : FRASE_DIETA[clave][Object.keys(DIETAS).indexOf(que)]);
+  if ((i === 0 && !esDieta(que) && !esCarne(que)) || !isValidCode(code)) return [];
+  const decir = (clave) => {
+    if (i) return FRASE_ALERGIA[clave][0].replace("{x}", FRASE_ALERGIA[clave][i]);
+    return esCarne(que) ? FRASE_CARNE[clave][Object.keys(PUNTOS_CARNE).indexOf(que)] : FRASE_DIETA[clave][Object.keys(DIETAS).indexOf(que)];
+  };
   const una = (clave, bandera, lang = clave) => ({ bandera, lang, rtl: clave === "ar", frase: decir(clave) });
   if (code === "EUR") {
     return [...(idiomaActual() === "es" ? [] : [una("es", "🇪🇸")]), una("fr", "🇫🇷"), una("de", "🇩🇪"), una("it", "🇮🇹"), una("pt", "🇵🇹")];
@@ -1586,7 +1637,8 @@ function frasesAlergia(que, code) {
   return [clave ? una(clave, bandera, lang) : { ...una("en", bandera), prestado: true }];
 }
 
-function textoAlergia({ que }, code) {
+function textoAlergia({ que, carne = false }, code) {
+  if (carne) return `🥩 ${tr("carne.cuales")}`;
   if (!que) return `⚠️ ${tr("alergia.cuales")}`;
   const frases = frasesAlergia(que, code);
   if (frases.length === 0) return "";
