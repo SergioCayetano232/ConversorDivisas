@@ -1699,6 +1699,27 @@ function colorCrepe(hecho) {
   return `rgb(${cruda.map((c, i) => Math.round(c + (dorada[i] - c) * hecho)).join(", ")})`;
 }
 
+// El Día de Pi: el 14 de marzo, que en inglés se escribe 3/14.
+function tocaPi(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  return hoyIso.endsWith("-03-14");
+}
+
+const PI_CIFRAS = "14159265358979323846264338327950288419716939937510";
+
+// La moneda da una vuelta, se queda un rato en la marca y vuelve rodando. "k" es
+// el tiempo en idas: 0 en la salida, 1 al llegar.
+function vueltaPi(k) {
+  const suave = (p) => p * p * (3 - 2 * p);
+  const c = ((Math.max(0, k) % 2.6) + 2.6) % 2.6;
+  if (c < 1) return suave(c);
+  if (c < 1.5) return 1;
+  return c < 2.3 ? 1 - suave((c - 1.5) / 0.8) : 0;
+}
+
+// Cuantas más cifras, más pequeñas, para que quepan en una línea.
+const letraPi = (cuantas, ancho) => Math.min(30, ancho / ((cuantas + 2) * 0.62));
+
 // La Mercè, la fiesta de Barcelona.
 function tocaMerce(hoyIso, vista) {
   if (!esIso(hoyIso) || hoyIso === vista) return false;

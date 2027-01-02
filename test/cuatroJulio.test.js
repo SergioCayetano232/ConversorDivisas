@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { tocaCuatroJulio, tocaCatorceJulio, tocaDiaDelRey, tocaTamborrada, tocaCandelaria, vueltaCrepe, altoCrepe, colorCrepe, tocaHelly, HELLY_ANTORCHAS, HELLY_PRENDE_S, fuegoBarco, crearVikingos, puntoAntorcha, crearCompania, REDOBLE_S, palillosTambor, CASAS_TEJADOS, crearCasasCanal, crearBarca, EIFFEL_PISOS, anchoEiffel, crearLucesEiffel, tocaSanFermin, tocaMerce, CASTELL, CASTELL_CADA_S, pisosCastell, crearCastell, tocaFeria, crearPortada, tocaPerseidas, crearPerseida, tocaTomatina, crearMancha, tocaFallas, crearMascleta, quemaNinot, tocaEclipse, momentoEclipse, TORO_CORRE, pasoToro, puntoEstrella, tocaLuciernagas } = require("../logica.js");
+const { tocaCuatroJulio, tocaCatorceJulio, tocaDiaDelRey, tocaTamborrada, tocaPi, PI_CIFRAS, vueltaPi, letraPi, tocaCandelaria, vueltaCrepe, altoCrepe, colorCrepe, tocaHelly, HELLY_ANTORCHAS, HELLY_PRENDE_S, fuegoBarco, crearVikingos, puntoAntorcha, crearCompania, REDOBLE_S, palillosTambor, CASAS_TEJADOS, crearCasasCanal, crearBarca, EIFFEL_PISOS, anchoEiffel, crearLucesEiffel, tocaSanFermin, tocaMerce, CASTELL, CASTELL_CADA_S, pisosCastell, crearCastell, tocaFeria, crearPortada, tocaPerseidas, crearPerseida, tocaTomatina, crearMancha, tocaFallas, crearMascleta, quemaNinot, tocaEclipse, momentoEclipse, TORO_CORRE, pasoToro, puntoEstrella, tocaLuciernagas } = require("../logica.js");
 
 test("solo el 4 de julio y una vez, cuando tocarían luciérnagas", () => {
   assert.equal(tocaCuatroJulio("2027-07-04", null), true);
@@ -272,4 +272,35 @@ test("salta hasta donde pulsas, con su tope, y se va dorando", () => {
   assert.equal(altoCrepe(520, 0), 330);
   assert.equal(colorCrepe(0), "rgb(250, 236, 200)");
   assert.equal(colorCrepe(1), "rgb(236, 184, 100)");
+});
+
+test("el Día de Pi, solo el 14 de marzo y una vez", () => {
+  assert.equal(tocaPi("2027-03-14", "2027-03-13"), true);
+  assert.equal(tocaPi("2027-03-14", "2027-03-14"), false);
+  for (const d of ["2027-03-13", "2027-03-15", "2027-04-14", "hola", undefined]) assert.equal(tocaPi(d, null), false, String(d));
+});
+
+test("las cifras de pi son las de verdad", () => {
+  assert.equal(PI_CIFRAS.length, 50);
+  assert.ok(String(Math.PI).startsWith(`3.${PI_CIFRAS.slice(0, 15)}`));
+  // Con la fórmula de Machin y enteros grandes, para comprobarlas todas.
+  const uno = 10n ** 60n;
+  const arcotan = (x) => {
+    let [suma, resto, n, signo] = [0n, uno / x, 1n, 1n];
+    while (resto) {
+      suma += signo * (resto / n);
+      [resto, n, signo] = [resto / (x * x), n + 2n, -signo];
+    }
+    return suma;
+  };
+  assert.equal(String(4n * (4n * arcotan(5n) - arcotan(239n))).slice(0, 51), `3${PI_CIFRAS}`);
+});
+
+test("la moneda llega justo a pi, espera y vuelve", () => {
+  assert.equal(vueltaPi(-1), 0);
+  assert.equal(vueltaPi(0), 0);
+  assert.equal(vueltaPi(1.2), 1);
+  assert.equal(vueltaPi(2.4), 0);
+  for (let k = 0; k < 6; k += 0.01) assert.ok(vueltaPi(k) >= 0 && vueltaPi(k) <= 1 && Math.abs(vueltaPi(k + 0.01) - vueltaPi(k)) < 0.03);
+  for (const n of [0, 10, 50]) assert.ok(letraPi(n, 296) * 0.62 * (n + 2) <= 296.01);
 });

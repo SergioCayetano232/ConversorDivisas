@@ -16632,6 +16632,7 @@ async function nevar() {
     const tamborrada = tocaTamborrada(hoy(), vista);
     const helly = tocaHelly(hoy(), vista);
     const candelaria = tocaCandelaria(hoy(), vista);
+    const pi = tocaPi(hoy(), vista);
     const fallas = tocaFallas(hoy(), vista);
     const mariposas = tocaMariposas(hoy(), vista);
     const farolillos = tocaFarolillos(hoy(), vista);
@@ -16661,7 +16662,7 @@ async function nevar() {
     const januca = tocaJanuca(hoy(), vista);
     if (januca) encenderMenora(nocheJanuca(hoy()));
     if (tocaLucia(hoy(), vista)) encenderCorona();
-    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !cuatroJulio && !catorceJulio && !sanFermin && !eclipse && !tomatina && !perseidas && !feria && !tamborrada && !helly && !candelaria && !diaDelRey && !merce && !fallas && !midsommar && !oktoberfest && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !cuatroJulio && !catorceJulio && !sanFermin && !eclipse && !tomatina && !perseidas && !feria && !tamborrada && !helly && !candelaria && !pi && !diaDelRey && !merce && !fallas && !midsommar && !oktoberfest && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (uvas) return tomarUvas();
     if (fuegos) return lanzarFuegos();
@@ -16669,6 +16670,7 @@ async function nevar() {
     if (tamborrada) return tocarTambores();
     if (helly) return quemarBarco();
     if (candelaria) return voltearCrepes();
+    if (pi) return rodarPi();
     if (halloween) return soltarMurcielagos();
     // En 2028 cae en el Día de Muertos: gana el río, que es una noche.
     if (loyKrathong) return echarKrathongs();
@@ -20912,6 +20914,173 @@ function voltearCrepes() {
     pintarVapor(s, orilla);
     ctx.globalAlpha = 1;
     if (t < CREPE_MS && !document.hidden) return requestAnimationFrame(paso);
+    document.removeEventListener("pointerdown", pulsar);
+    lienzo.remove();
+    saludo.remove();
+  };
+  requestAnimationFrame(paso);
+}
+
+const PI_MS = 15500;
+const PI_CLICS_MS = 13500;
+const PI_RUEDA_S = 4.2;
+const PI_SOLA_S = 1.1;
+const PI_TONOS = ["#D9482B", "#E08A1E", "#2E9E6B", "#2F7BD9", "#8A4FD0"];
+
+function rodarPi() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const { tema } = document.documentElement.dataset;
+  const oscuro = tema === "oscuro" || (tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const tinta = oscuro ? "#F4E7C6" : "#4A3410";
+  const diametro = Math.min(90, (ancho - 40) / 4.25);
+  const inicio = (ancho - Math.PI * diametro) / 2;
+  const suelo = alto - 40;
+  const filaY = suelo - diametro - 46;
+  const cifras = [];
+  let ultima = 1;
+  const empieza = performance.now();
+  const segundos = () => (performance.now() - empieza) / 1000;
+  const soltar = (x, y, s) => {
+    if (cifras.length >= PI_CIFRAS.length) return;
+    cifras.push({ x, y, sale: s });
+    ultima = s;
+  };
+  const pulsar = (event) => {
+    const s = segundos();
+    if (s * 1000 < PI_CLICS_MS) soltar(event.clientX, event.clientY, s);
+  };
+  document.addEventListener("pointerdown", pulsar, { passive: true });
+  const saludo = document.createElement("span");
+  saludo.className = "gracias__saludo pi__saludo";
+  saludo.setAttribute("aria-hidden", "true");
+  saludo.textContent = tr("pi.saludo");
+  document.body.append(saludo);
+
+  const pintarPapel = () => {
+    const arriba = filaY - 34;
+    ctx.fillStyle = oscuro ? "rgba(24, 20, 12, 0.94)" : "rgba(255, 251, 238, 0.95)";
+    ctx.strokeStyle = oscuro ? "#8A6A2C" : "#E0BC6A";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(8, arriba, ancho - 16, alto - arriba + 20, 16);
+    ctx.fill();
+    ctx.stroke();
+  };
+
+  // La regla va en monedas, no en centímetros: cada marca es lo ancha que es una.
+  const pintarRegla = (vuelta) => {
+    ctx.strokeStyle = tinta;
+    ctx.fillStyle = tinta;
+    ctx.lineWidth = 1.5;
+    ctx.lineCap = "butt";
+    ctx.beginPath();
+    ctx.moveTo(inicio - 8, suelo);
+    ctx.lineTo(inicio + Math.PI * diametro + 8, suelo);
+    for (let i = 0; i <= 31; i++) {
+      const x = inicio + (i / 10) * diametro;
+      ctx.moveTo(x, suelo);
+      ctx.lineTo(x, suelo + (i % 10 ? 4 : 9));
+    }
+    ctx.stroke();
+    ctx.font = "700 13px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    for (let i = 0; i <= 3; i++) ctx.fillText(String(i), inicio + i * diametro - (i === 3 ? 5 : 0), suelo + 12);
+    // Lo que ha rodado, pintado de oro, y al completar la vuelta la π en su sitio.
+    ctx.strokeStyle = "#E8A32B";
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(inicio, suelo - 1);
+    ctx.lineTo(inicio + vuelta * Math.PI * diametro, suelo - 1);
+    ctx.stroke();
+    const salta = Math.max(0, Math.min(1, (vuelta - 0.97) / 0.03));
+    if (salta > 0) {
+      ctx.fillStyle = "#D9482B";
+      ctx.font = `800 ${Math.round(20 * salta)}px Georgia, serif`;
+      ctx.fillText("π", inicio + Math.PI * diametro + 9, suelo + 7);
+    }
+  };
+
+  const pintarMoneda = (vuelta) => {
+    const r = diametro / 2;
+    ctx.save();
+    ctx.translate(inicio + vuelta * Math.PI * diametro, suelo - r - 3);
+    ctx.rotate(vuelta * Math.PI * 2);
+    const oro = ctx.createRadialGradient(-r * 0.3, -r * 0.3, 2, 0, 0, r);
+    oro.addColorStop(0, "#FFE9A6");
+    oro.addColorStop(1, "#E3A32C");
+    ctx.fillStyle = oro;
+    ctx.strokeStyle = "#A9700F";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, r - 1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(0, 0, r - 7, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = "#8A5A0E";
+    ctx.font = `800 ${Math.round(r * 1.05)}px Georgia, serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("π", 0, 0);
+    // La marca del borde que empieza abajo: al volver a tocar, ha dado una vuelta.
+    ctx.fillStyle = "#D9482B";
+    ctx.beginPath();
+    ctx.arc(0, r - 4, 3.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  };
+
+  const pintarCifras = (s, orilla) => {
+    const letra = letraPi(cifras.length, ancho - 44);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const total = cifras.length + 2;
+    const sitio = (i) => ancho / 2 + (i - (total - 1) / 2) * letra * 0.62;
+    ctx.font = `800 ${letra}px ui-monospace, Menlo, monospace`;
+    ctx.fillStyle = tinta;
+    ctx.fillText("3", sitio(0), filaY);
+    ctx.fillText(separadorDecimal(), sitio(1), filaY);
+    cifras.forEach((c, i) => {
+      const k = Math.min(1, (s - c.sale) / 0.7);
+      const e = 1 - (1 - k) ** 3;
+      const talla = letra + (1 - e) * 34;
+      ctx.globalAlpha = orilla * Math.min(1, k * 5);
+      ctx.font = `800 ${talla}px ui-monospace, Menlo, monospace`;
+      ctx.fillStyle = PI_TONOS[Number(PI_CIFRAS[i]) % PI_TONOS.length];
+      ctx.fillText(PI_CIFRAS[i], c.x + (sitio(i + 2) - c.x) * e, c.y + (filaY - c.y) * e - Math.sin(k * Math.PI) * 30);
+    });
+    ctx.globalAlpha = orilla;
+  };
+
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const s = Math.max(0, t / 1000);
+    const orilla = Math.max(0, Math.min(1, s / 0.6, (PI_MS - t) / 900));
+    const vuelta = vueltaPi((s - 0.8) / PI_RUEDA_S);
+    // Si no pulsas, las va soltando la moneda.
+    if (s - ultima > PI_SOLA_S && t < PI_CLICS_MS) soltar(inicio + vuelta * Math.PI * diametro, suelo - diametro / 2, s);
+    ctx.clearRect(0, 0, ancho, alto);
+    ctx.globalAlpha = orilla;
+    pintarPapel();
+    pintarRegla(vuelta);
+    pintarMoneda(vuelta);
+    pintarCifras(s, orilla);
+    ctx.globalAlpha = 1;
+    if (t < PI_MS && !document.hidden) return requestAnimationFrame(paso);
     document.removeEventListener("pointerdown", pulsar);
     lienzo.remove();
     saludo.remove();

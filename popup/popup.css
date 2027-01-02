@@ -4274,6 +4274,21 @@ body::after {
   }
 }
 
+/* El Día de Pi: oro de moneda. */
+.gracias__saludo.pi__saludo {
+  --gracias-borde: linear-gradient(90deg, #D9482B, #E8A32B, #2F7BD9);
+  padding-inline: 14px;
+  font-size: 14px;
+  color: #7A4A08;
+}
+
+@media (prefers-color-scheme: dark) {
+  .gracias__saludo.pi__saludo {
+    --gracias-borde: linear-gradient(90deg, #FF8A66, #FFD873, #7FB4FF);
+    color: #FFE5AE;
+  }
+}
+
 /* La Mercè: los colores de la senyera. Más arriba, que ahí llega la enxaneta. */
 .gracias__saludo.merce__saludo {
   top: 19%;
