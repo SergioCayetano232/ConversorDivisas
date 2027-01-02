@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { tocaCuatroJulio, tocaCatorceJulio, tocaDiaDelRey, tocaTamborrada, tocaHelly, HELLY_ANTORCHAS, HELLY_PRENDE_S, fuegoBarco, crearVikingos, puntoAntorcha, crearCompania, REDOBLE_S, palillosTambor, CASAS_TEJADOS, crearCasasCanal, crearBarca, EIFFEL_PISOS, anchoEiffel, crearLucesEiffel, tocaSanFermin, tocaMerce, CASTELL, CASTELL_CADA_S, pisosCastell, crearCastell, tocaFeria, crearPortada, tocaPerseidas, crearPerseida, tocaTomatina, crearMancha, tocaFallas, crearMascleta, quemaNinot, tocaEclipse, momentoEclipse, TORO_CORRE, pasoToro, puntoEstrella, tocaLuciernagas } = require("../logica.js");
+const { tocaCuatroJulio, tocaCatorceJulio, tocaDiaDelRey, tocaTamborrada, tocaCandelaria, vueltaCrepe, altoCrepe, colorCrepe, tocaHelly, HELLY_ANTORCHAS, HELLY_PRENDE_S, fuegoBarco, crearVikingos, puntoAntorcha, crearCompania, REDOBLE_S, palillosTambor, CASAS_TEJADOS, crearCasasCanal, crearBarca, EIFFEL_PISOS, anchoEiffel, crearLucesEiffel, tocaSanFermin, tocaMerce, CASTELL, CASTELL_CADA_S, pisosCastell, crearCastell, tocaFeria, crearPortada, tocaPerseidas, crearPerseida, tocaTomatina, crearMancha, tocaFallas, crearMascleta, quemaNinot, tocaEclipse, momentoEclipse, TORO_CORRE, pasoToro, puntoEstrella, tocaLuciernagas } = require("../logica.js");
 
 test("solo el 4 de julio y una vez, cuando tocarían luciérnagas", () => {
   assert.equal(tocaCuatroJulio("2027-07-04", null), true);
@@ -250,4 +250,26 @@ test("los vikingos no tapan el barco y la antorcha sale y cae donde toca", () =>
   casi(puntoAntorcha(a, b, 0), a);
   casi(puntoAntorcha(a, b, 1), b);
   assert.ok(puntoAntorcha(a, b, 0.5).y < 350, "va en arco");
+});
+
+test("La Candelaria, solo el 2 de febrero y una vez", () => {
+  assert.equal(tocaCandelaria("2027-02-02", "2027-02-01"), true);
+  assert.equal(tocaCandelaria("2027-02-02", "2027-02-02"), false);
+  for (const d of ["2027-02-01", "2027-02-03", "2027-12-02", "hola", undefined]) assert.equal(tocaCandelaria(d, null), false, String(d));
+});
+
+test("el crepe sale y cae en la sartén, plano y del otro lado", () => {
+  const [sale, cae] = [vueltaCrepe(0), vueltaCrepe(1)];
+  for (const v of [sale, cae]) assert.ok(v.alto === 0 && v.abre < 1e-9);
+  assert.equal(sale.otra, false);
+  assert.equal(cae.otra, true);
+  assert.equal(vueltaCrepe(0.5).alto, 1);
+});
+
+test("salta hasta donde pulsas, con su tope, y se va dorando", () => {
+  assert.equal(altoCrepe(520, 300), 220);
+  assert.equal(altoCrepe(520, 510), 110);
+  assert.equal(altoCrepe(520, 0), 330);
+  assert.equal(colorCrepe(0), "rgb(250, 236, 200)");
+  assert.equal(colorCrepe(1), "rgb(236, 184, 100)");
 });

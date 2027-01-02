@@ -1677,6 +1677,28 @@ function puntoAntorcha(desde, hasta, k) {
   return { x: desde.x + (hasta.x - desde.x) * k, y: desde.y + (hasta.y - desde.y) * k - Math.sin(k * Math.PI) * sube };
 }
 
+// La Candelaria: en Francia, el día de los crepes.
+function tocaCandelaria(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  return hoyIso.endsWith("-02-02");
+}
+
+// Un crepe por el aire: lo alto que va (de 0 a 1), lo que se abre al girar y si ya
+// enseña la otra cara. Da vuelta y media, para caer siempre del otro lado.
+function vueltaCrepe(k) {
+  const giro = k * Math.PI * 3;
+  return { alto: 4 * k * (1 - k), abre: Math.abs(Math.sin(giro)), otra: Math.cos(giro) < 0 };
+}
+
+// Salta hasta donde pulsas, sin pasarse ni quedarse en nada.
+const altoCrepe = (sartenY, clicY) => Math.max(110, Math.min(330, sartenY - clicY));
+
+// De la masa cruda, casi blanca, al dorado.
+function colorCrepe(hecho) {
+  const [cruda, dorada] = [[250, 236, 200], [236, 184, 100]];
+  return `rgb(${cruda.map((c, i) => Math.round(c + (dorada[i] - c) * hecho)).join(", ")})`;
+}
+
 // La Mercè, la fiesta de Barcelona.
 function tocaMerce(hoyIso, vista) {
   if (!esIso(hoyIso) || hoyIso === vista) return false;

@@ -4259,6 +4259,21 @@ body::after {
   }
 }
 
+/* La Candelaria: mantequilla y crepe tostado. */
+.gracias__saludo.candelaria__saludo {
+  --gracias-borde: linear-gradient(90deg, #D98E2B, #F6D98A, #D98E2B);
+  padding-inline: 14px;
+  font-size: 14px;
+  color: #8A4F10;
+}
+
+@media (prefers-color-scheme: dark) {
+  .gracias__saludo.candelaria__saludo {
+    --gracias-borde: linear-gradient(90deg, #F2A33A, #FFF0B8, #F2A33A);
+    color: #FFE0A3;
+  }
+}
+
 /* La Mercè: los colores de la senyera. Más arriba, que ahí llega la enxaneta. */
 .gracias__saludo.merce__saludo {
   top: 19%;

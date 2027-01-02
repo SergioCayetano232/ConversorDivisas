@@ -16631,6 +16631,7 @@ async function nevar() {
     const diaDelRey = tocaDiaDelRey(hoy(), vista);
     const tamborrada = tocaTamborrada(hoy(), vista);
     const helly = tocaHelly(hoy(), vista);
+    const candelaria = tocaCandelaria(hoy(), vista);
     const fallas = tocaFallas(hoy(), vista);
     const mariposas = tocaMariposas(hoy(), vista);
     const farolillos = tocaFarolillos(hoy(), vista);
@@ -16660,13 +16661,14 @@ async function nevar() {
     const januca = tocaJanuca(hoy(), vista);
     if (januca) encenderMenora(nocheJanuca(hoy()));
     if (tocaLucia(hoy(), vista)) encenderCorona();
-    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !cuatroJulio && !catorceJulio && !sanFermin && !eclipse && !tomatina && !perseidas && !feria && !tamborrada && !helly && !diaDelRey && !merce && !fallas && !midsommar && !oktoberfest && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !cuatroJulio && !catorceJulio && !sanFermin && !eclipse && !tomatina && !perseidas && !feria && !tamborrada && !helly && !candelaria && !diaDelRey && !merce && !fallas && !midsommar && !oktoberfest && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (uvas) return tomarUvas();
     if (fuegos) return lanzarFuegos();
     // Cae en plena escarcha, y algún año con el Año Nuevo chino: es un solo día.
     if (tamborrada) return tocarTambores();
     if (helly) return quemarBarco();
+    if (candelaria) return voltearCrepes();
     if (halloween) return soltarMurcielagos();
     // En 2028 cae en el Día de Muertos: gana el río, que es una noche.
     if (loyKrathong) return echarKrathongs();
@@ -20612,6 +20614,304 @@ function quemarBarco() {
     antes = s;
     ctx.globalAlpha = 1;
     if (t < HELLY_MS && !document.hidden) return requestAnimationFrame(paso);
+    document.removeEventListener("pointerdown", pulsar);
+    lienzo.remove();
+    saludo.remove();
+  };
+  requestAnimationFrame(paso);
+}
+
+const CREPE_MS = 15500;
+const CREPE_CLICS_MS = 13500;
+const CREPE_VUELO_S = 0.95;
+const CREPE_PLATO_S = 0.6;
+const CREPE_SOLO_S = 1.5;
+const CREPE_MONTON_MAX = 9;
+
+function voltearCrepes() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const { tema } = document.documentElement.dataset;
+  const oscuro = tema === "oscuro" || (tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const sarten = { x: ancho * 0.45, y: alto - 74 };
+  const plato = { x: ancho - 54, y: alto - 24 };
+  // Cada crepe da dos vueltas y va al plato. "caras" es lo hecha que está cada una.
+  let crepe = { caras: [0, 0], vueltas: 0, nace: 0.6 };
+  let vuelo = null;
+  let viaje = null;
+  let pendientes = [];
+  let monton = 0;
+  let quieta = 0;
+  const vapores = [];
+  const empieza = performance.now();
+  const segundos = () => (performance.now() - empieza) / 1000;
+  const pulsar = (event) => {
+    if (segundos() * 1000 < CREPE_CLICS_MS && pendientes.length < 4) pendientes.push(altoCrepe(sarten.y, event.clientY));
+  };
+  document.addEventListener("pointerdown", pulsar, { passive: true });
+  const saludo = document.createElement("span");
+  saludo.className = "gracias__saludo candelaria__saludo";
+  saludo.setAttribute("aria-hidden", "true");
+  saludo.textContent = tr("candelaria.saludo");
+  document.body.append(saludo);
+
+  // Un crepe visto de lado: una elipse que se abre al girar, con el borde blando.
+  const pintarCrepe = (x, y, rx, ry, color, s, blando = 1) => {
+    ctx.beginPath();
+    for (let i = 0; i <= 48; i++) {
+      const a = (i / 48) * Math.PI * 2;
+      const r = 1 + Math.sin(a * 5 + 1) * 0.018 + Math.sin(a * 2 + s * 9) * 0.035 * blando;
+      ctx.lineTo(x + Math.cos(a) * rx * r, y + Math.sin(a) * ry * r + Math.cos(a * 2) * 3 * blando);
+    }
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.strokeStyle = "rgba(140, 78, 24, 0.75)";
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+  };
+
+  const pintarTostado = (x, y, rx, ry, hecho) => {
+    if (hecho <= 0) return;
+    ctx.fillStyle = `rgba(150, 82, 26, ${0.5 * hecho})`;
+    for (const [px, py, r] of [[-0.5, -0.2, 0.15], [-0.15, 0.4, 0.2], [0.2, -0.45, 0.13], [0.5, 0.15, 0.18], [0.05, 0, 0.11], [-0.6, 0.35, 0.09]]) {
+      ctx.beginPath();
+      ctx.ellipse(x + px * rx, y + py * ry, r * rx, r * ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  };
+
+  const pintarMano = (x, y, lado) => {
+    ctx.fillStyle = "#C2463C";
+    ctx.beginPath();
+    ctx.moveTo(x - 17, alto + 4);
+    ctx.lineTo(x - 11, y + 16);
+    ctx.lineTo(x + 11, y + 16);
+    ctx.lineTo(x + 17, alto + 4);
+    ctx.fill();
+    ctx.fillStyle = "#F7EFE2";
+    ctx.beginPath();
+    ctx.roundRect(x - 13, y + 11, 26, 8, 3);
+    ctx.fill();
+    ctx.fillStyle = "#F0C29A";
+    ctx.strokeStyle = "rgba(140, 84, 50, 0.6)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(x - 10, y - 7, 20, 20, 8);
+    ctx.fill();
+    ctx.stroke();
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath();
+      ctx.roundRect(x - 10 + i * 5, y - 9, 5, 13, 2.5);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.ellipse(x + lado * 10, y + 4, 4, 7, lado * 0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  };
+
+  // La costumbre francesa: una moneda en la otra mano, para que no falte en todo el año.
+  const pintarMoneda = (x, y, s) => {
+    const brillo = Math.max(0, Math.sin(s * 2.2)) ** 6;
+    ctx.fillStyle = "#B97C17";
+    ctx.beginPath();
+    ctx.arc(x, y + 1.5, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#F0BE4A";
+    ctx.beginPath();
+    ctx.arc(x, y, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#B97C17";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(x, y, 11.5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = "#8A5A0E";
+    ctx.font = "800 16px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("€", x, y + 0.5);
+    if (brillo > 0.02) {
+      ctx.strokeStyle = `rgba(255, 244, 200, ${brillo})`;
+      ctx.lineWidth = 2;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      for (const [dx, dy] of [[0, 9], [9, 0]]) {
+        ctx.moveTo(x + 11 - dx, y - 12 - dy);
+        ctx.lineTo(x + 11 + dx, y - 12 + dy);
+      }
+      ctx.stroke();
+    }
+  };
+
+  const pintarFogon = (s, baja) => {
+    for (let i = 0; i < 7; i++) {
+      const x = sarten.x - 36 + i * 12;
+      const h = 13 + Math.sin(s * 13 + i * 2) * 3;
+      for (const [color, k] of [["#3F7BE8", 1], ["#A9D2FF", 0.5]]) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(x - 5 * k, alto - 28);
+        ctx.quadraticCurveTo(x - 5 * k, alto - 28 - h * k * 0.6, x, alto - 28 - h * k);
+        ctx.quadraticCurveTo(x + 5 * k, alto - 28 - h * k * 0.6, x + 5 * k, alto - 28);
+        ctx.fill();
+      }
+    }
+    ctx.fillStyle = oscuro ? "#5B6170" : "#4A4F5C";
+    ctx.beginPath();
+    ctx.roundRect(sarten.x - 52, alto - 28, 104, 7, 3);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.roundRect(sarten.x - 40, alto - 22, 80, 24, 5);
+    ctx.fill();
+    ctx.fillStyle = "#E8B75C";
+    ctx.beginPath();
+    ctx.arc(sarten.x, alto - 11, 5, 0, Math.PI * 2);
+    ctx.fill();
+    // La sartén, con el mango hacia la mano.
+    const y = sarten.y + baja;
+    ctx.strokeStyle = "#7A4E28";
+    ctx.lineWidth = 9;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(sarten.x - 66, y + 7);
+    ctx.lineTo(sarten.x - 112, y + 1);
+    ctx.stroke();
+    ctx.fillStyle = "#23262E";
+    ctx.beginPath();
+    ctx.moveTo(sarten.x - 70, y);
+    ctx.quadraticCurveTo(sarten.x - 62, y + 23, sarten.x - 44, y + 24);
+    ctx.lineTo(sarten.x + 44, y + 24);
+    ctx.quadraticCurveTo(sarten.x + 62, y + 23, sarten.x + 70, y);
+    ctx.fill();
+    ctx.fillStyle = "#3B404B";
+    ctx.strokeStyle = oscuro ? "#8C93A3" : "#5E6471";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(sarten.x, y, 70, 17, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  };
+
+  const pintarPlato = (s) => {
+    ctx.fillStyle = "#FBFAF6";
+    ctx.strokeStyle = "#8FA9CC";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(plato.x, plato.y + 6, 46, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    for (let i = 0; i < monton; i++) pintarCrepe(plato.x + ((i * 7) % 5) - 2, plato.y + 2 - i * 5, 35, 8, i % 2 ? "#E9B565" : "#F0C47C", 0, 0);
+    if (!monton) return;
+    const y = plato.y + 2 - (monton - 1) * 5;
+    pintarTostado(plato.x, y, 33, 7, 0.9);
+    ctx.fillStyle = "#FFF6B8";
+    ctx.beginPath();
+    ctx.roundRect(plato.x - 7, y - 7, 14, 8, 2);
+    ctx.fill();
+    ctx.strokeStyle = "#D9B64A";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    if (Math.random() < 0.05 && vapores.length < 12) vapores.push({ x: plato.x + (Math.random() - 0.5) * 30, y: y - 8, sale: s });
+  };
+
+  const pintarVapor = (s, orilla) => {
+    ctx.strokeStyle = oscuro ? "#E5EAF3" : "#8D93A0";
+    ctx.lineWidth = 2;
+    ctx.lineCap = "round";
+    for (let i = vapores.length - 1; i >= 0; i--) {
+      const k = (s - vapores[i].sale) / 1.6;
+      if (k >= 1) {
+        vapores.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = orilla * Math.sin(k * Math.PI) * 0.4;
+      const [x, y] = [vapores[i].x, vapores[i].y - k * 42];
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.bezierCurveTo(x - 6, y - 6, x + 6, y - 12, x, y - 18);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = orilla;
+  };
+
+  const avanzar = (s) => {
+    if (vuelo && s - vuelo.sale >= CREPE_VUELO_S) {
+      // Cae del otro lado: lo que estaba abajo, ya hecho, queda a la vista.
+      crepe.caras.reverse();
+      crepe.vueltas += 1;
+      vuelo = null;
+      quieta = s;
+      for (let i = 0; i < 3; i++) vapores.push({ x: sarten.x + (i - 1) * 30, y: sarten.y - 8, sale: s + i * 0.08 });
+      if (crepe.vueltas === 2) viaje = s + 0.25;
+    }
+    if (viaje !== null && s - viaje >= CREPE_PLATO_S) {
+      monton = Math.min(CREPE_MONTON_MAX, monton + 1);
+      viaje = null;
+      crepe = { caras: [0, 0], vueltas: 0, nace: s };
+      quieta = s;
+    }
+    if (vuelo || viaje !== null || s - crepe.nace < 0.45) return;
+    if (!pendientes.length && s - quieta > CREPE_SOLO_S && s * 1000 < CREPE_CLICS_MS) pendientes.push(170);
+    if (pendientes.length) vuelo = { sale: s, alto: pendientes.shift() };
+  };
+
+  let antes = 0;
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const s = Math.max(0, t / 1000);
+    const orilla = Math.max(0, Math.min(1, s / 0.6, (CREPE_MS - t) / 900));
+    avanzar(s);
+    const dt = Math.min(0.05, s - antes);
+    antes = s;
+    if (!vuelo && viaje === null) crepe.caras[1] = Math.min(1, crepe.caras[1] + dt * 1.6);
+    const k = vuelo ? (s - vuelo.sale) / CREPE_VUELO_S : 0;
+    // La sartén da el golpe al salir y se hunde un poco al recogerlo.
+    const baja = vuelo ? (k < 0.18 ? -Math.sin((k / 0.18) * Math.PI) * 11 : 0) : Math.max(0, 1 - (s - quieta) / 0.2) * (crepe.vueltas ? 5 : 0);
+    ctx.clearRect(0, 0, ancho, alto);
+    ctx.globalAlpha = orilla;
+    pintarPlato(s);
+    pintarFogon(s, baja);
+    pintarMano(sarten.x - 104, sarten.y + baja + 3, 1);
+    const moneda = { x: 24, y: sarten.y - 62 + Math.sin(s * 2) * 3 };
+    if (sarten.x - 104 - moneda.x > 15) {
+      pintarMano(moneda.x, moneda.y + 24, 1);
+      pintarMoneda(moneda.x, moneda.y + 6, s);
+    }
+    if (vuelo) {
+      const v = vueltaCrepe(k);
+      const cara = v.otra ? crepe.caras[1] : crepe.caras[0];
+      const [x, y] = [sarten.x + Math.sin(k * Math.PI) * 6, sarten.y - v.alto * vuelo.alto];
+      const ry = 12 + 34 * v.abre;
+      pintarCrepe(x, y, 56, ry, colorCrepe(cara), s, v.alto);
+      pintarTostado(x, y, 52, ry * 0.9, cara);
+    } else if (viaje !== null && s > viaje) {
+      const p = (s - viaje) / CREPE_PLATO_S;
+      const x = sarten.x + (plato.x - sarten.x) * p;
+      const y = sarten.y + (plato.y - monton * 5 - sarten.y) * p - Math.sin(p * Math.PI) * 60;
+      pintarCrepe(x, y, 56 - 21 * p, 12 - 4 * p, colorCrepe(crepe.caras[0]), s, 0.5);
+      pintarTostado(x, y, 52 - 19 * p, 11 - 4 * p, crepe.caras[0]);
+    } else {
+      const crece = Math.max(0, Math.min(1, (s - crepe.nace) / 0.45));
+      if (crece > 0) {
+        pintarCrepe(sarten.x, sarten.y + baja, 56 * crece, 12 * crece, colorCrepe(crepe.caras[0]), s, 0);
+        pintarTostado(sarten.x, sarten.y + baja, 52, 11, crepe.caras[0]);
+      }
+    }
+    pintarVapor(s, orilla);
+    ctx.globalAlpha = 1;
+    if (t < CREPE_MS && !document.hidden) return requestAnimationFrame(paso);
     document.removeEventListener("pointerdown", pulsar);
     lienzo.remove();
     saludo.remove();
