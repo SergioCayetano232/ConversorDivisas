@@ -1649,6 +1649,34 @@ function palillosTambor(s, desdeClic = Infinity) {
   return [0, 0.5].map((k) => Math.abs(Math.sin((vueltas + k / 2) * Math.PI * 2)) * alto);
 }
 
+// Up Helly Aa: el último martes de enero, en las Shetland desfilan de vikingos y
+// le tiran las antorchas a un barco hasta que arde entero.
+function tocaHelly(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  const [a, m, d] = hoyIso.split("-").map(Number);
+  return m === 1 && d > 24 && new Date(a, 0, d).getDay() === 2;
+}
+
+const HELLY_ANTORCHAS = 6;
+const HELLY_PRENDE_S = 1.2;
+const HELLY_BARBAS = ["#C2632A", "#8A4B22", "#D9A441", "#5A3820"];
+
+// Lo que arde, de 0 a 1: cada antorcha prende poco a poco desde que cae.
+const fuegoBarco = (s, impactos) => Math.min(1, impactos.reduce((suma, t) => suma + Math.max(0, Math.min(1, (s - t) / HELLY_PRENDE_S)), 0) / HELLY_ANTORCHAS);
+
+// Dos a cada lado del barco, mirando hacia él. El de fuera, un poco más grande.
+function crearVikingos(ancho, azar = Math.random) {
+  return [20, 48, ancho - 48, ancho - 20].map((x, i) => ({
+    x, lado: i < 2 ? 1 : -1, talla: i % 3 ? 0.95 : 1.12, capa: i, barba: HELLY_BARBAS[Math.floor(azar() * HELLY_BARBAS.length)], fase: azar() * 6,
+  }));
+}
+
+// La antorcha por el aire: recta de lado y con su arco hacia arriba.
+function puntoAntorcha(desde, hasta, k) {
+  const sube = 60 + Math.abs(hasta.x - desde.x) * 0.25;
+  return { x: desde.x + (hasta.x - desde.x) * k, y: desde.y + (hasta.y - desde.y) * k - Math.sin(k * Math.PI) * sube };
+}
+
 // La Mercè, la fiesta de Barcelona.
 function tocaMerce(hoyIso, vista) {
   if (!esIso(hoyIso) || hoyIso === vista) return false;

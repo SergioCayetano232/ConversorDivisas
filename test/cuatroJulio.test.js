@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { tocaCuatroJulio, tocaCatorceJulio, tocaDiaDelRey, tocaTamborrada, crearCompania, REDOBLE_S, palillosTambor, CASAS_TEJADOS, crearCasasCanal, crearBarca, EIFFEL_PISOS, anchoEiffel, crearLucesEiffel, tocaSanFermin, tocaMerce, CASTELL, CASTELL_CADA_S, pisosCastell, crearCastell, tocaFeria, crearPortada, tocaPerseidas, crearPerseida, tocaTomatina, crearMancha, tocaFallas, crearMascleta, quemaNinot, tocaEclipse, momentoEclipse, TORO_CORRE, pasoToro, puntoEstrella, tocaLuciernagas } = require("../logica.js");
+const { tocaCuatroJulio, tocaCatorceJulio, tocaDiaDelRey, tocaTamborrada, tocaHelly, HELLY_ANTORCHAS, HELLY_PRENDE_S, fuegoBarco, crearVikingos, puntoAntorcha, crearCompania, REDOBLE_S, palillosTambor, CASAS_TEJADOS, crearCasasCanal, crearBarca, EIFFEL_PISOS, anchoEiffel, crearLucesEiffel, tocaSanFermin, tocaMerce, CASTELL, CASTELL_CADA_S, pisosCastell, crearCastell, tocaFeria, crearPortada, tocaPerseidas, crearPerseida, tocaTomatina, crearMancha, tocaFallas, crearMascleta, quemaNinot, tocaEclipse, momentoEclipse, TORO_CORRE, pasoToro, puntoEstrella, tocaLuciernagas } = require("../logica.js");
 
 test("solo el 4 de julio y una vez, cuando tocarían luciérnagas", () => {
   assert.equal(tocaCuatroJulio("2027-07-04", null), true);
@@ -226,4 +226,28 @@ test("los palillos van a turnos, y en el redoble más bajos", () => {
   for (const [a, b] of altos()) assert.ok(a >= 0 && a <= 1 && b >= 0 && b <= 1 && Math.max(a, b) > 0.6);
   for (const par of altos(0.2)) assert.ok(Math.max(...par) <= 0.5);
   assert.deepEqual(palillosTambor(0.3, REDOBLE_S), palillosTambor(0.3));
+});
+
+test("Up Helly Aa, el último martes de enero y una vez", () => {
+  for (const d of ["2026-01-27", "2027-01-26", "2028-01-25", "2029-01-30", "2034-01-31"]) assert.equal(tocaHelly(d, null), true, d);
+  assert.equal(tocaHelly("2027-01-26", "2027-01-26"), false);
+  for (const d of ["2027-01-19", "2027-01-25", "2027-02-23", "2029-01-23", "hola", undefined]) assert.equal(tocaHelly(d, null), false, String(d));
+});
+
+test("el barco arde del todo con seis antorchas, y no de golpe", () => {
+  const seis = Array.from({ length: HELLY_ANTORCHAS }, (_, i) => i);
+  assert.equal(fuegoBarco(0, []), 0);
+  assert.ok(fuegoBarco(HELLY_PRENDE_S / 2, [0]) < fuegoBarco(HELLY_PRENDE_S, [0]));
+  assert.ok(fuegoBarco(20, seis.slice(1)) < 1);
+  assert.equal(fuegoBarco(20, seis), 1);
+  assert.equal(fuegoBarco(20, [...seis, ...seis]), 1);
+});
+
+test("los vikingos no tapan el barco y la antorcha sale y cae donde toca", () => {
+  for (const ancho of [340, 400, 800]) for (const v of crearVikingos(ancho)) assert.ok(Math.abs(v.x - ancho / 2) > 110 && v.x > 10 && v.x < ancho - 10);
+  const [a, b] = [{ x: 30, y: 100 }, { x: 170, y: 600 }];
+  const casi = (p, q) => assert.ok(Math.abs(p.x - q.x) < 0.01 && Math.abs(p.y - q.y) < 0.01);
+  casi(puntoAntorcha(a, b, 0), a);
+  casi(puntoAntorcha(a, b, 1), b);
+  assert.ok(puntoAntorcha(a, b, 0.5).y < 350, "va en arco");
 });

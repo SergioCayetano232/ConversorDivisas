@@ -4244,6 +4244,21 @@ body::after {
   }
 }
 
+/* Up Helly Aa: fuego sobre la noche, también en claro. */
+.gracias__saludo.helly__saludo {
+  --gracias-borde: linear-gradient(90deg, #C8372D, #F2A33A, #C8372D);
+  padding-inline: 14px;
+  font-size: 14px;
+  color: #9A3412;
+}
+
+@media (prefers-color-scheme: dark) {
+  .gracias__saludo.helly__saludo {
+    --gracias-borde: linear-gradient(90deg, #FF7A3C, #FFD873, #FF7A3C);
+    color: #FFD2A1;
+  }
+}
+
 /* La Mercè: los colores de la senyera. Más arriba, que ahí llega la enxaneta. */
 .gracias__saludo.merce__saludo {
   top: 19%;
