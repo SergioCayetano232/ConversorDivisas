@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { leerAire, pasosAire, leerDiarrea, pasosDiarrea, leerMareo, pasosMareo, SILLITAS, leerSillita, pasosSillita, EMERGENCIAS, leerEmergencias, textoEmergencias, leerTarjetaRobada, leerMovilRobado, pasosMovilRobado, RABIA_PERROS, leerMordedura, pasosMordedura, leerFiebre, pasosFiebre, pasosTarjetaRobada, leerTerremoto, pasosTerremoto, leerUv, pasosUv, BANDERAS_PLAYA, leerPlaya, pasosPlaya, ALTITUDES, leerAltitud, datosAltitud, pasosAltitud, esEmbajada, pasosEmbajada, CURRENCIES } = require("../logica.js");
+const { leerAire, pasosAire, leerDiarrea, pasosDiarrea, leerMareo, pasosMareo, SILLITAS, leerSillita, pasosSillita, ALCOHOLEMIAS, ALCOHOLEMIAS_TEXTO, leerAlcoholemia, pasosAlcoholemia, EMERGENCIAS, leerEmergencias, textoEmergencias, leerTarjetaRobada, leerMovilRobado, pasosMovilRobado, RABIA_PERROS, leerMordedura, pasosMordedura, leerFiebre, pasosFiebre, pasosTarjetaRobada, leerTerremoto, pasosTerremoto, leerUv, pasosUv, BANDERAS_PLAYA, leerPlaya, pasosPlaya, ALTITUDES, leerAltitud, datosAltitud, pasosAltitud, esEmbajada, pasosEmbajada, CURRENCIES } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 test("entiende emergencias, emergency y sos, con divisa o sin ella", () => {
@@ -302,6 +302,41 @@ test("sillita: cada país en los dos idiomas, y donde no hay datos lo dice", () 
     }
     assert.ok(pasosSillita("THB")[0].endsWith(tr("sillita.sinDatos")));
     assert.deepEqual(leerSillita(`${tr("sillita.orden")} EUR ${tr("sillita.consejo")} 2`), { code: "EUR" });
+  }
+  ponerIdioma("es");
+});
+
+test("alcoholemia: a secas o con divisa, sin pisar cd alcohol", () => {
+  for (const t of ["alcoholemia", "tasa de alcohol", "límite alcohol", "drink driving", "drunk driving"]) assert.deepEqual(leerAlcoholemia(t), { code: null }, t);
+  for (const t of ["alcoholemia jpy", "drink driving JPY tip 2", "alcoholemia jpy consejo 3"]) assert.deepEqual(leerAlcoholemia(t), { code: "JPY" }, t);
+  for (const t of ["alcohol", "alcohol jpy", "drinking", "alcoholemia xxq", "", undefined]) assert.equal(leerAlcoholemia(t), null, String(t));
+});
+
+test("alcoholemia: los números de cada idioma, el cero y los noveles", () => {
+  ponerIdioma("en");
+  assert.match(pasosAlcoholemia("JPY", "2027-01-02")[0], /0\.03% blood alcohol$/);
+  ponerIdioma("es");
+  assert.match(pasosAlcoholemia("JPY", "2027-01-02")[0], /0,3 g por litro/);
+  assert.match(pasosAlcoholemia("CZK", "2027-01-02")[0], /Cero/);
+  assert.match(pasosAlcoholemia("CHF", "2027-01-02")[1], /0,1$/);
+  assert.match(pasosAlcoholemia("AUD", "2027-01-02")[1], /cero$/);
+  assert.ok(pasosAlcoholemia("EGP", "2027-01-02")[0].endsWith(tr("alcoholemia.sinDatos")));
+});
+
+test("alcoholemia: Singapur la baja el 1 de marzo de 2027", () => {
+  const [antes, despues] = [pasosAlcoholemia("SGD", "2027-02-28"), pasosAlcoholemia("SGD", "2027-03-01")];
+  assert.match(antes[0], /0,8 g/);
+  assert.match(antes[1], /marzo/);
+  assert.match(despues[0], /0,3 g/);
+  assert.ok(despues.every((p) => !p.includes("marzo")));
+});
+
+test("alcoholemia: está todo en los dos idiomas", () => {
+  for (const idioma of ["es", "en"]) {
+    ponerIdioma(idioma);
+    for (const { code } of CURRENCIES) for (const p of pasosAlcoholemia(code, "2027-01-02")) assert.doesNotMatch(p, /alcoholemia\.|undefined|NaN|\{| \| /, p);
+    for (const code of ALCOHOLEMIAS_TEXTO) assert.equal(ALCOHOLEMIAS[code], undefined, code);
+    assert.deepEqual(leerAlcoholemia(`${tr("alcoholemia.orden")} EUR ${tr("alcoholemia.consejo")} 2`), { code: "EUR" });
   }
   ponerIdioma("es");
 });

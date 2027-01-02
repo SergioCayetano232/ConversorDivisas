@@ -1058,6 +1058,46 @@ function pasosSillita(code) {
   return [`${banderaDivisa(code)} 🧒 ${primero}`, ...pasos, tr("sillita.siempre"), tr("sillita.airbag")];
 }
 
+// "cd alcoholemia": con cuánto alcohol no se puede conducir, en g por litro de
+// sangre y, el segundo, con el carné recién sacado. De ETSC y la OMS, enero de 2027.
+// No están los sitios donde las fuentes no se ponen de acuerdo.
+const ALCOHOLEMIAS = {
+  CHF: [0.5, 0.1], SEK: [0.2], NOK: [0.2], DKK: [0.5, 0.2], ISK: [0.2], PLN: [0.2], CZK: [0], HUF: [0], RON: [0],
+  BRL: [0], ARS: [0], CLP: [0.3], COP: [0.2], PEN: [0.5], JPY: [0.3], KRW: [0.3], CNY: [0.2], HKD: [0.5], TWD: [0.3],
+  THB: [0.5, 0.2], VND: [0], MYR: [0.5], PHP: [0.5], INR: [0.3], AED: [0], TRY: [0.5, 0.2], ILS: [0.5, 0.1],
+  MAD: [0.2], ZAR: [0.5], AUD: [0.5, 0], NZD: [0.5, 0], SGD: [0.8],
+};
+// Aquí un número solo engaña: cambia según el país, el estado o la provincia.
+const ALCOHOLEMIAS_TEXTO = ["EUR", "GBP", "USD", "CAD", "MXN", "SAR"];
+// Singapur la baja ese día de 0,8 a 0,3.
+const ALCOHOLEMIA_SINGAPUR = "2027-03-01";
+const HAY_ALCOHOLEMIA = /^\s*(?:alcoholemia|tasa\s+(?:de\s+)?alcohol(?:emia)?|l[ií]mite\s+(?:de\s+)?alcohol|alcohol\s+(?:al\s+volante|limit)|beber\s+y\s+conducir|drink(?:ing)?\s+(?:and\s+)?driv(?:e|ing)|drunk\s+driving)(?:\s+([a-z]{3}))?(?:\s+(?:consejo|tip)\s+\d)?\s*$/i;
+
+function leerAlcoholemia(texto) {
+  const m = String(texto ?? "").match(HAY_ALCOHOLEMIA);
+  if (!m) return null;
+  const code = m[1]?.toUpperCase() ?? null;
+  return code && !isValidCode(code) ? null : { code };
+}
+
+function pasosAlcoholemia(code, hoyIso) {
+  // En español, gramos por litro; en inglés, el tanto por ciento, que es como lo dicen.
+  const tasa = (n) => (idiomaActual() === "es"
+    ? n.toLocaleString(localeActual(), { minimumFractionDigits: 1 })
+    : (n / 10).toLocaleString(localeActual(), { minimumFractionDigits: 2 }));
+  const dice = [];
+  if (ALCOHOLEMIAS_TEXTO.includes(code)) dice.push(...tr(`alcoholemia.${code}`).split(" | "));
+  else if (!ALCOHOLEMIAS[code]) dice.push(tr("alcoholemia.sinDatos"));
+  else {
+    const [hoyVale, novel] = code === "SGD" && hoyIso >= ALCOHOLEMIA_SINGAPUR ? [0.3] : ALCOHOLEMIAS[code];
+    dice.push(hoyVale ? tr("alcoholemia.limite", { tasa: tasa(hoyVale) }) : tr("alcoholemia.cero"));
+    if (novel !== undefined) dice.push(novel ? tr("alcoholemia.novel", { tasa: tasa(novel) }) : tr("alcoholemia.novelCero"));
+    if (code === "SGD" && hoyVale === 0.8) dice.push(tr("alcoholemia.SGD"));
+  }
+  const [primero, ...pasos] = dice;
+  return [`${banderaDivisa(code)} 🍺 ${primero}`, ...pasos, tr("alcoholemia.tiempo"), tr("alcoholemia.siempre")];
+}
+
 // "cd playa", "cd bandera roja" o "cd medusa". Lo del vinagre y el frío lo cuentan
 // al revés según el país y la medusa, así que solo digo en lo que coinciden todos.
 const BANDERAS_PLAYA = {
