@@ -7485,7 +7485,9 @@ function onPlegarSemana(numero, abierta) {
   el.gastosLista.querySelector(`.gastos__semana[data-semana="${numero}"] button`)?.focus({ preventScroll: true });
 }
 
-function crearDiaGastos({ dia, gastos: suyos, totales }, peso, d) {
+let diaBaratoAntes = null;
+
+function crearDiaGastos({ dia, gastos: suyos, totales }, peso, d, barato = null) {
   const fila = document.createElement("li");
   fila.className = "gastos__dia";
   fila.dataset.dia = dia;
@@ -7520,6 +7522,16 @@ function crearDiaGastos({ dia, gastos: suyos, totales }, peso, d) {
     emoji.textContent = emojiCategoria(manda.categoria);
     emoji.title = tr("gastos.diaCategoria", { cat: nombreCategoria(manda.categoria).toLocaleLowerCase(), pct: tr("pct", { n: Math.round(manda.fraccion * 100) }) });
     suma.prepend(emoji);
+  }
+  if (barato?.dia === dia) {
+    const brote = document.createElement("span");
+    brote.className = "gastos__dia-barato";
+    brote.textContent = "🌱";
+    brote.title = tr("gastos.diaBarato", { valor: `${nf.format(barato.total)} ${barato.to}` });
+    // Brota al abrir o cuando el título cambia de día, no con cada repintado.
+    brote.classList.toggle("is-brota", cascadaGastos || diaBaratoAntes !== dia);
+    fila.classList.add("is-barato");
+    suma.prepend(brote);
   }
   const empieza = leerTramos(viajeActivo(viajes).tramos).find((t) => t.desde === dia);
   if (empieza) {
@@ -12068,6 +12080,7 @@ function pintarGastos() {
     // Con todos los del día, no solo los que se ven: filtrando por comida, la
     // cena sigue sin ser lo más caro si ese día estuvo el hotel.
     const reyes = masCarosDelDia(gastos);
+    const barato = diaMasBarato(gastos);
     // Filtrando o buscando, un día sin taxis no es un día sin gastos.
     const conHuecos = !filtroCategoria && !busqueda.trim();
     // Buscando o filtrando no pliego nada: lo que buscas podría quedar dentro.
@@ -12086,7 +12099,7 @@ function pintarGastos() {
       const hueco = conHuecos && d > 0 && !primero ? huecoEntre(dias[d - 1].dia, dia.dia) : null;
       const filas = [
         ...(hueco ? [crearHueco(hueco, d)] : []),
-        crearDiaGastos(dia, pesos[d], d),
+        crearDiaGastos(dia, pesos[d], d, barato),
         ...dia.gastos.map((gasto) => crearFilaGasto(gasto, i++, undefined, reyes.has(gasto.id))),
       ];
       // La semana que acabas de abrir cae en cascada, fila a fila.
@@ -12100,6 +12113,7 @@ function pintarGastos() {
     }));
     semanaDesplegada = null;
     reyesAntes = reyes;
+    diaBaratoAntes = barato?.dia ?? null;
   }
   cascadaGastos = false;
   gastoNuevo = null;

@@ -429,6 +429,7 @@ La lista entera, con sus ejemplos. El resumen está en el [README](../README.md)
   fácil. Para apuntarlo igual, le das otra vez. Lo mismo si apuntas otra vez
   lo que acabas de apuntar hace menos de dos minutos ("Este ya lo apuntaste
   hace 20 s"), que un doble clic sin querer descuadra el viaje
+- El día más barato del viaje lleva un brote 🌱 y su total en verde. Hoy no cuenta, que aún no ha acabado, ni lo pagado aparte; sale a partir de tres días
 - El más caro de cada día lleva una corona 👑, y cuando otro le quita el
   puesto, cae y rebota
 - Cada gasto dice si fue con tarjeta o en efectivo, con el botón que hay al

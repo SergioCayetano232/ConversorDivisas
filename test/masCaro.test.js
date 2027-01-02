@@ -35,3 +35,26 @@ test("un día solo con la otra divisa se queda sin corona", () => {
 test("sin gastos, nada", () => {
   assert.equal(masCarosDelDia([]).size, 0);
 });
+
+const { diaMasBarato } = require("../logica.js");
+const HOY = "2026-10-09";
+const VIAJE = [g("2026-10-05", 40), g("2026-10-06", 9), g("2026-10-06", 3), g("2026-10-07", 30), g("2026-10-09", 1)];
+
+test("el día más barato suma todo lo de ese día, y hoy no compite", () => {
+  assert.deepEqual(diaMasBarato(VIAJE, HOY), { dia: "2026-10-06", total: 12, to: "EUR" });
+});
+
+test("con menos de tres días acabados o con empate, ninguno", () => {
+  assert.equal(diaMasBarato(VIAJE.slice(0, 3), HOY), null);
+  assert.equal(diaMasBarato([g("2026-10-05", 10), g("2026-10-06", 10), g("2026-10-07", 30)], HOY), null);
+  assert.equal(diaMasBarato([], HOY), null);
+});
+
+test("un día con algo en otra divisa no gana por lo que no se ve", () => {
+  const gastos = [...VIAJE, g("2026-10-08", 2), g("2026-10-08", 20, "USD")];
+  assert.equal(diaMasBarato(gastos, HOY).dia, "2026-10-06");
+});
+
+test("un día que queda a cero o en negativo por una devolución no es el más barato", () => {
+  assert.equal(diaMasBarato([...VIAJE, g("2026-10-08", -15)], HOY).dia, "2026-10-06");
+});

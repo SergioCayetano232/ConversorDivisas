@@ -1975,6 +1975,22 @@ function masCarosDelDia(todos) {
   return ids;
 }
 
+// El día que menos gastaste. Hoy no compite, que aún no ha acabado, y con menos
+// de tres días no dice nada. Los días con algo en otra divisa tampoco: parecerían
+// baratos solo porque esa parte no la sé sumar.
+const DIAS_PARA_BARATO = 3;
+
+function diaMasBarato(todos, hoyIso = hoy()) {
+  const gastos = delDiaADia(todos);
+  const to = sumarPorDivisa(gastos)[0]?.to;
+  const dias = gastosPorDia(gastos)
+    .filter((d) => d.dia < hoyIso && d.totales.length === 1 && d.totales[0].to === to && d.totales[0].total > 0)
+    .map((d) => ({ dia: d.dia, total: d.totales[0].total, to }))
+    .sort((a, b) => a.total - b.total);
+  if (dias.length < DIAS_PARA_BARATO || Math.abs(dias[0].total - dias[1].total) < 0.005) return null;
+  return dias[0];
+}
+
 // Los más caros primero. Los de otra divisa van detrás: 50 USD y 50 EUR no son
 // lo mismo y no tengo con qué compararlos. A igual importe, el más reciente.
 // Lo que enseña el total a mitad de cuenta. Frena al final, como el resto de

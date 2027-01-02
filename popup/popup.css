@@ -14139,6 +14139,43 @@ button.gastos__taxfree.is-nada {
   cursor: default;
 }
 
+/* El día más barato del viaje: un brote que crece desde la tierra, y su suma
+   en verde. */
+.gastos__dia-barato {
+  display: inline-block;
+  margin-right: 4px;
+  font-size: 10px;
+  transform-origin: 50% 100%;
+  cursor: default;
+}
+
+.gastos__dia-barato.is-brota {
+  animation: brota 900ms var(--ease-spring) 240ms backwards;
+}
+
+.gastos__dia-barato:hover {
+  animation: brote-mece 900ms var(--ease);
+}
+
+.gastos__dia.is-barato .gastos__dia-suma {
+  color: var(--jade);
+}
+
+@keyframes brota {
+  from { opacity: 0; transform: scale(0.6, 0); }
+  60% { opacity: 1; transform: scale(0.9, 1.25) rotate(-6deg); }
+}
+
+@keyframes brote-mece {
+  25% { transform: rotate(-12deg); }
+  60% { transform: rotate(9deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gastos__dia-barato.is-brota,
+  .gastos__dia-barato:hover { animation: none; }
+}
+
 /* Cuántos gastos lleva el día, en una pastillita al lado del nombre. */
 .gastos__dia-n {
   display: inline-block;
