@@ -1013,6 +1013,13 @@ function pasosAire({ indice }) {
   return indice <= 50 ? [primero, escala] : [primero, ...(indice <= 100 ? consejos.slice(2) : consejos)];
 }
 
+// "cd diarrea": lo que dicen el NHS y el CDC. Lo de la fiebre y la sangre va
+// pegado a la pastilla a propósito: ahí cortarla es peor.
+const HAY_DIARREA = /^\s*(?:diarreas?|gastroenteritis|descomposici[oó]n|suero(?:\s+oral)?|diarrh?o?ea|travell?er'?s?\s+diarrh?o?ea|food\s+poisoning|upset\s+stomach)(?:\s+\d)?\s*$/i;
+const leerDiarrea = (texto) => HAY_DIARREA.test(String(texto ?? ""));
+const pasosDiarrea = () => [`💧 ${tr("diarrea.bebe")}`, `🍚 ${tr("diarrea.come")}`, `💊 ${tr("diarrea.pastilla")}`,
+  `🩺 ${tr("diarrea.medico")}`, `🚨 ${tr("diarrea.urgencias")}`, `🧼 ${tr("diarrea.contagio")}`];
+
 // "cd playa", "cd bandera roja" o "cd medusa". Lo del vinagre y el frío lo cuentan
 // al revés según el país y la medusa, así que solo digo en lo que coinciden todos.
 const BANDERAS_PLAYA = {

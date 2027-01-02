@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { leerAire, pasosAire, EMERGENCIAS, leerEmergencias, textoEmergencias, leerTarjetaRobada, leerMovilRobado, pasosMovilRobado, RABIA_PERROS, leerMordedura, pasosMordedura, leerFiebre, pasosFiebre, pasosTarjetaRobada, leerTerremoto, pasosTerremoto, leerUv, pasosUv, BANDERAS_PLAYA, leerPlaya, pasosPlaya, ALTITUDES, leerAltitud, datosAltitud, pasosAltitud, esEmbajada, pasosEmbajada, CURRENCIES } = require("../logica.js");
+const { leerAire, pasosAire, leerDiarrea, pasosDiarrea, EMERGENCIAS, leerEmergencias, textoEmergencias, leerTarjetaRobada, leerMovilRobado, pasosMovilRobado, RABIA_PERROS, leerMordedura, pasosMordedura, leerFiebre, pasosFiebre, pasosTarjetaRobada, leerTerremoto, pasosTerremoto, leerUv, pasosUv, BANDERAS_PLAYA, leerPlaya, pasosPlaya, ALTITUDES, leerAltitud, datosAltitud, pasosAltitud, esEmbajada, pasosEmbajada, CURRENCIES } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 test("entiende emergencias, emergency y sos, con divisa o sin ella", () => {
@@ -250,6 +250,19 @@ test("aire: está todo en los dos idiomas", () => {
   for (const idioma of ["es", "en"]) {
     ponerIdioma(idioma);
     for (const indice of [null, 20, 80, 120, 180, 250, 400]) for (const p of pasosAire({ indice })) assert.doesNotMatch(p, /aire\.|undefined|\{/, p);
+  }
+  ponerIdioma("es");
+});
+
+test("diarrea: cómo se pide, y lo que no puede faltar", () => {
+  for (const t of ["diarrea", "Diarrea 3", "gastroenteritis", "suero oral", "diarrhea", "diarrhoea", "traveler's diarrhea", "food poisoning"]) assert.ok(leerDiarrea(t), t);
+  for (const t of ["diario", "suero 20 usd", "20 diarrea", "", undefined]) assert.ok(!leerDiarrea(t), String(t));
+  for (const idioma of ["es", "en"]) {
+    ponerIdioma(idioma);
+    const pasos = pasosDiarrea();
+    assert.equal(pasos.length, 6);
+    for (const p of pasos) assert.doesNotMatch(p, /diarrea\.|undefined|\{/, p);
+    assert.match(pasos.find((p) => p.startsWith("💊")), /(fiebre|fever).*(sangre|blood).*12/, "con fiebre o sangre no se corta");
   }
   ponerIdioma("es");
 });
