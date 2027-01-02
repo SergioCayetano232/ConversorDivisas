@@ -1098,6 +1098,33 @@ function pasosAlcoholemia(code, hoyIso) {
   return [`${banderaDivisa(code)} 🍺 ${primero}`, ...pasos, tr("alcoholemia.tiempo"), tr("alcoholemia.siempre")];
 }
 
+// "cd mascota": viajar con el perro o el gato. Lo que más se olvida es la vuelta: si
+// el país no está en la lista de la UE (2026/636, con Serbia desde junio de 2026),
+// hace falta un análisis de la rabia, y hacerlo fuera son tres meses de espera.
+const MASCOTA_UE = ["EUR", "SEK", "DKK", "PLN", "CZK", "HUF", "RON", "NOK"];
+const MASCOTA_LISTA = [
+  "GBP", "USD", "JPY", "CHF", "CAD", "AUD", "MXN", "HKD", "ISK", "MYR", "NZD", "SGD", "ARS", "CLP", "AED", "TWD", "RSD",
+];
+const MASCOTA_ENTRADA = ["NOK", "GBP", "CHF", "ISK", "USD", "CAD", "MXN", "JPY", "AUD", "NZD"];
+const HAY_MASCOTA = /^\s*(?:(?:viajar\s+con\s+|travel(?:l?ing)?\s+with\s+)?(?:(?:el|mi|un|my|a)\s+)?(?:mascotas?|perros?|gatos?|pets?|dogs?|cats?))(?:\s+([a-z]{3}))?(?:\s+(?:consejo|tip)\s+\d)?\s*$/i;
+
+function leerMascota(texto) {
+  const m = String(texto ?? "").match(HAY_MASCOTA);
+  if (!m) return null;
+  const code = m[1]?.toUpperCase() ?? null;
+  return code && !isValidCode(code) ? null : { code };
+}
+
+function pasosMascota(code) {
+  const ue = MASCOTA_UE.includes(code);
+  const entrada = MASCOTA_ENTRADA.includes(code) ? `mascota.${code}` : ue ? "mascota.ue" : "mascota.sinDatos";
+  const vuelta = ue ? [] : MASCOTA_LISTA.includes(code) ? [tr("mascota.vuelta")] : tr("mascota.analisis").split(" | ");
+  const [primero, ...pasos] = tr(entrada).split(" | ");
+  // Si de la entrada no sé nada, lo primero es la vuelta, que eso sí.
+  const dice = entrada === "mascota.sinDatos" ? [...vuelta, primero] : [primero, ...pasos, ...vuelta];
+  return [`${banderaDivisa(code)} 🐾 ${dice[0]}`, ...dice.slice(1), tr("mascota.vacuna"), tr("mascota.avion")];
+}
+
 // "cd playa", "cd bandera roja" o "cd medusa". Lo del vinagre y el frío lo cuentan
 // al revés según el país y la medusa, así que solo digo en lo que coinciden todos.
 const BANDERAS_PLAYA = {

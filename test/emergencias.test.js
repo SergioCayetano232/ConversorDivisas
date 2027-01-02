@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { leerAire, pasosAire, leerDiarrea, pasosDiarrea, leerMareo, pasosMareo, SILLITAS, leerSillita, pasosSillita, ALCOHOLEMIAS, ALCOHOLEMIAS_TEXTO, leerAlcoholemia, pasosAlcoholemia, EMERGENCIAS, leerEmergencias, textoEmergencias, leerTarjetaRobada, leerMovilRobado, pasosMovilRobado, RABIA_PERROS, leerMordedura, pasosMordedura, leerFiebre, pasosFiebre, pasosTarjetaRobada, leerTerremoto, pasosTerremoto, leerUv, pasosUv, BANDERAS_PLAYA, leerPlaya, pasosPlaya, ALTITUDES, leerAltitud, datosAltitud, pasosAltitud, esEmbajada, pasosEmbajada, CURRENCIES } = require("../logica.js");
+const { leerAire, pasosAire, leerDiarrea, pasosDiarrea, leerMareo, pasosMareo, SILLITAS, leerSillita, pasosSillita, ALCOHOLEMIAS, ALCOHOLEMIAS_TEXTO, leerAlcoholemia, pasosAlcoholemia, MASCOTA_UE, MASCOTA_LISTA, MASCOTA_ENTRADA, leerMascota, pasosMascota, EMERGENCIAS, leerEmergencias, textoEmergencias, leerTarjetaRobada, leerMovilRobado, pasosMovilRobado, RABIA_PERROS, leerMordedura, pasosMordedura, leerFiebre, pasosFiebre, pasosTarjetaRobada, leerTerremoto, pasosTerremoto, leerUv, pasosUv, BANDERAS_PLAYA, leerPlaya, pasosPlaya, ALTITUDES, leerAltitud, datosAltitud, pasosAltitud, esEmbajada, pasosEmbajada, CURRENCIES } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 test("entiende emergencias, emergency y sos, con divisa o sin ella", () => {
@@ -337,6 +337,34 @@ test("alcoholemia: está todo en los dos idiomas", () => {
     for (const { code } of CURRENCIES) for (const p of pasosAlcoholemia(code, "2027-01-02")) assert.doesNotMatch(p, /alcoholemia\.|undefined|NaN|\{| \| /, p);
     for (const code of ALCOHOLEMIAS_TEXTO) assert.equal(ALCOHOLEMIAS[code], undefined, code);
     assert.deepEqual(leerAlcoholemia(`${tr("alcoholemia.orden")} EUR ${tr("alcoholemia.consejo")} 2`), { code: "EUR" });
+  }
+  ponerIdioma("es");
+});
+
+test("mascota: a secas o con divisa, sin pisar la mordedura", () => {
+  for (const t of ["mascota", "perro", "mi gato", "viajar con perro", "travelling with my dog", "pet"]) assert.deepEqual(leerMascota(t), { code: null }, t);
+  for (const t of ["perro mad", "dog MAD", "mascota mad consejo 2", "pet MAD tip 3"]) assert.deepEqual(leerMascota(t), { code: "MAD" }, t);
+  for (const t of ["mordedura perro", "dog bite", "perro xxq", "20 perro", "", undefined]) assert.equal(leerMascota(t), null, String(t));
+});
+
+test("mascota: el análisis para volver, solo desde fuera de la lista", () => {
+  ponerIdioma("es");
+  const pide = (code) => pasosMascota(code).some((p) => p.includes("hace falta un análisis"));
+  for (const code of ["MAD", "TRY", "EGP", "THB", "BRL"]) assert.ok(pide(code) && pasosMascota(code)[0].includes("análisis"), code);
+  for (const code of [...MASCOTA_UE, ...MASCOTA_LISTA]) assert.ok(!pide(code), code);
+  assert.ok(MASCOTA_UE.every((c) => !MASCOTA_LISTA.includes(c)));
+});
+
+test("mascota: todas las divisas en los dos idiomas", () => {
+  for (const idioma of ["es", "en"]) {
+    ponerIdioma(idioma);
+    for (const { code } of CURRENCIES) {
+      const pasos = pasosMascota(code);
+      assert.ok(pasos.length >= 3, code);
+      for (const p of pasos) assert.doesNotMatch(p, /mascota\.|undefined| \| /, p);
+    }
+    for (const code of MASCOTA_ENTRADA) assert.notEqual(tr(`mascota.${code}`), `mascota.${code}`);
+    assert.deepEqual(leerMascota(`${tr("mascota.orden")} EUR ${tr("mascota.consejo")} 2`), { code: "EUR" });
   }
   ponerIdioma("es");
 });
