@@ -22176,6 +22176,29 @@ button.suscripcion__nombre:is(:hover, :focus-visible) {
   align-self: center;
 }
 
+/* El tope: la barra del año para viajar, sin su raya de arriba. Al pasarte
+   con la que estás escribiendo, da un respingo. */
+.tope-subs {
+  margin: 0;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.tope-subs.is-salta {
+  animation: shake 320ms var(--ease);
+}
+
+.tope-subs .anual__planeado {
+  transition-duration: 320ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tope-subs.is-salta { animation: none; }
+}
+
 .suscripciones__nota {
   font-size: 10px;
   color: var(--muted);

@@ -655,6 +655,7 @@ function limpiarCopia(crudo) {
   if (d.idioma === "auto" || TEXTOS[d.idioma]) datos.idioma = d.idioma;
   if (leerDivisaCasa(d.divisaCasa)) datos.divisaCasa = d.divisaCasa;
   if (leerTopeAnio(d.topeAnio)) datos.topeAnio = leerTopeAnio(d.topeAnio);
+  if (leerTopeAnio(d.topeSuscripciones)) datos.topeSuscripciones = leerTopeAnio(d.topeSuscripciones);
   if (leerVacacionesAnio(d.vacacionesAnio)) datos.vacacionesAnio = d.vacacionesAnio;
   if (TEMAS.includes(d.tema)) datos.tema = d.tema;
   if (ACENTOS.includes(d.acento)) datos.acento = d.acento;
@@ -674,7 +675,7 @@ function limpiarCopia(crudo) {
 const CLAVES_COPIA = [
   "viajes", "gastosViaje", "presupuestoViaje", "lastPair", "paresRecientes", "divisasExtra", "avisos",
   "historialConversiones", "rangoGrafico", "comisionBanco", "tarjetasBanco", "impuestoVenta", "pagoGasto", "cuentaReparto", "insigniaActiva", "tasaAlReves", "idioma",
-  "recordatorioActivo", "recordatorioHora", "precioCafe", "sueldoHora", "categoriasPropias", "suscripciones", "cajeroGratis", "cajeroDiario", "divisaCasa", "tema", "comoMePagan", "tasasPropias", "acento", "compacto", "tamano", "daltonico", "topeAnio", "notasGrafico", "pasaporteCaduca", "vacacionesAnio",
+  "recordatorioActivo", "recordatorioHora", "precioCafe", "sueldoHora", "categoriasPropias", "suscripciones", "cajeroGratis", "cajeroDiario", "divisaCasa", "tema", "comoMePagan", "tasasPropias", "acento", "compacto", "tamano", "daltonico", "topeAnio", "topeSuscripciones", "notasGrafico", "pasaporteCaduca", "vacacionesAnio",
 ];
 
 // Lo que se lleva tu cuenta de Chrome a tus otros ordenadores: cómo lo tienes

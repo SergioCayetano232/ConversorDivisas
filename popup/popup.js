@@ -47,6 +47,12 @@ const el = {
   rindeLista: document.getElementById("rinde-lista"),
   rindePie: document.getElementById("rinde-pie"),
   suscripcionesMes: document.getElementById("suscripciones-mes"),
+  topeSubs: document.getElementById("tope-subs"),
+  topeSubsLinea: document.getElementById("tope-subs-linea"),
+  topeSubsTexto: document.getElementById("tope-subs-texto"),
+  topeSubsQueda: document.getElementById("tope-subs-queda"),
+  topeSubsCampo: document.getElementById("tope-subs-campo"),
+  topeSubsBarra: document.getElementById("tope-subs-barra"),
   suscripcionesTira: document.getElementById("suscripciones-tira"),
   suscripcionesQueda: document.getElementById("suscripciones-queda"),
   suscripcionesTotal: document.getElementById("suscripciones-total"),
@@ -3804,6 +3810,8 @@ let divisaCasa = null;
 // Lo que te das al año para viajar.
 const TOPE_ANIO_KEY = "topeAnio";
 let topeAnio = null;
+const TOPE_SUBS_KEY = "topeSuscripciones";
+let topeSubs = null;
 const VACAS_KEY = "vacacionesAnio";
 let vacacionesAnio = null;
 // Es tuyo y no del viaje: el mismo pasaporte vale para todos.
@@ -3961,7 +3969,8 @@ async function tasasHacia(to) {
 }
 
 async function cargarTasasSuscripciones() {
-  for (const to of new Set(suscripciones.map((s) => s.to))) {
+  // La del tope también: con la primera suscripción aún no hay ninguna en la lista.
+  for (const to of new Set([...suscripciones.map((s) => s.to), ...(topeSubs ? [topeSubs.to] : [])])) {
     const tasas = await tasasHacia(to);
     if (tasas) tasasSuscripciones[to] = tasas;
   }
@@ -4053,6 +4062,78 @@ function pintarCobrosMes() {
   el.suscripcionesQueda.textContent = mes.pendientes ? tr("suscripciones.mesQueda", { valor: dinero(mes.queda) }) : tr("suscripciones.mesPagado", { valor: dinero(mes.total) });
   el.suscripcionesQueda.classList.toggle("is-pagado", mes.pendientes === 0);
   el.suscripcionesQueda.title = tr("suscripciones.mesTitulo", { total: dinero(mes.total), n: mes.pendientes });
+}
+
+// El tope: lo que pagas, lleno; la que estás escribiendo, a rayas detrás.
+let topeSubsPasado = null;
+
+function pintarTopeSubs() {
+  const editando = !el.topeSubsCampo.hidden;
+  const nueva = anadiendoSuscripcion && !suscripcionEditada?.pausada ? {
+    id: suscripcionEditada?.id, importe: leerImporte(el.suscripcionesImporte.value), divisa: el.suscripcionesDivisa.value,
+    periodo: periodoNuevo, entre: entreNuevo > 1 ? entreNuevo : undefined,
+  } : null;
+  const c = cuentaTopeSubs(suscripciones, tasasSuscripciones, topeSubs, nueva);
+  el.topeSubs.hidden = c ? false : anadiendoSuscripcion || !suscripciones.length;
+  el.topeSubs.classList.toggle("is-sin-tope", !c);
+  el.topeSubsLinea.hidden = editando;
+  el.topeSubsBarra.hidden = !c || editando;
+  if (!c) {
+    topeSubsPasado = null;
+    el.topeSubsTexto.textContent = tr("topeSubs.poner");
+    el.topeSubsQueda.textContent = "";
+    el.topeSubsLinea.title = tr("topeSubs.ponerTitulo");
+    return;
+  }
+  el.topeSubsTexto.textContent = tr(c.suma ? "topeSubs.con" : "topeSubs.linea", { gastado: nf.format(c.gastado + c.suma), tope: `${nf.format(c.tope)} ${c.to}` });
+  el.topeSubsQueda.textContent = tr(c.queda < 0 ? "anual.pasas" : "anual.queda", { valor: nf.format(Math.abs(c.queda)) });
+  el.topeSubsQueda.dataset.tono = c.tono;
+  el.topeSubsLinea.title = tr("topeSubs.cambiar");
+  const escala = Math.max(c.tope, c.gastado + c.suma);
+  el.topeSubsBarra.style.setProperty("--gastado", (c.gastado / escala).toFixed(4));
+  el.topeSubsBarra.style.setProperty("--planeado", (c.suma / escala).toFixed(4));
+  el.topeSubsBarra.style.setProperty("--tope", (c.tope / escala).toFixed(4));
+  el.topeSubsBarra.classList.toggle("is-pasas", c.queda < 0);
+  // Solo al cruzarlo: si ya estabas pasado, no tiembla con cada letra.
+  if (topeSubsPasado === false && c.queda < 0) restartAnimation(el.topeSubs, "is-salta");
+  topeSubsPasado = c.queda < 0;
+}
+
+function editarTopeSubs() {
+  const divisa = topeSubs?.to ?? suscripciones[0]?.to ?? miDivisa();
+  el.topeSubsCampo.hidden = false;
+  el.topeSubsCampo.value = topeSubs ? nf.format(topeSubs.importe) : "";
+  el.topeSubsCampo.placeholder = tr("topeSubs.campo", { divisa });
+  el.topeSubsCampo.setAttribute("aria-label", el.topeSubsCampo.placeholder);
+  pintarTopeSubs();
+  el.topeSubsCampo.focus();
+  el.topeSubsCampo.select();
+}
+
+function soltarTopeSubs() {
+  el.topeSubsCampo.hidden = true;
+  pintarTopeSubs();
+  el.topeSubsLinea.focus();
+}
+
+async function guardarTopeSubs() {
+  if (el.topeSubsCampo.hidden) return;
+  const texto = el.topeSubsCampo.value.trim();
+  const nuevo = texto === "" ? null : leerTopeAnio({ importe: leerImporte(texto), to: topeSubs?.to ?? suscripciones[0]?.to ?? miDivisa() });
+  if (texto !== "" && !nuevo) {
+    restartAnimation(el.topeSubsCampo, "is-mal");
+    return;
+  }
+  const habia = topeSubs;
+  topeSubs = nuevo;
+  soltarTopeSubs();
+  if (nuevo && !habia) restartAnimation(el.topeSubsBarra, "is-entra");
+  try {
+    if (nuevo) await chrome.storage.local.set({ [TOPE_SUBS_KEY]: nuevo });
+    else await chrome.storage.local.remove(TOPE_SUBS_KEY);
+  } catch (error) {
+    console.warn("No se pudo guardar el tope de las suscripciones", error);
+  }
 }
 
 function pintarSuscripciones() {
@@ -4223,6 +4304,7 @@ function pintarSuscripciones() {
   el.suscripcionesCalendario.hidden = anadiendoSuscripcion || !suscripciones.some((s) => !s.pausada);
   el.suscripcionesAbrir.textContent = tr(suscripciones.length ? "suscripciones.otra" : "suscripciones.primera");
   el.suscripcionesAbrir.setAttribute("aria-expanded", String(anadiendoSuscripcion));
+  pintarTopeSubs();
 }
 
 function abrirFormSuscripcion() {
@@ -25813,6 +25895,21 @@ function bindEvents() {
   });
   for (const campo of [el.suscripcionesImporte, el.suscripcionesAnualPrecio]) campo.addEventListener("input", pintarAnualSuscripcion);
   el.suscripcionesDivisa.addEventListener("change", pintarAnualSuscripcion);
+  // En el formulario entero, que lo cambian el precio, la divisa, el periodo y entre cuántos.
+  for (const evento of ["input", "change", "click"]) el.suscripcionesForm.addEventListener(evento, pintarTopeSubs);
+  el.topeSubsLinea.addEventListener("click", editarTopeSubs);
+  el.topeSubsCampo.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      guardarTopeSubs();
+    }
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      soltarTopeSubs();
+    }
+  });
+  el.topeSubsCampo.addEventListener("blur", guardarTopeSubs);
   // Enter en el otro precio no apunta: ese no es el que pagas.
   el.suscripcionesAnualPrecio.addEventListener("keydown", (event) => {
     if (event.key === "Enter") event.preventDefault();
@@ -26702,9 +26799,10 @@ async function init() {
   if (idiomaCambiado) saludarIdioma();
   cargarNovedades();
   try {
-    const guardado = await chrome.storage.local.get(["divisaCasa", PROPIAS_KEY, TOPE_ANIO_KEY, PASAPORTE_KEY, VACAS_KEY]);
+    const guardado = await chrome.storage.local.get(["divisaCasa", PROPIAS_KEY, TOPE_ANIO_KEY, TOPE_SUBS_KEY, PASAPORTE_KEY, VACAS_KEY]);
     divisaCasa = leerDivisaCasa(guardado.divisaCasa);
     topeAnio = leerTopeAnio(guardado[TOPE_ANIO_KEY]);
+    topeSubs = leerTopeAnio(guardado[TOPE_SUBS_KEY]);
     vacacionesAnio = leerVacacionesAnio(guardado[VACAS_KEY]);
     pasaporteCaduca = esIso(guardado[PASAPORTE_KEY]) ? guardado[PASAPORTE_KEY] : null;
     tasasPropias = leerTasasPropias(guardado[PROPIAS_KEY]);

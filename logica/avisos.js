@@ -637,6 +637,22 @@ function cuentaSuscripciones(lista, tasas = {}) {
   return { filas, totales: [...totales.values()].sort((a, b) => b.n - a.n) };
 }
 
+// El tope al mes. Con una a medio escribir en el formulario (o la que cambias,
+// que entonces la de antes no cuenta) dice también cómo quedaría con ella.
+// Las anuales entran repartidas entre doce, como en el total de arriba.
+function cuentaTopeSubs(lista, tasas, tope, nueva = null) {
+  const t = leerTopeAnio(tope);
+  if (!t) return null;
+  const centimos = (n) => Math.round(n * 100) / 100;
+  const suyas = leerSuscripciones(lista).filter((s) => s.id !== nueva?.id);
+  const gastado = centimos(cuentaSuscripciones(suyas, tasas).totales.find((x) => x.to === t.to)?.alMes ?? 0);
+  const tasa = tasas?.[t.to]?.[nueva?.divisa];
+  const suma = nueva?.importe > 0 && tasa > 0
+    ? centimos((nueva.importe * tasa * tuParte(nueva)) / (nueva.periodo === "anio" ? 12 : 1)) : 0;
+  const queda = centimos(t.importe - gastado - suma);
+  return { to: t.to, tope: t.importe, gastado, suma, queda, tono: queda < 0 ? "pasas" : queda < t.importe * 0.1 ? "justo" : "" };
+}
+
 // ¿Compensa pagarla al año? Lo que ahorras, y el mes en que lo pagado mes a mes
 // ya pasa del año entero: si la vas a tener menos, mejor al mes.
 function compensaAnual(alMes, alAnio) {

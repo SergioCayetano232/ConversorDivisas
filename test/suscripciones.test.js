@@ -342,3 +342,42 @@ test("los doce meses: la prueba gratis no cobra hasta que acaba, la compartida c
   assert.equal(cobrosDelAnio([s], {}, "2026-12-21"), null);
   assert.equal(cobrosDelAnio([], {}, "2026-12-21"), null);
 });
+
+const conTope = (extra) => ({ id: "a", nombre: "Netflix", importe: 10, divisa: "USD", to: "EUR", periodo: "mes", alta: "2026-01-05", tasa: 0.9, ...extra });
+const TASAS_TOPE = { EUR: { USD: 0.9, GBP: 1.2 } };
+
+test("el tope al mes: lo que llevas y lo que queda, con las anuales entre doce", () => {
+  const { cuentaTopeSubs } = require("../logica.js");
+  const lista = [conTope(), conTope({ id: "b", nombre: "Dropbox", importe: 120, divisa: "GBP", periodo: "anio" })];
+  assert.deepEqual(cuentaTopeSubs(lista, TASAS_TOPE, { importe: 30, to: "EUR" }),
+    { to: "EUR", tope: 30, gastado: 21, suma: 0, queda: 9, tono: "" });
+  assert.equal(cuentaTopeSubs(lista, TASAS_TOPE, { importe: 22, to: "EUR" }).tono, "justo");
+  assert.equal(cuentaTopeSubs(lista, TASAS_TOPE, { importe: 20, to: "EUR" }).tono, "pasas");
+});
+
+test("la que escribes cuenta antes de apuntarla, con tu parte si es compartida", () => {
+  const { cuentaTopeSubs } = require("../logica.js");
+  const r = cuentaTopeSubs([conTope()], TASAS_TOPE, { importe: 10, to: "EUR" }, { importe: 20, divisa: "USD", periodo: "mes", entre: 2 });
+  assert.equal(r.suma, 9);
+  assert.equal(r.queda, -8);
+});
+
+test("al cambiar una, la de antes no cuenta dos veces", () => {
+  const { cuentaTopeSubs } = require("../logica.js");
+  const r = cuentaTopeSubs([conTope()], TASAS_TOPE, { importe: 20, to: "EUR" }, { id: "a", importe: 15, divisa: "USD", periodo: "mes" });
+  assert.equal(r.gastado, 0);
+  assert.equal(r.suma, 13.5);
+});
+
+test("las pausadas no gastan tope, y sin tope no hay cuenta", () => {
+  const { cuentaTopeSubs } = require("../logica.js");
+  assert.equal(cuentaTopeSubs([conTope({ pausada: true })], TASAS_TOPE, { importe: 20, to: "EUR" }).gastado, 0);
+  assert.equal(cuentaTopeSubs([conTope()], TASAS_TOPE, null), null);
+});
+
+test("el tope va en la copia", () => {
+  const { limpiarCopia, CLAVES_COPIA } = require("../logica.js");
+  assert.ok(CLAVES_COPIA.includes("topeSuscripciones"));
+  assert.deepEqual(limpiarCopia({ topeSuscripciones: { importe: 30, to: "EUR" } }).topeSuscripciones, { importe: 30, to: "EUR" });
+  assert.equal(limpiarCopia({ topeSuscripciones: { importe: -1, to: "EUR" } }).topeSuscripciones, undefined);
+});
