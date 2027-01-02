@@ -4289,6 +4289,21 @@ body::after {
   }
 }
 
+/* Los barcos dragón: rojo y oro. */
+.gracias__saludo.barcos__saludo {
+  --gracias-borde: linear-gradient(90deg, #C62F2B, #F0BE4A, #2C7A55);
+  padding-inline: 14px;
+  font-size: 14px;
+  color: #9A2420;
+}
+
+@media (prefers-color-scheme: dark) {
+  .gracias__saludo.barcos__saludo {
+    --gracias-borde: linear-gradient(90deg, #FF7A66, #FFD873, #7FD6A3);
+    color: #FFD9A8;
+  }
+}
+
 /* La Mercè: los colores de la senyera. Más arriba, que ahí llega la enxaneta. */
 .gracias__saludo.merce__saludo {
   top: 19%;

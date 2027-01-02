@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { tocaCuatroJulio, tocaCatorceJulio, tocaDiaDelRey, tocaTamborrada, tocaPi, PI_CIFRAS, vueltaPi, letraPi, tocaCandelaria, vueltaCrepe, altoCrepe, colorCrepe, tocaHelly, HELLY_ANTORCHAS, HELLY_PRENDE_S, fuegoBarco, crearVikingos, puntoAntorcha, crearCompania, REDOBLE_S, palillosTambor, CASAS_TEJADOS, crearCasasCanal, crearBarca, EIFFEL_PISOS, anchoEiffel, crearLucesEiffel, tocaSanFermin, tocaMerce, CASTELL, CASTELL_CADA_S, pisosCastell, crearCastell, tocaFeria, crearPortada, tocaPerseidas, crearPerseida, tocaTomatina, crearMancha, tocaFallas, crearMascleta, quemaNinot, tocaEclipse, momentoEclipse, TORO_CORRE, pasoToro, puntoEstrella, tocaLuciernagas } = require("../logica.js");
+const { tocaCuatroJulio, tocaCatorceJulio, tocaDiaDelRey, tocaTamborrada, tocaBarcosDragon, REGATA_RITMOS, PALADA_EMPUJE, REGATA_TOPE, avanzarBarco, tocaPi, PI_CIFRAS, vueltaPi, letraPi, tocaCandelaria, vueltaCrepe, altoCrepe, colorCrepe, tocaHelly, HELLY_ANTORCHAS, HELLY_PRENDE_S, fuegoBarco, crearVikingos, puntoAntorcha, crearCompania, REDOBLE_S, palillosTambor, CASAS_TEJADOS, crearCasasCanal, crearBarca, EIFFEL_PISOS, anchoEiffel, crearLucesEiffel, tocaSanFermin, tocaMerce, CASTELL, CASTELL_CADA_S, pisosCastell, crearCastell, tocaFeria, crearPortada, tocaPerseidas, crearPerseida, tocaTomatina, crearMancha, tocaFallas, crearMascleta, quemaNinot, tocaEclipse, momentoEclipse, TORO_CORRE, pasoToro, puntoEstrella, tocaLuciernagas } = require("../logica.js");
 
 test("solo el 4 de julio y una vez, cuando tocarían luciérnagas", () => {
   assert.equal(tocaCuatroJulio("2027-07-04", null), true);
@@ -303,4 +303,32 @@ test("la moneda llega justo a pi, espera y vuelve", () => {
   assert.equal(vueltaPi(2.4), 0);
   for (let k = 0; k < 6; k += 0.01) assert.ok(vueltaPi(k) >= 0 && vueltaPi(k) <= 1 && Math.abs(vueltaPi(k + 0.01) - vueltaPi(k)) < 0.03);
   for (const n of [0, 10, 50]) assert.ok(letraPi(n, 296) * 0.62 * (n + 2) <= 296.01);
+});
+
+test("los barcos dragón, el 5 del 5 chino, también con el mes repetido", () => {
+  const dias = ["2027-06-09", "2028-05-28", "2029-06-16", "2030-06-05", "2031-06-24", "2032-06-12"];
+  for (const d of dias) assert.equal(tocaBarcosDragon(d, null), true, d);
+  assert.equal(tocaBarcosDragon("2027-06-09", "2027-06-09"), false);
+  for (const d of ["2027-06-08", "2027-06-10", "2028-06-27", "2027-05-05", "hola", undefined]) assert.equal(tocaBarcosDragon(d, null), false, String(d));
+});
+
+test("la regata: sin remar no llegas, y remando ganas", () => {
+  const llega = (ritmo, paladas, limite = 14.8) => {
+    let b = { x: 0, v: 0 };
+    for (let s = 0; s < limite; s += 0.016) {
+      if (paladas.length && s >= paladas[0]) {
+        paladas.shift();
+        b.v = Math.min(REGATA_TOPE, b.v + PALADA_EMPUJE);
+      }
+      b = avanzarBarco(b, 0.016, ritmo);
+      if (b.x >= 1) return s;
+    }
+    return Infinity;
+  };
+  const [lento, rapido, mio] = REGATA_RITMOS;
+  const rival = llega(rapido, []);
+  assert.ok(rival < llega(lento, []) && llega(lento, []) < 14);
+  assert.equal(llega(mio, []), Infinity);
+  assert.ok(llega(mio, [1, 2, 3, 4, 5, 6, 7, 8, 9]) < rival);
+  assert.ok(llega(mio, [1, 2, 3]) > rival);
 });

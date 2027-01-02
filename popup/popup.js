@@ -16633,6 +16633,7 @@ async function nevar() {
     const helly = tocaHelly(hoy(), vista);
     const candelaria = tocaCandelaria(hoy(), vista);
     const pi = tocaPi(hoy(), vista);
+    const barcosDragon = tocaBarcosDragon(hoy(), vista);
     const fallas = tocaFallas(hoy(), vista);
     const mariposas = tocaMariposas(hoy(), vista);
     const farolillos = tocaFarolillos(hoy(), vista);
@@ -16662,7 +16663,7 @@ async function nevar() {
     const januca = tocaJanuca(hoy(), vista);
     if (januca) encenderMenora(nocheJanuca(hoy()));
     if (tocaLucia(hoy(), vista)) encenderCorona();
-    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !cuatroJulio && !catorceJulio && !sanFermin && !eclipse && !tomatina && !perseidas && !feria && !tamborrada && !helly && !candelaria && !pi && !diaDelRey && !merce && !fallas && !midsommar && !oktoberfest && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
+    if (!fuegos && !halloween && !carnaval && !muertos && !diwali && !loyKrathong && !petalos && !hojas && !luciernagas && !cuatroJulio && !catorceJulio && !sanFermin && !eclipse && !tomatina && !perseidas && !feria && !tamborrada && !helly && !candelaria && !pi && !barcosDragon && !diaDelRey && !merce && !fallas && !midsommar && !oktoberfest && !vilanos && !mariposas && !farolillos && !corazones && !treboles && !pascua && !eid && !holi && !januca && !songkran && !santJordi && !nowruz && !sanJuan && !tanabata && !orgullo && !chuseok && !escarcha && !lluvia && !accionGracias && !tocaNieve(hoy(), vista)) return;
     await chrome.storage.local.set({ [NIEVE_KEY]: hoy() });
     if (uvas) return tomarUvas();
     if (fuegos) return lanzarFuegos();
@@ -16671,6 +16672,8 @@ async function nevar() {
     if (helly) return quemarBarco();
     if (candelaria) return voltearCrepes();
     if (pi) return rodarPi();
+    // En 2031 cae en San Juan, que ya tiene la noche de antes.
+    if (barcosDragon) return remarDragones();
     if (halloween) return soltarMurcielagos();
     // En 2028 cae en el Día de Muertos: gana el río, que es una noche.
     if (loyKrathong) return echarKrathongs();
@@ -21081,6 +21084,349 @@ function rodarPi() {
     pintarCifras(s, orilla);
     ctx.globalAlpha = 1;
     if (t < PI_MS && !document.hidden) return requestAnimationFrame(paso);
+    document.removeEventListener("pointerdown", pulsar);
+    lienzo.remove();
+    saludo.remove();
+  };
+  requestAnimationFrame(paso);
+}
+
+const REGATA_MS = 16000;
+const REGATA_CLICS_MS = 14500;
+const REGATA_SALE_S = 1.2;
+const REGATA_COLORES = [
+  { casco: "#2C7A55", claro: "#8ED6A9", ropa: "#E8B75C" },
+  { casco: "#2B5FA8", claro: "#9CC4F2", ropa: "#F1E7CF" },
+  { casco: "#C62F2B", claro: "#FFC55A", ropa: "#FFE08A" },
+];
+
+function remarDragones() {
+  const ancho = innerWidth;
+  const alto = innerHeight;
+  const escala = devicePixelRatio || 1;
+  const lienzo = document.createElement("canvas");
+  lienzo.className = "nieve";
+  lienzo.setAttribute("aria-hidden", "true");
+  lienzo.width = ancho * escala;
+  lienzo.height = alto * escala;
+  document.body.append(lienzo);
+  const ctx = lienzo.getContext("2d");
+  ctx.scale(escala, escala);
+  const { tema } = document.documentElement.dataset;
+  const oscuro = tema === "oscuro" || (tema !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const orillaAgua = alto - 196;
+  const meta = ancho - 30;
+  // De atrás adelante; el rojo, el de delante, es el tuyo.
+  const barcos = REGATA_RITMOS.map((ritmo, i) => ({
+    i, ritmo, x: 0, v: 0, y: alto - [140, 88, 28][i], talla: [0.72, 0.86, 1][i], fase: i * 1.3, puesto: 0, color: REGATA_COLORES[i],
+  }));
+  const mio = barcos[barcos.length - 1];
+  const gotas = [];
+  const confeti = [];
+  let llegados = 0;
+  let palada = -Infinity;
+  const empieza = performance.now();
+  const segundos = () => (performance.now() - empieza) / 1000;
+  const morro = (b) => 58 + b.x * (meta - 58);
+  const pulsar = () => {
+    const s = segundos();
+    if (s < REGATA_SALE_S || s * 1000 > REGATA_CLICS_MS || mio.puesto) return;
+    mio.v = Math.min(REGATA_TOPE, mio.v + PALADA_EMPUJE);
+    palada = s;
+    for (let i = 0; i < 10; i++) gotas.push({ x: morro(mio) - 30 - Math.random() * 75, y: mio.y + 4, vx: -30 - Math.random() * 60, vy: -50 - Math.random() * 70, sale: s });
+  };
+  document.addEventListener("pointerdown", pulsar, { passive: true });
+  const saludo = document.createElement("span");
+  saludo.className = "gracias__saludo barcos__saludo";
+  saludo.setAttribute("aria-hidden", "true");
+  saludo.textContent = tr("barcos.saludo");
+  document.body.append(saludo);
+
+  const pintarAgua = (s) => {
+    const agua = ctx.createLinearGradient(0, orillaAgua, 0, alto);
+    agua.addColorStop(0, oscuro ? "#123A52" : "#9FDCE3");
+    agua.addColorStop(1, oscuro ? "#0A2238" : "#3E9DB8");
+    ctx.fillStyle = agua;
+    ctx.beginPath();
+    ctx.moveTo(0, alto);
+    for (let x = 0; x < ancho + 8; x += 8) ctx.lineTo(x, orillaAgua + Math.sin(x / 26 + s * 1.6) * 3);
+    ctx.lineTo(ancho + 8, alto);
+    ctx.fill();
+    ctx.strokeStyle = oscuro ? "rgba(150, 210, 235, 0.25)" : "rgba(255, 255, 255, 0.6)";
+    ctx.lineWidth = 1.5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const y = orillaAgua + 16 + ((i * 47) % 176);
+      const x = ancho - ((i * 83 + s * (18 + (i % 4) * 7)) % (ancho + 40)) + 20;
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(x + 7, y - 3, x + 14, y);
+    }
+    ctx.stroke();
+  };
+
+  const pintarMeta = (s) => {
+    for (let y = orillaAgua + 14; y < alto; y += 14) {
+      ctx.fillStyle = Math.round((y - orillaAgua) / 14) % 2 ? "#F7F3E8" : "#C62F2B";
+      ctx.beginPath();
+      ctx.ellipse(meta, y + Math.sin(s * 3 + y) * 1.5, 4.5, 3.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const arriba = orillaAgua - 34;
+    ctx.strokeStyle = oscuro ? "#C9AE80" : "#7A5230";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(meta, orillaAgua + 12);
+    ctx.lineTo(meta, arriba);
+    ctx.stroke();
+    const onda = Math.sin(s * 5) * 2;
+    for (let f = 0; f < 3; f++) {
+      for (let c = 0; c < 4; c++) {
+        ctx.fillStyle = (f + c) % 2 ? "#1F2430" : "#FFFFFF";
+        ctx.fillRect(meta - 30 + c * 7, arriba + f * 7 + onda * (1 - c / 4), 7.3, 7.3);
+      }
+    }
+  };
+
+  const pintarRemeros = (b, s) => {
+    const golpe = b === mio ? Math.max(0, 1 - (s - palada) / 0.35) : 0;
+    for (let i = 0; i < 5; i++) {
+      const x = -104 + i * 15;
+      // Todos a la vez, que de eso va: del tambor. La palada se nota en el cuerpo.
+      const a = Math.sin(s * (b.puesto ? 2 : 7) + b.fase) * 0.45 + golpe * 0.5;
+      ctx.save();
+      ctx.translate(x, -14);
+      ctx.rotate(0.12 + a * 0.3);
+      ctx.fillStyle = b.color.ropa;
+      ctx.beginPath();
+      ctx.roundRect(-4.5, -13, 9, 15, 4);
+      ctx.fill();
+      ctx.fillStyle = "#F0C29A";
+      ctx.beginPath();
+      ctx.arc(1, -17, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#2A1B16";
+      ctx.beginPath();
+      ctx.arc(1, -18, 4.3, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = "#C62F2B";
+      ctx.fillRect(-3.3, -18.6, 8.6, 1.6);
+      ctx.restore();
+      ctx.save();
+      ctx.translate(x + 5, -18);
+      ctx.rotate(-a);
+      ctx.strokeStyle = "#8A5A32";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, -6);
+      ctx.lineTo(0, 17);
+      ctx.stroke();
+      ctx.fillStyle = "#C98F55";
+      ctx.beginPath();
+      ctx.ellipse(0, 20, 3, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    // El tambor, en la proa, marca el ritmo mirando a los remeros.
+    const brazo = Math.abs(Math.sin(s * 7 + b.fase));
+    ctx.fillStyle = "#B5382E";
+    ctx.beginPath();
+    ctx.roundRect(-34, -23, 11, 10, 2);
+    ctx.fill();
+    ctx.fillStyle = "#FBF1DA";
+    ctx.beginPath();
+    ctx.ellipse(-28.5, -23, 5.5, 1.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = b.color.ropa;
+    ctx.beginPath();
+    ctx.roundRect(-22, -28, 9, 16, 4);
+    ctx.fill();
+    ctx.fillStyle = "#F0C29A";
+    ctx.beginPath();
+    ctx.arc(-18, -32, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#2A1B16";
+    ctx.beginPath();
+    ctx.arc(-18, -33, 4.3, Math.PI, 0);
+    ctx.fill();
+    ctx.strokeStyle = "#8A5A32";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-20, -25);
+    ctx.lineTo(-28, -25 - brazo * 10);
+    ctx.stroke();
+  };
+
+  const pintarBarco = (b, s) => {
+    ctx.save();
+    ctx.translate(morro(b), b.y + Math.sin(s * 2.4 + b.fase) * 2);
+    ctx.scale(b.talla, b.talla);
+    ctx.rotate(-Math.min(0.05, b.v * 0.2));
+    ctx.fillStyle = "rgba(6, 30, 48, 0.25)";
+    ctx.beginPath();
+    ctx.ellipse(-62, 7, 70, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    pintarRemeros(b, s);
+    const { casco, claro } = b.color;
+    ctx.beginPath();
+    ctx.moveTo(-126, -20);
+    ctx.quadraticCurveTo(-118, -11, -100, -11);
+    ctx.lineTo(-26, -11);
+    ctx.quadraticCurveTo(-10, -12, -6, -24);
+    ctx.lineTo(4, -20);
+    ctx.quadraticCurveTo(0, 6, -26, 7);
+    ctx.lineTo(-98, 7);
+    ctx.quadraticCurveTo(-122, 6, -126, -20);
+    ctx.fillStyle = casco;
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    ctx.strokeStyle = claro;
+    ctx.lineWidth = 1.3;
+    for (let f = 0; f < 3; f++) {
+      for (let i = 0; i < 15; i++) {
+        ctx.beginPath();
+        ctx.arc(-124 + i * 9 + (f % 2) * 4.5, -9 + f * 6, 4.5, 0, Math.PI);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+    ctx.strokeStyle = claro;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-118, -12);
+    ctx.lineTo(-22, -11);
+    ctx.stroke();
+    // La cola, en llamas de dragón.
+    ctx.fillStyle = claro;
+    for (const [dx, dy] of [[-138, -38], [-142, -26], [-128, -42]]) {
+      ctx.beginPath();
+      ctx.moveTo(-126, -14);
+      ctx.quadraticCurveTo(-134, -22, dx, dy);
+      ctx.quadraticCurveTo(-124, -28, -119, -16);
+      ctx.fill();
+    }
+    // La cabeza: melena, hocico, dientes, cuernos y bigotes.
+    ctx.fillStyle = claro;
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath();
+      ctx.moveTo(-4, -40 + i * 7);
+      ctx.lineTo(-15, -42 + i * 8);
+      ctx.lineTo(-4, -32 + i * 7);
+      ctx.fill();
+    }
+    ctx.fillStyle = casco;
+    ctx.beginPath();
+    ctx.moveTo(-7, -20);
+    ctx.quadraticCurveTo(-10, -42, 6, -43);
+    ctx.quadraticCurveTo(13, -42, 16, -36);
+    ctx.quadraticCurveTo(26, -38, 27, -30);
+    ctx.lineTo(10, -27);
+    ctx.lineTo(23, -23);
+    ctx.quadraticCurveTo(18, -16, 4, -18);
+    ctx.fill();
+    ctx.fillStyle = "#FFFFFF";
+    for (const x of [13, 17.5, 22]) {
+      ctx.beginPath();
+      ctx.moveTo(x, -28.4);
+      ctx.lineTo(x + 3.4, -29);
+      ctx.lineTo(x + 1.7, -25);
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(6, -36, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#1B1B22";
+    ctx.beginPath();
+    ctx.arc(7.3, -36, 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#F4D58A";
+    ctx.lineCap = "round";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(1, -42);
+    ctx.quadraticCurveTo(-3, -52, -12, -53);
+    ctx.moveTo(-5, -49);
+    ctx.lineTo(-3, -56);
+    ctx.stroke();
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(25, -33);
+    ctx.quadraticCurveTo(33, -38 + Math.sin(s * 5) * 2, 31, -45);
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  const pintarPuesto = (b, s) => {
+    const k = Math.min(1, (s - b.llego) / 0.35);
+    const [x, y] = [morro(b) - 62 * b.talla, b.y - 1];
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(k * (1 + Math.sin(k * Math.PI) * 0.3), k * (1 + Math.sin(k * Math.PI) * 0.3));
+    ctx.fillStyle = ["#F0BE4A", "#C9D0DA", "#CD8C55"][b.puesto - 1];
+    ctx.strokeStyle = "rgba(60, 40, 10, 0.55)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#3A2708";
+    ctx.font = "800 15px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(String(b.puesto), 0, 0.5);
+    ctx.restore();
+  };
+
+  const caer = (lista, s, dura, pinta) => {
+    for (let i = lista.length - 1; i >= 0; i--) {
+      const e = s - lista[i].sale;
+      if (e > dura) {
+        lista.splice(i, 1);
+        continue;
+      }
+      pinta(lista[i], lista[i].x + lista[i].vx * e, lista[i].y + lista[i].vy * e + 130 * e * e, e / dura);
+    }
+  };
+
+  let antes = 0;
+  const paso = (ahora) => {
+    const t = ahora - empieza;
+    const s = Math.max(0, t / 1000);
+    const orilla = Math.max(0, Math.min(1, s / 0.6, (REGATA_MS - t) / 900));
+    const dt = Math.min(0.05, s - antes);
+    antes = s;
+    for (const b of barcos) {
+      if (s < REGATA_SALE_S) continue;
+      Object.assign(b, avanzarBarco(b, dt, b.puesto ? 0 : b.ritmo));
+      if (b.puesto || b.x < 1) continue;
+      llegados += 1;
+      b.puesto = llegados;
+      b.llego = s;
+      if (b !== mio || b.puesto !== 1) continue;
+      for (let i = 0; i < 46; i++) confeti.push({ x: morro(b) - 60, y: b.y - 40, vx: (Math.random() - 0.5) * 260, vy: -120 - Math.random() * 190, sale: s, tono: i % 5 });
+    }
+    ctx.clearRect(0, 0, ancho, alto);
+    ctx.globalAlpha = orilla;
+    pintarAgua(s);
+    pintarMeta(s);
+    for (const b of barcos) pintarBarco(b, s);
+    caer(gotas, s, 0.7, (g, x, y, k) => {
+      ctx.globalAlpha = orilla * (1 - k);
+      ctx.fillStyle = oscuro ? "#BFE6F5" : "#FFFFFF";
+      ctx.beginPath();
+      ctx.arc(x, y, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    caer(confeti, s, 2.2, (c, x, y, k) => {
+      ctx.globalAlpha = orilla * (1 - k);
+      ctx.fillStyle = ["#F0BE4A", "#C62F2B", "#2C7A55", "#2B5FA8", "#FFFFFF"][c.tono];
+      ctx.fillRect(x, y, 6, 3 + 3 * Math.abs(Math.sin(k * 20 + c.tono)));
+    });
+    ctx.globalAlpha = orilla;
+    for (const b of barcos) if (b.puesto) pintarPuesto(b, s);
+    ctx.globalAlpha = 1;
+    if (t < REGATA_MS && !document.hidden) return requestAnimationFrame(paso);
     document.removeEventListener("pointerdown", pulsar);
     lienzo.remove();
     saludo.remove();

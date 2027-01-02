@@ -1720,6 +1720,28 @@ function vueltaPi(k) {
 // Cuantas más cifras, más pequeñas, para que quepan en una línea.
 const letraPi = (cuantas, ancho) => Math.min(30, ancho / ((cuantas + 2) * 0.62));
 
+// Los barcos dragón: el día 5 del mes 5 chino. Lo sabe el calendario del propio
+// Chrome, así que no hay tabla que se acabe. El mes repetido, "5bis", no cuenta.
+function tocaBarcosDragon(hoyIso, vista) {
+  if (!esIso(hoyIso) || hoyIso === vista) return false;
+  const partes = new Intl.DateTimeFormat("en-u-ca-chinese", { month: "numeric", day: "numeric", timeZone: "UTC" }).formatToParts(new Date(`${hoyIso}T12:00:00Z`));
+  const parte = (tipo) => partes.find((p) => p.type === tipo)?.value;
+  return parte("month") === "5" && parte("day") === "5";
+}
+
+// Lo que avanza cada barco por segundo, de la salida (0) a la meta (1). El último
+// es el tuyo: sin remar no llega, y con unas ocho paladas gana.
+const REGATA_RITMOS = [0.088, 0.1, 0.062];
+const PALADA_EMPUJE = 0.085;
+const REGATA_TOPE = 0.34;
+const REGATA_FRENO = 1.7;
+
+// Cada palada empuja de golpe y se va perdiendo hasta volver al ritmo de siempre.
+function avanzarBarco({ x, v }, dt, ritmo) {
+  const nueva = ritmo + (v - ritmo) * Math.exp(-dt * REGATA_FRENO);
+  return { x: Math.min(1.03, x + nueva * dt), v: nueva };
+}
+
 // La Mercè, la fiesta de Barcelona.
 function tocaMerce(hoyIso, vista) {
   if (!esIso(hoyIso) || hoyIso === vista) return false;
