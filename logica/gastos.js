@@ -103,6 +103,23 @@ function conversionHoy(entrada, tasaHoy, ahora = Date.now()) {
   return { resultado, cambio, sentido: Math.abs(cambio) < HOY_SERIAN_MINIMO ? "igual" : cambio > 0 ? "sube" : "baja" };
 }
 
+// Sumar unas cuantas. Las que ya dieron tu divisa van con lo que dieron aquel
+// día, que es lo que viste; las demás, a la tasa de hoy.
+function sumarConversiones(entradas, to, tasas = {}) {
+  let total = 0;
+  let deHoy = 0;
+  const sinTasa = [];
+  for (const e of entradas) {
+    if (e.to === to) total += e.resultado;
+    else if (e.from === to) total += e.cantidad;
+    else if (tasas[e.from] > 0) {
+      total += e.cantidad * tasas[e.from];
+      deHoy += 1;
+    } else sinTasa.push(e);
+  }
+  return { n: entradas.length, total: Math.round(total * 100) / 100, to, deHoy, sinTasa: sinTasa.length };
+}
+
 // No llevan id: el par y la cantidad ya no se repiten, apuntarConversion se encarga.
 function quitarConversion(lista, { from, to, cantidad }) {
   return lista.filter((e) => !(e.from === from && e.to === to && e.cantidad === cantidad));

@@ -219,6 +219,7 @@
           <div class="historial__cabeza">
             <p class="historial__titulo" id="historial-titulo" data-t="historial">Últimas conversiones</p>
             <div class="historial__botones">
+              <button class="historial__borrar historial__sumar" type="button" id="historial-sumar" aria-pressed="false">Σ</button>
               <button class="csv" type="button" id="historial-csv" title="Descargar las conversiones en CSV, para una hoja de cálculo" aria-label="Descargar las conversiones en CSV, para una hoja de cálculo" data-t="csv.boton" data-t-title="csv.historial" data-t-aria-label="csv.historial">CSV</button>
               <button class="historial__borrar" type="button" id="historial-borrar" data-t="historial.borrar">Borrar</button>
             </div>
@@ -229,6 +230,12 @@
             <span class="historial__hallados" id="historial-hallados" aria-live="polite"></span>
           </label>
           <ul class="historial__lista" id="historial-lista"></ul>
+          <div class="elegir" id="historial-suma" hidden>
+            <div class="elegir__fila">
+              <span class="elegir__cuenta" id="historial-suma-total" aria-live="polite"></span>
+              <button class="elegir__boton" type="button" id="historial-suma-copiar" data-t="historial.sumaCopiar">Copiar</button>
+            </div>
+          </div>
           <p class="historial__vacio historial__nada" id="historial-nada" hidden></p>
           <svg class="vacio" viewBox="0 0 48 48" aria-hidden="true"><path class="vacio__trazo" pathLength="1" d="M24 10a14 14 0 1 1-14 14"/><path class="vacio__trazo" pathLength="1" style="--i: 1" d="M6.5 27.5L10 24l3.5 3.5"/><path class="vacio__aguja" d="M24 17v7l5 3"/></svg>
           <p class="historial__vacio" id="historial-vacio" data-t="historial.vacio">Aún no has convertido nada. Lo que conviertas irá saliendo aquí.</p>

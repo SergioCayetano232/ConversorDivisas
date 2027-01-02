@@ -565,6 +565,10 @@ const el = {
   historialNada: document.getElementById("historial-nada"),
   historialBorrar: document.getElementById("historial-borrar"),
   historialCsv: document.getElementById("historial-csv"),
+  historialSumar: document.getElementById("historial-sumar"),
+  historialSuma: document.getElementById("historial-suma"),
+  historialSumaTotal: document.getElementById("historial-suma-total"),
+  historialSumaCopiar: document.getElementById("historial-suma-copiar"),
   gastosCsv: document.getElementById("gastos-csv"),
   gastosTabla: document.getElementById("gastos-tabla"),
   gastosCompartir: document.getElementById("gastos-compartir"),
@@ -6074,7 +6078,19 @@ function crearFilaHistorial(entrada, i, conHora = false) {
       resultado: cifraConversion(entrada.resultado), to: entrada.to, cuando: cuando.textContent,
     }),
   );
+  if (sumandoHistorial) {
+    const casilla = document.createElement("span");
+    casilla.className = "historial__casilla";
+    casilla.setAttribute("aria-hidden", "true");
+    botonCopiar.prepend(casilla);
+    const puesta = sumandoHistorial.has(claveConversion(entrada));
+    fila.classList.toggle("is-sumada", puesta);
+    botonCopiar.setAttribute("aria-pressed", String(puesta));
+    botonCopiar.setAttribute("aria-label", cuenta.title);
+    botonCopiar.removeAttribute("title");
+  }
   botonCopiar.addEventListener("click", async (event) => {
+    if (sumandoHistorial) return onSumarFila(entrada, fila, botonCopiar);
     const entera = event.shiftKey;
     const conSimbolo = event.altKey;
     const texto = conversionParaCopiar(entrada, { entera, conSimbolo });
@@ -6120,6 +6136,61 @@ function crearFilaHistorial(entrada, i, conHora = false) {
   return fila;
 }
 
+// Sumando, tocar una fila la marca en vez de copiarla. Guardo claves y no las
+// entradas, que al fijar o soltar se crean de nuevo. Null, si no estás sumando.
+let sumandoHistorial = null;
+const claveConversion = ({ from, to, cantidad }) => `${from}|${to}|${cantidad}`;
+
+function onSumarFila(entrada, fila, boton) {
+  const clave = claveConversion(entrada);
+  const puesta = !sumandoHistorial.has(clave);
+  if (puesta) sumandoHistorial.add(clave);
+  else sumandoHistorial.delete(clave);
+  fila.classList.toggle("is-sumada", puesta);
+  boton.setAttribute("aria-pressed", String(puesta));
+  pintarSumaHistorial();
+}
+
+function sumaDelHistorial() {
+  const to = miDivisa();
+  return sumarConversiones(historial.filter((e) => sumandoHistorial.has(claveConversion(e))), to, tasasHistorial[to]);
+}
+
+function pintarSumaHistorial() {
+  el.historialSuma.hidden = !sumandoHistorial;
+  if (!sumandoHistorial) return;
+  const s = sumaDelHistorial();
+  const total = `${cifraConversion(s.total)} ${s.to}`;
+  const texto = s.n === 0 ? tr("historial.sumaPista")
+    : tr("historial.sumaTotal", { n: s.n, total: s.sinTasa ? tr("historial.sumaSinTasa", { total, n: s.sinTasa }) : total });
+  el.historialSumaTotal.classList.toggle("is-pista", s.n === 0);
+  el.historialSumaTotal.title = s.n === 0 ? "" : [
+    tr("historial.sumaTitulo", { to: s.to }), s.deHoy ? tr("historial.sumaDeHoy", { n: s.deHoy }) : "",
+  ].filter(Boolean).join(" · ");
+  el.historialSumaCopiar.disabled = s.n === 0 || s.n === s.sinTasa;
+  if (el.historialSumaTotal.textContent === texto) return;
+  el.historialSumaTotal.textContent = texto;
+  if (s.n) restartAnimation(el.historialSumaTotal, "is-tic");
+}
+
+function onSumarHistorial() {
+  sumandoHistorial = sumandoHistorial ? null : new Set();
+  el.historial.classList.toggle("is-sumando", sumandoHistorial !== null);
+  historialSinEntrada = true;
+  pintarHistorial();
+  historialSinEntrada = false;
+  if (!sumandoHistorial) return;
+  restartAnimation(el.historialSuma, "is-entra");
+  cargarTasasHistorial();
+}
+
+async function onCopiarSuma() {
+  const s = sumaDelHistorial();
+  const bien = await copiar(`${cifraConversion(s.total)} ${s.to}`);
+  el.historialSumaCopiar.textContent = tr(bien ? "historial.copiado" : "historial.fallo");
+  setTimeout(() => { el.historialSumaCopiar.textContent = tr("historial.sumaCopiar"); }, 1300);
+}
+
 let fijadaNueva = null;
 
 // Como la tasa de arriba, con cuatro decimales; las muy pequeñas, con cinco cifras.
@@ -6150,7 +6221,8 @@ function onAvisarHistorial(entrada, boton) {
 const tasasHistorial = {};
 
 async function cargarTasasHistorial() {
-  const faltan = [...new Set(historial.map((e) => e.to))].filter((to) => !tasasHistorial[to]);
+  // Para sumar hace falta también la tuya, aunque nunca la hayas puesto de destino.
+  const faltan = [...new Set([...historial.map((e) => e.to), ...(sumandoHistorial ? [miDivisa()] : [])])].filter((to) => !tasasHistorial[to]);
   if (faltan.length === 0) return;
   for (const to of faltan) {
     const tasas = await tasasHacia(to);
@@ -6224,7 +6296,14 @@ function pintarHistorial() {
   el.historialBorrar.hidden = historial.length === fijas;
   if (fijas) el.historialBorrar.title = tr("historial.borrarFijas");
   else el.historialBorrar.removeAttribute("title");
-  el.historialCsv.hidden = !hay;
+  el.historialCsv.hidden = !hay || sumandoHistorial !== null;
+  if (sumandoHistorial) el.historialBorrar.hidden = true;
+  el.historialSumar.hidden = historial.length < 2;
+  el.historialSumar.textContent = sumandoHistorial ? tr("historial.sumarHecho") : "Σ";
+  el.historialSumar.title = tr("historial.sumarTitulo", { to: miDivisa() });
+  el.historialSumar.setAttribute("aria-label", el.historialSumar.title);
+  el.historialSumar.setAttribute("aria-pressed", String(sumandoHistorial !== null));
+  pintarSumaHistorial();
 }
 
 // El panel sale del botón que lo abre y se vuelve a meter en él al cerrarse.
@@ -6269,6 +6348,8 @@ function abrirHistorial() {
 function cerrarHistorial() {
   if (el.historial.hidden) return;
   el.historial.hidden = true;
+  sumandoHistorial = null;
+  el.historial.classList.remove("is-sumando");
   el.historialBuscarCampo.value = "";
   el.abrirHistorial.setAttribute("aria-expanded", "false");
   return el.abrirHistorial;
@@ -25812,6 +25893,8 @@ function bindEvents() {
   el.abrirHistorial.addEventListener("click", () => viajeBandeja(el.abrirHistorial, el.historial, () => (el.historial.hidden ? abrirHistorial() : cerrarHistorial())));
   el.abrirHistorial.addEventListener("animationend", () => el.abrirHistorial.classList.remove("is-apuntado"));
   el.historialBorrar.addEventListener("click", onBorrarHistorial);
+  el.historialSumar.addEventListener("click", onSumarHistorial);
+  el.historialSumaCopiar.addEventListener("click", onCopiarSuma);
   el.historialCsv.addEventListener("click", () => descargarCsv(csvHistorial(historial), tr("csv.archivoHistorial"), el.historialCsv));
   el.gastosCompartir.addEventListener("click", onCompartir);
   el.gastosCompartir.addEventListener("mouseenter", onWasapEntra);
@@ -26462,7 +26545,11 @@ function bindEvents() {
       event.preventDefault();
       cerrarBurbuja()?.focus();
     }
-    if (event.key === "Escape" && !el.historial.hidden) {
+    if (event.key === "Escape" && !el.historial.hidden && sumandoHistorial) {
+      event.preventDefault();
+      onSumarHistorial();
+      el.historialSumar.focus();
+    } else if (event.key === "Escape" && !el.historial.hidden) {
       event.preventDefault();
       viajeBandeja(el.abrirHistorial, el.historial, () => cerrarHistorial()?.focus());
     }
