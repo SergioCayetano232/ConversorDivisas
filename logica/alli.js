@@ -1041,6 +1041,23 @@ function pasosMareo({ en }) {
     `👀 ${tr("mareo.mira")}`, `💊 ${tr("mareo.pastilla")}`, `🧒 ${tr("mareo.ninos")}`, `🍽️ ${tr("mareo.come")}`, `🫚 ${tr("mareo.jengibre")}`];
 }
 
+// "cd sillita": hasta cuándo llevan silla los niños en coche y qué pasa en el taxi.
+// Solo países con la norma confirmada (enero de 2027); España, del BOE.
+const SILLITAS = ["EUR", "GBP", "USD", "CAD", "BRL", "SEK", "DKK", "JPY", "AUD", "NZD", "AED"];
+const HAY_SILLITA = /^\s*(?:sillitas?|alzador(?:es)?|silla\s+(?:de\s+)?(?:coche|beb[eé]|ni[nñ]os?)|(?:child\s+|baby\s+)?car\s*seats?|child\s+seats?|booster(?:\s+seats?)?)(?:\s+([a-z]{3}))?(?:\s+(?:consejo|tip)\s+\d)?\s*$/i;
+
+function leerSillita(texto) {
+  const m = String(texto ?? "").match(HAY_SILLITA);
+  if (!m) return null;
+  const code = m[1]?.toUpperCase() ?? null;
+  return code && !isValidCode(code) ? null : { code };
+}
+
+function pasosSillita(code) {
+  const [primero, ...pasos] = tr(SILLITAS.includes(code) ? `sillita.${code}` : "sillita.sinDatos").split(" | ");
+  return [`${banderaDivisa(code)} 🧒 ${primero}`, ...pasos, tr("sillita.siempre"), tr("sillita.airbag")];
+}
+
 // "cd playa", "cd bandera roja" o "cd medusa". Lo del vinagre y el frío lo cuentan
 // al revés según el país y la medusa, así que solo digo en lo que coinciden todos.
 const BANDERAS_PLAYA = {

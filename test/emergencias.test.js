@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { leerAire, pasosAire, leerDiarrea, pasosDiarrea, leerMareo, pasosMareo, EMERGENCIAS, leerEmergencias, textoEmergencias, leerTarjetaRobada, leerMovilRobado, pasosMovilRobado, RABIA_PERROS, leerMordedura, pasosMordedura, leerFiebre, pasosFiebre, pasosTarjetaRobada, leerTerremoto, pasosTerremoto, leerUv, pasosUv, BANDERAS_PLAYA, leerPlaya, pasosPlaya, ALTITUDES, leerAltitud, datosAltitud, pasosAltitud, esEmbajada, pasosEmbajada, CURRENCIES } = require("../logica.js");
+const { leerAire, pasosAire, leerDiarrea, pasosDiarrea, leerMareo, pasosMareo, SILLITAS, leerSillita, pasosSillita, EMERGENCIAS, leerEmergencias, textoEmergencias, leerTarjetaRobada, leerMovilRobado, pasosMovilRobado, RABIA_PERROS, leerMordedura, pasosMordedura, leerFiebre, pasosFiebre, pasosTarjetaRobada, leerTerremoto, pasosTerremoto, leerUv, pasosUv, BANDERAS_PLAYA, leerPlaya, pasosPlaya, ALTITUDES, leerAltitud, datosAltitud, pasosAltitud, esEmbajada, pasosEmbajada, CURRENCIES } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 test("entiende emergencias, emergency y sos, con divisa o sin ella", () => {
@@ -282,6 +282,26 @@ test("mareo: está todo en los dos idiomas, y lo que propone se vuelve a leer", 
       for (const p of pasosMareo({ en })) assert.doesNotMatch(p, /mareo\.|undefined|\{/, p);
       if (en) assert.deepEqual(leerMareo(`${tr("mareo.orden")} ${tr(`mareo.orden.${en}`)} 2`), { en });
     }
+  }
+  ponerIdioma("es");
+});
+
+test("sillita: a secas o con divisa", () => {
+  for (const t of ["sillita", "alzador", "silla de coche", "silla bebé", "car seat", "booster seat"]) assert.deepEqual(leerSillita(t), { code: null }, t);
+  for (const t of ["sillita gbp", "car seat GBP tip 2", "sillita gbp consejo 3"]) assert.deepEqual(leerSillita(t), { code: "GBP" }, t);
+  for (const t of ["silla", "20 sillita", "sillita xxq", "car", "", undefined]) assert.equal(leerSillita(t), null, String(t));
+});
+
+test("sillita: cada país en los dos idiomas, y donde no hay datos lo dice", () => {
+  for (const idioma of ["es", "en"]) {
+    ponerIdioma(idioma);
+    for (const code of SILLITAS) {
+      const pasos = pasosSillita(code);
+      assert.ok(pasos.length >= 4, code);
+      for (const p of pasos) assert.doesNotMatch(p, /sillita\.|undefined| \| /, p);
+    }
+    assert.ok(pasosSillita("THB")[0].endsWith(tr("sillita.sinDatos")));
+    assert.deepEqual(leerSillita(`${tr("sillita.orden")} EUR ${tr("sillita.consejo")} 2`), { code: "EUR" });
   }
   ponerIdioma("es");
 });
