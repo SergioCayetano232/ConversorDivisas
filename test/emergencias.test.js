@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { leerAire, pasosAire, leerDiarrea, pasosDiarrea, leerMareo, pasosMareo, SILLITAS, leerSillita, pasosSillita, ALCOHOLEMIAS, ALCOHOLEMIAS_TEXTO, leerAlcoholemia, pasosAlcoholemia, MASCOTA_UE, MASCOTA_LISTA, MASCOTA_ENTRADA, leerMascota, pasosMascota, EMERGENCIAS, leerEmergencias, textoEmergencias, leerTarjetaRobada, leerMovilRobado, pasosMovilRobado, RABIA_PERROS, leerMordedura, pasosMordedura, leerFiebre, pasosFiebre, pasosTarjetaRobada, leerTerremoto, pasosTerremoto, leerUv, pasosUv, BANDERAS_PLAYA, leerPlaya, pasosPlaya, ALTITUDES, leerAltitud, datosAltitud, pasosAltitud, esEmbajada, pasosEmbajada, CURRENCIES } = require("../logica.js");
+const { leerAire, pasosAire, leerDiarrea, pasosDiarrea, leerMareo, pasosMareo, SILLITAS, leerSillita, pasosSillita, ALCOHOLEMIAS, ALCOHOLEMIAS_TEXTO, leerAlcoholemia, pasosAlcoholemia, MASCOTA_UE, MASCOTA_LISTA, MASCOTA_ENTRADA, leerMascota, pasosMascota, PISTAS_ESQUI, leerPista, pasosPista, EMERGENCIAS, leerEmergencias, textoEmergencias, leerTarjetaRobada, leerMovilRobado, pasosMovilRobado, RABIA_PERROS, leerMordedura, pasosMordedura, leerFiebre, pasosFiebre, pasosTarjetaRobada, leerTerremoto, pasosTerremoto, leerUv, pasosUv, BANDERAS_PLAYA, leerPlaya, pasosPlaya, ALTITUDES, leerAltitud, datosAltitud, pasosAltitud, esEmbajada, pasosEmbajada, CURRENCIES } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 test("entiende emergencias, emergency y sos, con divisa o sin ella", () => {
@@ -365,6 +365,24 @@ test("mascota: todas las divisas en los dos idiomas", () => {
     }
     for (const code of MASCOTA_ENTRADA) assert.notEqual(tr(`mascota.${code}`), `mascota.${code}`);
     assert.deepEqual(leerMascota(`${tr("mascota.orden")} EUR ${tr("mascota.consejo")} 2`), { code: "EUR" });
+  }
+  ponerIdioma("es");
+});
+
+test("pista: por el color, esquí o ski, con divisa o sin ella", () => {
+  for (const t of ["pista negra", "pistas", "esquí", "esquiar", "ski", "black run", "black diamond", "pista de esquí"]) assert.deepEqual(leerPista(t), { code: null }, t);
+  for (const t of ["pista negra usd", "ski USD tip 2", "pista usd consejo 3"]) assert.deepEqual(leerPista(t), { code: "USD" }, t);
+  for (const t of ["pis", "autopista", "20 pista", "pista xxq", "black", "", undefined]) assert.equal(leerPista(t), null, String(t));
+});
+
+test("pista: los colores de cada país en los dos idiomas", () => {
+  for (const idioma of ["es", "en"]) {
+    ponerIdioma(idioma);
+    for (const code of PISTAS_ESQUI) for (const p of pasosPista(code)) assert.doesNotMatch(p, /pista\.|undefined| \| /, p);
+    for (const code of ["USD", "CAD", "AUD", "NZD"]) assert.doesNotMatch(pasosPista(code)[0], /🔴|🟥/u, code);
+    assert.doesNotMatch(pasosPista("CHF")[0], /🟢/u);
+    assert.ok(pasosPista("THB")[0].endsWith(tr("pista.sinDatos")));
+    assert.deepEqual(leerPista(`${tr("pista.orden")} EUR ${tr("pista.consejo")} 2`), { code: "EUR" });
   }
   ponerIdioma("es");
 });

@@ -1125,6 +1125,23 @@ function pasosMascota(code) {
   return [`${banderaDivisa(code)} 🐾 ${dice[0]}`, ...dice.slice(1), tr("mascota.vacuna"), tr("mascota.avion")];
 }
 
+// "cd pista negra": qué color es cada dificultad, que una roja no existe en Estados
+// Unidos ni una verde en Suiza. Solo los países con los colores confirmados.
+const PISTAS_ESQUI = ["EUR", "CHF", "NOK", "SEK", "PLN", "USD", "CAD", "JPY", "AUD", "NZD", "CLP", "ARS"];
+const HAY_PISTA = /^\s*(?:pistas?(?:\s+(?:de\s+esqu[ií]|verdes?|azul(?:es)?|rojas?|negras?))?|esqu[ií](?:ar)?|ski(?:ing)?(?:\s+(?:runs?|slopes?))?|(?:green|blue|red|black)\s+(?:runs?|slopes?|pistes?|diamonds?)|pistes?)(?:\s+([a-z]{3}))?(?:\s+(?:consejo|tip)\s+\d)?\s*$/i;
+
+function leerPista(texto) {
+  const m = String(texto ?? "").match(HAY_PISTA);
+  if (!m) return null;
+  const code = m[1]?.toUpperCase() ?? null;
+  return code && !isValidCode(code) ? null : { code };
+}
+
+function pasosPista(code) {
+  const [primero, ...pasos] = tr(PISTAS_ESQUI.includes(code) ? `pista.${code}` : "pista.sinDatos").split(" | ");
+  return [`${banderaDivisa(code)} ⛷️ ${primero}`, ...pasos, tr("pista.empieza"), tr("pista.abajo"), tr("pista.aludes")];
+}
+
 // "cd playa", "cd bandera roja" o "cd medusa". Lo del vinagre y el frío lo cuentan
 // al revés según el país y la medusa, así que solo digo en lo que coinciden todos.
 const BANDERAS_PLAYA = {
