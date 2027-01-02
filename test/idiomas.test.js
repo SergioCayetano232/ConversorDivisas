@@ -170,3 +170,14 @@ test("las fechas rápidas tienen su texto", () => {
     assert.notEqual(tr(clave), clave);
   }
 });
+
+// Una clave repetida no da error: la segunda pisa a la primera y sale otro texto.
+test("ninguna clave está dos veces en el mismo idioma", () => {
+  const fuente = require("node:fs").readFileSync(require.resolve("../comun/textos.js"), "utf8");
+  const [es, en] = fuente.split(/\n {2}en: \{/);
+  for (const trozo of [es, en]) {
+    const claves = [...trozo.matchAll(/"([\w.-]+)":\s/g)].map((m) => m[1]);
+    assert.ok(claves.length > 3000);
+    assert.deepEqual(claves.filter((c, i) => claves.indexOf(c) !== i), []);
+  }
+});

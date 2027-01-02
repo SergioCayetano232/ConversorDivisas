@@ -1519,7 +1519,7 @@ function crearBuscador(lado) {
     if (visibles.length === 0) {
       const vacio = document.createElement("li");
       vacio.className = "buscador__vacio";
-      vacio.textContent = tr("buscar.nada");
+      vacio.textContent = tr("buscar.sinDivisa");
       lista.appendChild(vacio);
       return;
     }
@@ -1746,7 +1746,7 @@ function pintarDesplegable() {
   if (!visibles.length) {
     const vacio = document.createElement("li");
     vacio.className = "desplegable__vacio";
-    vacio.textContent = tr("buscar.nada");
+    vacio.textContent = tr("buscar.sinDivisa");
     lista.append(vacio);
     return;
   }
