@@ -994,6 +994,25 @@ function pasosUv({ indice }) {
   return indice < 3 ? [primero] : [primero, ...consejos];
 }
 
+// "cd aire 150": el número de la app del tiempo, en si conviene salir. Los cortes y
+// lo que hay que hacer son los de la EPA, que es la escala de casi todas las apps.
+const HAY_AIRE = /^\s*(?:(?:calidad\s+del\s+)?aire|aqi|ica|contaminaci[oó]n|smog|air(?:\s+quality)?|pollution)(?:\s+(?:aqi|index))?(?:\s+(\d{1,3})|\s+(?:consejo|tip)\s+\d)?\s*$/i;
+const NIVELES_AIRE = [[50, "bueno", "🟢"], [100, "moderado", "🟡"], [150, "sensibles", "🟠"], [200, "malo", "🔴"], [300, "muyMalo", "🟣"], [Infinity, "peligroso", "🟤"]];
+
+function leerAire(texto) {
+  const m = String(texto ?? "").match(HAY_AIRE);
+  return m ? { indice: m[1] ? Number(m[1]) : null } : null;
+}
+
+function pasosAire({ indice }) {
+  const escala = `🌏 ${tr("aire.escala")}`;
+  const consejos = [`😷 ${tr("aire.mascarilla")}`, `🏠 ${tr("aire.dentro")}`, `🫁 ${tr("aire.quien")}`, escala];
+  if (indice === null) return [`🌫️ ${tr("aire.pista")}`, ...consejos];
+  const [, nivel, color] = NIVELES_AIRE.find(([hasta]) => indice <= hasta);
+  const primero = `${color} ${tr("aire.nombre")} ${indice}, ${tr(`aire.${nivel}`)}: ${tr(`aire.haz.${nivel}`)}`;
+  return indice <= 50 ? [primero, escala] : [primero, ...(indice <= 100 ? consejos.slice(2) : consejos)];
+}
+
 // "cd playa", "cd bandera roja" o "cd medusa". Lo del vinagre y el frío lo cuentan
 // al revés según el país y la medusa, así que solo digo en lo que coinciden todos.
 const BANDERAS_PLAYA = {

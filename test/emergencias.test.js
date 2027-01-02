@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { EMERGENCIAS, leerEmergencias, textoEmergencias, leerTarjetaRobada, leerMovilRobado, pasosMovilRobado, RABIA_PERROS, leerMordedura, pasosMordedura, leerFiebre, pasosFiebre, pasosTarjetaRobada, leerTerremoto, pasosTerremoto, leerUv, pasosUv, BANDERAS_PLAYA, leerPlaya, pasosPlaya, ALTITUDES, leerAltitud, datosAltitud, pasosAltitud, esEmbajada, pasosEmbajada, CURRENCIES } = require("../logica.js");
+const { leerAire, pasosAire, EMERGENCIAS, leerEmergencias, textoEmergencias, leerTarjetaRobada, leerMovilRobado, pasosMovilRobado, RABIA_PERROS, leerMordedura, pasosMordedura, leerFiebre, pasosFiebre, pasosTarjetaRobada, leerTerremoto, pasosTerremoto, leerUv, pasosUv, BANDERAS_PLAYA, leerPlaya, pasosPlaya, ALTITUDES, leerAltitud, datosAltitud, pasosAltitud, esEmbajada, pasosEmbajada, CURRENCIES } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 test("entiende emergencias, emergency y sos, con divisa o sin ella", () => {
@@ -230,4 +230,26 @@ test("mordedura: lavar primero, y el riesgo de cada país", () => {
   assert.match(pasosMordedura("JPY")[2], /No está en la lista.*ve igual/);
   const conocidas = new Set(CURRENCIES.map((c) => c.code));
   for (const code of RABIA_PERROS) assert.ok(conocidas.has(code), code);
+});
+
+test("aire: el número de la app, de varias formas", () => {
+  for (const t of ["aire 150", "AQI 150", "ica 150", "calidad del aire 150", "air quality 150", "contaminación 150"]) assert.deepEqual(leerAire(t), { indice: 150 }, t);
+  for (const t of ["aire", "smog", "aire consejo 2", "air tip 3"]) assert.deepEqual(leerAire(t), { indice: null }, t);
+  for (const t of ["150", "aire 1500", "airbnb 840 usd 4", "aire acondicionado", "", undefined]) assert.equal(leerAire(t), null, String(t));
+});
+
+test("aire: los niveles cambian donde dice la EPA", () => {
+  ponerIdioma("es");
+  const color = (n) => [...pasosAire({ indice: n })[0]][0];
+  assert.deepEqual([0, 50, 51, 100, 101, 150, 151, 200, 201, 300, 301, 500].map(color).join(""), "🟢🟢🟡🟡🟠🟠🔴🔴🟣🟣🟤🟤");
+  assert.ok(pasosAire({ indice: 180 }).some((p) => /FFP2/.test(p)));
+  assert.ok(!pasosAire({ indice: 40 }).some((p) => /FFP2/.test(p)), "con aire bueno la mascarilla sobra");
+});
+
+test("aire: está todo en los dos idiomas", () => {
+  for (const idioma of ["es", "en"]) {
+    ponerIdioma(idioma);
+    for (const indice of [null, 20, 80, 120, 180, 250, 400]) for (const p of pasosAire({ indice })) assert.doesNotMatch(p, /aire\.|undefined|\{/, p);
+  }
+  ponerIdioma("es");
 });
