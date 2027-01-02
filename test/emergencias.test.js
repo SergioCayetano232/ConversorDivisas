@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { leerAire, pasosAire, leerDiarrea, pasosDiarrea, EMERGENCIAS, leerEmergencias, textoEmergencias, leerTarjetaRobada, leerMovilRobado, pasosMovilRobado, RABIA_PERROS, leerMordedura, pasosMordedura, leerFiebre, pasosFiebre, pasosTarjetaRobada, leerTerremoto, pasosTerremoto, leerUv, pasosUv, BANDERAS_PLAYA, leerPlaya, pasosPlaya, ALTITUDES, leerAltitud, datosAltitud, pasosAltitud, esEmbajada, pasosEmbajada, CURRENCIES } = require("../logica.js");
+const { leerAire, pasosAire, leerDiarrea, pasosDiarrea, leerMareo, pasosMareo, EMERGENCIAS, leerEmergencias, textoEmergencias, leerTarjetaRobada, leerMovilRobado, pasosMovilRobado, RABIA_PERROS, leerMordedura, pasosMordedura, leerFiebre, pasosFiebre, pasosTarjetaRobada, leerTerremoto, pasosTerremoto, leerUv, pasosUv, BANDERAS_PLAYA, leerPlaya, pasosPlaya, ALTITUDES, leerAltitud, datosAltitud, pasosAltitud, esEmbajada, pasosEmbajada, CURRENCIES } = require("../logica.js");
 const { ponerIdioma } = require("../comun/textos.js");
 
 test("entiende emergencias, emergency y sos, con divisa o sin ella", () => {
@@ -263,6 +263,25 @@ test("diarrea: cómo se pide, y lo que no puede faltar", () => {
     assert.equal(pasos.length, 6);
     for (const p of pasos) assert.doesNotMatch(p, /diarrea\.|undefined|\{/, p);
     assert.match(pasos.find((p) => p.startsWith("💊")), /(fiebre|fever).*(sangre|blood).*12/, "con fiebre o sangre no se corta");
+  }
+  ponerIdioma("es");
+});
+
+test("mareo: a secas o en qué vas", () => {
+  for (const t of ["mareo", "mareo 2", "me mareo", "biodramina", "motion sickness 3"]) assert.deepEqual(leerMareo(t), { en: null }, t);
+  for (const t of ["mareo barco", "mareo en el ferry", "me mareo en barco 2", "seasick", "motion sickness on a boat"]) assert.deepEqual(leerMareo(t), { en: "barco" }, t);
+  assert.deepEqual(leerMareo("mareo avión"), { en: "avion" });
+  assert.deepEqual(leerMareo("carsick"), { en: "coche" });
+  for (const t of ["mar", "mareo usd", "marea", "20 mareo", "", undefined]) assert.equal(leerMareo(t), null, String(t));
+});
+
+test("mareo: está todo en los dos idiomas, y lo que propone se vuelve a leer", () => {
+  for (const idioma of ["es", "en"]) {
+    ponerIdioma(idioma);
+    for (const en of [null, "barco", "avion", "coche", "bus"]) {
+      for (const p of pasosMareo({ en })) assert.doesNotMatch(p, /mareo\.|undefined|\{/, p);
+      if (en) assert.deepEqual(leerMareo(`${tr("mareo.orden")} ${tr(`mareo.orden.${en}`)} 2`), { en });
+    }
   }
   ponerIdioma("es");
 });

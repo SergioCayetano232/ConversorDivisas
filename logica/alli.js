@@ -1020,6 +1020,27 @@ const leerDiarrea = (texto) => HAY_DIARREA.test(String(texto ?? ""));
 const pasosDiarrea = () => [`💧 ${tr("diarrea.bebe")}`, `🍚 ${tr("diarrea.come")}`, `💊 ${tr("diarrea.pastilla")}`,
   `🩺 ${tr("diarrea.medico")}`, `🚨 ${tr("diarrea.urgencias")}`, `🧼 ${tr("diarrea.contagio")}`];
 
+// "cd mareo barco": dónde sentarse y qué tomar, según el NHS y el CDC. De las
+// pulseras digo que no funcionan con todos, que en los estudios no ganan al placebo.
+const MAREOS = {
+  barco: /^(?:barco|ferry|crucero|boat|ship|cruise)$/, avion: /^(?:avi[oó]n|plane|flight)$/,
+  coche: /^(?:coche|car)$/, bus: /^(?:bus|autob[uú]s|autocar|coach)$/,
+};
+const HAY_MAREO = /^\s*(?:mareos?|marearse|me\s+mareo|biodramina|(?:motion|car|sea|travel)\s*sick(?:ness)?)(?:\s+(?:en\s+(?:el\s+)?|on\s+(?:a\s+|the\s+)?)?([a-zóú]+))?(?:\s+\d)?\s*$/i;
+
+function leerMareo(texto) {
+  const m = String(texto ?? "").match(HAY_MAREO);
+  if (!m) return null;
+  if (!m[1]) return { en: /sea\s*sick/i.test(m[0]) ? "barco" : /car\s*sick/i.test(m[0]) ? "coche" : null };
+  const en = Object.keys(MAREOS).find((k) => MAREOS[k].test(m[1].toLowerCase()));
+  return en ? { en } : null;
+}
+
+function pasosMareo({ en }) {
+  return [`${{ barco: "⛴️", avion: "✈️", coche: "🚗", bus: "🚌" }[en] ?? "🤢"} ${tr(`mareo.${en ?? "donde"}`)}`,
+    `👀 ${tr("mareo.mira")}`, `💊 ${tr("mareo.pastilla")}`, `🧒 ${tr("mareo.ninos")}`, `🍽️ ${tr("mareo.come")}`, `🫚 ${tr("mareo.jengibre")}`];
+}
+
 // "cd playa", "cd bandera roja" o "cd medusa". Lo del vinagre y el frío lo cuentan
 // al revés según el país y la medusa, así que solo digo en lo que coinciden todos.
 const BANDERAS_PLAYA = {
